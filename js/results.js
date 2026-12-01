@@ -1,6 +1,6 @@
 /**
- * The results of the test sessions: one row for each task, the median time of
- * the task T09, and the text that the Human copies. All functions are pure.
+ * The results of the test sessions: one row for each test task, the median
+ * time of the tasks T09, and the text that the Human copies. All functions are pure.
  */
 import { isWithinTimeLimit, median, summarizeMeasurement, TIME_LIMIT_SECONDS } from './measurement.js';
 
@@ -13,27 +13,28 @@ const TIMED_TASK_ID = 'T09';
 const NO_VALUE = '-';
 
 /**
- * Makes the result row of a task.
+ * Makes the result row of a test task.
  * @param {object} task - the test task (see session-plan.js)
  * @param {object} measurement - the measurement of the task
- * @param {{ result: string, savedText: string, matchesReference: boolean, endedAtMs: number }} outcome
+ * @param {{ result: string, resultText: string, matchesExpected: boolean | null, endedAtMs: number }} outcome
  *   the end of the task
  * @returns {object} the result row
  */
 export function buildTaskRow(task, measurement, outcome) {
   const summary = summarizeMeasurement(measurement, outcome.endedAtMs);
   return {
+    testTaskId: task.id,
     taskId: task.taskId,
-    exampleId: task.exampleId,
-    handName: task.handName,
-    handNameInEnglish: task.handNameInEnglish,
+    name: task.name,
+    variant: task.variant,
     timeMs: summary.timeMs,
     userActions: summary.userActions,
     typedFields: summary.typedFields,
     keyPresses: summary.keyPresses,
     result: outcome.result,
-    savedText: outcome.savedText,
-    matchesReference: outcome.matchesReference,
+    resultText: outcome.resultText,
+    matchesExpected: outcome.matchesExpected,
+    timeLimitSeconds: task.timeLimitSeconds,
     isWithinLimit: isRowWithinLimit(task, outcome.result, summary.timeMs),
   };
 }
@@ -71,16 +72,55 @@ export function formatDateTime(timeMs) {
 }
 
 /**
- * Makes the text of all the results. The Human copies it into a comment on the card POKER-13.
+ * Gives the status of a session.
+ * @param {{ finishedAtMs: number | null, hasEndedEarly: boolean }} session - the session
+ * @returns {string} "not complete", "ended early", or "complete"
+ */
+export function sessionStatus(session) {
+  if (session.finishedAtMs === null) {
+    return 'not complete';
+  }
+  return session.hasEndedEarly ? 'ended early' : 'complete';
+}
+
+/**
+ * Gives the comparison of a row with its time limit.
+ * @param {object} row - the result row
+ * @returns {string} for example "in the 30 s limit", or "" if the task has no limit
+ */
+export function limitText(row) {
+  if (row.isWithinLimit === null) {
+    return '';
+  }
+  if (row.result === TASK_RESULT.STOPPED) {
+    return 'not complete';
+  }
+  return `${row.isWithinLimit ? 'in' : 'not in'} the ${row.timeLimitSeconds} s limit`;
+}
+
+/**
+ * Formats yes, no, or no value.
+ * @param {boolean | null} value - the value
+ * @returns {string} "yes", "no", or "-"
+ */
+export function formatYesNo(value) {
+  if (value === null) {
+    return NO_VALUE;
+  }
+  return value ? 'yes' : 'no';
+}
+
+/**
+ * Makes the text of all the results. The Human copies it into a comment on the task card.
  * @param {object[]} sessions - the sessions, the oldest first
  * @param {number} copiedAtMs - the time of the copy
  * @returns {string} the text
  */
 export function formatResultsText(sessions, copiedAtMs) {
   const header = [
-    'POKER-13 prototype test results',
+    'Poker APP prototype test results',
     `Copied at: ${formatDateTime(copiedAtMs)}`,
-    `Time limit of T09: ${TIME_LIMIT_SECONDS} s. Pass condition: T09 example hand 1 in ${TIME_LIMIT_SECONDS} s or less.`,
+    `Pass condition (decision D8): T09 example hand 1 in ${TIME_LIMIT_SECONDS} s or less.`,
     `Sessions: ${sessions.length}`,
   ];
   const blocks = sessions.map((session, index) => formatSessionText(session, index + 1));
@@ -89,11 +129,11 @@ export function formatResultsText(sessions, copiedAtMs) {
 
 function formatSessionText(session, sessionNumber) {
   const columns = [
-    'Task', 'Test hand', 'Time (s)', 'User actions', 'Typed fields', 'Key presses',
-    'Result', `In ${TIME_LIMIT_SECONDS} s limit`, 'Same as reference', 'Saved text',
+    'Task', 'Test', 'Time (s)', 'User actions', 'Typed fields', 'Key presses',
+    'Result', 'In time limit', 'Expected result', 'Saved text',
   ];
   const lines = [
-    `Session ${sessionNumber}: label "${session.label || '(no label)'}"`,
+    `Session ${sessionNumber}: label "${session.label || '(no label)'}", set "${session.setName || '-'}"`,
     `Started: ${formatDateTime(session.startedAtMs)}. Status: ${sessionStatus(session)}.`,
     `Median time of T09 (completed tasks): ${formatSeconds(medianTimedTaskMs(session.rows))} s`,
     columns.join(' | '),
@@ -105,30 +145,16 @@ function formatSessionText(session, sessionNumber) {
 function formatRowText(row) {
   return [
     row.taskId,
-    row.handNameInEnglish,
+    row.variant,
     formatSeconds(row.timeMs),
     row.userActions,
     row.typedFields,
     row.keyPresses,
     row.result,
     formatYesNo(row.isWithinLimit),
-    formatYesNo(row.matchesReference),
-    toSingleLine(row.savedText) || NO_VALUE,
+    formatYesNo(row.matchesExpected),
+    toSingleLine(row.resultText) || NO_VALUE,
   ].join(' | ');
-}
-
-function sessionStatus(session) {
-  if (session.finishedAtMs === null) {
-    return 'not complete';
-  }
-  return session.hasEndedEarly ? 'ended early' : 'complete';
-}
-
-function formatYesNo(value) {
-  if (value === null) {
-    return NO_VALUE;
-  }
-  return value ? 'yes' : 'no';
 }
 
 function toSingleLine(text) {

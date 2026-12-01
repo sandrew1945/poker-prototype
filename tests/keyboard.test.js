@@ -78,13 +78,13 @@ describe('space rules (Part 2, section 4.2)', () => {
 });
 
 describe('example hands of the task T09 (Part 2, section 4.3)', () => {
-  const expectedKeyPresses = { 'example-1': 10, 'example-2': 19, 'example-3': 43 };
+  const expectedKeyPresses = { 'T09-example-1': 10, 'T09-example-2': 19, 'T09-example-3': 43 };
 
   for (const task of TEST_TASKS.filter((candidate) => candidate.taskId === 'T09')) {
-    test(`${task.exampleId} gives the reference text with ${expectedKeyPresses[task.exampleId]} key presses`, () => {
+    test(`${task.id} gives the reference text with ${expectedKeyPresses[task.id]} key presses`, () => {
       const { entry } = typeKeys(task.keySequence);
       assert.equal(textForSave(entry.text), task.reference);
-      assert.equal(task.keySequence.length, expectedKeyPresses[task.exampleId]);
+      assert.equal(task.keySequence.length, expectedKeyPresses[task.id]);
     });
   }
 

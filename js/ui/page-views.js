@@ -1,95 +1,80 @@
 /**
- * Shows the pages of the prototype that are not pages of the App: the task
- * card of the test mode and the results page.
+ * Builds the content of two pages of the prototype tools: the card of a test
+ * task and the list of the test results. They are not pages of the App.
  */
-import { formatDateTime, formatSeconds, medianTimedTaskMs, TASK_RESULT } from '../results.js';
-import { TIME_LIMIT_SECONDS } from '../measurement.js';
-import { createElement, getElement, setText, setVisible } from './dom.js';
-
-const RESULT_LABELS = Object.freeze({
-  [TASK_RESULT.COMPLETED]: '完成',
-  [TASK_RESULT.STOPPED]: '停止',
-});
+import { formatDateTime, formatSeconds, formatYesNo, limitText, medianTimedTaskMs, sessionStatus } from '../results.js';
+import { timingNote } from '../session-plan.js';
+import { buildElement } from './dom.js';
 
 /**
- * Shows the card of a test task: the test hand before the task.
- * @param {object} task - the test task
- * @param {number} taskNumber - the number of the task in the session
- * @param {number} taskCount - the number of tasks in the session
- * @param {object | null} previousRow - the result of the previous task, or null
+ * Builds the card of a test task: the instruction before the task.
+ * @param {{ task: object, taskNumber: number, taskCount: number, previousRow: object | null }} card - the task
+ * @returns {HTMLElement[]} the elements of the card
  */
-export function renderTaskCard(task, taskNumber, taskCount, previousRow) {
-  setText(getElement('task-progress'), `测试 ${taskNumber}/${taskCount}`);
-  setText(getElement('task-title'), `${task.taskId} ${task.taskName} · ${task.handName}`);
-  setText(getElement('task-situation'), task.situation);
-  setVisible(getElement('task-reference-block'), task.reference !== null);
-  setText(getElement('task-reference'), task.reference ?? '');
-  setText(getElement('task-timing'), task.timingNote);
-  const previous = getElement('task-previous');
-  setVisible(previous, previousRow !== null);
-  if (previousRow) {
-    const result = RESULT_LABELS[previousRow.result];
-    setText(previous, `上一个任务：${result}，用时 ${formatSeconds(previousRow.timeMs)} 秒`);
-  }
+export function buildTaskCard({ task, taskNumber, taskCount, previousRow }) {
+  return [
+    buildElement('p', { className: 'page-note', text: `Test ${taskNumber}/${taskCount}` }),
+    buildElement('h1', { className: 'page-title', text: `${task.taskId} ${task.name} · ${task.variant}` }),
+    buildElement('div', { className: 'test-hand' }, [
+      buildElement('div', { className: 'test-hand-label', text: 'Instruction' }),
+      buildElement('p', { className: 'test-hand-text', text: task.instruction }),
+      task.reference === null ? null : buildReference(task.reference),
+    ]),
+    buildElement('p', { className: 'page-note', text: timingNote(task) }),
+    previousRow ? buildElement('p', { className: 'page-note', text: previousRowText(previousRow) }) : null,
+  ].filter((element) => element !== null);
 }
 
-/**
- * Shows the results page: one block for each session, one row for each task.
- * @param {object[]} sessions - the sessions, the oldest first
- * @param {string} resultsText - the text that the Human copies
- */
-export function renderResults(sessions, resultsText) {
-  const blocks = sessions.map((session, index) => createSessionBlock(session, index + 1));
-  if (blocks.length === 0) {
-    blocks.push(createElement('p', { className: 'page-note', text: '还没有测试结果。' }));
-  }
-  getElement('results-sessions').replaceChildren(...blocks);
-  getElement('results-text').value = resultsText;
-  setText(getElement('copy-status'), '');
-}
-
-function createSessionBlock(session, sessionNumber) {
-  const block = createElement('section', { className: 'result-session' });
-  const label = session.label || '（没有标签）';
-  block.append(createElement('h2', { className: 'result-session-title', text: `测试 ${sessionNumber}：${label}` }));
-  const status = sessionStatusText(session);
-  block.append(createElement('p', { className: 'page-note', text: `${formatDateTime(session.startedAtMs)} · ${status}` }));
-  const median = formatSeconds(medianTimedTaskMs(session.rows));
-  block.append(createElement('p', { className: 'page-note', text: `T09 用时的中位数（完成的任务）：${median} 秒` }));
-  block.append(...session.rows.map(createRowBlock));
-  return block;
-}
-
-function createRowBlock(row) {
-  const block = createElement('div', { className: 'result-row' });
-  block.append(
-    createElement('div', {
-      className: 'result-row-head',
-      text: `${row.taskId} · ${row.handName} — ${formatSeconds(row.timeMs)} 秒${limitText(row)}`,
+function buildReference(reference) {
+  return buildElement('div', {}, [
+    buildElement('div', { className: 'test-hand-label', text: 'Reference input' }),
+    buildElement('p', { className: 'test-hand-reference', text: reference }),
+    buildElement('p', {
+      className: 'page-note',
+      text: 'Use the poker keyboard. BB and BTN are position keys. bb is the unit key.',
     }),
-  );
-  const numbers = `操作次数 ${row.userActions} · 键入的字段数 ${row.typedFields} · 按键次数 ${row.keyPresses}`;
-  block.append(createElement('div', { className: 'result-row-line', text: numbers }));
-  const match = row.matchesReference ? '与测试手牌相同' : '与测试手牌不同';
-  block.append(createElement('div', { className: 'result-row-line', text: `结果：${RESULT_LABELS[row.result]} · ${match}` }));
-  block.append(createElement('div', { className: 'result-row-line', text: `保存的文本：${row.savedText || '—'}` }));
-  return block;
+  ]);
 }
 
-/** The comparison with the limit. A stopped task has no comparison, because it has no save. */
-function limitText(row) {
-  if (row.isWithinLimit === null) {
-    return '';
-  }
-  if (row.result === TASK_RESULT.STOPPED) {
-    return ' · 未完成';
-  }
-  return ` · ${row.isWithinLimit ? '在' : '不在'} ${TIME_LIMIT_SECONDS} 秒内`;
+function previousRowText(row) {
+  return `Previous task: ${row.result}, time ${formatSeconds(row.timeMs)} s.`;
 }
 
-function sessionStatusText(session) {
-  if (session.finishedAtMs === null) {
-    return '没有完成';
+/**
+ * Builds the list of the test results: one block for each session, one row for each task.
+ * @param {object[]} sessions - the sessions, the oldest first
+ * @returns {HTMLElement[]} the blocks
+ */
+export function buildResultSessions(sessions) {
+  if (sessions.length === 0) {
+    return [buildElement('p', { className: 'page-note', text: 'No test results yet.' })];
   }
-  return session.hasEndedEarly ? '提前结束' : '完成';
+  return sessions.map((session, index) => buildSessionBlock(session, index + 1));
+}
+
+function buildSessionBlock(session, sessionNumber) {
+  const label = session.label || '(no label)';
+  const median = formatSeconds(medianTimedTaskMs(session.rows));
+  return buildElement('section', { className: 'result-session' }, [
+    buildElement('h2', { className: 'result-session-title', text: `Session ${sessionNumber}: ${label}` }),
+    buildElement('p', {
+      className: 'page-note',
+      text: `${formatDateTime(session.startedAtMs)} · ${session.setName || '-'} · ${sessionStatus(session)}`,
+    }),
+    buildElement('p', { className: 'page-note', text: `Median time of T09 (completed tasks): ${median} s` }),
+    ...session.rows.map(buildRowBlock),
+  ]);
+}
+
+function buildRowBlock(row) {
+  const limit = limitText(row);
+  const head = `${row.taskId} ${row.name} · ${row.variant} — ${formatSeconds(row.timeMs)} s${limit ? ` · ${limit}` : ''}`;
+  const numbers = `User actions ${row.userActions} · Typed fields ${row.typedFields} · Key presses ${row.keyPresses}`;
+  const result = `Result: ${row.result} · Expected result: ${formatYesNo(row.matchesExpected)}`;
+  return buildElement('div', { className: 'result-row' }, [
+    buildElement('div', { className: 'result-row-head', text: head }),
+    buildElement('div', { className: 'result-row-line', text: numbers }),
+    buildElement('div', { className: 'result-row-line', text: result }),
+    buildElement('div', { className: 'result-row-line', text: `Saved text: ${row.resultText || '—'}` }),
+  ]);
 }

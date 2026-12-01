@@ -66,3 +66,57 @@ export function showToast(message) {
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => setVisible(toast, false), TOAST_DURATION_MS);
 }
+
+/**
+ * Makes an element with attributes and children. Text goes into the page only
+ * as text, never as HTML.
+ * @param {string} tagName - the tag name
+ * @param {{ className?: string, text?: string, attributes?: Record<string, string>,
+ *   data?: Record<string, string> }} [options] - the class, the text, the attributes, and the data attributes
+ * @param {(Node | null)[]} [children] - the children; null is not added
+ * @returns {HTMLElement} the element
+ */
+export function buildElement(tagName, { className = '', text = '', attributes = {}, data = {} } = {}, children = []) {
+  const element = createElement(tagName, { className, text });
+  for (const [name, value] of Object.entries(attributes)) {
+    element.setAttribute(name, value);
+  }
+  for (const [name, value] of Object.entries(data)) {
+    element.dataset[name] = value;
+  }
+  element.append(...children.filter((child) => child !== null));
+  return element;
+}
+
+/**
+ * Makes a button.
+ * @param {string} label - the text of the button
+ * @param {{ className?: string, data?: Record<string, string>, isDisabled?: boolean }} [options] - the options
+ * @returns {HTMLButtonElement} the button
+ */
+export function buildButton(label, { className = 'button', data = {}, isDisabled = false } = {}) {
+  const button = buildElement('button', { className, text: label, attributes: { type: 'button' }, data });
+  button.disabled = isDisabled;
+  return button;
+}
+
+/**
+ * Calls a handler for a click on an element with a data attribute, for
+ * example data-control="save". The handler gets the value of the attribute
+ * and the element.
+ * @param {HTMLElement} root - the element that holds the controls
+ * @param {string} attribute - the name of the data attribute in camel case, for example "control"
+ * @param {(value: string, target: HTMLElement) => void} handler - the handler
+ */
+export function onDataClick(root, attribute, handler) {
+  root.addEventListener('click', (event) => {
+    const target = event.target.closest(`[data-${toKebabCase(attribute)}]`);
+    if (target && root.contains(target) && !target.disabled) {
+      handler(target.dataset[attribute], target);
+    }
+  });
+}
+
+function toKebabCase(name) {
+  return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}

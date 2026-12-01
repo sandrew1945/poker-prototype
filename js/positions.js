@@ -18,6 +18,12 @@ const POSITIONS_BY_PLAYER_COUNT = Object.freeze({
   10: Object.freeze(['UTG', 'UTG+1', 'UTG+2', 'UTG+3', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB']),
 });
 
+/** The one name of the positions UTG+1, UTG+2, and UTG+3 (decisions.md, POKER-16, P1-C17). */
+const MIDDLE_POSITION_NAME = 'MP';
+
+/** UTG+1 to UTG+3, and the names MP1 to MP3 of the lists of all positions. */
+const MIDDLE_POSITION_PATTERN = /^(UTG\+[1-3]|MP[1-3]?)$/;
+
 /**
  * Gives the position names for a number of players.
  * @param {number} playerCount - the number of players in the rotation (2 to 10)
@@ -30,6 +36,36 @@ export function positionsFor(playerCount) {
     throw new RangeError(`The number of players must be from 2 to 10. Received: ${playerCount}`);
   }
   return positions;
+}
+
+/**
+ * Gives the position names that the new page drafts show. The positions
+ * UTG+1, UTG+2, and UTG+3 have the name MP (decisions.md, POKER-16, P1-C17):
+ * "MP" at a table of 8 players, and "MP1" to "MP3" at a table of 9 or 10.
+ * @param {number} playerCount - the number of players in the rotation (2 to 10)
+ * @returns {string[]} the position names in the preflop action order
+ */
+export function displayPositionNames(playerCount) {
+  const positions = positionsFor(playerCount);
+  const middleCount = positions.filter((position) => position.startsWith('UTG+')).length;
+  return positions.map((position) => {
+    if (!position.startsWith('UTG+')) {
+      return position;
+    }
+    return middleCount === 1 ? MIDDLE_POSITION_NAME : `${MIDDLE_POSITION_NAME}${position.slice('UTG+'.length)}`;
+  });
+}
+
+/**
+ * Gives the position name that the status bar shows. The positions UTG+1,
+ * UTG+2, and UTG+3 show as "MP" ("Poker PRD Part 1", section 4.3, P1-C17).
+ * A list of all positions, for example the calibration bar, uses
+ * displayPositionNames() and keeps MP1 to MP3.
+ * @param {string} position - a position name of positionsFor(), or MP1 to MP3
+ * @returns {string} the name to show
+ */
+export function shortPositionName(position) {
+  return MIDDLE_POSITION_PATTERN.test(position) ? MIDDLE_POSITION_NAME : position;
 }
 
 /**

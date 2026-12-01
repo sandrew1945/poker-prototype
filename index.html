@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="format-detection" content="telephone=no">
-  <title>Poker APP 原型：现场主屏与手牌录入</title>
+  <title>Poker APP prototype</title>
   <!-- An empty icon: the browser does not ask the server for favicon.ico. -->
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="css/style.css">
@@ -12,69 +12,46 @@
 </head>
 <body>
   <div id="app" class="app">
+    <!-- Prototype tool: the instruction of the current test task. It is not part of the App. -->
     <div id="test-banner" class="test-banner" hidden>
       <div id="test-banner-title" class="test-banner-title"></div>
       <div id="test-banner-hand" class="test-banner-hand"></div>
     </div>
 
+    <!-- Prototype tool: the entry to the tools in the free mode. It is not part of the App. -->
+    <div id="tools-strip" class="tools-strip" hidden>
+      <span class="tool-mark">Prototype tool</span>
+      <span id="tools-strip-text" class="tools-strip-text"></span>
+      <button type="button" class="tools-strip-button" data-shell="open-tools">Tools</button>
+    </div>
+
+    <!-- On-site status bar (rule R10; drafts SB-1 to SB-8 of Part 1, section 7.3) -->
     <header id="status-bar" class="status-bar" hidden>
       <button type="button" class="status-zone status-zone-clock" data-control="status-clock">
         <span class="status-cell status-cell-level">
           <span class="status-main"><span id="status-level"></span><span id="status-countdown" class="status-countdown"></span></span>
-          <span class="status-sub">Level · 倒计时</span>
+          <span id="status-clock-label" class="status-sub"></span>
         </span>
         <span class="status-cell">
-          <span id="status-blinds" class="status-main"></span>
-          <span class="status-sub">SB/BB/Ante</span>
+          <span id="status-blinds" class="status-main status-blinds"></span>
+          <span id="status-blinds-label" class="status-sub"></span>
         </span>
       </button>
-      <button type="button" class="status-zone" data-control="status-position">
+      <button type="button" id="status-zone-position" class="status-zone" data-control="status-position">
         <span id="status-position" class="status-main status-position"></span>
-        <span class="status-sub">位置</span>
+        <span id="status-position-label" class="status-sub"></span>
       </button>
       <button type="button" class="status-zone" data-control="status-chips">
         <span id="status-chips" class="status-main"></span>
         <span id="status-depth" class="status-sub"></span>
       </button>
     </header>
+    <div id="status-notices" class="status-notices" hidden></div>
 
-    <main class="screens">
-      <!-- Home page of the prototype. It is not a page of the App. -->
-      <section id="screen-home" class="screen screen-page" hidden>
-        <h1 class="page-title">Poker APP 原型</h1>
-        <p class="page-text">现场主屏（P06）与手牌录入（P07）的交互测试。</p>
-        <label class="field-label" for="session-label">测试标签（可选）</label>
-        <input id="session-label" class="text-field" type="text" maxlength="40" autocomplete="off"
-          placeholder="例如：玩家 A 练习">
-        <p class="page-note">只写一个标签。不要写姓名或其他个人信息。</p>
-        <button type="button" class="button button-primary button-block" data-home="start-test">开始测试</button>
-        <button type="button" class="button button-block" data-home="start-free">自由试用</button>
-        <button type="button" class="button button-block" data-home="open-results">查看结果</button>
-        <p class="page-note">测试结果只保存在这台手机的浏览器中，不发送到任何服务器。</p>
-      </section>
-
-      <!-- Card of one test task. It shows the test hand before the task. -->
-      <section id="screen-task" class="screen screen-page" hidden>
-        <p id="task-progress" class="page-note"></p>
-        <h1 id="task-title" class="page-title"></h1>
-        <div class="test-hand">
-          <div class="test-hand-label">测试手牌</div>
-          <p id="task-situation" class="test-hand-text"></p>
-          <div id="task-reference-block" hidden>
-            <div class="test-hand-label">参考输入</div>
-            <p id="task-reference" class="test-hand-reference"></p>
-            <p class="page-note">用扑克键盘输入。BB、BTN 是位置键，bb 是单位键。</p>
-          </div>
-        </div>
-        <p id="task-timing" class="page-note"></p>
-        <p id="task-previous" class="page-note" hidden></p>
-        <div class="page-spacer"></div>
-        <button type="button" class="button button-primary button-block button-tall" data-task="begin">开始</button>
-        <button type="button" class="button button-block" data-task="end">结束测试</button>
-      </section>
-
+    <!-- The pages. P06 and P07 have their sections here. The other pages make their sections in JavaScript. -->
+    <main id="screens" class="screens">
       <!-- P06 现场主屏 -->
-      <section id="screen-live" class="screen screen-live" hidden>
+      <section id="screen-live" class="screen screen-live" lang="zh-CN" hidden>
         <div class="title-bar">
           <button type="button" class="title-back" data-control="live-back" aria-label="返回">‹</button>
           <h1 id="live-title" class="title-text"></h1>
@@ -117,7 +94,7 @@
       </section>
 
       <!-- P07 手牌录入 -->
-      <section id="screen-input" class="screen screen-input" hidden>
+      <section id="screen-input" class="screen screen-input" lang="zh-CN" hidden>
         <div class="title-bar">
           <button type="button" class="title-back" data-control="input-back" aria-label="返回">‹</button>
           <h1 id="input-title" class="title-text"></h1>
@@ -142,20 +119,10 @@
         </div>
       </section>
 
-      <!-- Results page of the prototype. It is not a page of the App. -->
-      <section id="screen-results" class="screen screen-page" hidden>
-        <h1 class="page-title">测试结果</h1>
-        <div class="results-actions">
-          <button type="button" class="button button-primary button-block" data-results="copy">复制全部结果</button>
-          <p id="copy-status" class="page-note" role="status" aria-live="polite"></p>
-        </div>
-        <div id="results-sessions" class="results-sessions"></div>
-        <label class="field-label" for="results-text">结果文本（复制失败时，手动选择这段文本）</label>
-        <textarea id="results-text" class="results-text" readonly></textarea>
-        <button type="button" class="button button-block" data-results="home">返回首页</button>
-        <button type="button" class="button button-block button-danger" data-results="delete">删除全部结果</button>
-      </section>
     </main>
+
+    <!-- The three first-level entries of the App: Tournaments (P02), Friends (P13), Account (P01) -->
+    <nav id="tab-bar" class="tab-bar" aria-label="Main" hidden></nav>
 
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   </div>

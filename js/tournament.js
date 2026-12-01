@@ -1,5 +1,6 @@
 /**
- * The sample tournament of the prototype and its records.
+ * The records of the tournament in progress: one-tap records, saved hands,
+ * and the movement of the Button. The sample tournament is in situations.js.
  *
  * Source: "Poker PRD Part 2", M4-04 (one-tap records and undo), M4-08 (the
  * context of a hand), M4-09 (save and auto-save), and section 4.3 (the
@@ -23,33 +24,6 @@ const ONE_TAP_COUNT_CHANGES = Object.freeze({
 
 const SAVED_HAND_COUNT_CHANGE = Object.freeze({ recorded: 1, skipped: 0, pending: 0 });
 const AUTO_SAVED_HAND_COUNT_CHANGE = Object.freeze({ recorded: 1, skipped: 0, pending: 1 });
-
-/**
- * Makes the sample tournament. The values come from the page drafts of P06 and P07.
- * @returns {object} the tournament
- */
-export function createSampleTournament() {
-  const tournament = {
-    name: '11-24 赛事',
-    level: 'L5',
-    countdown: '12:34',
-    blinds: { smallBlind: 200, bigBlind: 400, ante: 400 },
-    playerCount: 9,
-    heroPosition: 'BB',
-    chips: 24000,
-    nextHandNumber: 25,
-    counts: { recorded: 21, skipped: 3, pending: 2 },
-    records: [],
-    lastResult: null,
-    continuationHandNumber: null,
-  };
-  // The three sample records #25 to #27 of the page draft P06-A. After them,
-  // the next hand is #28, Hero is in CO, and the counts are 23, 4, and 3.
-  const withSkip = recordOneTap(tournament, RECORD_KIND.SKIP, '14:36');
-  const withPlayed = recordOneTap(withSkip, RECORD_KIND.PLAYED, '14:38');
-  const withFold = recordOneTap(withPlayed, RECORD_KIND.FOLD, '14:40');
-  return { ...withFold, lastResult: null };
-}
 
 /**
  * Gives the context that the App adds to a hand (M4-08-R1).
@@ -104,7 +78,7 @@ export function undoLastOneTap(tournament) {
   }
   return {
     ...tournament,
-    heroPosition: positionBeforeButtonMove(tournament.heroPosition, tournament.playerCount),
+    heroPosition: moveHero(tournament, positionBeforeButtonMove),
     nextHandNumber: tournament.nextHandNumber - 1,
     records: tournament.records.slice(0, -1),
     counts: subtractCounts(tournament.counts, ONE_TAP_COUNT_CHANGES[lastRecord.kind]),
@@ -198,7 +172,7 @@ function createRecord(tournament, { kind, text, isImportant, isAutoSaved, time }
 function advanceToNextHand(tournament) {
   return {
     ...tournament,
-    heroPosition: positionAfterButtonMove(tournament.heroPosition, tournament.playerCount),
+    heroPosition: moveHero(tournament, positionAfterButtonMove),
     nextHandNumber: tournament.nextHandNumber + 1,
   };
 }
@@ -217,4 +191,9 @@ function subtractCounts(counts, change) {
     skipped: -change.skipped,
     pending: -change.pending,
   });
+}
+
+/** Hero's position stays unknown (null) until the player sets up the table. */
+function moveHero(tournament, move) {
+  return tournament.heroPosition === null ? null : move(tournament.heroPosition, tournament.playerCount);
 }
