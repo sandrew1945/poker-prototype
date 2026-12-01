@@ -5,84 +5,160 @@
  * A state is data: the state ID, a short name, the group, the route of the
  * page, the sample situation, the conditions, and the data changes that the
  * state needs. A data change is { path, value }: the path of a field of the
- * session data, for example "tournament.clock.status". A later card adds the
- * states of its pages with data only. All functions are pure.
+ * session data, for example "tournament.clock.status". A path can name an
+ * item of a list by its index, for example "tournament.records.26.text".
+ * A state of P07 also has "draft": the input of the page (LISTED_DRAFT_KIND).
+ * A later card adds the states of its pages with data only. All functions are pure.
+ *
+ * Sources: the drafts SB-status-bar-v2-1 and -2 (Part 1), and the drafts
+ * P06-live-main-v2-1 to -3 and P07-hand-input-v2-1 to -4 (Part 2, section 4.4).
  */
 import { deepCopy, deepFreeze, isObject } from './data-utils.js';
 import { createRoute } from './navigation.js';
 import { findAppPage, isAppPageId } from './page-map.js';
 import { CLOCK_STATUS, SITUATION_ID } from './situations.js';
+import { RECORD_KIND } from './tournament.js';
+
+/** The kinds of the input of a listed state of P07. */
+export const LISTED_DRAFT_KIND = Object.freeze({ NEW: 'new', RECORD: 'record', PAST_HAND: 'pastHand' });
 
 /** Groups that are not App pages. A group of an App page uses the ID of the page, for example "P06". */
 const GROUP_TITLES = Object.freeze({ SB: 'Status bar' });
 
 const P06 = createRoute('P06');
+const P07 = createRoute('P07');
+
+/** The time of the input of hand 28 in the drafts of Part 2. */
+const HAND_28_TIME = '16:17';
+const L5_BLINDS = Object.freeze({ smallBlind: 200, bigBlind: 400, ante: 400 });
+const UNDO_LEVEL_CHANGES = Object.freeze([
+  { path: 'tournament.level', value: 'L6' },
+  { path: 'tournament.countdown', value: '30:00' },
+  { path: 'tournament.blinds', value: { smallBlind: 300, bigBlind: 600, ante: 600 } },
+  { path: 'tournament.clock.undoLevelId', value: 'L5' },
+]);
+const STRUCTURE_ENDED_CHANGES = Object.freeze([
+  { path: 'tournament.level', value: 'L10' },
+  { path: 'tournament.countdown', value: '--:--' },
+  { path: 'tournament.blinds', value: { smallBlind: 800, bigBlind: 1600, ante: 1600 } },
+  { path: 'tournament.clock.status', value: CLOCK_STATUS.STRUCTURE_ENDED },
+]);
+/** The result strip of the one-tap fold of hand 27 (draft P06-A). */
+const FOLD_27_RESULT = Object.freeze({ handNumber: 27, kind: RECORD_KIND.FOLD, text: '', canUndo: true, isUpdate: false });
+const AQS_EXAMPLE_TEXT = 'AQs r BB c / Q72 BB x b1200 BB f';
+
+/**
+ * The record of hand 28 at 16:17 in L5, at CO, with 24,000 chips (drafts P06-B and P06-F).
+ * @param {{ text: string, isDraft: boolean }} hand - the text, and true for a Draft
+ * @returns {object} the record
+ */
+function hand28Record({ text, isDraft }) {
+  return {
+    handNumber: 28,
+    kind: RECORD_KIND.HAND,
+    text,
+    isImportant: false,
+    isDraft,
+    isPositionToCalibrate: false,
+    isToParse: !isDraft,
+    context: { time: HAND_28_TIME, level: 'L5', blinds: L5_BLINDS, heroPosition: 'CO', isPositionToCalibrate: false, chips: 24000 },
+  };
+}
+
+/** Hand 28 after the records #1 to #27: the Button moved, so the next hand is 29 and Hero is in HJ. */
+function afterHand28(record, counts) {
+  return [
+    { path: 'tournament.records.27', value: record },
+    { path: 'tournament.nextHandNumber', value: 29 },
+    { path: 'tournament.heroPosition', value: 'HJ' },
+    { path: 'tournament.counts', value: counts },
+  ];
+}
+
+function newDraft(text, details = {}) {
+  return { kind: LISTED_DRAFT_KIND.NEW, time: HAND_28_TIME, text, ...details };
+}
+
+function statusBarState(stateId, name, situationId, changes = []) {
+  return { stateId, name, group: 'SB', route: P06, situationId, conditions: {}, changes };
+}
+
+function p06State(stateId, name, { situationId = SITUATION_ID.IN_PROGRESS, conditions = {}, changes = [] } = {}) {
+  return { stateId, name, group: 'P06', route: P06, situationId, conditions, changes };
+}
+
+function p07State(stateId, name, draft, { changes = [] } = {}) {
+  return { stateId, name, group: 'P07', route: P07, situationId: SITUATION_ID.IN_PROGRESS, conditions: {}, changes, draft };
+}
 
 export const STATE_LIST = deepFreeze([
-  {
-    stateId: 'SB-1',
-    name: 'Normal',
-    group: 'SB',
-    route: P06,
-    situationId: SITUATION_ID.IN_PROGRESS,
-    conditions: {},
-    changes: [],
-  },
-  {
-    stateId: 'SB-2',
-    name: 'Before the start',
-    group: 'SB',
-    route: P06,
-    situationId: SITUATION_ID.BEFORE_START,
-    conditions: {},
-    changes: [],
-  },
-  {
-    stateId: 'SB-5',
-    name: 'Position to calibrate',
-    group: 'SB',
-    route: P06,
-    situationId: SITUATION_ID.IN_PROGRESS,
-    conditions: {},
-    changes: [{ path: 'tournament.table.isPositionToCalibrate', value: true }],
-  },
-  {
-    stateId: 'SB-6',
-    name: 'Break',
-    group: 'SB',
-    route: P06,
-    situationId: SITUATION_ID.BREAK,
-    conditions: {},
-    changes: [],
-  },
-  {
-    stateId: 'SB-7',
-    name: 'Undo bar after "Next level"',
-    group: 'SB',
-    route: P06,
-    situationId: SITUATION_ID.IN_PROGRESS,
-    conditions: {},
+  statusBarState('SB-1', 'Normal', SITUATION_ID.IN_PROGRESS),
+  statusBarState('SB-2', 'Before the start', SITUATION_ID.BEFORE_START),
+  statusBarState('SB-5', 'Position to calibrate', SITUATION_ID.IN_PROGRESS, [
+    { path: 'tournament.table.isPositionToCalibrate', value: true },
+  ]),
+  statusBarState('SB-6', 'Break', SITUATION_ID.BREAK),
+  statusBarState('SB-7', 'Undo bar after "Next level"', SITUATION_ID.IN_PROGRESS, UNDO_LEVEL_CHANGES),
+  statusBarState('SB-8', 'Structure ended', SITUATION_ID.IN_PROGRESS, STRUCTURE_ENDED_CHANGES),
+
+  p06State('P06-A', 'Usual state, after a one-tap fold', {
+    changes: [{ path: 'tournament.lastResult', value: FOLD_27_RESULT }],
+  }),
+  p06State('P06-E', 'Card keys after "+ Add cards"', {
     changes: [
-      { path: 'tournament.level', value: 'L6' },
-      { path: 'tournament.countdown', value: '30:00' },
-      { path: 'tournament.blinds', value: { smallBlind: 300, bigBlind: 600, ante: 600 } },
-      { path: 'tournament.clock.undoLevelId', value: 'L5' },
+      { path: 'tournament.records.26.text', value: '72o f' },
+      { path: 'tournament.records.26.holeCards', value: '72o' },
+      { path: 'tournament.lastResult', value: { ...FOLD_27_RESULT, text: '72o f' } },
+      { path: 'tournament.cardKeysHandNumber', value: 27 },
     ],
-  },
-  {
-    stateId: 'SB-8',
-    name: 'Structure ended',
-    group: 'SB',
-    route: P06,
-    situationId: SITUATION_ID.IN_PROGRESS,
-    conditions: {},
+  }),
+  p06State('P06-B', 'Continue bar and calibration bar', {
     changes: [
-      { path: 'tournament.level', value: 'L10' },
-      { path: 'tournament.countdown', value: '--:--' },
-      { path: 'tournament.blinds', value: { smallBlind: 800, bigBlind: 1600, ante: 1600 } },
-      { path: 'tournament.clock.status', value: CLOCK_STATUS.STRUCTURE_ENDED },
+      ...afterHand28(hand28Record({ text: 'AKo r2.5bb', isDraft: true }), { recorded: 24, skipped: 4, pending: 4 }),
+      { path: 'tournament.continuationHandNumber', value: 28 },
+      { path: 'tournament.table.isPositionToCalibrate', value: true },
     ],
-  },
+  }),
+  p06State('P06-C', 'Break', { situationId: SITUATION_ID.BREAK }),
+  p06State('P06-D', 'Before the start', { situationId: SITUATION_ID.BEFORE_START }),
+  p06State('P06-F', 'No network, after a save', {
+    conditions: { network: 'off' },
+    changes: [
+      ...afterHand28(hand28Record({ text: AQS_EXAMPLE_TEXT, isDraft: false }), { recorded: 24, skipped: 4, pending: 3 }),
+      {
+        path: 'tournament.lastResult',
+        value: { handNumber: 28, kind: RECORD_KIND.HAND, text: AQS_EXAMPLE_TEXT, canUndo: false, isUpdate: false },
+      },
+    ],
+  }),
+  p06State('P06-G', 'Undo bar after "Next level"', { changes: UNDO_LEVEL_CHANGES }),
+  p06State('P06-H', 'Structure ended', { changes: STRUCTURE_ENDED_CHANGES }),
+
+  p07State('P07-A', 'Opened: full keyboard, "Save" not available', newDraft('')),
+  p07State('P07-B', 'During the input: BB to chips', newDraft('AKo r2.5bb', { isImportant: true })),
+  p07State('P07-C', 'Completion of a Draft that has text', {
+    kind: LISTED_DRAFT_KIND.RECORD,
+    handNumber: 26,
+    text: 'AKo r2.5bb BB c / K72 x BB b1200 f',
+  }),
+  p07State('P07-D', 'System keyboard', newDraft('AKo r2.5bb BB c villain is tight', { usesSystemKeyboard: true })),
+  p07State('P07-G', 'Total bet and added amount', newDraft('AKo b4000 BB r+8000')),
+  p07State('P07-H', 'BB not known', newDraft('AKo b4000'), {
+    changes: [{ path: 'tournament.clock.status', value: CLOCK_STATUS.NOT_SYNCED }],
+  }),
+  p07State('P07-E', 'Position keys for 8 players', newDraft('KQs r2.5bb MP c'), {
+    changes: [{ path: 'tournament.playerCount', value: 8 }],
+  }),
+  p07State('P07-F', 'Position keys for 10 players', newDraft('QQ r1k MP3 c'), {
+    changes: [{ path: 'tournament.playerCount', value: 10 }],
+  }),
+  p07State('P07-I', 'Past hand', { kind: LISTED_DRAFT_KIND.PAST_HAND, time: HAND_28_TIME, text: 'QQ r1k BTN c' }),
+  p07State('P07-J', 'Past hand: selection of the record before it', {
+    kind: LISTED_DRAFT_KIND.PAST_HAND,
+    time: HAND_28_TIME,
+    text: 'QQ r1k BTN c',
+    isPickerOpen: true,
+  }),
 ]);
 
 /**

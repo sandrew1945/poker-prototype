@@ -17,6 +17,9 @@ import { createRoute } from './navigation.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { blindsOf, clockTimeOf, findLevel, levelAtTime, minutesOf, nextLevel } from './structure.js';
 import { RECORD_KIND } from './tournament.js';
+import { CLOCK_STATUS, TOURNAMENT_STATUS } from './tournament-status.js';
+
+export { CLOCK_STATUS, TOURNAMENT_STATUS };
 
 export const SITUATION_ID = Object.freeze({
   NEW_PLAYER: 'new-player',
@@ -27,16 +30,6 @@ export const SITUATION_ID = Object.freeze({
 });
 
 export const DEFAULT_SITUATION_ID = SITUATION_ID.IN_PROGRESS;
-
-export const TOURNAMENT_STATUS = Object.freeze({ IN_PROGRESS: 'inProgress', ENDED: 'ended' });
-
-/** The state of the tournament clock. The status bar shows each one differently. */
-export const CLOCK_STATUS = Object.freeze({
-  RUNNING: 'running',
-  NOT_SYNCED: 'notSynced',
-  BREAK: 'break',
-  STRUCTURE_ENDED: 'structureEnded',
-});
 
 export const SITUATIONS = deepFreeze([
   {
@@ -152,7 +145,7 @@ export function countRecords(records) {
     (counts, record) => ({
       recorded: counts.recorded + (record.kind === RECORD_KIND.SKIP ? 0 : 1),
       skipped: counts.skipped + (record.kind === RECORD_KIND.SKIP ? 1 : 0),
-      pending: counts.pending + (record.isAutoSaved || record.kind === RECORD_KIND.PLAYED ? 1 : 0),
+      pending: counts.pending + (record.isDraft ? 1 : 0),
     }),
     { recorded: 0, skipped: 0, pending: 0 },
   );
@@ -279,6 +272,7 @@ function baseTournament(structure) {
     playerCount: SAMPLE_DATA.part1.table.playersInRotation,
     lastResult: null,
     continuationHandNumber: null,
+    cardKeysHandNumber: null,
   };
 }
 
@@ -354,8 +348,8 @@ function buildRecord(row, structure, snapshots) {
     kind: row.kind,
     text: row.text ?? '',
     isImportant: Boolean(row.isImportant),
-    // A Draft is a hand that the player did not complete. P06 shows it as a pending hand.
-    isAutoSaved: Boolean(row.isDraft),
+    // A Draft is a hand that the player did not complete. P06 counts it as a hand "To complete".
+    isDraft: Boolean(row.isDraft),
     isPositionToCalibrate: Boolean(row.isPositionToCalibrate),
     isToParse: Boolean(row.isToParse),
     context: {
@@ -363,6 +357,7 @@ function buildRecord(row, structure, snapshots) {
       level: level.id,
       blinds: blindsOf(level),
       heroPosition: row.position,
+      isPositionToCalibrate: Boolean(row.isPositionToCalibrate),
       chips: chipsAt(snapshots, row.time),
     },
   };

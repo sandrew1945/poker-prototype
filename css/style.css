@@ -323,22 +323,55 @@ button {
   text-overflow: ellipsis;
 }
 
-.title-important {
-  height: 44px;
-  border: 0;
-  background: transparent;
-  color: var(--color-muted);
-  font-size: 13px;
-  text-align: right;
+/* P06 and P07: the drafts of Part 2 (section 4.4) use gray tones and the accent color for the main action. */
+
+.screen-input .title-bar {
+  grid-template-columns: 104px 1fr 104px;
+}
+
+.title-side {
+  display: flex;
+  justify-content: flex-end;
   padding-right: var(--side-space);
 }
 
+.title-important {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  font-size: 13px;
+}
+
 .title-important[aria-pressed="true"] {
-  color: var(--color-text);
+  border-color: var(--color-primary-pressed);
+  background: var(--color-banner);
+  color: var(--color-on-primary);
   font-weight: bold;
 }
 
+.tag {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border: 1px solid var(--color-accent);
+  border-radius: 10px;
+  background: var(--color-accent-light);
+  color: var(--color-accent);
+  font-size: 11px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
 /* P06: the upper half shows information; the lower half has the controls. */
+
+.live-offline {
+  margin: 0;
+  padding: 6px var(--side-space);
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-panel);
+  font-size: 13px;
+}
 
 .live-upper {
   flex: 1;
@@ -353,9 +386,9 @@ button {
   gap: 8px;
   margin-bottom: 8px;
   padding: 8px 10px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-accent);
   border-radius: var(--radius);
-  background: var(--color-panel);
+  background: var(--color-accent-light);
 }
 
 .continuation-text {
@@ -369,6 +402,38 @@ button {
 }
 
 .continuation-raw {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.break-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.break-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.break-card-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.break-card-title {
+  font-weight: bold;
+}
+
+.break-card-detail {
+  font-size: 12px;
   color: var(--color-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -392,14 +457,19 @@ button {
 }
 
 .section-label {
-  margin-top: 10px;
+  margin-top: 8px;
   font-size: 12px;
   font-weight: bold;
   color: var(--color-muted);
 }
 
 .session-counts {
-  margin-top: 2px;
+  margin-top: 8px;
+}
+
+.no-records {
+  margin: 12px 0 0;
+  color: var(--color-muted);
 }
 
 .recent-records {
@@ -410,36 +480,146 @@ button {
 
 .recent-record {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: 8px;
-  padding: 6px 0;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 0;
+  border: 0;
   border-bottom: 1px solid var(--color-line);
+  background: transparent;
+  text-align: left;
+}
+
+.recent-record:active {
+  background: var(--color-panel);
+}
+
+.recent-record-head {
+  flex-shrink: 0;
+  width: 92px;
+  font-size: 12px;
+  color: var(--color-muted);
 }
 
 .recent-record-main {
+  flex: 1;
   min-width: 0;
+  font-weight: bold;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.recent-record-tag {
+.recent-record-arrow {
   flex-shrink: 0;
-  color: var(--color-muted);
+  color: var(--color-faint);
+  font-size: 18px;
 }
 
 .record-result-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin: 0 var(--side-space) 6px;
   padding: 4px 6px 4px 12px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-accent);
   border-radius: var(--radius);
-  background: var(--color-panel);
+  background: var(--color-accent-light);
 }
 
 .record-result-text {
+  flex: 1;
+  min-width: 0;
+  font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.button-add-cards[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-primary);
+  font-weight: bold;
+}
+
+/* P06-C19: the card keys show above the lower half. They do not cover its controls. */
+.card-keys {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: var(--key-gap);
+  margin: 0 var(--side-space) 6px;
+}
+
+.card-key {
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.card-key.is-selected {
+  border-color: var(--color-accent);
+  background: var(--color-accent-light);
+}
+
+.live-lower {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px var(--side-space) 12px;
+}
+
+.entry-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+/* P2-Q28: "Skip" at the left and the wide control "Fold" in one row. */
+.one-tap-row {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 10px;
+}
+
+.button-skip {
+  min-height: 84px;
+  font-size: 18px;
+}
+
+.button-fold {
+  min-height: 84px;
+  border: 2px solid var(--color-text);
+  font-size: 24px;
+  font-weight: bold;
+}
+
+.button-record {
+  min-height: 72px;
+  font-size: 22px;
+}
+
+/* P07 */
+
+.screen-input {
+  position: relative;
+}
+
+.context-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px var(--side-space);
+  background: var(--color-panel);
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.context-bar.is-control {
+  cursor: pointer;
+}
+
+.context-text {
   flex: 1;
   min-width: 0;
   white-space: nowrap;
@@ -447,51 +627,10 @@ button {
   text-overflow: ellipsis;
 }
 
-.live-lower {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 10px var(--side-space) 12px;
-  border-top: 1px dashed var(--color-faint);
-}
-
-.entry-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
-.button-fold {
-  min-height: 72px;
-  font-size: 20px;
-}
-
-.one-tap-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.button-one-tap {
-  min-height: 60px;
-  font-size: 16px;
-}
-
-.button-record {
-  min-height: 76px;
-  font-size: 20px;
-}
-
-/* P07 */
-
-.context-bar {
-  padding: 6px var(--side-space);
-  background: var(--color-panel);
-  color: var(--color-muted);
-  font-size: 11px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.context-change {
+  flex-shrink: 0;
+  color: var(--color-text);
+  text-decoration: underline;
 }
 
 .input-upper {
@@ -507,7 +646,7 @@ button {
   min-height: 64px;
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-accent);
   border-radius: var(--radius);
   resize: none;
   font-family: inherit;
@@ -515,19 +654,18 @@ button {
   font-weight: bold;
   line-height: 1.4;
   color: var(--color-text);
-  caret-color: var(--color-text);
+  caret-color: var(--color-accent);
+}
+
+/* The accent border shows the input state. */
+.shorthand-input:focus {
+  outline: none;
 }
 
 .shorthand-input::placeholder {
   font-weight: normal;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--color-faint);
-}
-
-.input-hint {
-  margin: 4px 0 0;
-  font-size: 11px;
-  color: var(--color-muted);
 }
 
 .conversion-bar {
@@ -537,10 +675,25 @@ button {
   border-radius: 6px;
   background: var(--color-panel);
   font-size: 12px;
+  font-weight: bold;
   color: var(--color-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* P07-D: the row above the system keyboard (P2-Q32). */
+.system-keys-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px var(--side-space);
+  background: var(--color-bar);
+}
+
+.system-keys-row .button {
+  min-width: 112px;
+  min-height: 44px;
 }
 
 .poker-keyboard {
@@ -557,7 +710,7 @@ button {
 
 .keyboard-row {
   display: grid;
-  grid-template-columns: repeat(9, 1fr);
+  grid-template-columns: repeat(var(--key-count, 9), 1fr);
   gap: var(--key-gap);
 }
 
@@ -592,7 +745,7 @@ button {
 }
 
 .key-label-small {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .key-hint {
@@ -603,7 +756,7 @@ button {
 
 .key-hero {
   border-color: var(--color-primary-pressed);
-  background: var(--color-primary);
+  background: var(--color-banner);
   color: var(--color-on-primary);
 }
 
@@ -618,22 +771,128 @@ button {
   font-size: 15px;
 }
 
+.key-abc {
+  background: var(--color-line);
+}
+
 .key-abc[aria-pressed="true"] {
   background: var(--color-primary);
   color: var(--color-on-primary);
 }
 
 .key-save {
-  border-color: var(--color-primary-pressed);
+  border-color: var(--color-accent);
   border-radius: var(--radius);
-  background: var(--color-primary);
+  background: var(--color-accent);
   color: var(--color-on-primary);
-  font-size: 16px;
+  font-size: 17px;
   font-weight: bold;
 }
 
-.key-save:disabled {
-  opacity: 0.4;
+.key-save:disabled,
+.system-keys-row .button:disabled {
+  border-color: var(--color-line);
+  background: var(--color-panel);
+  color: var(--color-faint);
+  opacity: 1;
+}
+
+/* P07-J: the record list of a past hand, over the dark page. */
+.picker {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.picker-sheet {
+  max-height: 72%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px 14px 0 0;
+  background: var(--color-surface);
+}
+
+.picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px var(--side-space) 6px 16px;
+}
+
+.picker-title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.picker-close {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 24px;
+}
+
+.picker-records {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 var(--side-space) 12px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.picker-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  text-align: left;
+}
+
+.picker-row[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-light);
+}
+
+.picker-radio {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--color-border);
+  border-radius: 50%;
+}
+
+.picker-row[aria-pressed="true"] .picker-radio {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 3px var(--color-surface);
+  background: var(--color-accent);
+}
+
+.picker-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.picker-row-head {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.picker-row-main {
+  font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Shared text of the pages of the prototype tools */

@@ -41,6 +41,10 @@ export const PAGE_ID = Object.freeze({
   TOURNAMENTS: 'P02',
   LIVE_MAIN: 'P06',
   HAND_INPUT: 'P07',
+  HAND_DETAIL: 'P08',
+  HAND_LIST: 'P09',
+  CHIPS: 'P10',
+  STAGE_REVIEW: 'P12',
   FRIENDS: 'P13',
 });
 

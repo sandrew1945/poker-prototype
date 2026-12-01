@@ -8,8 +8,8 @@
  * page gets a context object with the functions of the shell.
  */
 import {
-  createInitialAppState, currentPageRoute, currentTask, goBack, isMeasuring, isRouteAvailable, MODE, navigateTo,
-  recoverAfterReload, registerTap, sessionSnapshot,
+  closeCardKeys, createInitialAppState, currentPageRoute, currentTask, goBack, isMeasuring, isRouteAvailable, MODE,
+  navigateTo, recoverAfterReload, registerTap, sessionSnapshot,
 } from './app-state.js';
 import {
   createRoute, formatRoute, HOME_ROUTE, parseRoute, planHistorySync, previousRoute, routesEqual,
@@ -266,7 +266,8 @@ function handleNoticeAction(action) {
     return;
   }
   // "Undo" of SB-7 and the position keys of SB-5: the cards for P04 and P05 connect them.
-  commit(registerTap(appState, Date.now()));
+  // A tap on a different control closes the card keys of P06 (M4-04-R13).
+  commit(closeCardKeys(registerTap(appState, Date.now())));
   showToast(MESSAGES.notInPrototype);
 }
 

@@ -14,10 +14,16 @@ import { createSessionData, isKnownSituation } from '../js/situations.js';
 import { applyChanges, groupStates, STATE_LIST } from '../js/state-list.js';
 
 describe('the tool "State list"', () => {
-  test('has the six states of the status bar in one group', () => {
+  test('has the six states of the status bar and the 18 states of P06 and P07 (card POKER-27)', () => {
     const groups = groupStates();
-    assert.deepEqual(groups.map((group) => group.title), ['Status bar']);
+    assert.deepEqual(groups.map((group) => group.title), ['Status bar', 'P06 On-site main screen', 'P07 Hand input']);
     assert.deepEqual(groups[0].states.map((state) => state.stateId), ['SB-1', 'SB-2', 'SB-5', 'SB-6', 'SB-7', 'SB-8']);
+    assert.deepEqual(groups[1].states.map((state) => state.stateId), [
+      'P06-A', 'P06-E', 'P06-B', 'P06-C', 'P06-D', 'P06-F', 'P06-G', 'P06-H',
+    ]);
+    assert.deepEqual(groups[2].states.map((state) => state.stateId), [
+      'P07-A', 'P07-B', 'P07-C', 'P07-D', 'P07-G', 'P07-H', 'P07-E', 'P07-F', 'P07-I', 'P07-J',
+    ]);
   });
 
   test('each state is data with a known route, a known situation, and changes that apply', () => {
@@ -31,7 +37,7 @@ describe('the tool "State list"', () => {
   test('a later card can add a state with data only', () => {
     const extra = { stateId: 'P10-F', name: 'No snapshot', group: 'P10', route: { page: 'P10', param: null } };
     const groups = groupStates([...STATE_LIST, { ...extra, situationId: 'in-progress', conditions: {}, changes: [] }]);
-    assert.deepEqual(groups.map((group) => group.title), ['Status bar', 'P10 Chips']);
+    assert.deepEqual(groups.map((group) => group.title).at(-1), 'P10 Chips');
   });
 
   test('the data changes apply to a copy', () => {
@@ -61,7 +67,10 @@ describe('the conditions', () => {
 describe('the test tasks and the test sets', () => {
   test('each test task is complete data', () => {
     for (const task of TEST_TASKS) {
-      assert.match(task.taskId, /^T(0[1-9]|1[0-7])$/, task.id);
+      assert.match(task.taskId, /^T(0[1-9]|1[0-7])(-[a-z]+)?$/, task.id);
+      assert.equal(typeof task.isInPaths, 'boolean', task.id);
+      assert.ok([...task.startEvents].every((type) => Object.values(APP_EVENT).includes(type)), task.id);
+      assert.equal(task.startEvents.length > 0, task.timerStart === TIMER_START.START_EVENT, task.id);
       assert.ok(task.name && task.variant && task.instruction, task.id);
       assert.ok(isKnownSituation(task.situationId), task.id);
       assert.ok(isValidRoute(task.startRoute), task.id);
@@ -83,13 +92,28 @@ describe('the test tasks and the test sets', () => {
     const names = availableTestSets([...TEST_TASKS, t02, t04]).map((set) => set.name);
     assert.deepEqual(names, ['All tasks', 'Path 2', 'Path 3']);
     const all = testTasksOfSet(findTestSet('all'), [t04, ...TEST_TASKS, t02]);
-    assert.deepEqual(all.map((task) => task.taskId), ['T02', 'T04', 'T08', 'T09', 'T09', 'T09']);
+    assert.deepEqual(all.map((task) => task.taskId), [
+      'T02', 'T04', 'T08', 'T08-cards', 'T09', 'T09', 'T09', 'T10', 'T10',
+    ]);
   });
 
-  test('"Path 2" has T08 first, then the three T09 tasks', () => {
-    assert.deepEqual(testTasksOfSet(findTestSet('path-2')).map((task) => task.id), [
-      'T08-fold', 'T09-example-1', 'T09-example-2', 'T09-example-3',
+  test('"All tasks" has the seven test tasks of P06 and P07, in the order of the PRD tasks', () => {
+    assert.deepEqual(testTasksOfSet(findTestSet('all')).map((task) => task.id), [
+      'T08-fold', 'T08-cards', 'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records',
+      'T10-continuation-bar',
     ]);
+  });
+
+  test('"Path 2" has T08 and T09 with example hand 1 (Part 2, section 4.3)', () => {
+    assert.deepEqual(testTasksOfSet(findTestSet('path-2')).map((task) => task.id), ['T08-fold', 'T09-example-1']);
+  });
+
+  test('a task of the prototype is only in "All tasks"', () => {
+    const t01 = { ...TEST_TASKS[0], id: 'T01-new', taskId: 'T01' };
+    const t02 = { ...TEST_TASKS[0], id: 'T02-scan', taskId: 'T02' };
+    const t05 = { ...TEST_TASKS[0], id: 'T05-table', taskId: 'T05' };
+    const path1 = testTasksOfSet(findTestSet('path-1'), [...TEST_TASKS, t01, t02, t05]);
+    assert.deepEqual(path1.map((task) => task.id), ['T01-new', 'T02-scan', 'T05-table', 'T09-example-1']);
   });
 
   test('the expected result compares the event type and each expected detail', () => {

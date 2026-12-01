@@ -8,6 +8,10 @@
  *   shortcut keys and the delete key ("Poker PRD Part 2", section 1.2).
  * - The time of T08 starts when the prototype shows P06 for the task. The time
  *   of T09 starts at the first user action of the task (card POKER-13).
+ * - A task with a preparation (T10 from the continuation bar, card POKER-27)
+ *   starts at an event, for example the tap on "Continue". The steps before
+ *   the event are not measured. The tap that caused the event is the first
+ *   user action of the task.
  *
  * All functions are pure: each returns a new measurement.
  */
@@ -16,6 +20,7 @@
 export const TIMER_START = Object.freeze({
   WHEN_SHOWN: 'whenShown',
   FIRST_ACTION: 'firstAction',
+  START_EVENT: 'startEvent',
 });
 
 /** The time limit of the task T09 in seconds (decision D8). */
@@ -25,7 +30,7 @@ const MILLISECONDS_PER_SECOND = 1000;
 
 /**
  * Starts the measurement of a task.
- * @param {string} timerStart - TIMER_START.WHEN_SHOWN or TIMER_START.FIRST_ACTION
+ * @param {string} timerStart - a TIMER_START value
  * @param {number} shownAtMs - the time when the prototype shows P06 for the task
  * @returns {object} the measurement
  * @throws {RangeError} if an argument is not valid
@@ -39,6 +44,7 @@ export function startMeasurement(timerStart, shownAtMs) {
     timerStart,
     shownAtMs,
     startedAtMs: timerStart === TIMER_START.WHEN_SHOWN ? shownAtMs : null,
+    isWaitingForStartEvent: timerStart === TIMER_START.START_EVENT,
     lastActivityAtMs: shownAtMs,
     taps: 0,
     keyPresses: 0,
@@ -47,24 +53,53 @@ export function startMeasurement(timerStart, shownAtMs) {
 }
 
 /**
- * Records one tap on a control.
+ * Starts the time and the counts at the start event of the task. The tap that
+ * caused the event is the first user action.
+ * @param {object} measurement - the measurement that waits for its start event
+ * @param {number} atMs - the time of the event
+ * @returns {object} the new measurement; the same measurement if it does not wait
+ */
+export function startAtEvent(measurement, atMs) {
+  if (!measurement.isWaitingForStartEvent) {
+    return measurement;
+  }
+  assertTime(atMs);
+  return {
+    ...measurement,
+    isWaitingForStartEvent: false,
+    startedAtMs: atMs,
+    lastActivityAtMs: Math.max(measurement.lastActivityAtMs, atMs),
+    taps: 1,
+    keyPresses: 0,
+    typedFieldIds: [],
+  };
+}
+
+/**
+ * Records one tap on a control. Before the start event, a tap is not counted.
  * @param {object} measurement - the current measurement
  * @param {number} atMs - the time of the tap
  * @returns {object} the new measurement
  */
 export function addTap(measurement, atMs) {
+  if (measurement.isWaitingForStartEvent) {
+    return measurement;
+  }
   return { ...markActivity(measurement, atMs), taps: measurement.taps + 1 };
 }
 
 /**
  * Records one key press in a typed field. The first key press in a field makes
- * that field a typed field.
+ * that field a typed field. Before the start event, a key press is not counted.
  * @param {object} measurement - the current measurement
  * @param {string} fieldId - the ID of the typed field
  * @param {number} atMs - the time of the key press
  * @returns {object} the new measurement
  */
 export function addKeyPress(measurement, fieldId, atMs) {
+  if (measurement.isWaitingForStartEvent) {
+    return measurement;
+  }
   const typedFieldIds = measurement.typedFieldIds.includes(fieldId)
     ? measurement.typedFieldIds
     : [...measurement.typedFieldIds, fieldId];

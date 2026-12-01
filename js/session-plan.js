@@ -2,15 +2,22 @@
  * The test tasks and the test sets of the test mode.
  *
  * A test task is data: the ID of the test task, the task ID of the PRD (T01 to
- * T17), a name, the instruction for the player, a sample situation, a start
- * page, the start rule of the time, the end condition (the events that end
- * the task), an optional time limit, and an optional expected result.
+ * T17) or an ID of the prototype, a name, the instruction for the player, a
+ * sample situation, a start page, the start rule of the time, the start events
+ * (for the start rule TIMER_START.START_EVENT), the end condition (the events
+ * that end the task), the stop events, an optional time limit, an optional
+ * expected result, and isInPaths (false: the task is only in "All tasks").
  * A later card adds a test task with one more entry in TEST_TASKS. If its page
  * reports a new event, the card also adds the event in app-events.js.
  *
+ * A test task that is not a task of the PRD has an ID of the prototype that
+ * starts with the PRD task that it extends, for example "T08-cards".
+ *
  * A test set is a list of PRD task IDs. Sources: section 9.2 of the main page
- * "Poker PRD" (the four paths) and the card POKER-13 (the four test tasks of
- * T08 and T09). All functions are pure.
+ * "Poker PRD" (the four paths), section 4.3 of "Poker PRD Part 2" (the paths 1
+ * and 2 use T09 with example hand 1), the card POKER-13 (T08 and T09), and the
+ * card POKER-27 (T08 with cards, and T10 from the last records and from the
+ * continuation bar). All functions are pure.
  */
 import { APP_EVENT } from './app-events.js';
 import { deepFreeze } from './data-utils.js';
@@ -22,6 +29,19 @@ const P06 = createRoute('P06');
 const RECORD_EVENTS = [APP_EVENT.ONE_TAP_RECORDED, APP_EVENT.HAND_SAVED];
 const T09_NAME = 'Quick record of a hand and save';
 const T09_INSTRUCTION_END = 'Type the reference input with the poker keyboard, then save the hand.';
+const T10_NAME = 'Complete a hand';
+/** The timing note of the task card for each start rule of the time. */
+const TIMING_NOTES = Object.freeze({
+  [TIMER_START.WHEN_SHOWN]: 'Timing: the time starts when the page shows. It stops at the end of the task.',
+  [TIMER_START.FIRST_ACTION]: 'Timing: the time starts at your first tap on the page. It stops at the end of the task.',
+  [TIMER_START.START_EVENT]:
+    'Timing: the preparation is not measured. The time starts at the tap that starts the measured part. ' +
+    'It stops at the end of the task.',
+});
+
+/** The Draft #26 of the sample data and its completion (Part 2, M4-10-A5 and M4-10-A10). */
+const DRAFT_26_TEXT = 'AKo r2.5bb BB c';
+const DRAFT_26_ADDED_TEXT = '/ K72 x BB b1200 f';
 
 export const TEST_TASKS = deepFreeze([
   {
@@ -36,10 +56,12 @@ export const TEST_TASKS = deepFreeze([
     startRoute: P06,
     conditions: {},
     timerStart: TIMER_START.WHEN_SHOWN,
+    startEvents: [],
     endEvents: RECORD_EVENTS,
     stopEvents: [APP_EVENT.HAND_INPUT_LEFT],
     timeLimitSeconds: null,
     expected: { type: APP_EVENT.ONE_TAP_RECORDED, kind: 'fold' },
+    isInPaths: true,
   },
   t09Task(
     'example-1',
@@ -47,6 +69,7 @@ export const TEST_TASKS = deepFreeze([
     'Hole cards AKo. Hero raises to 2.5BB, and BB calls. You do not remember the rest.',
     'AKo r2.5bb BB c',
     ['A', 'K', 'o', 'r', '2', '.', '5', 'bb', 'BB', 'c'],
+    true,
   ),
   t09Task(
     'example-2',
@@ -54,6 +77,7 @@ export const TEST_TASKS = deepFreeze([
     'Hero raises with AQs (you do not remember the amount), and BB calls. Flop Q72: BB checks, Hero bets 1,200, and BB folds.',
     'AQs r BB c / Q72 BB x b1200 BB f',
     ['A', 'Q', 's', 'r', 'BB', 'c', '/', 'Q', '7', '2', 'BB', 'x', 'b', '1', '2', '0', '0', 'BB', 'f'],
+    false,
   ),
   t09Task(
     'example-3',
@@ -68,7 +92,71 @@ export const TEST_TASKS = deepFreeze([
       '/', '9', '♥', 'x', 'BTN', 'x',
       '/', 'BTN', 'K', '♣', 'Q', '♣',
     ],
+    false,
   ),
+  {
+    id: 'T08-cards',
+    taskId: 'T08-cards',
+    name: 'Record a fold and add the hole cards',
+    variant: 'Fold, then "+ Add cards" 72o',
+    instruction:
+      'In this hand you folded 7♠2♦ before the flop. Record the fold. Then add the hole cards: ' +
+      'tap "+ Add cards" and press 7, 2, o.',
+    reference: null,
+    keySequence: ['7', '2', 'o'],
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startRoute: P06,
+    conditions: {},
+    timerStart: TIMER_START.WHEN_SHOWN,
+    startEvents: [],
+    endEvents: [APP_EVENT.FOLD_CARDS_ADDED],
+    stopEvents: [APP_EVENT.HAND_INPUT_LEFT, APP_EVENT.HAND_SAVED],
+    timeLimitSeconds: null,
+    expected: { type: APP_EVENT.FOLD_CARDS_ADDED, text: '72o f' },
+    isInPaths: false,
+  },
+  {
+    id: 'T10-last-records',
+    taskId: 'T10',
+    name: T10_NAME,
+    variant: 'Draft #26 from the last records',
+    instruction:
+      `Hand 26 is a Draft: "${DRAFT_26_TEXT}". Flop K72: you check, BB bets 1,200, and you fold. ` +
+      'Tap the Draft #26 in the last records. Type the reference input with the poker keyboard, then save the hand.',
+    reference: DRAFT_26_ADDED_TEXT,
+    keySequence: ['/', 'K', '7', '2', 'x', 'BB', 'b', '1', '2', '0', '0', 'f'],
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startRoute: P06,
+    conditions: {},
+    timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
+    endEvents: RECORD_EVENTS,
+    stopEvents: [APP_EVENT.HAND_INPUT_LEFT],
+    timeLimitSeconds: null,
+    expected: { type: APP_EVENT.HAND_SAVED, handNumber: 26, text: `${DRAFT_26_TEXT} ${DRAFT_26_ADDED_TEXT}` },
+    isInPaths: false,
+  },
+  {
+    id: 'T10-continuation-bar',
+    taskId: 'T10',
+    name: T10_NAME,
+    variant: 'Draft from the continuation bar',
+    instruction:
+      'Preparation, not measured: tap "Record hand", type AKo r2.5bb, and tap the back control. ' +
+      'Then the measured part: tap "Continue", type BB c, and save the hand.',
+    reference: null,
+    keySequence: ['BB', 'c'],
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startRoute: P06,
+    conditions: {},
+    timerStart: TIMER_START.START_EVENT,
+    startEvents: [APP_EVENT.DRAFT_OPENED],
+    endEvents: RECORD_EVENTS,
+    stopEvents: [APP_EVENT.HAND_INPUT_LEFT],
+    timeLimitSeconds: null,
+    expected: { type: APP_EVENT.HAND_SAVED, handNumber: 28, text: 'AKo r2.5bb BB c' },
+    isInPaths: false,
+  },
 ]);
 
 /** The test sets. A set without taskIds has all test tasks. */
@@ -82,7 +170,7 @@ export const TEST_SETS = deepFreeze([
 
 export const DEFAULT_TEST_SET_ID = 'all';
 
-function t09Task(exampleId, variant, situation, reference, keySequence) {
+function t09Task(exampleId, variant, situation, reference, keySequence, isInPaths) {
   return {
     id: `T09-${exampleId}`,
     taskId: 'T09',
@@ -95,10 +183,12 @@ function t09Task(exampleId, variant, situation, reference, keySequence) {
     startRoute: P06,
     conditions: {},
     timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
     endEvents: [APP_EVENT.HAND_SAVED, APP_EVENT.ONE_TAP_RECORDED],
     stopEvents: [APP_EVENT.HAND_INPUT_LEFT],
     timeLimitSeconds: TIME_LIMIT_SECONDS,
     expected: { type: APP_EVENT.HAND_SAVED, text: reference },
+    isInPaths,
   };
 }
 
@@ -123,9 +213,9 @@ export function findTestSet(setId, sets = TEST_SETS) {
 }
 
 /**
- * Gives the test tasks of a set: the tasks of each PRD task of the set, in
- * the order of the set. The set "All tasks" gives all test tasks, ordered by
- * the PRD task ID.
+ * Gives the test tasks of a set: the tasks of each PRD task of the set that
+ * are in the paths, in the order of the set. The set "All tasks" gives all
+ * test tasks, ordered by the number of the PRD task ID.
  * @param {object} set - the test set
  * @param {object[]} [tasks] - the test tasks
  * @returns {object[]} the test tasks that the prototype has
@@ -134,7 +224,7 @@ export function testTasksOfSet(set, tasks = TEST_TASKS) {
   if (set.taskIds === null) {
     return [...tasks].sort((first, second) => taskNumber(first.taskId) - taskNumber(second.taskId));
   }
-  return set.taskIds.flatMap((taskId) => tasks.filter((task) => task.taskId === taskId));
+  return set.taskIds.flatMap((taskId) => tasks.filter((task) => isPathTaskOf(task, taskId)));
 }
 
 /**
@@ -148,7 +238,7 @@ export function isSetAvailable(set, tasks = TEST_TASKS) {
   if (set.taskIds === null) {
     return tasks.length > 0;
   }
-  return set.taskIds.every((taskId) => tasks.some((task) => task.taskId === taskId));
+  return set.taskIds.every((taskId) => tasks.some((task) => isPathTaskOf(task, taskId)));
 }
 
 /**
@@ -180,11 +270,15 @@ export function matchesExpected(task, event) {
  * @returns {string} the note
  */
 export function timingNote(task) {
-  return task.timerStart === TIMER_START.WHEN_SHOWN
-    ? 'Timing: the time starts when the page shows. It stops at the end of the task.'
-    : 'Timing: the time starts at your first tap on the page. It stops at the end of the task.';
+  return TIMING_NOTES[task.timerStart];
 }
 
+/** A task of a path has the PRD task ID of the path. A task with isInPaths = false is only in "All tasks". */
+function isPathTaskOf(task, taskId) {
+  return task.taskId === taskId && task.isInPaths !== false;
+}
+
+/** The number of the PRD task, also for an ID of the prototype: "T08-cards" gives 8. */
 function taskNumber(taskId) {
-  return Number(taskId.slice(1));
+  return Number.parseInt(taskId.slice(1), 10);
 }

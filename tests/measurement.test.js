@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import {
-  addKeyPress, addTap, countUserActions, isWithinTimeLimit, median, startMeasurement,
+  addKeyPress, addTap, countUserActions, isWithinTimeLimit, median, startAtEvent, startMeasurement,
   summarizeMeasurement, TIMER_START,
 } from '../js/measurement.js';
 
@@ -31,6 +31,20 @@ describe('start of the timer', () => {
   test('the time is not known if the timer did not start', () => {
     const measurement = startMeasurement(TIMER_START.FIRST_ACTION, SHOWN_AT);
     assert.equal(summarizeMeasurement(measurement, SHOWN_AT + 5000).timeMs, null);
+  });
+
+  test('T10 from the continuation bar: the time starts at the start event; earlier taps are not counted', () => {
+    let measurement = startMeasurement(TIMER_START.START_EVENT, SHOWN_AT);
+    measurement = addTap(measurement, SHOWN_AT + 1000);
+    measurement = addKeyPress(measurement, 'shorthand', SHOWN_AT + 2000);
+    assert.deepEqual([measurement.taps, measurement.keyPresses, measurement.startedAtMs], [0, 0, null]);
+    measurement = startAtEvent(measurement, SHOWN_AT + 5000);
+    measurement = addKeyPress(measurement, 'shorthand', SHOWN_AT + 6000);
+    measurement = addTap(measurement, SHOWN_AT + 7000);
+    assert.deepEqual(summarizeMeasurement(measurement, SHOWN_AT + 7000), {
+      timeMs: 2000, userActions: 3, typedFields: 1, keyPresses: 1,
+    });
+    assert.equal(startAtEvent(measurement, SHOWN_AT + 8000), measurement);
   });
 
   test('rejects a timer start or a time that is not valid', () => {

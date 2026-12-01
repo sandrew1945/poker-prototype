@@ -74,7 +74,7 @@ describe('the five sample situations', () => {
     assert.deepEqual([hand10.context.time, hand10.context.level, hand10.context.heroPosition, hand10.context.chips], ['15:06', 'L3', 'CO', 21500]);
     const hand19 = records[18];
     assert.deepEqual([hand19.context.level, hand19.context.heroPosition, hand19.context.chips], ['L5', 'CO', 18400]);
-    assert.equal(records[25].isAutoSaved, true);
+    assert.equal(records[25].isDraft, true);
   });
 
   test('"Break": the break after L6, with the next Level L7', () => {
@@ -117,7 +117,7 @@ describe('the five sample situations', () => {
       assert.equal(record.context.level, hand.levelId, label);
       assert.equal(record.context.heroPosition, hand.position, label);
       assert.equal(record.text, hand.text, label);
-      assert.equal(record.isAutoSaved, Boolean(hand.isDraft), label);
+      assert.equal(record.isDraft, Boolean(hand.isDraft), label);
       assert.equal(record.isImportant, Boolean(hand.isImportant), label);
       if (hand.time) {
         assert.equal(record.context.time, hand.time, label);

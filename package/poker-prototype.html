@@ -336,22 +336,55 @@ button {
   text-overflow: ellipsis;
 }
 
-.title-important {
-  height: 44px;
-  border: 0;
-  background: transparent;
-  color: var(--color-muted);
-  font-size: 13px;
-  text-align: right;
+/* P06 and P07: the drafts of Part 2 (section 4.4) use gray tones and the accent color for the main action. */
+
+.screen-input .title-bar {
+  grid-template-columns: 104px 1fr 104px;
+}
+
+.title-side {
+  display: flex;
+  justify-content: flex-end;
   padding-right: var(--side-space);
 }
 
+.title-important {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  font-size: 13px;
+}
+
 .title-important[aria-pressed="true"] {
-  color: var(--color-text);
+  border-color: var(--color-primary-pressed);
+  background: var(--color-banner);
+  color: var(--color-on-primary);
   font-weight: bold;
 }
 
+.tag {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border: 1px solid var(--color-accent);
+  border-radius: 10px;
+  background: var(--color-accent-light);
+  color: var(--color-accent);
+  font-size: 11px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
 /* P06: the upper half shows information; the lower half has the controls. */
+
+.live-offline {
+  margin: 0;
+  padding: 6px var(--side-space);
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-panel);
+  font-size: 13px;
+}
 
 .live-upper {
   flex: 1;
@@ -366,9 +399,9 @@ button {
   gap: 8px;
   margin-bottom: 8px;
   padding: 8px 10px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-accent);
   border-radius: var(--radius);
-  background: var(--color-panel);
+  background: var(--color-accent-light);
 }
 
 .continuation-text {
@@ -382,6 +415,38 @@ button {
 }
 
 .continuation-raw {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.break-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.break-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.break-card-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.break-card-title {
+  font-weight: bold;
+}
+
+.break-card-detail {
+  font-size: 12px;
   color: var(--color-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -405,14 +470,19 @@ button {
 }
 
 .section-label {
-  margin-top: 10px;
+  margin-top: 8px;
   font-size: 12px;
   font-weight: bold;
   color: var(--color-muted);
 }
 
 .session-counts {
-  margin-top: 2px;
+  margin-top: 8px;
+}
+
+.no-records {
+  margin: 12px 0 0;
+  color: var(--color-muted);
 }
 
 .recent-records {
@@ -423,36 +493,146 @@ button {
 
 .recent-record {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: 8px;
-  padding: 6px 0;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 0;
+  border: 0;
   border-bottom: 1px solid var(--color-line);
+  background: transparent;
+  text-align: left;
+}
+
+.recent-record:active {
+  background: var(--color-panel);
+}
+
+.recent-record-head {
+  flex-shrink: 0;
+  width: 92px;
+  font-size: 12px;
+  color: var(--color-muted);
 }
 
 .recent-record-main {
+  flex: 1;
   min-width: 0;
+  font-weight: bold;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.recent-record-tag {
+.recent-record-arrow {
   flex-shrink: 0;
-  color: var(--color-muted);
+  color: var(--color-faint);
+  font-size: 18px;
 }
 
 .record-result-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin: 0 var(--side-space) 6px;
   padding: 4px 6px 4px 12px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-accent);
   border-radius: var(--radius);
-  background: var(--color-panel);
+  background: var(--color-accent-light);
 }
 
 .record-result-text {
+  flex: 1;
+  min-width: 0;
+  font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.button-add-cards[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-primary);
+  font-weight: bold;
+}
+
+/* P06-C19: the card keys show above the lower half. They do not cover its controls. */
+.card-keys {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: var(--key-gap);
+  margin: 0 var(--side-space) 6px;
+}
+
+.card-key {
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.card-key.is-selected {
+  border-color: var(--color-accent);
+  background: var(--color-accent-light);
+}
+
+.live-lower {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px var(--side-space) 12px;
+}
+
+.entry-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+/* P2-Q28: "Skip" at the left and the wide control "Fold" in one row. */
+.one-tap-row {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 10px;
+}
+
+.button-skip {
+  min-height: 84px;
+  font-size: 18px;
+}
+
+.button-fold {
+  min-height: 84px;
+  border: 2px solid var(--color-text);
+  font-size: 24px;
+  font-weight: bold;
+}
+
+.button-record {
+  min-height: 72px;
+  font-size: 22px;
+}
+
+/* P07 */
+
+.screen-input {
+  position: relative;
+}
+
+.context-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px var(--side-space);
+  background: var(--color-panel);
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.context-bar.is-control {
+  cursor: pointer;
+}
+
+.context-text {
   flex: 1;
   min-width: 0;
   white-space: nowrap;
@@ -460,51 +640,10 @@ button {
   text-overflow: ellipsis;
 }
 
-.live-lower {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 10px var(--side-space) 12px;
-  border-top: 1px dashed var(--color-faint);
-}
-
-.entry-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
-.button-fold {
-  min-height: 72px;
-  font-size: 20px;
-}
-
-.one-tap-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.button-one-tap {
-  min-height: 60px;
-  font-size: 16px;
-}
-
-.button-record {
-  min-height: 76px;
-  font-size: 20px;
-}
-
-/* P07 */
-
-.context-bar {
-  padding: 6px var(--side-space);
-  background: var(--color-panel);
-  color: var(--color-muted);
-  font-size: 11px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.context-change {
+  flex-shrink: 0;
+  color: var(--color-text);
+  text-decoration: underline;
 }
 
 .input-upper {
@@ -520,7 +659,7 @@ button {
   min-height: 64px;
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-accent);
   border-radius: var(--radius);
   resize: none;
   font-family: inherit;
@@ -528,19 +667,18 @@ button {
   font-weight: bold;
   line-height: 1.4;
   color: var(--color-text);
-  caret-color: var(--color-text);
+  caret-color: var(--color-accent);
+}
+
+/* The accent border shows the input state. */
+.shorthand-input:focus {
+  outline: none;
 }
 
 .shorthand-input::placeholder {
   font-weight: normal;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--color-faint);
-}
-
-.input-hint {
-  margin: 4px 0 0;
-  font-size: 11px;
-  color: var(--color-muted);
 }
 
 .conversion-bar {
@@ -550,10 +688,25 @@ button {
   border-radius: 6px;
   background: var(--color-panel);
   font-size: 12px;
+  font-weight: bold;
   color: var(--color-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* P07-D: the row above the system keyboard (P2-Q32). */
+.system-keys-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px var(--side-space);
+  background: var(--color-bar);
+}
+
+.system-keys-row .button {
+  min-width: 112px;
+  min-height: 44px;
 }
 
 .poker-keyboard {
@@ -570,7 +723,7 @@ button {
 
 .keyboard-row {
   display: grid;
-  grid-template-columns: repeat(9, 1fr);
+  grid-template-columns: repeat(var(--key-count, 9), 1fr);
   gap: var(--key-gap);
 }
 
@@ -605,7 +758,7 @@ button {
 }
 
 .key-label-small {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .key-hint {
@@ -616,7 +769,7 @@ button {
 
 .key-hero {
   border-color: var(--color-primary-pressed);
-  background: var(--color-primary);
+  background: var(--color-banner);
   color: var(--color-on-primary);
 }
 
@@ -631,22 +784,128 @@ button {
   font-size: 15px;
 }
 
+.key-abc {
+  background: var(--color-line);
+}
+
 .key-abc[aria-pressed="true"] {
   background: var(--color-primary);
   color: var(--color-on-primary);
 }
 
 .key-save {
-  border-color: var(--color-primary-pressed);
+  border-color: var(--color-accent);
   border-radius: var(--radius);
-  background: var(--color-primary);
+  background: var(--color-accent);
   color: var(--color-on-primary);
-  font-size: 16px;
+  font-size: 17px;
   font-weight: bold;
 }
 
-.key-save:disabled {
-  opacity: 0.4;
+.key-save:disabled,
+.system-keys-row .button:disabled {
+  border-color: var(--color-line);
+  background: var(--color-panel);
+  color: var(--color-faint);
+  opacity: 1;
+}
+
+/* P07-J: the record list of a past hand, over the dark page. */
+.picker {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.picker-sheet {
+  max-height: 72%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px 14px 0 0;
+  background: var(--color-surface);
+}
+
+.picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px var(--side-space) 6px 16px;
+}
+
+.picker-title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.picker-close {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 24px;
+}
+
+.picker-records {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 var(--side-space) 12px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.picker-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  text-align: left;
+}
+
+.picker-row[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-light);
+}
+
+.picker-radio {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--color-border);
+  border-radius: 50%;
+}
+
+.picker-row[aria-pressed="true"] .picker-radio {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 3px var(--color-surface);
+  background: var(--color-accent);
+}
+
+.picker-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.picker-row-head {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.picker-row-main {
+  font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Shared text of the pages of the prototype tools */
@@ -1017,27 +1276,33 @@ const __builtModules = new Map();
 __builtModules.set("js/app-events.js", (() => {
 /**
  * The events that the App pages report. A page reports an event with the one
- * function reportEvent() of app-state.js. In the test mode, an event can end
- * the current test task (see session-plan.js).
+ * function reportEvent() of app-state.js. In the test mode, an event can start,
+ * end, or stop the current test task (see session-plan.js).
  *
  * An event is { type, ...details }. A later card adds the events of its pages
  * here, for example "snapshotSaved".
  */
 
 const APP_EVENT = Object.freeze({
-  /** P06: a one-tap record (Fold, Skip, or the old mark "played"). Details: kind, text. */
+  /** P06: a one-tap record ("Fold" or "Skip"). Details: kind, text. */
   ONE_TAP_RECORDED: 'oneTapRecorded',
-  /** P07: the player saved the hand. Details: text. */
+  /** P06: the card keys made the hole cards of a fold complete, for example "72o". Details: handNumber, text. */
+  FOLD_CARDS_ADDED: 'foldCardsAdded',
+  /** P06: the player opened a Draft from the continuation bar or from the last records. Details: handNumber, source. */
+  DRAFT_OPENED: 'draftOpened',
+  /** P07: the player saved the hand. Details: handNumber, text. */
   HAND_SAVED: 'handSaved',
   /** P07: the player left the page before the save. Details: text (the auto-saved text, or ""). */
   HAND_INPUT_LEFT: 'handInputLeft',
 });
 
+/** Where the player opened a Draft (the detail "source" of DRAFT_OPENED). */
+const DRAFT_SOURCE = Object.freeze({ CONTINUATION_BAR: 'continuationBar', LAST_RECORDS: 'lastRecords' });
+
 /** The text of a one-tap record in the test results. */
 const ONE_TAP_RESULT_TEXTS = Object.freeze({
   fold: 'Fold (hole cards unknown)',
   skip: 'Skip',
-  played: 'Played (mark only)',
 });
 
 /**
@@ -1062,7 +1327,89 @@ function createAppEvent(type, details = {}) {
 function oneTapResultText(kind) {
   return ONE_TAP_RESULT_TEXTS[kind] ?? kind;
 }
-return Object.freeze({ APP_EVENT, createAppEvent, oneTapResultText });
+return Object.freeze({ APP_EVENT, DRAFT_SOURCE, createAppEvent, oneTapResultText });
+})());
+
+// ---- js/card-keys.js
+__builtModules.set("js/card-keys.js", (() => {
+/**
+ * The card keys of the page P06 (P06-C19): the quick way to add the hole cards
+ * of a one-tap fold after "+ Add cards".
+ *
+ * Source: "Poker PRD Part 2", M4-04-R13 and M4-04-A9. The keys are the 13
+ * ranks, "s", "o", and the delete key. The player presses two ranks, then "s"
+ * or "o" if necessary, for example 7, 2, o. The App saves the cards at each key
+ * press. The keys record only a hole-card class, not the suits (P2-Q24).
+ * All functions are pure.
+ */
+
+const CARD_KEY_ID = Object.freeze({ SUITED: 's', OFFSUIT: 'o', DELETE: 'delete' });
+
+const RANKS = Object.freeze(['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6', '5', '4', '3', '2']);
+const CLASS_KEYS = Object.freeze([CARD_KEY_ID.SUITED, CARD_KEY_ID.OFFSUIT]);
+const HOLE_CARD_COUNT = 2;
+
+/** The keys in the order of the draft P06-E: two rows of eight keys. */
+const CARD_KEYS = Object.freeze([
+  ...RANKS.map((rank) => Object.freeze({ id: rank, label: rank, hint: '' })),
+  Object.freeze({ id: CARD_KEY_ID.SUITED, label: 's', hint: 'suited' }),
+  Object.freeze({ id: CARD_KEY_ID.OFFSUIT, label: 'o', hint: 'offsuit' }),
+  Object.freeze({ id: CARD_KEY_ID.DELETE, label: '⌫', hint: 'delete' }),
+]);
+
+/**
+ * Tells if an ID is the ID of a card key.
+ * @param {unknown} keyId - the ID
+ * @returns {boolean} true for a rank, "s", "o", or the delete key
+ */
+function isCardKeyId(keyId) {
+  return CARD_KEYS.some((key) => key.id === keyId);
+}
+
+/**
+ * Applies one card key to the hole cards.
+ * - A rank adds the rank if fewer than two ranks are there.
+ * - "s" or "o" adds the class after two different ranks. A second class key replaces the class.
+ * - The delete key removes the last character.
+ * A key that does not fit changes nothing. It is still one key press.
+ * @param {string} holeCards - the hole cards before the key, for example "72"
+ * @param {string} keyId - the ID of the key
+ * @returns {string} the hole cards after the key, for example "72o"
+ * @throws {RangeError} if the key is not a card key
+ */
+function applyCardKey(holeCards, keyId) {
+  if (!isCardKeyId(keyId)) {
+    throw new RangeError(`Unknown card key "${keyId}".`);
+  }
+  if (keyId === CARD_KEY_ID.DELETE) {
+    return holeCards.slice(0, -1);
+  }
+  const ranks = ranksOf(holeCards);
+  if (RANKS.includes(keyId)) {
+    return ranks.length < HOLE_CARD_COUNT ? `${holeCards}${keyId}` : holeCards;
+  }
+  const canHaveClass = ranks.length === HOLE_CARD_COUNT && ranks[0] !== ranks[1];
+  return canHaveClass ? `${ranks.join('')}${keyId}` : holeCards;
+}
+
+/**
+ * Tells if the hole cards are a complete class: a pair, or two ranks with "s" or "o".
+ * @param {string} holeCards - the hole cards, for example "72o" or "QQ"
+ * @returns {boolean} true if the class is complete
+ */
+function isCompleteHoleCards(holeCards) {
+  const ranks = ranksOf(holeCards);
+  if (ranks.length !== HOLE_CARD_COUNT) {
+    return false;
+  }
+  const isPair = ranks[0] === ranks[1];
+  return isPair || CLASS_KEYS.includes(holeCards.slice(HOLE_CARD_COUNT));
+}
+
+function ranksOf(holeCards) {
+  return Array.from(holeCards).filter((character) => RANKS.includes(character));
+}
+return Object.freeze({ CARD_KEY_ID, CARD_KEYS, isCardKeyId, applyCardKey, isCompleteHoleCards });
 })());
 
 // ---- js/data-utils.js
@@ -1313,12 +1660,13 @@ return Object.freeze({ positionsFor, displayPositionNames, shortPositionName, po
 
 // ---- js/keyboard.js
 __builtModules.set("js/keyboard.js", (() => {
-const { positionsFor } = __builtModules.get("js/positions.js");
+const { displayPositionNames, positionsFor } = __builtModules.get("js/positions.js");
 /**
  * The poker keyboard of the page P07: the keys and the text rules.
  *
  * Source: "Poker PRD Part 2", section 4.2 (the text of each key and the space
- * rules) and M4-02 (the delete key). All functions are pure.
+ * rules), M4-02 (the delete key), and the drafts P07-hand-input-v2-1 to -3 (the
+ * English hints and the position names). All functions are pure.
  */
 
 /** The kind of a key gives its space rule (Part 2, section 4.2). */
@@ -1347,15 +1695,15 @@ function continuationKey(text, hint = '') {
 
 /** Row K2: the action keys. */
 const ACTION_KEYS = Object.freeze([
-  wordStartKey('f', '弃牌'),
-  wordStartKey('x', '过牌'),
-  wordStartKey('c', '跟注'),
-  wordStartKey('b', '下注'),
-  wordStartKey('r', '加注到'),
-  wordStartKey('ai', '全下'),
-  wordStartKey('/', '下一街', true),
-  wordStartKey('win', '赢'),
-  wordStartKey('lose', '输'),
+  wordStartKey('f', 'fold'),
+  wordStartKey('x', 'check'),
+  wordStartKey('c', 'call'),
+  wordStartKey('b', 'bet'),
+  wordStartKey('r', 'raise to'),
+  wordStartKey('ai', 'all-in'),
+  wordStartKey('/', 'street', true),
+  wordStartKey('win'),
+  wordStartKey('lose'),
 ]);
 
 /** Row K3: the rank keys. */
@@ -1365,10 +1713,10 @@ const RANK_KEYS = Object.freeze(['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6'].ma
 const NUMBER_KEYS = Object.freeze([
   ...['5', '4', '3', '2', '1', '0', '.'].map((digit) => continuationKey(digit)),
   continuationKey('k', '×1000'),
-  continuationKey('bb', 'BB倍数'),
+  continuationKey('bb', 'BB'),
 ]);
 
-const DELETE_KEY = makeKey({ id: DELETE_KEY_ID, label: '⌫', hint: '删除', text: '', kind: KEY_KIND.DELETE });
+const DELETE_KEY = makeKey({ id: DELETE_KEY_ID, label: '⌫', hint: 'delete', text: '', kind: KEY_KIND.DELETE });
 
 /** Row K5: the suit keys, the category keys, and the delete key. */
 const SUIT_KEYS = Object.freeze([
@@ -1376,23 +1724,42 @@ const SUIT_KEYS = Object.freeze([
   continuationKey('♥'),
   continuationKey('♦'),
   continuationKey('♣'),
-  continuationKey('s', '同花'),
-  continuationKey('o', '杂色'),
-  continuationKey('?', '未知牌'),
-  continuationKey('+', '加注额'),
+  continuationKey('s', 'suited'),
+  continuationKey('o', 'offsuit'),
+  continuationKey('?', 'unknown'),
+  continuationKey('+', 'raise by'),
   DELETE_KEY,
 ]);
 
 /** Row K6: the space key. The other two controls of row K6 are not keys. */
-const SPACE_KEY = makeKey({ id: SPACE_KEY_ID, label: '空格', text: ' ', kind: KEY_KIND.CONTINUATION });
+const SPACE_KEY = makeKey({ id: SPACE_KEY_ID, label: 'space', text: ' ', kind: KEY_KIND.CONTINUATION });
 
 /**
- * Gives the position keys (row K1) for a number of players.
+ * Gives the position keys (row K1) for a number of players. The names are
+ * those of Part 1: UTG, MP1, MP2, LJ, HJ, CO, BTN, SB, BB at 9 players (P2-X3).
  * @param {number} playerCount - the number of players in the rotation
  * @returns {object[]} one word-start key with a trailing space for each position
  */
 function positionKeys(playerCount) {
-  return positionsFor(playerCount).map((position) => wordStartKey(position, '', true));
+  return displayPositionNames(playerCount).map((name) => wordStartKey(name, '', true));
+}
+
+/**
+ * Gives the ID of the position key of Hero (M4-02-R4).
+ * @param {string | null} heroPosition - Hero's position, for example "CO" or "UTG+1"; null if not known
+ * @param {number} playerCount - the number of players in the rotation
+ * @returns {string | null} the ID of the key, for example "MP1"; null if the position is not known
+ */
+function heroKeyId(heroPosition, playerCount) {
+  if (heroPosition === null) {
+    return null;
+  }
+  const names = displayPositionNames(playerCount);
+  const index = positionsFor(playerCount).indexOf(heroPosition);
+  if (index >= 0) {
+    return names[index];
+  }
+  return names.includes(heroPosition) ? heroPosition : null;
 }
 
 /**
@@ -1551,7 +1918,7 @@ function clampCaret(caret, text) {
   }
   return Math.min(Math.max(caret, 0), text.length);
 }
-return Object.freeze({ KEY_KIND, SPACE_KEY_ID, DELETE_KEY_ID, SPACE_KEY, positionKeys, keyboardRows, findKey, createEntry, pressKey, textToInsert, replaceEntryText, removeSelection, textForSave, isBlankText });
+return Object.freeze({ KEY_KIND, SPACE_KEY_ID, DELETE_KEY_ID, SPACE_KEY, positionKeys, heroKeyId, keyboardRows, findKey, createEntry, pressKey, textToInsert, replaceEntryText, removeSelection, textForSave, isBlankText });
 })());
 
 // ---- js/amount.js
@@ -1566,7 +1933,8 @@ __builtModules.set("js/amount.js", (() => {
 
 const AMOUNT_UNIT = Object.freeze({ CHIPS: 'chips', BIG_BLINDS: 'bigBlinds' });
 
-const EMPTY_CONVERSION_TEXT = '金额换算：输入金额后，这里显示筹码额和 BB 倍数';
+/** The text of the conversion bar with no amount (draft P07-A). */
+const EMPTY_CONVERSION_TEXT = 'Chips and BB of the last amount show here';
 
 const UNKNOWN_VALUE = '—';
 const THOUSAND = 1000;
@@ -1605,7 +1973,7 @@ function findLatestAmount(text) {
  * @returns {{ chips: number | null, bigBlinds: number | null }} null for a value that is not known
  */
 function convertAmount(amount, bigBlind) {
-  const isBigBlindKnown = Number.isFinite(bigBlind) && bigBlind > 0;
+  const isBigBlindKnown = isKnownBigBlind(bigBlind);
   if (amount.unit === AMOUNT_UNIT.BIG_BLINDS) {
     return { chips: isBigBlindKnown ? Math.round(amount.number * bigBlind) : null, bigBlinds: amount.number };
   }
@@ -1613,8 +1981,9 @@ function convertAmount(amount, bigBlind) {
 }
 
 /**
- * Gives the text of the conversion bar for the last amount of the shorthand text.
- * Example: "b1200 = 1,200 筹码 = 3BB（当时 BB 400）".
+ * Gives the text of the conversion bar for the last amount of the shorthand text
+ * (P07-C6; drafts P07-B, P07-C, P07-G, and P07-H).
+ * Examples: "b1200 = 1,200 chips = 3BB (BB 400)" and "b4000 = 4,000 chips = — BB (BB unknown)".
  * @param {string} text - the shorthand text
  * @param {number | null} bigBlind - the BB of the hand; null if it is not known
  * @returns {string} the text of the conversion bar
@@ -1625,12 +1994,24 @@ function conversionText(text, bigBlind) {
     return EMPTY_CONVERSION_TEXT;
   }
   const { chips, bigBlinds } = convertAmount(amount, bigBlind);
-  const chipsText = `${chips === null ? UNKNOWN_VALUE : formatChips(chips)} 筹码`;
+  const chipsText = `${chips === null ? UNKNOWN_VALUE : formatChips(chips)} chips`;
   const bigBlindsText = bigBlinds === null ? `${UNKNOWN_VALUE} BB` : `${formatBigBlinds(bigBlinds)}BB`;
   const values =
     amount.unit === AMOUNT_UNIT.BIG_BLINDS ? `${bigBlindsText} = ${chipsText}` : `${chipsText} = ${bigBlindsText}`;
-  const bigBlindNote = Number.isFinite(bigBlind) ? `（当时 BB ${formatChips(bigBlind)}）` : '';
-  return `${amount.token} = ${values}${bigBlindNote}`;
+  const bigBlindNote = isKnownBigBlind(bigBlind) ? `(BB ${formatChips(bigBlind)})` : '(BB unknown)';
+  return `${amount.token} = ${values} ${bigBlindNote}`;
+}
+
+/**
+ * Formats a chip count as an absolute value and as a number of BB (M5-02-R11),
+ * for example "24,000 (60BB)". With an unknown BB: "24,000 (—)" (M5-02-A9).
+ * @param {number} chips - the number of chips
+ * @param {number | null} bigBlind - the BB; null if it is not known
+ * @returns {string} the text
+ */
+function formatChipsWithBigBlinds(chips, bigBlind) {
+  const bigBlindsText = isKnownBigBlind(bigBlind) ? `${formatBigBlinds(chips / bigBlind)}BB` : UNKNOWN_VALUE;
+  return `${formatChips(chips)} (${bigBlindsText})`;
 }
 
 /**
@@ -1650,512 +2031,11 @@ function formatChips(chips) {
 function formatBigBlinds(bigBlinds) {
   return String(Number(bigBlinds.toFixed(2)));
 }
-return Object.freeze({ AMOUNT_UNIT, EMPTY_CONVERSION_TEXT, findLatestAmount, convertAmount, conversionText, formatChips, formatBigBlinds });
-})());
 
-// ---- js/tournament.js
-__builtModules.set("js/tournament.js", (() => {
-const { positionAfterButtonMove, positionBeforeButtonMove } = __builtModules.get("js/positions.js");
-/**
- * The records of the tournament in progress: one-tap records, saved hands,
- * and the movement of the Button. The sample tournament is in situations.js.
- *
- * Source: "Poker PRD Part 2", M4-04 (one-tap records and undo), M4-08 (the
- * context of a hand), M4-09 (save and auto-save), and section 4.3 (the
- * continuation bar). All functions are pure: each returns a new tournament.
- */
-
-const RECORD_KIND = Object.freeze({
-  FOLD: 'fold',
-  SKIP: 'skip',
-  PLAYED: 'played',
-  HAND: 'hand',
-});
-
-/** The change of the counts on P06 for each one-tap record (M5-04-R2). */
-const ONE_TAP_COUNT_CHANGES = Object.freeze({
-  [RECORD_KIND.FOLD]: Object.freeze({ recorded: 1, skipped: 0, pending: 0 }),
-  [RECORD_KIND.SKIP]: Object.freeze({ recorded: 0, skipped: 1, pending: 0 }),
-  [RECORD_KIND.PLAYED]: Object.freeze({ recorded: 1, skipped: 0, pending: 1 }),
-});
-
-const SAVED_HAND_COUNT_CHANGE = Object.freeze({ recorded: 1, skipped: 0, pending: 0 });
-const AUTO_SAVED_HAND_COUNT_CHANGE = Object.freeze({ recorded: 1, skipped: 0, pending: 1 });
-
-/**
- * Gives the context that the App adds to a hand (M4-08-R1).
- * @param {object} tournament - the tournament
- * @param {string} time - the time of the record, for example "14:41"
- * @returns {object} the context
- */
-function buildHandContext(tournament, time) {
-  return {
-    time,
-    level: tournament.level,
-    blinds: { ...tournament.blinds },
-    heroPosition: tournament.heroPosition,
-    chips: tournament.chips,
-  };
+function isKnownBigBlind(bigBlind) {
+  return Number.isFinite(bigBlind) && bigBlind > 0;
 }
-
-/**
- * Records a fold, a skip, or a mark "played" with one tap (M4-04).
- * @param {object} tournament - the tournament
- * @param {string} kind - RECORD_KIND.FOLD, SKIP, or PLAYED
- * @param {string} time - the time of the record
- * @returns {object} the new tournament
- * @throws {RangeError} if the kind is not a one-tap kind
- */
-function recordOneTap(tournament, kind, time) {
-  const countChange = ONE_TAP_COUNT_CHANGES[kind];
-  if (!countChange) {
-    throw new RangeError(`"${kind}" is not a one-tap record.`);
-  }
-  const record = createRecord(tournament, { kind, text: '', isImportant: false, isAutoSaved: false, time });
-  return {
-    ...advanceToNextHand(tournament),
-    records: [...tournament.records, record],
-    counts: addCounts(tournament.counts, countChange),
-    lastResult: { handNumber: record.handNumber, kind, text: '', canUndo: true, isUpdate: false },
-    continuationHandNumber: null,
-  };
-}
-
-/**
- * Deletes the last one-tap record and moves the Button back (M4-04-R7).
- * The undo is available until the next record.
- * @param {object} tournament - the tournament
- * @returns {object} the new tournament, or the same tournament if no undo is available
- */
-function undoLastOneTap(tournament) {
-  const result = tournament.lastResult;
-  const lastRecord = tournament.records[tournament.records.length - 1];
-  if (!result || !result.canUndo || !lastRecord || lastRecord.handNumber !== result.handNumber) {
-    return tournament;
-  }
-  return {
-    ...tournament,
-    heroPosition: moveHero(tournament, positionBeforeButtonMove),
-    nextHandNumber: tournament.nextHandNumber - 1,
-    records: tournament.records.slice(0, -1),
-    counts: subtractCounts(tournament.counts, ONE_TAP_COUNT_CHANGES[lastRecord.kind]),
-    lastResult: null,
-  };
-}
-
-/**
- * Saves a new hand from P07 (M4-09-R4) or auto-saves an input that the player left (M4-09-R8).
- * @param {object} tournament - the tournament
- * @param {{ text: string, isImportant: boolean, context: object, isAutoSaved: boolean }} hand - the hand
- * @returns {object} the new tournament
- */
-function saveNewHand(tournament, { text, isImportant, context, isAutoSaved }) {
-  const record = { ...createRecord(tournament, { kind: RECORD_KIND.HAND, text, isImportant, isAutoSaved }), context };
-  return {
-    ...advanceToNextHand(tournament),
-    records: [...tournament.records, record],
-    counts: addCounts(tournament.counts, isAutoSaved ? AUTO_SAVED_HAND_COUNT_CHANGE : SAVED_HAND_COUNT_CHANGE),
-    lastResult: isAutoSaved
-      ? null
-      : { handNumber: record.handNumber, kind: RECORD_KIND.HAND, text, canUndo: false, isUpdate: false },
-    continuationHandNumber: isAutoSaved ? record.handNumber : null,
-  };
-}
-
-/**
- * Changes the text of a saved hand. The Button does not move (Part 2, section 4.3).
- * @param {object} tournament - the tournament
- * @param {number} handNumber - the number of the hand
- * @param {{ text: string, isImportant: boolean, showsResult: boolean }} change - the change
- * @returns {object} the new tournament
- * @throws {RangeError} if no saved hand has this number
- */
-function updateHand(tournament, handNumber, { text, isImportant, showsResult }) {
-  const index = tournament.records.findIndex(
-    (record) => record.handNumber === handNumber && record.kind === RECORD_KIND.HAND,
-  );
-  if (index === -1) {
-    throw new RangeError(`No saved hand has the number ${handNumber}.`);
-  }
-  const records = tournament.records.map((record, position) =>
-    position === index ? { ...record, text, isImportant } : record,
-  );
-  const lastResult = showsResult
-    ? { handNumber, kind: RECORD_KIND.HAND, text, canUndo: false, isUpdate: true }
-    : tournament.lastResult;
-  return { ...tournament, records, lastResult };
-}
-
-/**
- * Removes the continuation bar. The bar goes when the player taps 「继续」 (Part 2, section 4.3).
- * @param {object} tournament - the tournament
- * @returns {object} the new tournament
- */
-function clearContinuation(tournament) {
-  return { ...tournament, continuationHandNumber: null };
-}
-
-/**
- * Finds a record by the number of its hand.
- * @param {object} tournament - the tournament
- * @param {number} handNumber - the number of the hand
- * @returns {object | null} the record, or null
- */
-function findRecord(tournament, handNumber) {
-  return tournament.records.find((record) => record.handNumber === handNumber) ?? null;
-}
-
-/**
- * Gives the most recent records, the newest first (P06-C9).
- * @param {object} tournament - the tournament
- * @param {number} [count] - the number of records
- * @returns {object[]} the records
- */
-function recentRecords(tournament, count = 3) {
-  return tournament.records.slice(-count).reverse();
-}
-
-function createRecord(tournament, { kind, text, isImportant, isAutoSaved, time }) {
-  return {
-    handNumber: tournament.nextHandNumber,
-    kind,
-    text,
-    isImportant,
-    isAutoSaved,
-    context: buildHandContext(tournament, time),
-  };
-}
-
-function advanceToNextHand(tournament) {
-  return {
-    ...tournament,
-    heroPosition: moveHero(tournament, positionAfterButtonMove),
-    nextHandNumber: tournament.nextHandNumber + 1,
-  };
-}
-
-function addCounts(counts, change) {
-  return {
-    recorded: counts.recorded + change.recorded,
-    skipped: counts.skipped + change.skipped,
-    pending: counts.pending + change.pending,
-  };
-}
-
-function subtractCounts(counts, change) {
-  return addCounts(counts, {
-    recorded: -change.recorded,
-    skipped: -change.skipped,
-    pending: -change.pending,
-  });
-}
-
-/** Hero's position stays unknown (null) until the player sets up the table. */
-function moveHero(tournament, move) {
-  return tournament.heroPosition === null ? null : move(tournament.heroPosition, tournament.playerCount);
-}
-return Object.freeze({ RECORD_KIND, buildHandContext, recordOneTap, undoLastOneTap, saveNewHand, updateHand, clearContinuation, findRecord, recentRecords });
-})());
-
-// ---- js/labels.js
-__builtModules.set("js/labels.js", (() => {
-const { formatChips } = __builtModules.get("js/amount.js");
-const { RECORD_KIND } = __builtModules.get("js/tournament.js");
-/**
- * The Chinese text of the pages P06 and P07. The text comes from the page
- * drafts of "Poker PRD Part 2", section 4.4. All functions are pure.
- */
-
-const RECORD_LIST_LABELS = Object.freeze({
-  [RECORD_KIND.FOLD]: '弃牌（底牌未知）',
-  [RECORD_KIND.SKIP]: '跳过',
-  [RECORD_KIND.PLAYED]: '参与底池（只有标记）',
-});
-
-const RESULT_BAR_LABELS = Object.freeze({
-  [RECORD_KIND.FOLD]: '弃牌',
-  [RECORD_KIND.SKIP]: '跳过',
-  [RECORD_KIND.PLAYED]: '参与底池',
-});
-
-const PENDING_TAG = '待补录';
-/** The text for a position or a chip count that is not known (the table is not set). */
-const UNKNOWN_VALUE = '—';
-const MARK_ONLY_TAG = '仅标记';
-
-/**
- * Formats the blinds, for example "200/400/400".
- * @param {{ smallBlind: number, bigBlind: number, ante: number }} blinds - the blinds
- * @returns {string} the text
- */
-function blindsText(blinds) {
-  return `${blinds.smallBlind}/${blinds.bigBlind}/${blinds.ante}`;
-}
-
-/**
- * Formats a clock time, for example "14:41".
- * @param {number} timeMs - the time stamp
- * @returns {string} the local hours and minutes
- */
-function clockTimeText(timeMs) {
-  const date = new Date(timeMs);
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-}
-
-/**
- * The context line of the next hand on P06 (P06-C7).
- * @param {object} tournament - the tournament
- * @returns {string} for example "自动带入：L5 · 200/400/400 · CO · 筹码 24,000"
- */
-function nextHandContextText(tournament) {
-  const parts = [
-    tournament.level,
-    blindsText(tournament.blinds),
-    tournament.heroPosition ?? UNKNOWN_VALUE,
-    `筹码 ${chipsText(tournament.chips)}`,
-  ];
-  return `自动带入：${parts.join(' · ')}`;
-}
-
-/**
- * The context bar of P07 (P07-C4).
- * @param {object} context - the context of the hand
- * @returns {string} for example "自动带入：14:41 · L5 · 200/400/400 · CO · 筹码 24,000"
- */
-function handContextText(context) {
-  const parts = [
-    context.time,
-    context.level,
-    blindsText(context.blinds),
-    context.heroPosition ?? UNKNOWN_VALUE,
-    `筹码 ${chipsText(context.chips)}`,
-  ];
-  return `自动带入：${parts.join(' · ')}`;
-}
-
-/**
- * The counts of the session on P06 (P06-C8).
- * @param {{ recorded: number, skipped: number, pending: number }} counts - the counts
- * @returns {string} for example "已记录 23 手 · 跳过 4 手 · 待补录 3 手"
- */
-function countsText(counts) {
-  return `已记录 ${counts.recorded} 手 · 跳过 ${counts.skipped} 手 · 待补录 ${counts.pending} 手`;
-}
-
-/**
- * The text of the control 「手牌」 (P06-C12). It shows the pending count if there are pending hands.
- * @param {number} pendingCount - the number of pending hands
- * @returns {string} the text
- */
-function handsButtonText(pendingCount) {
-  return pendingCount > 0 ? `手牌 · 待补录 ${pendingCount}` : '手牌';
-}
-
-/**
- * The text of one row of the recent records (P06-C9).
- * @param {object} record - the record
- * @returns {{ main: string, tag: string }} the main text and the tag at the right
- */
-function recentRecordText(record) {
-  const description = record.kind === RECORD_KIND.HAND ? record.text : RECORD_LIST_LABELS[record.kind];
-  return { main: `#${record.handNumber} ${record.context.time} ${description}`, tag: recordTag(record) };
-}
-
-/**
- * The text of the record result bar (P06-C10).
- * @param {object} lastResult - the last result of the tournament
- * @returns {string} for example "已记录第 27 手：弃牌"
- */
-function resultBarText(lastResult) {
-  const description = lastResult.kind === RECORD_KIND.HAND ? lastResult.text : RESULT_BAR_LABELS[lastResult.kind];
-  const verb = lastResult.isUpdate ? '已保存' : '已记录';
-  return `${verb}第 ${lastResult.handNumber} 手：${description}`;
-}
-
-/**
- * The saved text of a one-tap record in the results.
- * @param {string} kind - the kind of the record
- * @returns {string} for example "弃牌（底牌未知）"
- */
-function oneTapSavedText(kind) {
-  return RECORD_LIST_LABELS[kind] ?? '';
-}
-
-/**
- * The title of the continuation bar (P06-C6).
- * @param {number} handNumber - the number of the auto-saved hand
- * @returns {string} the title
- */
-function continuationTitleText(handNumber) {
-  return `第 ${handNumber} 手是自动保存的，还没写完`;
-}
-
-/**
- * The title of P07.
- * @param {number} handNumber - the number of the hand
- * @returns {string} for example "记一手 · 第 28 手"
- */
-function inputTitleText(handNumber) {
-  return `记一手 · 第 ${handNumber} 手`;
-}
-
-function recordTag(record) {
-  if (record.kind === RECORD_KIND.FOLD) {
-    return MARK_ONLY_TAG;
-  }
-  if (record.kind === RECORD_KIND.PLAYED || (record.kind === RECORD_KIND.HAND && record.isAutoSaved)) {
-    return PENDING_TAG;
-  }
-  return '';
-}
-
-function chipsText(chips) {
-  return chips === null ? UNKNOWN_VALUE : formatChips(chips);
-}
-return Object.freeze({ blindsText, clockTimeText, nextHandContextText, handContextText, countsText, handsButtonText, recentRecordText, resultBarText, oneTapSavedText, continuationTitleText, inputTitleText });
-})());
-
-// ---- js/measurement.js
-__builtModules.set("js/measurement.js", (() => {
-/**
- * The measurement of one test task: the time, the user actions, the typed
- * fields, and the key presses.
- *
- * Definitions:
- * - One user action is one tap, or one typed field ("Poker PRD Part 1", section 1.2).
- * - One key press is one press of a key in a typed field. This includes the
- *   shortcut keys and the delete key ("Poker PRD Part 2", section 1.2).
- * - The time of T08 starts when the prototype shows P06 for the task. The time
- *   of T09 starts at the first user action of the task (card POKER-13).
- *
- * All functions are pure: each returns a new measurement.
- */
-
-/** When the timer of a task starts. */
-const TIMER_START = Object.freeze({
-  WHEN_SHOWN: 'whenShown',
-  FIRST_ACTION: 'firstAction',
-});
-
-/** The time limit of the task T09 in seconds (decision D8). */
-const TIME_LIMIT_SECONDS = 30;
-
-const MILLISECONDS_PER_SECOND = 1000;
-
-/**
- * Starts the measurement of a task.
- * @param {string} timerStart - TIMER_START.WHEN_SHOWN or TIMER_START.FIRST_ACTION
- * @param {number} shownAtMs - the time when the prototype shows P06 for the task
- * @returns {object} the measurement
- * @throws {RangeError} if an argument is not valid
- */
-function startMeasurement(timerStart, shownAtMs) {
-  if (!Object.values(TIMER_START).includes(timerStart)) {
-    throw new RangeError(`Unknown timer start "${timerStart}".`);
-  }
-  assertTime(shownAtMs);
-  return {
-    timerStart,
-    shownAtMs,
-    startedAtMs: timerStart === TIMER_START.WHEN_SHOWN ? shownAtMs : null,
-    lastActivityAtMs: shownAtMs,
-    taps: 0,
-    keyPresses: 0,
-    typedFieldIds: [],
-  };
-}
-
-/**
- * Records one tap on a control.
- * @param {object} measurement - the current measurement
- * @param {number} atMs - the time of the tap
- * @returns {object} the new measurement
- */
-function addTap(measurement, atMs) {
-  return { ...markActivity(measurement, atMs), taps: measurement.taps + 1 };
-}
-
-/**
- * Records one key press in a typed field. The first key press in a field makes
- * that field a typed field.
- * @param {object} measurement - the current measurement
- * @param {string} fieldId - the ID of the typed field
- * @param {number} atMs - the time of the key press
- * @returns {object} the new measurement
- */
-function addKeyPress(measurement, fieldId, atMs) {
-  const typedFieldIds = measurement.typedFieldIds.includes(fieldId)
-    ? measurement.typedFieldIds
-    : [...measurement.typedFieldIds, fieldId];
-  return { ...markActivity(measurement, atMs), keyPresses: measurement.keyPresses + 1, typedFieldIds };
-}
-
-/**
- * Counts the user actions: each tap, and each typed field one time.
- * @param {object} measurement - the measurement
- * @returns {number} the number of user actions
- */
-function countUserActions(measurement) {
-  return measurement.taps + measurement.typedFieldIds.length;
-}
-
-/**
- * Gives the three numbers and the time of a task at its end.
- * @param {object} measurement - the measurement
- * @param {number} endedAtMs - the time of the save or of the stop
- * @returns {{ timeMs: number | null, userActions: number, typedFields: number, keyPresses: number }}
- *   timeMs is null if the timer did not start
- */
-function summarizeMeasurement(measurement, endedAtMs) {
-  assertTime(endedAtMs);
-  const timeMs = measurement.startedAtMs === null ? null : Math.max(0, endedAtMs - measurement.startedAtMs);
-  return {
-    timeMs,
-    userActions: countUserActions(measurement),
-    typedFields: measurement.typedFieldIds.length,
-    keyPresses: measurement.keyPresses,
-  };
-}
-
-/**
- * Compares a time with the time limit.
- * @param {number | null} timeMs - the time of the task
- * @param {number} [limitSeconds] - the time limit
- * @returns {boolean} true if the time is known and is the limit or less
- */
-function isWithinTimeLimit(timeMs, limitSeconds = TIME_LIMIT_SECONDS) {
-  return Number.isFinite(timeMs) && timeMs <= limitSeconds * MILLISECONDS_PER_SECOND;
-}
-
-/**
- * Gives the median of a list of numbers.
- * @param {number[]} values - the numbers
- * @returns {number | null} the median, or null if the list is empty
- */
-function median(values) {
-  if (values.length === 0) {
-    return null;
-  }
-  const sorted = [...values].sort((first, second) => first - second);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-}
-
-function markActivity(measurement, atMs) {
-  assertTime(atMs);
-  return {
-    ...measurement,
-    startedAtMs: measurement.startedAtMs ?? atMs,
-    lastActivityAtMs: Math.max(measurement.lastActivityAtMs, atMs),
-  };
-}
-
-function assertTime(timeMs) {
-  if (!Number.isFinite(timeMs)) {
-    throw new RangeError(`A time must be a finite number of milliseconds. Received: ${timeMs}`);
-  }
-}
-return Object.freeze({ TIMER_START, TIME_LIMIT_SECONDS, startMeasurement, addTap, addKeyPress, countUserActions, summarizeMeasurement, isWithinTimeLimit, median });
+return Object.freeze({ AMOUNT_UNIT, EMPTY_CONVERSION_TEXT, findLatestAmount, convertAmount, conversionText, formatChipsWithBigBlinds, formatChips, formatBigBlinds });
 })());
 
 // ---- js/page-map.js
@@ -2203,6 +2083,10 @@ const PAGE_ID = Object.freeze({
   TOURNAMENTS: 'P02',
   LIVE_MAIN: 'P06',
   HAND_INPUT: 'P07',
+  HAND_DETAIL: 'P08',
+  HAND_LIST: 'P09',
+  CHIPS: 'P10',
+  STAGE_REVIEW: 'P12',
   FRIENDS: 'P13',
 });
 
@@ -2566,180 +2450,6 @@ function trailsEqual(first, second) {
   return first.length === second.length && first.every((route, index) => routesEqual(route, second[index]));
 }
 return Object.freeze({ createRoute, HOME_ROUTE, TASK_ROUTE, RESULTS_ROUTE, parseRoute, formatRoute, routesEqual, isValidRoute, isValidTrail, currentRoute, previousRoute, pushRoute, popRoute, planHistorySync });
-})());
-
-// ---- js/results.js
-__builtModules.set("js/results.js", (() => {
-const { isWithinTimeLimit, median, summarizeMeasurement, TIME_LIMIT_SECONDS } = __builtModules.get("js/measurement.js");
-/**
- * The results of the test sessions: one row for each test task, the median
- * time of the tasks T09, and the text that the Human copies. All functions are pure.
- */
-
-const TASK_RESULT = Object.freeze({
-  COMPLETED: 'completed',
-  STOPPED: 'stopped',
-});
-
-const TIMED_TASK_ID = 'T09';
-const NO_VALUE = '-';
-
-/**
- * Makes the result row of a test task.
- * @param {object} task - the test task (see session-plan.js)
- * @param {object} measurement - the measurement of the task
- * @param {{ result: string, resultText: string, matchesExpected: boolean | null, endedAtMs: number }} outcome
- *   the end of the task
- * @returns {object} the result row
- */
-function buildTaskRow(task, measurement, outcome) {
-  const summary = summarizeMeasurement(measurement, outcome.endedAtMs);
-  return {
-    testTaskId: task.id,
-    taskId: task.taskId,
-    name: task.name,
-    variant: task.variant,
-    timeMs: summary.timeMs,
-    userActions: summary.userActions,
-    typedFields: summary.typedFields,
-    keyPresses: summary.keyPresses,
-    result: outcome.result,
-    resultText: outcome.resultText,
-    matchesExpected: outcome.matchesExpected,
-    timeLimitSeconds: task.timeLimitSeconds,
-    isWithinLimit: isRowWithinLimit(task, outcome.result, summary.timeMs),
-  };
-}
-
-/**
- * Gives the median time of the completed T09 tasks of a session.
- * @param {object[]} rows - the result rows of the session
- * @returns {number | null} the median in milliseconds, or null if no T09 task is complete
- */
-function medianTimedTaskMs(rows) {
-  const times = rows
-    .filter((row) => row.taskId === TIMED_TASK_ID && row.result === TASK_RESULT.COMPLETED && row.timeMs !== null)
-    .map((row) => row.timeMs);
-  return median(times);
-}
-
-/**
- * Formats a time in seconds with one decimal.
- * @param {number | null} timeMs - the time in milliseconds
- * @returns {string} for example "8.3", or "-" if the time is not known
- */
-function formatSeconds(timeMs) {
-  return Number.isFinite(timeMs) ? (timeMs / 1000).toFixed(1) : NO_VALUE;
-}
-
-/**
- * Formats a time stamp as local date and time, for example "2026-11-27 15:04".
- * @param {number} timeMs - the time stamp
- * @returns {string} the date and time
- */
-function formatDateTime(timeMs) {
-  const date = new Date(timeMs);
-  const pad = (value) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-/**
- * Gives the status of a session.
- * @param {{ finishedAtMs: number | null, hasEndedEarly: boolean }} session - the session
- * @returns {string} "not complete", "ended early", or "complete"
- */
-function sessionStatus(session) {
-  if (session.finishedAtMs === null) {
-    return 'not complete';
-  }
-  return session.hasEndedEarly ? 'ended early' : 'complete';
-}
-
-/**
- * Gives the comparison of a row with its time limit.
- * @param {object} row - the result row
- * @returns {string} for example "in the 30 s limit", or "" if the task has no limit
- */
-function limitText(row) {
-  if (row.isWithinLimit === null) {
-    return '';
-  }
-  if (row.result === TASK_RESULT.STOPPED) {
-    return 'not complete';
-  }
-  return `${row.isWithinLimit ? 'in' : 'not in'} the ${row.timeLimitSeconds} s limit`;
-}
-
-/**
- * Formats yes, no, or no value.
- * @param {boolean | null} value - the value
- * @returns {string} "yes", "no", or "-"
- */
-function formatYesNo(value) {
-  if (value === null) {
-    return NO_VALUE;
-  }
-  return value ? 'yes' : 'no';
-}
-
-/**
- * Makes the text of all the results. The Human copies it into a comment on the task card.
- * @param {object[]} sessions - the sessions, the oldest first
- * @param {number} copiedAtMs - the time of the copy
- * @returns {string} the text
- */
-function formatResultsText(sessions, copiedAtMs) {
-  const header = [
-    'Poker APP prototype test results',
-    `Copied at: ${formatDateTime(copiedAtMs)}`,
-    `Pass condition (decision D8): T09 example hand 1 in ${TIME_LIMIT_SECONDS} s or less.`,
-    `Sessions: ${sessions.length}`,
-  ];
-  const blocks = sessions.map((session, index) => formatSessionText(session, index + 1));
-  return [header.join('\n'), ...blocks].join('\n\n');
-}
-
-function formatSessionText(session, sessionNumber) {
-  const columns = [
-    'Task', 'Test', 'Time (s)', 'User actions', 'Typed fields', 'Key presses',
-    'Result', 'In time limit', 'Expected result', 'Saved text',
-  ];
-  const lines = [
-    `Session ${sessionNumber}: label "${session.label || '(no label)'}", set "${session.setName || '-'}"`,
-    `Started: ${formatDateTime(session.startedAtMs)}. Status: ${sessionStatus(session)}.`,
-    `Median time of T09 (completed tasks): ${formatSeconds(medianTimedTaskMs(session.rows))} s`,
-    columns.join(' | '),
-    ...session.rows.map(formatRowText),
-  ];
-  return lines.join('\n');
-}
-
-function formatRowText(row) {
-  return [
-    row.taskId,
-    row.variant,
-    formatSeconds(row.timeMs),
-    row.userActions,
-    row.typedFields,
-    row.keyPresses,
-    row.result,
-    formatYesNo(row.isWithinLimit),
-    formatYesNo(row.matchesExpected),
-    toSingleLine(row.resultText) || NO_VALUE,
-  ].join(' | ');
-}
-
-function toSingleLine(text) {
-  return text.replace(/\s*\n\s*/g, ' ↵ ');
-}
-
-function isRowWithinLimit(task, result, timeMs) {
-  if (task.timeLimitSeconds === null) {
-    return null;
-  }
-  return result === TASK_RESULT.COMPLETED && isWithinTimeLimit(timeMs, task.timeLimitSeconds);
-}
-return Object.freeze({ TASK_RESULT, buildTaskRow, medianTimedTaskMs, formatSeconds, formatDateTime, sessionStatus, limitText, formatYesNo, formatResultsText });
 })());
 
 // ---- js/sample-data/part1.js
@@ -3224,6 +2934,405 @@ function breakMinutesAfter(structure, levelId) {
 return Object.freeze({ minutesOf, clockTimeOf, findLevel, nextLevel, blindsOf, levelAtTime });
 })());
 
+// ---- js/tournament-status.js
+__builtModules.set("js/tournament-status.js", (() => {
+/**
+ * The status values of a tournament and of its clock. They are in their own
+ * module, so the record logic (tournament.js) and the sample situations
+ * (situations.js) can both use them with no circular import.
+ */
+
+const TOURNAMENT_STATUS = Object.freeze({ IN_PROGRESS: 'inProgress', ENDED: 'ended' });
+
+/** The state of the tournament clock. The status bar shows each one differently. */
+const CLOCK_STATUS = Object.freeze({
+  RUNNING: 'running',
+  NOT_SYNCED: 'notSynced',
+  BREAK: 'break',
+  STRUCTURE_ENDED: 'structureEnded',
+});
+return Object.freeze({ TOURNAMENT_STATUS, CLOCK_STATUS });
+})());
+
+// ---- js/tournament.js
+__builtModules.set("js/tournament.js", (() => {
+const { positionAfterButtonMove, positionBeforeButtonMove } = __builtModules.get("js/positions.js");
+const { blindsOf, findLevel } = __builtModules.get("js/structure.js");
+const { CLOCK_STATUS } = __builtModules.get("js/tournament-status.js");
+/**
+ * The records of the tournament in progress: one-tap records, the hole cards
+ * of a fold, saved hands, Drafts, past hands, and the movement of the Button.
+ * The sample tournament is in situations.js.
+ *
+ * Source: "Poker PRD Part 2", M4-04 (one-tap records, undo, and "+ Add cards"),
+ * M4-08 (the context of a hand), M4-09 (save, auto-save, and Drafts), M4-10
+ * (completion and past hands), and section 4.3 (the continuation bar).
+ * All functions are pure: each returns a new tournament.
+ *
+ * The prototype has no AI parse (POKER-24, B6). A hand that the player saves
+ * with "Save" thus gets the mark "To parse". It is not a Draft until a parse
+ * finds a missing item (M4-09-R10).
+ */
+
+/** The three kinds of a record (Part 2, section 1.3). */
+const RECORD_KIND = Object.freeze({
+  FOLD: 'fold',
+  SKIP: 'skip',
+  HAND: 'hand',
+});
+
+/** The change of the counts on P06 for each one-tap record (M5-04-R2). */
+const ONE_TAP_COUNT_CHANGES = Object.freeze({
+  [RECORD_KIND.FOLD]: Object.freeze({ recorded: 1, skipped: 0, pending: 0 }),
+  [RECORD_KIND.SKIP]: Object.freeze({ recorded: 0, skipped: 1, pending: 0 }),
+});
+
+const SAVED_HAND_COUNT_CHANGE = Object.freeze({ recorded: 1, skipped: 0, pending: 0 });
+const DRAFT_COUNT_CHANGE = Object.freeze({ recorded: 1, skipped: 0, pending: 1 });
+const NO_COUNT_CHANGE = Object.freeze({ recorded: 0, skipped: 0, pending: 0 });
+const COMPLETED_DRAFT_COUNT_CHANGE = Object.freeze({ recorded: 0, skipped: 0, pending: -1 });
+
+/** The text that a fold record with hole cards gets after the cards, for example "72o f". */
+const FOLD_ACTION_TEXT = 'f';
+
+/**
+ * Gives the Level and the blinds of the next hand. During a break, the next
+ * hand is in the Level after the break (draft P06-C). When the clock is not
+ * synced, they are not known (M4-08-R4).
+ * @param {object} tournament - the tournament
+ * @returns {{ level: string | null, blinds: object | null }} the Level ID and the blinds, or null if not known
+ */
+function upcomingLevel(tournament) {
+  const { clock } = tournament;
+  if (clock.status === CLOCK_STATUS.NOT_SYNCED) {
+    return { level: null, blinds: null };
+  }
+  if (clock.status === CLOCK_STATUS.BREAK && clock.nextLevelId) {
+    const next = findLevel(tournament.structure, clock.nextLevelId);
+    return { level: next.id, blinds: blindsOf(next) };
+  }
+  return { level: tournament.level, blinds: { ...tournament.blinds } };
+}
+
+/**
+ * Gives the context that the App adds to a hand (M4-08-R1). An unknown value is null.
+ * @param {object} tournament - the tournament
+ * @param {string} time - the time of the record, for example "16:17"
+ * @returns {object} the context: time, level, blinds, heroPosition, isPositionToCalibrate, chips
+ */
+function buildHandContext(tournament, time) {
+  return {
+    time,
+    ...upcomingLevel(tournament),
+    heroPosition: tournament.heroPosition,
+    isPositionToCalibrate: Boolean(tournament.table && tournament.table.isPositionToCalibrate),
+    chips: tournament.chips,
+  };
+}
+
+/**
+ * Records a fold or a skip with one tap (M4-04-R1 to R3).
+ * @param {object} tournament - the tournament
+ * @param {string} kind - RECORD_KIND.FOLD or RECORD_KIND.SKIP
+ * @param {string} time - the time of the record
+ * @returns {object} the new tournament
+ * @throws {RangeError} if the kind is not a one-tap kind
+ */
+function recordOneTap(tournament, kind, time) {
+  const countChange = ONE_TAP_COUNT_CHANGES[kind];
+  if (!countChange) {
+    throw new RangeError(`"${kind}" is not a one-tap record.`);
+  }
+  const record = createRecord(tournament, { kind, text: '', isImportant: false, isDraft: false, time });
+  return {
+    ...afterNewRecord(tournament, record, countChange),
+    lastResult: { handNumber: record.handNumber, kind, text: '', canUndo: true, isUpdate: false },
+  };
+}
+
+/**
+ * Deletes the last one-tap record and moves the Button back (M4-04-R7).
+ * The undo is available until the next record.
+ * @param {object} tournament - the tournament
+ * @returns {object} the new tournament, or the same tournament if no undo is available
+ */
+function undoLastOneTap(tournament) {
+  const result = tournament.lastResult;
+  const lastRecord = tournament.records[tournament.records.length - 1];
+  if (!result || !result.canUndo || !lastRecord || lastRecord.handNumber !== result.handNumber) {
+    return tournament;
+  }
+  return {
+    ...tournament,
+    heroPosition: moveHero(tournament, positionBeforeButtonMove),
+    nextHandNumber: tournament.nextHandNumber - 1,
+    records: tournament.records.slice(0, -1),
+    counts: subtractCounts(tournament.counts, ONE_TAP_COUNT_CHANGES[lastRecord.kind]),
+    lastResult: null,
+    cardKeysHandNumber: null,
+  };
+}
+
+/**
+ * Tells if the result strip can show "+ Add cards": the last record is a one-tap fold (P06-C18).
+ * @param {object} tournament - the tournament
+ * @returns {boolean} true after a one-tap fold, until the next record or the undo
+ */
+function canAddFoldCards(tournament) {
+  const result = tournament.lastResult;
+  const lastRecord = tournament.records[tournament.records.length - 1];
+  return Boolean(
+    result && result.kind === RECORD_KIND.FOLD && result.canUndo && lastRecord && lastRecord.handNumber === result.handNumber,
+  );
+}
+
+/**
+ * Opens or closes the card keys of the last fold (P06-C19). They open only after a one-tap fold.
+ * @param {object} tournament - the tournament
+ * @param {boolean} isOpen - true to open the card keys
+ * @returns {object} the new tournament
+ */
+function setCardKeysOpen(tournament, isOpen) {
+  const handNumber = isOpen && canAddFoldCards(tournament) ? tournament.lastResult.handNumber : null;
+  return handNumber === tournament.cardKeysHandNumber ? tournament : { ...tournament, cardKeysHandNumber: handNumber };
+}
+
+/**
+ * Saves the hole cards of the last fold at once, without a "Save" step (M4-04-R13).
+ * The record then shows, for example, "72o f". The Button does not move again.
+ * @param {object} tournament - the tournament
+ * @param {string} holeCards - the hole cards from the card keys, for example "72o"; "" for unknown cards
+ * @returns {object} the new tournament, or the same tournament if the last record is not a one-tap fold
+ */
+function setFoldCards(tournament, holeCards) {
+  if (!canAddFoldCards(tournament)) {
+    return tournament;
+  }
+  const { handNumber } = tournament.lastResult;
+  const text = foldRecordText(holeCards);
+  const records = tournament.records.map((record) =>
+    record.handNumber === handNumber ? { ...record, holeCards, text } : record,
+  );
+  return { ...tournament, records, lastResult: { ...tournament.lastResult, text } };
+}
+
+/**
+ * Gives the text of a fold record with hole cards (M4-04-A9).
+ * @param {string} holeCards - for example "72o"; "" when the hole cards are not known
+ * @returns {string} for example "72o f", or "" for a fold with unknown hole cards
+ */
+function foldRecordText(holeCards) {
+  return holeCards ? `${holeCards} ${FOLD_ACTION_TEXT}` : '';
+}
+
+/**
+ * Saves a new hand from P07 (M4-09-R4), or auto-saves an input that the player left as a Draft (M4-09-R8).
+ * @param {object} tournament - the tournament
+ * @param {{ text: string, isImportant: boolean, context: object, isDraft: boolean }} hand - the hand
+ * @returns {object} the new tournament
+ */
+function saveNewHand(tournament, { text, isImportant, context, isDraft }) {
+  const record = {
+    ...createRecord(tournament, { kind: RECORD_KIND.HAND, text, isImportant, isDraft }),
+    isToParse: !isDraft,
+    context,
+  };
+  const saved = afterNewRecord(tournament, record, isDraft ? DRAFT_COUNT_CHANGE : SAVED_HAND_COUNT_CHANGE);
+  return {
+    ...saved,
+    lastResult: isDraft ? null : savedHandResult(record.handNumber, text, false),
+    continuationHandNumber: isDraft ? record.handNumber : null,
+  };
+}
+
+/**
+ * Saves a past hand: a hand that has no record (M4-10-R15, R16). It gets the
+ * next free hand number and goes after the selected record. The Button does
+ * not move. The Level and the blinds come from the selected record; the
+ * position and the chips are not known.
+ * @param {object} tournament - the tournament
+ * @param {{ text: string, isImportant: boolean, afterHandNumber: number, isDraft: boolean, time: string }} hand
+ *   the hand; time is the time of the input
+ * @returns {object} the new tournament
+ * @throws {RangeError} if no record has the number afterHandNumber
+ */
+function savePastHand(tournament, { text, isImportant, afterHandNumber, isDraft, time }) {
+  const index = findRecordIndex(tournament, afterHandNumber);
+  const record = {
+    ...createRecord(tournament, { kind: RECORD_KIND.HAND, text, isImportant, isDraft }),
+    isToParse: !isDraft,
+    isPastHand: true,
+    afterHandNumber,
+    savedAt: time,
+    context: pastHandContext(tournament.records[index], time),
+  };
+  const records = [...tournament.records.slice(0, index + 1), record, ...tournament.records.slice(index + 1)];
+  return {
+    ...tournament,
+    nextHandNumber: tournament.nextHandNumber + 1,
+    records,
+    counts: addCounts(tournament.counts, isDraft ? DRAFT_COUNT_CHANGE : SAVED_HAND_COUNT_CHANGE),
+    lastResult: null,
+    continuationHandNumber: null,
+    cardKeysHandNumber: null,
+  };
+}
+
+/**
+ * Gives the context of a past hand: the Level and the blinds of the record before it (M4-10-R16).
+ * @param {object} recordBefore - the record that the past hand goes after
+ * @param {string} time - the time of the input
+ * @returns {object} the context; the position and the chips are not known
+ */
+function pastHandContext(recordBefore, time) {
+  return {
+    time,
+    level: recordBefore.context.level,
+    blinds: recordBefore.context.blinds ? { ...recordBefore.context.blinds } : null,
+    heroPosition: null,
+    isPositionToCalibrate: false,
+    chips: null,
+  };
+}
+
+/**
+ * Changes the text of a saved hand. The Button does not move (Part 2, section 4.3; M4-10-R7).
+ * With "Save", a Draft stops being a Draft and gets the mark "To parse". An
+ * auto-save keeps the Draft.
+ * @param {object} tournament - the tournament
+ * @param {number} handNumber - the number of the hand
+ * @param {{ text: string, isImportant: boolean, isSave: boolean }} change - the change; isSave is true for "Save"
+ * @returns {object} the new tournament
+ * @throws {RangeError} if no saved hand has this number
+ */
+function updateHand(tournament, handNumber, { text, isImportant, isSave }) {
+  const index = tournament.records.findIndex(
+    (record) => record.handNumber === handNumber && record.kind === RECORD_KIND.HAND,
+  );
+  if (index === -1) {
+    throw new RangeError(`No saved hand has the number ${handNumber}.`);
+  }
+  const before = tournament.records[index];
+  const after = isSave ? { ...before, text, isImportant, isDraft: false, isToParse: true } : { ...before, text, isImportant };
+  const records = tournament.records.map((record, position) => (position === index ? after : record));
+  const countChange = before.isDraft && !after.isDraft ? COMPLETED_DRAFT_COUNT_CHANGE : NO_COUNT_CHANGE;
+  return {
+    ...tournament,
+    records,
+    counts: addCounts(tournament.counts, countChange),
+    lastResult: isSave ? savedHandResult(handNumber, text, true) : tournament.lastResult,
+  };
+}
+
+/**
+ * Removes the continuation bar. The bar goes when the player opens the Draft (Part 2, section 4.3).
+ * @param {object} tournament - the tournament
+ * @returns {object} the new tournament
+ */
+function clearContinuation(tournament) {
+  return { ...tournament, continuationHandNumber: null };
+}
+
+/**
+ * Finds a record by the number of its hand.
+ * @param {object} tournament - the tournament
+ * @param {number} handNumber - the number of the hand
+ * @returns {object | null} the record, or null
+ */
+function findRecord(tournament, handNumber) {
+  return tournament.records.find((record) => record.handNumber === handNumber) ?? null;
+}
+
+/**
+ * Gives the most recent records, the newest first (P06-C9).
+ * @param {object} tournament - the tournament
+ * @param {number} [count] - the number of records
+ * @returns {object[]} the records
+ */
+function recentRecords(tournament, count = 3) {
+  return tournament.records.slice(-count).reverse();
+}
+
+/**
+ * Gives the queue of the Drafts (M4-10-R1, R2): the important Drafts first, then the newest first.
+ * @param {object} tournament - the tournament
+ * @returns {object[]} the Drafts
+ */
+function draftQueue(tournament) {
+  const drafts = tournament.records.filter((record) => record.isDraft).reverse();
+  return [...drafts.filter((record) => record.isImportant), ...drafts.filter((record) => !record.isImportant)];
+}
+
+/**
+ * Gives the last chip snapshot (M5-01).
+ * @param {object} tournament - the tournament
+ * @returns {object | null} the snapshot { time, levelId, chips }, or null if there is none
+ */
+function lastChipSnapshot(tournament) {
+  const snapshots = tournament.chipSnapshots ?? [];
+  return snapshots.length > 0 ? snapshots[snapshots.length - 1] : null;
+}
+
+function createRecord(tournament, { kind, text, isImportant, isDraft, time }) {
+  return {
+    handNumber: tournament.nextHandNumber,
+    kind,
+    text,
+    isImportant,
+    isDraft,
+    isToParse: false,
+    context: buildHandContext(tournament, time),
+  };
+}
+
+/** A new record of the current hand: the Button moves, and the bars of the last record close. */
+function afterNewRecord(tournament, record, countChange) {
+  return {
+    ...tournament,
+    heroPosition: moveHero(tournament, positionAfterButtonMove),
+    nextHandNumber: tournament.nextHandNumber + 1,
+    records: [...tournament.records, record],
+    counts: addCounts(tournament.counts, countChange),
+    continuationHandNumber: null,
+    cardKeysHandNumber: null,
+  };
+}
+
+function savedHandResult(handNumber, text, isUpdate) {
+  return { handNumber, kind: RECORD_KIND.HAND, text, canUndo: false, isUpdate };
+}
+
+function findRecordIndex(tournament, handNumber) {
+  const index = tournament.records.findIndex((record) => record.handNumber === handNumber);
+  if (index === -1) {
+    throw new RangeError(`No record has the number ${handNumber}.`);
+  }
+  return index;
+}
+
+function addCounts(counts, change) {
+  return {
+    recorded: counts.recorded + change.recorded,
+    skipped: counts.skipped + change.skipped,
+    pending: counts.pending + change.pending,
+  };
+}
+
+function subtractCounts(counts, change) {
+  return addCounts(counts, {
+    recorded: -change.recorded,
+    skipped: -change.skipped,
+    pending: -change.pending,
+  });
+}
+
+/** Hero's position stays unknown (null) until the player sets up the table. */
+function moveHero(tournament, move) {
+  return tournament.heroPosition === null ? null : move(tournament.heroPosition, tournament.playerCount);
+}
+return Object.freeze({ RECORD_KIND, upcomingLevel, buildHandContext, recordOneTap, undoLastOneTap, canAddFoldCards, setCardKeysOpen, setFoldCards, foldRecordText, saveNewHand, savePastHand, pastHandContext, updateHand, clearContinuation, findRecord, recentRecords, draftQueue, lastChipSnapshot });
+})());
+
 // ---- js/situations.js
 __builtModules.set("js/situations.js", (() => {
 const { deepCopy, deepFreeze } = __builtModules.get("js/data-utils.js");
@@ -3231,6 +3340,7 @@ const { createRoute } = __builtModules.get("js/navigation.js");
 const { SAMPLE_DATA } = __builtModules.get("js/sample-data/index.js");
 const { blindsOf, clockTimeOf, findLevel, levelAtTime, minutesOf, nextLevel } = __builtModules.get("js/structure.js");
 const { RECORD_KIND } = __builtModules.get("js/tournament.js");
+const { CLOCK_STATUS, TOURNAMENT_STATUS } = __builtModules.get("js/tournament-status.js");
 /**
  * The five sample situations of the prototype and the session data that each
  * one makes. The Human selects a situation on the home page; a test task names
@@ -3246,6 +3356,7 @@ const { RECORD_KIND } = __builtModules.get("js/tournament.js");
  * of the status bar (clock, table). All functions are pure.
  */
 
+
 const SITUATION_ID = Object.freeze({
   NEW_PLAYER: 'new-player',
   BEFORE_START: 'before-start',
@@ -3255,16 +3366,6 @@ const SITUATION_ID = Object.freeze({
 });
 
 const DEFAULT_SITUATION_ID = SITUATION_ID.IN_PROGRESS;
-
-const TOURNAMENT_STATUS = Object.freeze({ IN_PROGRESS: 'inProgress', ENDED: 'ended' });
-
-/** The state of the tournament clock. The status bar shows each one differently. */
-const CLOCK_STATUS = Object.freeze({
-  RUNNING: 'running',
-  NOT_SYNCED: 'notSynced',
-  BREAK: 'break',
-  STRUCTURE_ENDED: 'structureEnded',
-});
 
 const SITUATIONS = deepFreeze([
   {
@@ -3380,7 +3481,7 @@ function countRecords(records) {
     (counts, record) => ({
       recorded: counts.recorded + (record.kind === RECORD_KIND.SKIP ? 0 : 1),
       skipped: counts.skipped + (record.kind === RECORD_KIND.SKIP ? 1 : 0),
-      pending: counts.pending + (record.isAutoSaved || record.kind === RECORD_KIND.PLAYED ? 1 : 0),
+      pending: counts.pending + (record.isDraft ? 1 : 0),
     }),
     { recorded: 0, skipped: 0, pending: 0 },
   );
@@ -3507,6 +3608,7 @@ function baseTournament(structure) {
     playerCount: SAMPLE_DATA.part1.table.playersInRotation,
     lastResult: null,
     continuationHandNumber: null,
+    cardKeysHandNumber: null,
   };
 }
 
@@ -3582,8 +3684,8 @@ function buildRecord(row, structure, snapshots) {
     kind: row.kind,
     text: row.text ?? '',
     isImportant: Boolean(row.isImportant),
-    // A Draft is a hand that the player did not complete. P06 shows it as a pending hand.
-    isAutoSaved: Boolean(row.isDraft),
+    // A Draft is a hand that the player did not complete. P06 counts it as a hand "To complete".
+    isDraft: Boolean(row.isDraft),
     isPositionToCalibrate: Boolean(row.isPositionToCalibrate),
     isToParse: Boolean(row.isToParse),
     context: {
@@ -3591,6 +3693,7 @@ function buildRecord(row, structure, snapshots) {
       level: level.id,
       blinds: blindsOf(level),
       heroPosition: row.position,
+      isPositionToCalibrate: Boolean(row.isPositionToCalibrate),
       chips: chipsAt(snapshots, row.time),
     },
   };
@@ -3602,7 +3705,791 @@ function chipsAt(snapshots, time) {
   const earlier = snapshots.filter((snapshot) => minutesOf(snapshot.time) <= minutes);
   return earlier.length > 0 ? earlier[earlier.length - 1].chips : null;
 }
-return Object.freeze({ SITUATION_ID, DEFAULT_SITUATION_ID, TOURNAMENT_STATUS, CLOCK_STATUS, SITUATIONS, findSituation, isKnownSituation, createSessionData, activeTournament, sessionFacts, countRecords });
+return Object.freeze({ CLOCK_STATUS, TOURNAMENT_STATUS, SITUATION_ID, DEFAULT_SITUATION_ID, SITUATIONS, findSituation, isKnownSituation, createSessionData, activeTournament, sessionFacts, countRecords });
+})());
+
+// ---- js/status-bar.js
+__builtModules.set("js/status-bar.js", (() => {
+const { formatBigBlinds, formatChips } = __builtModules.get("js/amount.js");
+const { displayPositionNames, shortPositionName } = __builtModules.get("js/positions.js");
+const { CLOCK_STATUS } = __builtModules.get("js/situations.js");
+const { findLevel } = __builtModules.get("js/structure.js");
+/**
+ * The on-site status bar (rule R10 of the main page): the values of its three
+ * zones and the bars below it.
+ *
+ * Source: the new drafts SB-status-bar-v2-1.svg and SB-status-bar-v2-2.svg of
+ * "Poker PRD Part 1", section 7.3 (card POKER-20). The states are:
+ * SB-1 normal, SB-2 before the start, SB-5 position to calibrate, SB-6 break,
+ * SB-7 undo bar after "Next level", and SB-8 structure ended. The states SB-3
+ * and SB-4 are not used. All functions are pure.
+ *
+ * The position zone shows "MP" for UTG+1, UTG+2, and UTG+3. The calibration
+ * bar lists all positions with MP1 to MP3 (Part 1, section 4.3, P1-C17).
+ */
+
+const STATUS_BAR_TEXT = Object.freeze({
+  CLOCK_LABEL: 'Level · Time left',
+  BREAK_CLOCK_LABEL: 'Break · Time left',
+  STRUCTURE_ENDED_LABEL: 'Structure ended',
+  BLINDS_LABEL: 'SB/BB/Ante',
+  POSITION_LABEL: 'Position',
+  NOT_SYNCED: 'Not synced',
+  NO_LEVEL: 'L–',
+  NO_TIME: '--:--',
+  UNKNOWN: '—',
+  BREAK: 'Break',
+  TO_CALIBRATE_MARK: ' ?',
+});
+
+/** The actions of the controls in the bars below the status bar. */
+const NOTICE_ACTION = Object.freeze({
+  SCAN_CLOCK: 'scanClock',
+  ENTER_MANUALLY: 'enterManually',
+  SET_UP_TABLE: 'setUpTable',
+  STAGE_REVIEW: 'stageReview',
+  UNDO_LEVEL: 'undoLevel',
+  CALIBRATE: 'calibrate',
+});
+
+/**
+ * Gives the content of the status bar for a tournament in progress.
+ * @param {object} tournament - the tournament in progress
+ * @returns {object} the texts of the three zones, the highlight, and the bars below
+ *   (notices: [{ id, text, actions: [{ action, label, isMain, value? }] }])
+ */
+function buildStatusBar(tournament) {
+  return {
+    ...clockZone(tournament),
+    ...positionZone(tournament),
+    ...chipsZone(tournament),
+    notices: buildNotices(tournament),
+  };
+}
+
+/**
+ * Formats the blinds with thousands separators, for example "800/1,600/1,600".
+ * @param {{ smallBlind: number, bigBlind: number, ante: number }} blinds - the blinds
+ * @returns {string} the text
+ */
+function formatBlinds(blinds) {
+  return [blinds.smallBlind, blinds.bigBlind, blinds.ante].map(formatChips).join('/');
+}
+
+function clockZone(tournament) {
+  const { clock } = tournament;
+  if (clock.status === CLOCK_STATUS.NOT_SYNCED) {
+    return zone(STATUS_BAR_TEXT.NO_LEVEL, STATUS_BAR_TEXT.NO_TIME, STATUS_BAR_TEXT.CLOCK_LABEL, STATUS_BAR_TEXT.NOT_SYNCED, STATUS_BAR_TEXT.BLINDS_LABEL);
+  }
+  if (clock.status === CLOCK_STATUS.BREAK) {
+    const next = findLevel(tournament.structure, clock.nextLevelId);
+    return zone(STATUS_BAR_TEXT.BREAK, tournament.countdown, STATUS_BAR_TEXT.BREAK_CLOCK_LABEL, formatBlinds(next), `Next: ${next.id}`);
+  }
+  if (clock.status === CLOCK_STATUS.STRUCTURE_ENDED) {
+    return zone(tournament.level, STATUS_BAR_TEXT.NO_TIME, STATUS_BAR_TEXT.STRUCTURE_ENDED_LABEL, formatBlinds(tournament.blinds), STATUS_BAR_TEXT.BLINDS_LABEL);
+  }
+  return zone(tournament.level, tournament.countdown, STATUS_BAR_TEXT.CLOCK_LABEL, formatBlinds(tournament.blinds), STATUS_BAR_TEXT.BLINDS_LABEL);
+}
+
+function zone(level, time, clockLabel, blinds, blindsLabel) {
+  return { level, time, clockLabel, blinds, blindsLabel };
+}
+
+function positionZone(tournament) {
+  const { heroPosition, table } = tournament;
+  if (!table.isSet || heroPosition === null) {
+    return { position: STATUS_BAR_TEXT.UNKNOWN, positionLabel: STATUS_BAR_TEXT.POSITION_LABEL, isPositionHighlighted: false };
+  }
+  const name = shortPositionName(heroPosition);
+  return table.isPositionToCalibrate
+    ? { position: `${name}${STATUS_BAR_TEXT.TO_CALIBRATE_MARK}`, positionLabel: STATUS_BAR_TEXT.POSITION_LABEL, isPositionHighlighted: true }
+    : { position: name, positionLabel: STATUS_BAR_TEXT.POSITION_LABEL, isPositionHighlighted: false };
+}
+
+function chipsZone(tournament) {
+  if (tournament.chips === null || tournament.clock.status === CLOCK_STATUS.NOT_SYNCED) {
+    return { chips: STATUS_BAR_TEXT.UNKNOWN, depth: STATUS_BAR_TEXT.UNKNOWN };
+  }
+  const bigBlind = depthBigBlind(tournament);
+  return { chips: formatChips(tournament.chips), depth: `${formatBigBlinds(tournament.chips / bigBlind)}BB` };
+}
+
+/** During a break, the BB depth uses the BB of the next Level (Part 3: "24,000 = 30BB" at the break after L6). */
+function depthBigBlind(tournament) {
+  if (tournament.clock.status === CLOCK_STATUS.BREAK) {
+    return findLevel(tournament.structure, tournament.clock.nextLevelId).bigBlind;
+  }
+  return tournament.blinds.bigBlind;
+}
+
+function buildNotices(tournament) {
+  const notices = [];
+  const setupNotice = buildSetupNotice(tournament);
+  if (setupNotice) {
+    notices.push(setupNotice);
+  }
+  if (tournament.table.isSet && tournament.table.isPositionToCalibrate) {
+    notices.push(buildCalibrationNotice(tournament.playerCount));
+  }
+  if (tournament.clock.status === CLOCK_STATUS.BREAK) {
+    notices.push({
+      id: 'break',
+      text: STATUS_BAR_TEXT.BREAK,
+      actions: [{ action: NOTICE_ACTION.STAGE_REVIEW, label: 'Stage review', isMain: true }],
+    });
+  }
+  if (tournament.clock.undoLevelId) {
+    notices.push({
+      id: 'undoLevel',
+      text: `Now in ${tournament.level}`,
+      actions: [{ action: NOTICE_ACTION.UNDO_LEVEL, label: 'Undo', isMain: true }],
+    });
+  }
+  return notices;
+}
+
+/**
+ * Before the start (SB-2). If only one of the two tasks is complete, the key of
+ * the other task stays (recommended answer of P1-Q35).
+ */
+function buildSetupNotice(tournament) {
+  const isClockMissing = tournament.clock.status === CLOCK_STATUS.NOT_SYNCED;
+  const isTableMissing = !tournament.table.isSet;
+  if (!isClockMissing && !isTableMissing) {
+    return null;
+  }
+  const texts = [isClockMissing ? 'Clock not synced.' : '', isTableMissing ? 'Table not set.' : ''];
+  const actions = [];
+  if (isClockMissing) {
+    actions.push({ action: NOTICE_ACTION.SCAN_CLOCK, label: 'Scan clock', isMain: true });
+    actions.push({ action: NOTICE_ACTION.ENTER_MANUALLY, label: 'Enter manually', isMain: false });
+  }
+  if (isTableMissing) {
+    actions.push({ action: NOTICE_ACTION.SET_UP_TABLE, label: 'Set up table', isMain: !isClockMissing });
+  }
+  return { id: 'setup', text: texts.filter(Boolean).join(' '), actions };
+}
+
+function buildCalibrationNotice(playerCount) {
+  return {
+    id: 'calibrate',
+    text: 'Tap your position now:',
+    actions: displayPositionNames(playerCount).map((name) => ({
+      action: NOTICE_ACTION.CALIBRATE,
+      label: name,
+      isMain: false,
+      value: name,
+    })),
+  };
+}
+return Object.freeze({ STATUS_BAR_TEXT, NOTICE_ACTION, buildStatusBar, formatBlinds });
+})());
+
+// ---- js/labels.js
+__builtModules.set("js/labels.js", (() => {
+const { formatChipsWithBigBlinds } = __builtModules.get("js/amount.js");
+const { shortPositionName } = __builtModules.get("js/positions.js");
+const { formatBlinds } = __builtModules.get("js/status-bar.js");
+const { findLevel } = __builtModules.get("js/structure.js");
+const { RECORD_KIND, upcomingLevel } = __builtModules.get("js/tournament.js");
+/**
+ * The English text of the pages P06 and P07. The text comes from the tables of
+ * the texts below the new drafts P06-live-main-v2-1 to -3 and
+ * P07-hand-input-v2-1 to -4 ("Poker PRD Part 2", section 4.4). All functions are pure.
+ */
+
+const LIVE_TEXT = Object.freeze({
+  LAST_RECORDS: 'Last records',
+  NO_RECORDS: 'No records yet',
+  OFFLINE: 'No network. Records stay on this phone.',
+  DRAFT: 'Draft',
+  TO_PARSE: 'To parse',
+  IMPORTANT: 'Important',
+  HANDS: 'Hands',
+});
+
+const FOLD_UNKNOWN_CARDS_TEXT = 'Fold (cards unknown)';
+const ONE_TAP_RESULT_TEXTS = Object.freeze({ [RECORD_KIND.FOLD]: 'Fold', [RECORD_KIND.SKIP]: 'Skip' });
+const PARSE_WAITS_TEXT = 'Parse waits for the network.';
+const PAST_HAND_TITLE = 'Past hand';
+const SEPARATOR = ' · ';
+const TO_CALIBRATE_MARK = ' ?';
+const UNKNOWN = Object.freeze({
+  LEVEL: 'Level unknown',
+  BLINDS: 'Blinds unknown',
+  POSITION: 'Position unknown',
+  CHIPS: 'Chips unknown',
+});
+
+/**
+ * Formats a clock time, for example "14:41".
+ * @param {number} timeMs - the time stamp
+ * @returns {string} the local hours and minutes
+ */
+function clockTimeText(timeMs) {
+  const date = new Date(timeMs);
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+/**
+ * The parts of a context: Level, blinds, position, and chips. An unknown value
+ * shows as "unknown" (M4-08-R4). The chips show the BB number (M5-02-R11).
+ * @param {{ level: string | null, blinds: object | null, heroPosition: string | null,
+ *   isPositionToCalibrate?: boolean, chips: number | null }} context - the context
+ * @returns {string[]} for example ["L5", "200/400/400", "CO", "24,000 (60BB)"]
+ */
+function contextParts(context) {
+  return [
+    context.level ?? UNKNOWN.LEVEL,
+    context.blinds ? formatBlinds(context.blinds) : UNKNOWN.BLINDS,
+    positionText(context.heroPosition, Boolean(context.isPositionToCalibrate)),
+    chipsText(context.chips, context.blinds ? context.blinds.bigBlind : null),
+  ];
+}
+
+/**
+ * The title of the next-hand card of P06 (P06-C7).
+ * @param {number} handNumber - the number of the next hand
+ * @returns {string} for example "Next: hand 28"
+ */
+function nextHandTitleText(handNumber) {
+  return `Next: hand ${handNumber}`;
+}
+
+/**
+ * The context of the next hand on P06 (P06-C7, M4-08-R8). When the Level is
+ * not known, the card has no part for the blinds (draft P06-D). The context
+ * bar of P07 keeps "Blinds unknown" (draft P07-H).
+ * @param {object} tournament - the tournament
+ * @returns {string} for example "L5 · 200/400/400 · CO · 24,000 (60BB)"
+ */
+function nextHandContextText(tournament) {
+  const context = {
+    ...upcomingLevel(tournament),
+    heroPosition: tournament.heroPosition,
+    isPositionToCalibrate: Boolean(tournament.table && tournament.table.isPositionToCalibrate),
+    chips: tournament.chips,
+  };
+  const parts = contextParts(context);
+  return (context.level === null ? parts.filter((part) => part !== UNKNOWN.BLINDS) : parts).join(SEPARATOR);
+}
+
+/**
+ * The context bar of P07 (P07-C4).
+ * @param {object} context - the context of the hand
+ * @returns {string} for example "16:17 · L5 · 200/400/400 · CO · 24,000 (60BB)"
+ */
+function handContextText(context) {
+  return [context.time, ...contextParts(context)].join(SEPARATOR);
+}
+
+/**
+ * The context bar of P07 for a past hand (P07-I, M4-10-R15).
+ * @param {number} afterHandNumber - the record that the past hand goes after
+ * @returns {string} for example "Past hand · after hand 27"
+ */
+function pastHandContextText(afterHandNumber) {
+  return `${PAST_HAND_TITLE}${SEPARATOR}after hand ${afterHandNumber}`;
+}
+
+/**
+ * The counts of the session on P06 (P06-C8).
+ * @param {{ recorded: number, skipped: number, pending: number }} counts - the counts
+ * @returns {string} for example "Recorded 23 · Skipped 4 · To complete 3"
+ */
+function countsText(counts) {
+  return `Recorded ${counts.recorded}${SEPARATOR}Skipped ${counts.skipped}${SEPARATOR}To complete ${counts.pending}`;
+}
+
+/**
+ * The text of the control "Hands" (P06-C12). It shows the number of Drafts if there are Drafts.
+ * @param {number} pendingCount - the number of hands to complete
+ * @returns {string} for example "Hands · 3", or "Hands"
+ */
+function handsButtonText(pendingCount) {
+  return pendingCount > 0 ? `${LIVE_TEXT.HANDS}${SEPARATOR}${pendingCount}` : LIVE_TEXT.HANDS;
+}
+
+/**
+ * The text of a record: its kind or its text (M4-04-R12).
+ * @param {object} record - the record
+ * @returns {string} for example "Fold (cards unknown)", "72o f", "Skip", or "AKo r2.5bb BB c"
+ */
+function recordDescription(record) {
+  if (record.kind === RECORD_KIND.SKIP) {
+    return ONE_TAP_RESULT_TEXTS[RECORD_KIND.SKIP];
+  }
+  if (record.kind === RECORD_KIND.FOLD && !record.text) {
+    return FOLD_UNKNOWN_CARDS_TEXT;
+  }
+  return record.text;
+}
+
+/**
+ * The texts of one row of the last records (P06-C9).
+ * @param {object} record - the record
+ * @returns {{ head: string, main: string, tag: string }} for example "#26 · 16:13", "AKo r2.5bb BB c", "Draft"
+ */
+function recentRecordText(record) {
+  return {
+    head: `#${record.handNumber}${SEPARATOR}${record.context.time}`,
+    main: recordDescription(record),
+    tag: recordTag(record),
+  };
+}
+
+/**
+ * The texts of one row of the record list of a past hand (P07-J).
+ * @param {object} record - the record
+ * @returns {{ head: string, main: string }} for example "#12 · 15:20 · L3" and "Fold (cards unknown)"
+ */
+function pickerRecordText(record) {
+  const level = record.context.level ?? UNKNOWN.LEVEL;
+  return { head: `#${record.handNumber}${SEPARATOR}${record.context.time}${SEPARATOR}${level}`, main: recordDescription(record) };
+}
+
+/**
+ * The text of the record result strip (P06-C10; M4-04-R6, M4-09-R4).
+ * @param {object} lastResult - the last result of the tournament
+ * @param {boolean} isNetworkOn - false when the phone has no network (draft P06-F)
+ * @returns {string} for example "Hand 27: Fold", "Hand 27: 72o f", or "Hand 28 saved."
+ */
+function resultBarText(lastResult, isNetworkOn) {
+  if (lastResult.kind !== RECORD_KIND.HAND) {
+    const description = lastResult.text || ONE_TAP_RESULT_TEXTS[lastResult.kind];
+    return `Hand ${lastResult.handNumber}: ${description}`;
+  }
+  const saved = `Hand ${lastResult.handNumber} saved.`;
+  return isNetworkOn ? saved : `${saved} ${PARSE_WAITS_TEXT}`;
+}
+
+/**
+ * The title of the continuation bar (P06-C6).
+ * @param {number} handNumber - the number of the Draft
+ * @returns {string} for example "Hand 28 · Draft · saved automatically"
+ */
+function continuationTitleText(handNumber) {
+  return `Hand ${handNumber}${SEPARATOR}${LIVE_TEXT.DRAFT}${SEPARATOR}saved automatically`;
+}
+
+/**
+ * The title of P07 (M4-08-R8, M4-10-R15).
+ * @param {number} handNumber - the number of the hand
+ * @param {boolean} isPastHand - true for a past hand
+ * @returns {string} for example "Hand 28" or "Past hand"
+ */
+function inputTitleText(handNumber, isPastHand) {
+  return isPastHand ? PAST_HAND_TITLE : `Hand ${handNumber}`;
+}
+
+/**
+ * The title of the card "To complete" during a break (draft P06-C).
+ * @param {number} count - the number of Drafts
+ * @returns {string} for example "To complete: 3 hands"
+ */
+function toCompleteTitleText(count) {
+  return `To complete: ${count} ${count === 1 ? 'hand' : 'hands'}`;
+}
+
+/**
+ * The first hand of the queue on the card "To complete" (draft P06-C).
+ * @param {object} record - the first Draft of the queue
+ * @returns {string} for example "First: #22 · QQ ai · Important"
+ */
+function firstToCompleteText(record) {
+  const parts = [`First: #${record.handNumber}`, record.text];
+  if (record.isImportant) {
+    parts.push(LIVE_TEXT.IMPORTANT);
+  }
+  return parts.join(SEPARATOR);
+}
+
+/**
+ * The texts of the card "Last snapshot" during a break (draft P06-C). The BB
+ * number uses the BB at the time of the snapshot.
+ * @param {{ time: string, levelId: string, chips: number }} snapshot - the last snapshot
+ * @param {object} structure - the structure of the tournament
+ * @returns {{ title: string, detail: string }} for example "Last snapshot: 24,000 (60BB)" and "16:02 · L5"
+ */
+function lastSnapshotTexts(snapshot, structure) {
+  const bigBlind = findLevel(structure, snapshot.levelId).bigBlind;
+  return {
+    title: `Last snapshot: ${formatChipsWithBigBlinds(snapshot.chips, bigBlind)}`,
+    detail: `${snapshot.time}${SEPARATOR}${snapshot.levelId}`,
+  };
+}
+
+function recordTag(record) {
+  if (record.isDraft) {
+    return LIVE_TEXT.DRAFT;
+  }
+  return record.isToParse ? LIVE_TEXT.TO_PARSE : '';
+}
+
+/** The positions UTG+1 to UTG+3 show as "MP" (Part 1, section 4.3, P1-C17). */
+function positionText(position, isToCalibrate) {
+  if (position === null) {
+    return UNKNOWN.POSITION;
+  }
+  return `${shortPositionName(position)}${isToCalibrate ? TO_CALIBRATE_MARK : ''}`;
+}
+
+function chipsText(chips, bigBlind) {
+  return chips === null ? UNKNOWN.CHIPS : formatChipsWithBigBlinds(chips, bigBlind);
+}
+return Object.freeze({ LIVE_TEXT, clockTimeText, contextParts, nextHandTitleText, nextHandContextText, handContextText, pastHandContextText, countsText, handsButtonText, recordDescription, recentRecordText, pickerRecordText, resultBarText, continuationTitleText, inputTitleText, toCompleteTitleText, firstToCompleteText, lastSnapshotTexts });
+})());
+
+// ---- js/measurement.js
+__builtModules.set("js/measurement.js", (() => {
+/**
+ * The measurement of one test task: the time, the user actions, the typed
+ * fields, and the key presses.
+ *
+ * Definitions:
+ * - One user action is one tap, or one typed field ("Poker PRD Part 1", section 1.2).
+ * - One key press is one press of a key in a typed field. This includes the
+ *   shortcut keys and the delete key ("Poker PRD Part 2", section 1.2).
+ * - The time of T08 starts when the prototype shows P06 for the task. The time
+ *   of T09 starts at the first user action of the task (card POKER-13).
+ * - A task with a preparation (T10 from the continuation bar, card POKER-27)
+ *   starts at an event, for example the tap on "Continue". The steps before
+ *   the event are not measured. The tap that caused the event is the first
+ *   user action of the task.
+ *
+ * All functions are pure: each returns a new measurement.
+ */
+
+/** When the timer of a task starts. */
+const TIMER_START = Object.freeze({
+  WHEN_SHOWN: 'whenShown',
+  FIRST_ACTION: 'firstAction',
+  START_EVENT: 'startEvent',
+});
+
+/** The time limit of the task T09 in seconds (decision D8). */
+const TIME_LIMIT_SECONDS = 30;
+
+const MILLISECONDS_PER_SECOND = 1000;
+
+/**
+ * Starts the measurement of a task.
+ * @param {string} timerStart - a TIMER_START value
+ * @param {number} shownAtMs - the time when the prototype shows P06 for the task
+ * @returns {object} the measurement
+ * @throws {RangeError} if an argument is not valid
+ */
+function startMeasurement(timerStart, shownAtMs) {
+  if (!Object.values(TIMER_START).includes(timerStart)) {
+    throw new RangeError(`Unknown timer start "${timerStart}".`);
+  }
+  assertTime(shownAtMs);
+  return {
+    timerStart,
+    shownAtMs,
+    startedAtMs: timerStart === TIMER_START.WHEN_SHOWN ? shownAtMs : null,
+    isWaitingForStartEvent: timerStart === TIMER_START.START_EVENT,
+    lastActivityAtMs: shownAtMs,
+    taps: 0,
+    keyPresses: 0,
+    typedFieldIds: [],
+  };
+}
+
+/**
+ * Starts the time and the counts at the start event of the task. The tap that
+ * caused the event is the first user action.
+ * @param {object} measurement - the measurement that waits for its start event
+ * @param {number} atMs - the time of the event
+ * @returns {object} the new measurement; the same measurement if it does not wait
+ */
+function startAtEvent(measurement, atMs) {
+  if (!measurement.isWaitingForStartEvent) {
+    return measurement;
+  }
+  assertTime(atMs);
+  return {
+    ...measurement,
+    isWaitingForStartEvent: false,
+    startedAtMs: atMs,
+    lastActivityAtMs: Math.max(measurement.lastActivityAtMs, atMs),
+    taps: 1,
+    keyPresses: 0,
+    typedFieldIds: [],
+  };
+}
+
+/**
+ * Records one tap on a control. Before the start event, a tap is not counted.
+ * @param {object} measurement - the current measurement
+ * @param {number} atMs - the time of the tap
+ * @returns {object} the new measurement
+ */
+function addTap(measurement, atMs) {
+  if (measurement.isWaitingForStartEvent) {
+    return measurement;
+  }
+  return { ...markActivity(measurement, atMs), taps: measurement.taps + 1 };
+}
+
+/**
+ * Records one key press in a typed field. The first key press in a field makes
+ * that field a typed field. Before the start event, a key press is not counted.
+ * @param {object} measurement - the current measurement
+ * @param {string} fieldId - the ID of the typed field
+ * @param {number} atMs - the time of the key press
+ * @returns {object} the new measurement
+ */
+function addKeyPress(measurement, fieldId, atMs) {
+  if (measurement.isWaitingForStartEvent) {
+    return measurement;
+  }
+  const typedFieldIds = measurement.typedFieldIds.includes(fieldId)
+    ? measurement.typedFieldIds
+    : [...measurement.typedFieldIds, fieldId];
+  return { ...markActivity(measurement, atMs), keyPresses: measurement.keyPresses + 1, typedFieldIds };
+}
+
+/**
+ * Counts the user actions: each tap, and each typed field one time.
+ * @param {object} measurement - the measurement
+ * @returns {number} the number of user actions
+ */
+function countUserActions(measurement) {
+  return measurement.taps + measurement.typedFieldIds.length;
+}
+
+/**
+ * Gives the three numbers and the time of a task at its end.
+ * @param {object} measurement - the measurement
+ * @param {number} endedAtMs - the time of the save or of the stop
+ * @returns {{ timeMs: number | null, userActions: number, typedFields: number, keyPresses: number }}
+ *   timeMs is null if the timer did not start
+ */
+function summarizeMeasurement(measurement, endedAtMs) {
+  assertTime(endedAtMs);
+  const timeMs = measurement.startedAtMs === null ? null : Math.max(0, endedAtMs - measurement.startedAtMs);
+  return {
+    timeMs,
+    userActions: countUserActions(measurement),
+    typedFields: measurement.typedFieldIds.length,
+    keyPresses: measurement.keyPresses,
+  };
+}
+
+/**
+ * Compares a time with the time limit.
+ * @param {number | null} timeMs - the time of the task
+ * @param {number} [limitSeconds] - the time limit
+ * @returns {boolean} true if the time is known and is the limit or less
+ */
+function isWithinTimeLimit(timeMs, limitSeconds = TIME_LIMIT_SECONDS) {
+  return Number.isFinite(timeMs) && timeMs <= limitSeconds * MILLISECONDS_PER_SECOND;
+}
+
+/**
+ * Gives the median of a list of numbers.
+ * @param {number[]} values - the numbers
+ * @returns {number | null} the median, or null if the list is empty
+ */
+function median(values) {
+  if (values.length === 0) {
+    return null;
+  }
+  const sorted = [...values].sort((first, second) => first - second);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+function markActivity(measurement, atMs) {
+  assertTime(atMs);
+  return {
+    ...measurement,
+    startedAtMs: measurement.startedAtMs ?? atMs,
+    lastActivityAtMs: Math.max(measurement.lastActivityAtMs, atMs),
+  };
+}
+
+function assertTime(timeMs) {
+  if (!Number.isFinite(timeMs)) {
+    throw new RangeError(`A time must be a finite number of milliseconds. Received: ${timeMs}`);
+  }
+}
+return Object.freeze({ TIMER_START, TIME_LIMIT_SECONDS, startMeasurement, startAtEvent, addTap, addKeyPress, countUserActions, summarizeMeasurement, isWithinTimeLimit, median });
+})());
+
+// ---- js/results.js
+__builtModules.set("js/results.js", (() => {
+const { isWithinTimeLimit, median, summarizeMeasurement, TIME_LIMIT_SECONDS } = __builtModules.get("js/measurement.js");
+/**
+ * The results of the test sessions: one row for each test task, the median
+ * time of the tasks T09, and the text that the Human copies. All functions are pure.
+ */
+
+const TASK_RESULT = Object.freeze({
+  COMPLETED: 'completed',
+  STOPPED: 'stopped',
+});
+
+const TIMED_TASK_ID = 'T09';
+const NO_VALUE = '-';
+
+/**
+ * Makes the result row of a test task.
+ * @param {object} task - the test task (see session-plan.js)
+ * @param {object} measurement - the measurement of the task
+ * @param {{ result: string, resultText: string, matchesExpected: boolean | null, endedAtMs: number }} outcome
+ *   the end of the task
+ * @returns {object} the result row
+ */
+function buildTaskRow(task, measurement, outcome) {
+  const summary = summarizeMeasurement(measurement, outcome.endedAtMs);
+  return {
+    testTaskId: task.id,
+    taskId: task.taskId,
+    name: task.name,
+    variant: task.variant,
+    timeMs: summary.timeMs,
+    userActions: summary.userActions,
+    typedFields: summary.typedFields,
+    keyPresses: summary.keyPresses,
+    result: outcome.result,
+    resultText: outcome.resultText,
+    matchesExpected: outcome.matchesExpected,
+    timeLimitSeconds: task.timeLimitSeconds,
+    isWithinLimit: isRowWithinLimit(task, outcome.result, summary.timeMs),
+  };
+}
+
+/**
+ * Gives the median time of the completed T09 tasks of a session.
+ * @param {object[]} rows - the result rows of the session
+ * @returns {number | null} the median in milliseconds, or null if no T09 task is complete
+ */
+function medianTimedTaskMs(rows) {
+  const times = rows
+    .filter((row) => row.taskId === TIMED_TASK_ID && row.result === TASK_RESULT.COMPLETED && row.timeMs !== null)
+    .map((row) => row.timeMs);
+  return median(times);
+}
+
+/**
+ * Formats a time in seconds with one decimal.
+ * @param {number | null} timeMs - the time in milliseconds
+ * @returns {string} for example "8.3", or "-" if the time is not known
+ */
+function formatSeconds(timeMs) {
+  return Number.isFinite(timeMs) ? (timeMs / 1000).toFixed(1) : NO_VALUE;
+}
+
+/**
+ * Formats a time stamp as local date and time, for example "2026-11-27 15:04".
+ * @param {number} timeMs - the time stamp
+ * @returns {string} the date and time
+ */
+function formatDateTime(timeMs) {
+  const date = new Date(timeMs);
+  const pad = (value) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/**
+ * Gives the status of a session.
+ * @param {{ finishedAtMs: number | null, hasEndedEarly: boolean }} session - the session
+ * @returns {string} "not complete", "ended early", or "complete"
+ */
+function sessionStatus(session) {
+  if (session.finishedAtMs === null) {
+    return 'not complete';
+  }
+  return session.hasEndedEarly ? 'ended early' : 'complete';
+}
+
+/**
+ * Gives the comparison of a row with its time limit.
+ * @param {object} row - the result row
+ * @returns {string} for example "in the 30 s limit", or "" if the task has no limit
+ */
+function limitText(row) {
+  if (row.isWithinLimit === null) {
+    return '';
+  }
+  if (row.result === TASK_RESULT.STOPPED) {
+    return 'not complete';
+  }
+  return `${row.isWithinLimit ? 'in' : 'not in'} the ${row.timeLimitSeconds} s limit`;
+}
+
+/**
+ * Formats yes, no, or no value.
+ * @param {boolean | null} value - the value
+ * @returns {string} "yes", "no", or "-"
+ */
+function formatYesNo(value) {
+  if (value === null) {
+    return NO_VALUE;
+  }
+  return value ? 'yes' : 'no';
+}
+
+/**
+ * Makes the text of all the results. The Human copies it into a comment on the task card.
+ * @param {object[]} sessions - the sessions, the oldest first
+ * @param {number} copiedAtMs - the time of the copy
+ * @returns {string} the text
+ */
+function formatResultsText(sessions, copiedAtMs) {
+  const header = [
+    'Poker APP prototype test results',
+    `Copied at: ${formatDateTime(copiedAtMs)}`,
+    `Pass condition (decision D8): T09 example hand 1 in ${TIME_LIMIT_SECONDS} s or less.`,
+    `Sessions: ${sessions.length}`,
+  ];
+  const blocks = sessions.map((session, index) => formatSessionText(session, index + 1));
+  return [header.join('\n'), ...blocks].join('\n\n');
+}
+
+function formatSessionText(session, sessionNumber) {
+  const columns = [
+    'Task', 'Test', 'Time (s)', 'User actions', 'Typed fields', 'Key presses',
+    'Result', 'In time limit', 'Expected result', 'Saved text',
+  ];
+  const lines = [
+    `Session ${sessionNumber}: label "${session.label || '(no label)'}", set "${session.setName || '-'}"`,
+    `Started: ${formatDateTime(session.startedAtMs)}. Status: ${sessionStatus(session)}.`,
+    `Median time of T09 (completed tasks): ${formatSeconds(medianTimedTaskMs(session.rows))} s`,
+    columns.join(' | '),
+    ...session.rows.map(formatRowText),
+  ];
+  return lines.join('\n');
+}
+
+function formatRowText(row) {
+  return [
+    row.taskId,
+    row.variant,
+    formatSeconds(row.timeMs),
+    row.userActions,
+    row.typedFields,
+    row.keyPresses,
+    row.result,
+    formatYesNo(row.isWithinLimit),
+    formatYesNo(row.matchesExpected),
+    toSingleLine(row.resultText) || NO_VALUE,
+  ].join(' | ');
+}
+
+function toSingleLine(text) {
+  return text.replace(/\s*\n\s*/g, ' ↵ ');
+}
+
+function isRowWithinLimit(task, result, timeMs) {
+  if (task.timeLimitSeconds === null) {
+    return null;
+  }
+  return result === TASK_RESULT.COMPLETED && isWithinTimeLimit(timeMs, task.timeLimitSeconds);
+}
+return Object.freeze({ TASK_RESULT, buildTaskRow, medianTimedTaskMs, formatSeconds, formatDateTime, sessionStatus, limitText, formatYesNo, formatResultsText });
 })());
 
 // ---- js/session-plan.js
@@ -3616,21 +4503,41 @@ const { SITUATION_ID } = __builtModules.get("js/situations.js");
  * The test tasks and the test sets of the test mode.
  *
  * A test task is data: the ID of the test task, the task ID of the PRD (T01 to
- * T17), a name, the instruction for the player, a sample situation, a start
- * page, the start rule of the time, the end condition (the events that end
- * the task), an optional time limit, and an optional expected result.
+ * T17) or an ID of the prototype, a name, the instruction for the player, a
+ * sample situation, a start page, the start rule of the time, the start events
+ * (for the start rule TIMER_START.START_EVENT), the end condition (the events
+ * that end the task), the stop events, an optional time limit, an optional
+ * expected result, and isInPaths (false: the task is only in "All tasks").
  * A later card adds a test task with one more entry in TEST_TASKS. If its page
  * reports a new event, the card also adds the event in app-events.js.
  *
+ * A test task that is not a task of the PRD has an ID of the prototype that
+ * starts with the PRD task that it extends, for example "T08-cards".
+ *
  * A test set is a list of PRD task IDs. Sources: section 9.2 of the main page
- * "Poker PRD" (the four paths) and the card POKER-13 (the four test tasks of
- * T08 and T09). All functions are pure.
+ * "Poker PRD" (the four paths), section 4.3 of "Poker PRD Part 2" (the paths 1
+ * and 2 use T09 with example hand 1), the card POKER-13 (T08 and T09), and the
+ * card POKER-27 (T08 with cards, and T10 from the last records and from the
+ * continuation bar). All functions are pure.
  */
 
 const P06 = createRoute('P06');
 const RECORD_EVENTS = [APP_EVENT.ONE_TAP_RECORDED, APP_EVENT.HAND_SAVED];
 const T09_NAME = 'Quick record of a hand and save';
 const T09_INSTRUCTION_END = 'Type the reference input with the poker keyboard, then save the hand.';
+const T10_NAME = 'Complete a hand';
+/** The timing note of the task card for each start rule of the time. */
+const TIMING_NOTES = Object.freeze({
+  [TIMER_START.WHEN_SHOWN]: 'Timing: the time starts when the page shows. It stops at the end of the task.',
+  [TIMER_START.FIRST_ACTION]: 'Timing: the time starts at your first tap on the page. It stops at the end of the task.',
+  [TIMER_START.START_EVENT]:
+    'Timing: the preparation is not measured. The time starts at the tap that starts the measured part. ' +
+    'It stops at the end of the task.',
+});
+
+/** The Draft #26 of the sample data and its completion (Part 2, M4-10-A5 and M4-10-A10). */
+const DRAFT_26_TEXT = 'AKo r2.5bb BB c';
+const DRAFT_26_ADDED_TEXT = '/ K72 x BB b1200 f';
 
 const TEST_TASKS = deepFreeze([
   {
@@ -3645,10 +4552,12 @@ const TEST_TASKS = deepFreeze([
     startRoute: P06,
     conditions: {},
     timerStart: TIMER_START.WHEN_SHOWN,
+    startEvents: [],
     endEvents: RECORD_EVENTS,
     stopEvents: [APP_EVENT.HAND_INPUT_LEFT],
     timeLimitSeconds: null,
     expected: { type: APP_EVENT.ONE_TAP_RECORDED, kind: 'fold' },
+    isInPaths: true,
   },
   t09Task(
     'example-1',
@@ -3656,6 +4565,7 @@ const TEST_TASKS = deepFreeze([
     'Hole cards AKo. Hero raises to 2.5BB, and BB calls. You do not remember the rest.',
     'AKo r2.5bb BB c',
     ['A', 'K', 'o', 'r', '2', '.', '5', 'bb', 'BB', 'c'],
+    true,
   ),
   t09Task(
     'example-2',
@@ -3663,6 +4573,7 @@ const TEST_TASKS = deepFreeze([
     'Hero raises with AQs (you do not remember the amount), and BB calls. Flop Q72: BB checks, Hero bets 1,200, and BB folds.',
     'AQs r BB c / Q72 BB x b1200 BB f',
     ['A', 'Q', 's', 'r', 'BB', 'c', '/', 'Q', '7', '2', 'BB', 'x', 'b', '1', '2', '0', '0', 'BB', 'f'],
+    false,
   ),
   t09Task(
     'example-3',
@@ -3677,7 +4588,71 @@ const TEST_TASKS = deepFreeze([
       '/', '9', '♥', 'x', 'BTN', 'x',
       '/', 'BTN', 'K', '♣', 'Q', '♣',
     ],
+    false,
   ),
+  {
+    id: 'T08-cards',
+    taskId: 'T08-cards',
+    name: 'Record a fold and add the hole cards',
+    variant: 'Fold, then "+ Add cards" 72o',
+    instruction:
+      'In this hand you folded 7♠2♦ before the flop. Record the fold. Then add the hole cards: ' +
+      'tap "+ Add cards" and press 7, 2, o.',
+    reference: null,
+    keySequence: ['7', '2', 'o'],
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startRoute: P06,
+    conditions: {},
+    timerStart: TIMER_START.WHEN_SHOWN,
+    startEvents: [],
+    endEvents: [APP_EVENT.FOLD_CARDS_ADDED],
+    stopEvents: [APP_EVENT.HAND_INPUT_LEFT, APP_EVENT.HAND_SAVED],
+    timeLimitSeconds: null,
+    expected: { type: APP_EVENT.FOLD_CARDS_ADDED, text: '72o f' },
+    isInPaths: false,
+  },
+  {
+    id: 'T10-last-records',
+    taskId: 'T10',
+    name: T10_NAME,
+    variant: 'Draft #26 from the last records',
+    instruction:
+      `Hand 26 is a Draft: "${DRAFT_26_TEXT}". Flop K72: you check, BB bets 1,200, and you fold. ` +
+      'Tap the Draft #26 in the last records. Type the reference input with the poker keyboard, then save the hand.',
+    reference: DRAFT_26_ADDED_TEXT,
+    keySequence: ['/', 'K', '7', '2', 'x', 'BB', 'b', '1', '2', '0', '0', 'f'],
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startRoute: P06,
+    conditions: {},
+    timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
+    endEvents: RECORD_EVENTS,
+    stopEvents: [APP_EVENT.HAND_INPUT_LEFT],
+    timeLimitSeconds: null,
+    expected: { type: APP_EVENT.HAND_SAVED, handNumber: 26, text: `${DRAFT_26_TEXT} ${DRAFT_26_ADDED_TEXT}` },
+    isInPaths: false,
+  },
+  {
+    id: 'T10-continuation-bar',
+    taskId: 'T10',
+    name: T10_NAME,
+    variant: 'Draft from the continuation bar',
+    instruction:
+      'Preparation, not measured: tap "Record hand", type AKo r2.5bb, and tap the back control. ' +
+      'Then the measured part: tap "Continue", type BB c, and save the hand.',
+    reference: null,
+    keySequence: ['BB', 'c'],
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startRoute: P06,
+    conditions: {},
+    timerStart: TIMER_START.START_EVENT,
+    startEvents: [APP_EVENT.DRAFT_OPENED],
+    endEvents: RECORD_EVENTS,
+    stopEvents: [APP_EVENT.HAND_INPUT_LEFT],
+    timeLimitSeconds: null,
+    expected: { type: APP_EVENT.HAND_SAVED, handNumber: 28, text: 'AKo r2.5bb BB c' },
+    isInPaths: false,
+  },
 ]);
 
 /** The test sets. A set without taskIds has all test tasks. */
@@ -3691,7 +4666,7 @@ const TEST_SETS = deepFreeze([
 
 const DEFAULT_TEST_SET_ID = 'all';
 
-function t09Task(exampleId, variant, situation, reference, keySequence) {
+function t09Task(exampleId, variant, situation, reference, keySequence, isInPaths) {
   return {
     id: `T09-${exampleId}`,
     taskId: 'T09',
@@ -3704,10 +4679,12 @@ function t09Task(exampleId, variant, situation, reference, keySequence) {
     startRoute: P06,
     conditions: {},
     timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
     endEvents: [APP_EVENT.HAND_SAVED, APP_EVENT.ONE_TAP_RECORDED],
     stopEvents: [APP_EVENT.HAND_INPUT_LEFT],
     timeLimitSeconds: TIME_LIMIT_SECONDS,
     expected: { type: APP_EVENT.HAND_SAVED, text: reference },
+    isInPaths,
   };
 }
 
@@ -3732,9 +4709,9 @@ function findTestSet(setId, sets = TEST_SETS) {
 }
 
 /**
- * Gives the test tasks of a set: the tasks of each PRD task of the set, in
- * the order of the set. The set "All tasks" gives all test tasks, ordered by
- * the PRD task ID.
+ * Gives the test tasks of a set: the tasks of each PRD task of the set that
+ * are in the paths, in the order of the set. The set "All tasks" gives all
+ * test tasks, ordered by the number of the PRD task ID.
  * @param {object} set - the test set
  * @param {object[]} [tasks] - the test tasks
  * @returns {object[]} the test tasks that the prototype has
@@ -3743,7 +4720,7 @@ function testTasksOfSet(set, tasks = TEST_TASKS) {
   if (set.taskIds === null) {
     return [...tasks].sort((first, second) => taskNumber(first.taskId) - taskNumber(second.taskId));
   }
-  return set.taskIds.flatMap((taskId) => tasks.filter((task) => task.taskId === taskId));
+  return set.taskIds.flatMap((taskId) => tasks.filter((task) => isPathTaskOf(task, taskId)));
 }
 
 /**
@@ -3757,7 +4734,7 @@ function isSetAvailable(set, tasks = TEST_TASKS) {
   if (set.taskIds === null) {
     return tasks.length > 0;
   }
-  return set.taskIds.every((taskId) => tasks.some((task) => task.taskId === taskId));
+  return set.taskIds.every((taskId) => tasks.some((task) => isPathTaskOf(task, taskId)));
 }
 
 /**
@@ -3789,13 +4766,17 @@ function matchesExpected(task, event) {
  * @returns {string} the note
  */
 function timingNote(task) {
-  return task.timerStart === TIMER_START.WHEN_SHOWN
-    ? 'Timing: the time starts when the page shows. It stops at the end of the task.'
-    : 'Timing: the time starts at your first tap on the page. It stops at the end of the task.';
+  return TIMING_NOTES[task.timerStart];
 }
 
+/** A task of a path has the PRD task ID of the path. A task with isInPaths = false is only in "All tasks". */
+function isPathTaskOf(task, taskId) {
+  return task.taskId === taskId && task.isInPaths !== false;
+}
+
+/** The number of the PRD task, also for an ID of the prototype: "T08-cards" gives 8. */
 function taskNumber(taskId) {
-  return Number(taskId.slice(1));
+  return Number.parseInt(taskId.slice(1), 10);
 }
 return Object.freeze({ TEST_TASKS, TEST_SETS, DEFAULT_TEST_SET_ID, findTestTask, findTestSet, testTasksOfSet, isSetAvailable, availableTestSets, matchesExpected, timingNote });
 })());
@@ -3806,6 +4787,7 @@ const { deepCopy, deepFreeze, isObject } = __builtModules.get("js/data-utils.js"
 const { createRoute } = __builtModules.get("js/navigation.js");
 const { findAppPage, isAppPageId } = __builtModules.get("js/page-map.js");
 const { CLOCK_STATUS, SITUATION_ID } = __builtModules.get("js/situations.js");
+const { RECORD_KIND } = __builtModules.get("js/tournament.js");
 /**
  * The tool "State list": the states of the page drafts that the Human can open
  * directly, in groups for each page.
@@ -3813,80 +4795,155 @@ const { CLOCK_STATUS, SITUATION_ID } = __builtModules.get("js/situations.js");
  * A state is data: the state ID, a short name, the group, the route of the
  * page, the sample situation, the conditions, and the data changes that the
  * state needs. A data change is { path, value }: the path of a field of the
- * session data, for example "tournament.clock.status". A later card adds the
- * states of its pages with data only. All functions are pure.
+ * session data, for example "tournament.clock.status". A path can name an
+ * item of a list by its index, for example "tournament.records.26.text".
+ * A state of P07 also has "draft": the input of the page (LISTED_DRAFT_KIND).
+ * A later card adds the states of its pages with data only. All functions are pure.
+ *
+ * Sources: the drafts SB-status-bar-v2-1 and -2 (Part 1), and the drafts
+ * P06-live-main-v2-1 to -3 and P07-hand-input-v2-1 to -4 (Part 2, section 4.4).
  */
+
+/** The kinds of the input of a listed state of P07. */
+const LISTED_DRAFT_KIND = Object.freeze({ NEW: 'new', RECORD: 'record', PAST_HAND: 'pastHand' });
 
 /** Groups that are not App pages. A group of an App page uses the ID of the page, for example "P06". */
 const GROUP_TITLES = Object.freeze({ SB: 'Status bar' });
 
 const P06 = createRoute('P06');
+const P07 = createRoute('P07');
+
+/** The time of the input of hand 28 in the drafts of Part 2. */
+const HAND_28_TIME = '16:17';
+const L5_BLINDS = Object.freeze({ smallBlind: 200, bigBlind: 400, ante: 400 });
+const UNDO_LEVEL_CHANGES = Object.freeze([
+  { path: 'tournament.level', value: 'L6' },
+  { path: 'tournament.countdown', value: '30:00' },
+  { path: 'tournament.blinds', value: { smallBlind: 300, bigBlind: 600, ante: 600 } },
+  { path: 'tournament.clock.undoLevelId', value: 'L5' },
+]);
+const STRUCTURE_ENDED_CHANGES = Object.freeze([
+  { path: 'tournament.level', value: 'L10' },
+  { path: 'tournament.countdown', value: '--:--' },
+  { path: 'tournament.blinds', value: { smallBlind: 800, bigBlind: 1600, ante: 1600 } },
+  { path: 'tournament.clock.status', value: CLOCK_STATUS.STRUCTURE_ENDED },
+]);
+/** The result strip of the one-tap fold of hand 27 (draft P06-A). */
+const FOLD_27_RESULT = Object.freeze({ handNumber: 27, kind: RECORD_KIND.FOLD, text: '', canUndo: true, isUpdate: false });
+const AQS_EXAMPLE_TEXT = 'AQs r BB c / Q72 BB x b1200 BB f';
+
+/**
+ * The record of hand 28 at 16:17 in L5, at CO, with 24,000 chips (drafts P06-B and P06-F).
+ * @param {{ text: string, isDraft: boolean }} hand - the text, and true for a Draft
+ * @returns {object} the record
+ */
+function hand28Record({ text, isDraft }) {
+  return {
+    handNumber: 28,
+    kind: RECORD_KIND.HAND,
+    text,
+    isImportant: false,
+    isDraft,
+    isPositionToCalibrate: false,
+    isToParse: !isDraft,
+    context: { time: HAND_28_TIME, level: 'L5', blinds: L5_BLINDS, heroPosition: 'CO', isPositionToCalibrate: false, chips: 24000 },
+  };
+}
+
+/** Hand 28 after the records #1 to #27: the Button moved, so the next hand is 29 and Hero is in HJ. */
+function afterHand28(record, counts) {
+  return [
+    { path: 'tournament.records.27', value: record },
+    { path: 'tournament.nextHandNumber', value: 29 },
+    { path: 'tournament.heroPosition', value: 'HJ' },
+    { path: 'tournament.counts', value: counts },
+  ];
+}
+
+function newDraft(text, details = {}) {
+  return { kind: LISTED_DRAFT_KIND.NEW, time: HAND_28_TIME, text, ...details };
+}
+
+function statusBarState(stateId, name, situationId, changes = []) {
+  return { stateId, name, group: 'SB', route: P06, situationId, conditions: {}, changes };
+}
+
+function p06State(stateId, name, { situationId = SITUATION_ID.IN_PROGRESS, conditions = {}, changes = [] } = {}) {
+  return { stateId, name, group: 'P06', route: P06, situationId, conditions, changes };
+}
+
+function p07State(stateId, name, draft, { changes = [] } = {}) {
+  return { stateId, name, group: 'P07', route: P07, situationId: SITUATION_ID.IN_PROGRESS, conditions: {}, changes, draft };
+}
 
 const STATE_LIST = deepFreeze([
-  {
-    stateId: 'SB-1',
-    name: 'Normal',
-    group: 'SB',
-    route: P06,
-    situationId: SITUATION_ID.IN_PROGRESS,
-    conditions: {},
-    changes: [],
-  },
-  {
-    stateId: 'SB-2',
-    name: 'Before the start',
-    group: 'SB',
-    route: P06,
-    situationId: SITUATION_ID.BEFORE_START,
-    conditions: {},
-    changes: [],
-  },
-  {
-    stateId: 'SB-5',
-    name: 'Position to calibrate',
-    group: 'SB',
-    route: P06,
-    situationId: SITUATION_ID.IN_PROGRESS,
-    conditions: {},
-    changes: [{ path: 'tournament.table.isPositionToCalibrate', value: true }],
-  },
-  {
-    stateId: 'SB-6',
-    name: 'Break',
-    group: 'SB',
-    route: P06,
-    situationId: SITUATION_ID.BREAK,
-    conditions: {},
-    changes: [],
-  },
-  {
-    stateId: 'SB-7',
-    name: 'Undo bar after "Next level"',
-    group: 'SB',
-    route: P06,
-    situationId: SITUATION_ID.IN_PROGRESS,
-    conditions: {},
+  statusBarState('SB-1', 'Normal', SITUATION_ID.IN_PROGRESS),
+  statusBarState('SB-2', 'Before the start', SITUATION_ID.BEFORE_START),
+  statusBarState('SB-5', 'Position to calibrate', SITUATION_ID.IN_PROGRESS, [
+    { path: 'tournament.table.isPositionToCalibrate', value: true },
+  ]),
+  statusBarState('SB-6', 'Break', SITUATION_ID.BREAK),
+  statusBarState('SB-7', 'Undo bar after "Next level"', SITUATION_ID.IN_PROGRESS, UNDO_LEVEL_CHANGES),
+  statusBarState('SB-8', 'Structure ended', SITUATION_ID.IN_PROGRESS, STRUCTURE_ENDED_CHANGES),
+
+  p06State('P06-A', 'Usual state, after a one-tap fold', {
+    changes: [{ path: 'tournament.lastResult', value: FOLD_27_RESULT }],
+  }),
+  p06State('P06-E', 'Card keys after "+ Add cards"', {
     changes: [
-      { path: 'tournament.level', value: 'L6' },
-      { path: 'tournament.countdown', value: '30:00' },
-      { path: 'tournament.blinds', value: { smallBlind: 300, bigBlind: 600, ante: 600 } },
-      { path: 'tournament.clock.undoLevelId', value: 'L5' },
+      { path: 'tournament.records.26.text', value: '72o f' },
+      { path: 'tournament.records.26.holeCards', value: '72o' },
+      { path: 'tournament.lastResult', value: { ...FOLD_27_RESULT, text: '72o f' } },
+      { path: 'tournament.cardKeysHandNumber', value: 27 },
     ],
-  },
-  {
-    stateId: 'SB-8',
-    name: 'Structure ended',
-    group: 'SB',
-    route: P06,
-    situationId: SITUATION_ID.IN_PROGRESS,
-    conditions: {},
+  }),
+  p06State('P06-B', 'Continue bar and calibration bar', {
     changes: [
-      { path: 'tournament.level', value: 'L10' },
-      { path: 'tournament.countdown', value: '--:--' },
-      { path: 'tournament.blinds', value: { smallBlind: 800, bigBlind: 1600, ante: 1600 } },
-      { path: 'tournament.clock.status', value: CLOCK_STATUS.STRUCTURE_ENDED },
+      ...afterHand28(hand28Record({ text: 'AKo r2.5bb', isDraft: true }), { recorded: 24, skipped: 4, pending: 4 }),
+      { path: 'tournament.continuationHandNumber', value: 28 },
+      { path: 'tournament.table.isPositionToCalibrate', value: true },
     ],
-  },
+  }),
+  p06State('P06-C', 'Break', { situationId: SITUATION_ID.BREAK }),
+  p06State('P06-D', 'Before the start', { situationId: SITUATION_ID.BEFORE_START }),
+  p06State('P06-F', 'No network, after a save', {
+    conditions: { network: 'off' },
+    changes: [
+      ...afterHand28(hand28Record({ text: AQS_EXAMPLE_TEXT, isDraft: false }), { recorded: 24, skipped: 4, pending: 3 }),
+      {
+        path: 'tournament.lastResult',
+        value: { handNumber: 28, kind: RECORD_KIND.HAND, text: AQS_EXAMPLE_TEXT, canUndo: false, isUpdate: false },
+      },
+    ],
+  }),
+  p06State('P06-G', 'Undo bar after "Next level"', { changes: UNDO_LEVEL_CHANGES }),
+  p06State('P06-H', 'Structure ended', { changes: STRUCTURE_ENDED_CHANGES }),
+
+  p07State('P07-A', 'Opened: full keyboard, "Save" not available', newDraft('')),
+  p07State('P07-B', 'During the input: BB to chips', newDraft('AKo r2.5bb', { isImportant: true })),
+  p07State('P07-C', 'Completion of a Draft that has text', {
+    kind: LISTED_DRAFT_KIND.RECORD,
+    handNumber: 26,
+    text: 'AKo r2.5bb BB c / K72 x BB b1200 f',
+  }),
+  p07State('P07-D', 'System keyboard', newDraft('AKo r2.5bb BB c villain is tight', { usesSystemKeyboard: true })),
+  p07State('P07-G', 'Total bet and added amount', newDraft('AKo b4000 BB r+8000')),
+  p07State('P07-H', 'BB not known', newDraft('AKo b4000'), {
+    changes: [{ path: 'tournament.clock.status', value: CLOCK_STATUS.NOT_SYNCED }],
+  }),
+  p07State('P07-E', 'Position keys for 8 players', newDraft('KQs r2.5bb MP c'), {
+    changes: [{ path: 'tournament.playerCount', value: 8 }],
+  }),
+  p07State('P07-F', 'Position keys for 10 players', newDraft('QQ r1k MP3 c'), {
+    changes: [{ path: 'tournament.playerCount', value: 10 }],
+  }),
+  p07State('P07-I', 'Past hand', { kind: LISTED_DRAFT_KIND.PAST_HAND, time: HAND_28_TIME, text: 'QQ r1k BTN c' }),
+  p07State('P07-J', 'Past hand: selection of the record before it', {
+    kind: LISTED_DRAFT_KIND.PAST_HAND,
+    time: HAND_28_TIME,
+    text: 'QQ r1k BTN c',
+    isPickerOpen: true,
+  }),
 ]);
 
 /**
@@ -3944,24 +5001,25 @@ function groupTitle(group) {
   }
   return GROUP_TITLES[group] ?? group;
 }
-return Object.freeze({ STATE_LIST, findListedState, groupStates, applyChanges });
+return Object.freeze({ LISTED_DRAFT_KIND, STATE_LIST, findListedState, groupStates, applyChanges });
 })());
 
 // ---- js/app-state.js
 __builtModules.set("js/app-state.js", (() => {
-const { APP_EVENT, createAppEvent, oneTapResultText } = __builtModules.get("js/app-events.js");
+const { APP_EVENT, createAppEvent, DRAFT_SOURCE, oneTapResultText } = __builtModules.get("js/app-events.js");
+const { applyCardKey, isCompleteHoleCards } = __builtModules.get("js/card-keys.js");
 const { conditionValue, defaultConditions, normalizeConditions, withCondition } = __builtModules.get("js/conditions.js");
 const { isObject } = __builtModules.get("js/data-utils.js");
 const { createEntry, findKey, isBlankText, pressKey, removeSelection, replaceEntryText, textForSave } = __builtModules.get("js/keyboard.js");
 const { clockTimeText } = __builtModules.get("js/labels.js");
-const { addKeyPress, addTap, startMeasurement } = __builtModules.get("js/measurement.js");
+const { addKeyPress, addTap, startAtEvent, startMeasurement } = __builtModules.get("js/measurement.js");
 const { createRoute, currentRoute, HOME_ROUTE, isValidTrail, popRoute, pushRoute, RESULTS_ROUTE, routesEqual, TASK_ROUTE } = __builtModules.get("js/navigation.js");
 const { findAppPage, isAppPageId, PAGE_ID, TOOL_PAGE_ID } = __builtModules.get("js/page-map.js");
 const { buildTaskRow, TASK_RESULT } = __builtModules.get("js/results.js");
 const { findTestSet, findTestTask, matchesExpected, testTasksOfSet } = __builtModules.get("js/session-plan.js");
 const { activeTournament, createSessionData, findSituation, isKnownSituation } = __builtModules.get("js/situations.js");
-const { applyChanges } = __builtModules.get("js/state-list.js");
-const { buildHandContext, clearContinuation, findRecord, recordOneTap, saveNewHand, undoLastOneTap, updateHand } = __builtModules.get("js/tournament.js");
+const { applyChanges, LISTED_DRAFT_KIND } = __builtModules.get("js/state-list.js");
+const { buildHandContext, clearContinuation, findRecord, foldRecordText, pastHandContext, RECORD_KIND, recordOneTap, saveNewHand, savePastHand, setCardKeysOpen, setFoldCards, undoLastOneTap, updateHand } = __builtModules.get("js/tournament.js");
 /**
  * The state of the prototype and its transitions. All functions are pure:
  * each takes a state and returns a new state. The page code (app.js) keeps
@@ -3975,18 +5033,23 @@ const { buildHandContext, clearContinuation, findRecord, recordOneTap, saveNewHa
  * - draft: the input of the page P07, or null.
  * - test: the test session, or null.
  *
- * Sources: "Poker PRD Part 2", M4-04, M4-09, and section 4.3 (the interruption
- * rules), and the measurement rules of the card POKER-13.
+ * Sources: "Poker PRD Part 2", M4-04, M4-09, M4-10, and section 4.3 (the
+ * interruption rules), and the measurement rules of the card POKER-13.
  */
 
-const STATE_VERSION = 2;
+/** Version 3 (card POKER-27): Drafts, the card keys, and past hands. A state of version 2 is not used. */
+const STATE_VERSION = 3;
 
 const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
 /** The ID of the only typed field of P07: the shorthand box. */
 const SHORTHAND_FIELD_ID = 'shorthand';
 
+/** The ID of the typed field of the card keys of P06 (M4-04-R13). */
+const FOLD_CARDS_FIELD_ID = 'foldCards';
+
 const HAND_INPUT_ROUTE = createRoute(PAGE_ID.HAND_INPUT);
+const HAND_LIST_ROUTE = createRoute(PAGE_ID.HAND_LIST);
 
 /**
  * Makes the state at the first start: the home page of the prototype.
@@ -4017,23 +5080,26 @@ function currentPageRoute(state) {
 }
 
 /**
- * Opens a page. The current page goes into the trail.
+ * Opens a page. The current page goes into the trail. The card keys of P06
+ * close, because the player tapped a different control (M4-04-R13).
  * @param {object} state - the state
  * @param {object} route - the route of the page
  * @returns {object} the new state
  */
 function navigateTo(state, route) {
-  return { ...state, trail: pushRoute(state.trail, route) };
+  return { ...withCardKeysClosed(state), trail: pushRoute(state.trail, route) };
 }
 
 /**
  * The back control: goes to the page from which the player came. If the
  * player came from no page, it opens the parent page of the page map. On a
  * first-level page of the free mode, it opens the home page of the prototype.
- * @param {object} state - the state
+ * The card keys of P06 close.
+ * @param {object} currentState - the state
  * @returns {object} the new state
  */
-function goBack(state) {
+function goBack(currentState) {
+  const state = withCardKeysClosed(currentState);
   const trail = popToAvailableRoute(state, state.trail);
   if (trail !== null) {
     return { ...state, trail };
@@ -4141,18 +5207,61 @@ function resetFreeSession(state) {
 }
 
 /**
- * Opens a state of the tool "State list": its situation, its conditions, and its data changes.
+ * Opens a state of the tool "State list": its situation, its conditions, its
+ * data changes, and, for P07, the input of the page.
  * @param {object} listedState - the state of the list (see state-list.js)
  * @returns {object} the new state, at the page of the listed state
  */
 function openListedState(listedState) {
   const free = startFreeSession(listedState.situationId);
-  const session = {
+  const changed = {
     ...free,
     data: applyChanges(free.data, listedState.changes),
     conditions: normalizeConditions({ ...free.conditions, ...listedState.conditions }),
   };
+  const session = listedState.draft ? { ...changed, draft: createListedDraft(changed.data.tournament, listedState.draft) } : changed;
   return { ...session, trail: startTrail(session, listedState.route) };
+}
+
+/**
+ * Makes the input of P07 for a listed state.
+ * @param {object} tournament - the tournament of the listed state
+ * @param {{ kind: string, time: string, text?: string, handNumber?: number, afterHandNumber?: number,
+ *   isImportant?: boolean, usesSystemKeyboard?: boolean, isPickerOpen?: boolean }} spec - the input
+ * @returns {object} the draft
+ * @throws {RangeError} if the kind is not known or the record does not exist
+ */
+function createListedDraft(tournament, spec) {
+  const draft = listedDraftBase(tournament, spec);
+  const text = spec.text ?? draft.text;
+  return {
+    ...draft,
+    ...createEntry(text),
+    isImportant: Boolean(spec.isImportant),
+    usesSystemKeyboard: Boolean(spec.usesSystemKeyboard),
+  };
+}
+
+function listedDraftBase(tournament, spec) {
+  if (spec.kind === LISTED_DRAFT_KIND.NEW) {
+    return newHandDraft(tournament, spec.time);
+  }
+  if (spec.kind === LISTED_DRAFT_KIND.RECORD) {
+    return recordDraft(requireRecord(tournament, spec.handNumber));
+  }
+  if (spec.kind === LISTED_DRAFT_KIND.PAST_HAND) {
+    const after = spec.afterHandNumber ? requireRecord(tournament, spec.afterHandNumber) : tournament.records.at(-1);
+    return pastHandDraft(tournament, after, spec.time, Boolean(spec.isPickerOpen));
+  }
+  throw new RangeError(`Unknown kind of a listed draft "${spec.kind}".`);
+}
+
+function requireRecord(tournament, handNumber) {
+  const record = findRecord(tournament, handNumber);
+  if (!record) {
+    throw new RangeError(`No record has the number ${handNumber}.`);
+  }
+  return record;
 }
 
 /**
@@ -4331,7 +5440,8 @@ function registerKeyPress(state, fieldId, nowMs) {
 
 /**
  * Reports an event of an App page. Each page uses this function. In the test
- * mode, an event in the end condition of the current task ends the task.
+ * mode, an event in the end condition of the current task ends the task. A
+ * task that waits for its start event uses only that event (TIMER_START.START_EVENT).
  * @param {object} state - the state
  * @param {object} event - the event (see app-events.js)
  * @param {number} nowMs - the time of the event
@@ -4342,6 +5452,11 @@ function reportEvent(state, event, nowMs) {
     return state;
   }
   const task = currentTask(state);
+  const { measurement } = state.test;
+  if (measurement.isWaitingForStartEvent) {
+    const isStart = (task.startEvents ?? []).includes(event.type);
+    return isStart ? withMeasurement(state, startAtEvent(measurement, nowMs)) : state;
+  }
   if (task.endEvents.includes(event.type)) {
     return finishTask(state, TASK_RESULT.COMPLETED, event.text ?? '', matchesExpected(task, event), nowMs);
   }
@@ -4367,9 +5482,9 @@ function sessionSnapshot(state) {
 // ---- P06: on-site main screen ----------------------------------------------
 
 /**
- * Records a fold, a skip, or a mark "played" (P06), and reports the event.
+ * Records a fold or a skip with one tap (P06), and reports the event.
  * @param {object} state - the state
- * @param {string} kind - RECORD_KIND.FOLD, SKIP, or PLAYED
+ * @param {string} kind - RECORD_KIND.FOLD or RECORD_KIND.SKIP
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
  */
@@ -4380,7 +5495,7 @@ function tapOneTapButton(state, kind, nowMs) {
 }
 
 /**
- * Deletes the last one-tap record (「撤销」).
+ * Deletes the last one-tap record ("Undo").
  * @param {object} state - the state
  * @returns {object} the new state
  */
@@ -4389,45 +5504,106 @@ function undoOneTap(state) {
 }
 
 /**
- * Opens P07 for a new hand (「记一手」). The context is the context at this tap (M4-08-R2).
+ * Opens or closes the card keys after a one-tap fold ("+ Add cards", P06-C18).
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+function toggleCardKeys(state) {
+  const { tournament } = state.data;
+  return withTournament(state, setCardKeysOpen(tournament, tournament.cardKeysHandNumber === null));
+}
+
+/**
+ * Closes the card keys of P06. A tap on a different control of P06 uses it (M4-04-R13).
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+function closeCardKeys(state) {
+  return withCardKeysClosed(state);
+}
+
+/**
+ * Applies one card key to the fold record and saves the hole cards at once
+ * (P06-C19, M4-04-R13). The key press counts in the typed field of the card
+ * keys. When the hole cards are complete, for example "72o", the page reports
+ * the event FOLD_CARDS_ADDED.
+ * @param {object} state - the state
+ * @param {string} keyId - the ID of the card key
+ * @param {number} nowMs - the time of the key press
+ * @returns {object} the new state; the same state if the card keys are not open
+ */
+function pressCardKey(state, keyId, nowMs) {
+  const { tournament } = state.data;
+  const handNumber = tournament.cardKeysHandNumber;
+  const record = handNumber === null ? null : findRecord(tournament, handNumber);
+  if (!record) {
+    return state;
+  }
+  const holeCards = applyCardKey(record.holeCards ?? '', keyId);
+  const pressed = registerKeyPress(withTournament(state, setFoldCards(tournament, holeCards)), FOLD_CARDS_FIELD_ID, nowMs);
+  if (!isCompleteHoleCards(holeCards)) {
+    return pressed;
+  }
+  const event = createAppEvent(APP_EVENT.FOLD_CARDS_ADDED, { handNumber, text: foldRecordText(holeCards) });
+  return reportEvent(pressed, event, nowMs);
+}
+
+/**
+ * Opens P07 for a new hand ("Record hand"). The context is the context at this tap (M4-08-R2).
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
  */
 function openNewDraft(state, nowMs) {
-  const { tournament } = state.data;
-  const draft = {
-    ...createEntry(),
-    handNumber: tournament.nextHandNumber,
-    context: buildHandContext(tournament, clockTimeText(nowMs)),
-    isImportant: false,
-    continuesHandNumber: null,
-    usesSystemKeyboard: false,
-  };
+  const draft = newHandDraft(state.data.tournament, clockTimeText(nowMs));
   return navigateTo({ ...state, draft }, HAND_INPUT_ROUTE);
 }
 
 /**
- * Opens P07 for the auto-saved hand of the continuation bar (「继续」). The text is still there.
+ * Opens P07 for the Draft of the continuation bar ("Continue"). The text is still there.
  * @param {object} state - the state
+ * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
  */
-function openContinuationDraft(state) {
-  const { tournament } = state.data;
-  const handNumber = tournament.continuationHandNumber;
-  const record = handNumber === null ? null : findRecord(tournament, handNumber);
+function openContinuationDraft(state, nowMs) {
+  const handNumber = state.data.tournament.continuationHandNumber;
+  return handNumber === null ? state : openRecordDraft(state, handNumber, DRAFT_SOURCE.CONTINUATION_BAR, nowMs);
+}
+
+/**
+ * A tap on a row of the last records (P06-C9, M4-04-R12): a Draft opens P07
+ * with its text and the caret at the end. A different record opens P08.
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the record
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+function openLastRecord(state, handNumber, nowMs) {
+  const record = findRecord(state.data.tournament, handNumber);
   if (!record) {
     return state;
   }
-  const draft = {
-    ...createEntry(record.text),
-    handNumber,
-    context: record.context,
-    isImportant: record.isImportant,
-    continuesHandNumber: handNumber,
-    usesSystemKeyboard: false,
-  };
-  return navigateTo(withTournament({ ...state, draft }, clearContinuation(tournament)), HAND_INPUT_ROUTE);
+  if (isOpenableDraft(record)) {
+    return openRecordDraft(state, handNumber, DRAFT_SOURCE.LAST_RECORDS, nowMs);
+  }
+  return navigateTo(state, createRoute(PAGE_ID.HAND_DETAIL, handNumber));
+}
+
+/**
+ * Opens P07 for a past hand: a hand that has no record (M4-10-R15). The entry
+ * is on P09; the card for P09 adds it. The tool "State list" also opens it.
+ * @param {object} state - the state
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state; the same state if the tournament has no record
+ */
+function openPastHandDraft(state, nowMs) {
+  const { tournament } = state.data;
+  const lastRecord = tournament.records.at(-1);
+  if (!lastRecord) {
+    return state;
+  }
+  const draft = pastHandDraft(tournament, lastRecord, clockTimeText(nowMs), false);
+  return navigateTo({ ...state, draft }, HAND_INPUT_ROUTE);
 }
 
 // ---- P07: hand input -------------------------------------------------------
@@ -4474,7 +5650,7 @@ function syncDraftText(state, text, caret) {
 }
 
 /**
- * Sets or removes the mark 「重要」 of the hand (P07-C3).
+ * Sets or removes the mark "Important" of the hand (P07-C3).
  * @param {object} state - the state
  * @returns {object} the new state
  */
@@ -4483,7 +5659,8 @@ function toggleImportant(state) {
 }
 
 /**
- * Changes between the poker keyboard and the system keyboard (「ABC」, M4-02-R6).
+ * Changes between the poker keyboard and the system keyboard ("ABC" and
+ * "Poker keys"; M4-02-R6, P2-Q32). The text stays.
  * @param {object} state - the state
  * @returns {object} the new state
  */
@@ -4495,7 +5672,38 @@ function toggleSystemKeyboard(state) {
 }
 
 /**
- * Saves the hand (「保存」), shows the page before P07 again (M4-09-R4), and reports the event.
+ * Opens or closes the record list of a past hand: a tap on the context bar ("Change", P07-J).
+ * @param {object} state - the state
+ * @returns {object} the new state; the same state if the input is not a past hand
+ */
+function togglePastHandPicker(state) {
+  const { draft } = state;
+  if (!draft || !draft.pastHand) {
+    return state;
+  }
+  return { ...state, draft: { ...draft, pastHand: { ...draft.pastHand, isPickerOpen: !draft.pastHand.isPickerOpen } } };
+}
+
+/**
+ * Puts the past hand after a different record (P07-J, M4-10-R15). One tap
+ * completes the selection. The Level and the blinds come from that record (M4-10-R16).
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the selected record
+ * @returns {object} the new state; the same state if the input is not a past hand
+ */
+function selectPastHandAnchor(state, handNumber) {
+  const { draft } = state;
+  const record = draft && draft.pastHand ? findRecord(state.data.tournament, handNumber) : null;
+  if (!record) {
+    return state;
+  }
+  const pastHand = { afterHandNumber: handNumber, isPickerOpen: false };
+  return { ...state, draft: { ...draft, pastHand, context: pastHandContext(record, draft.context.time) } };
+}
+
+/**
+ * Saves the hand ("Save"), and reports the event. A new hand or a Draft shows
+ * the page before P07 again (M4-09-R4); a past hand shows P09 (M4-10-R15).
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state; the same state if the box is empty
@@ -4506,18 +5714,14 @@ function saveDraft(state, nowMs) {
     return state;
   }
   const text = textForSave(draft.text);
-  const { tournament } = state.data;
-  const savedTournament =
-    draft.continuesHandNumber === null
-      ? saveNewHand(tournament, { text, isImportant: draft.isImportant, context: draft.context, isAutoSaved: false })
-      : updateHand(tournament, draft.continuesHandNumber, { text, isImportant: draft.isImportant, showsResult: true });
-  const saved = leaveHandInput(withTournament({ ...state, draft: null }, savedTournament));
-  return reportEvent(saved, createAppEvent(APP_EVENT.HAND_SAVED, { text }), nowMs);
+  const saved = withTournament({ ...state, draft: null }, storeDraft(state.data.tournament, draft, text, true));
+  const shown = draft.pastHand ? showHandListAfterPastHand(saved) : leaveHandInput(saved);
+  return reportEvent(shown, createAppEvent(APP_EVENT.HAND_SAVED, { handNumber: draft.handNumber, text }), nowMs);
 }
 
 /**
  * Leaves P07 with the back control. If the box is not empty, the App saves the
- * input as a pending hand and shows the continuation bar (M4-09-R8).
+ * input as a Draft. A new hand also shows the continuation bar (M4-09-R8, R10).
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
@@ -4531,7 +5735,7 @@ function leaveDraft(state, nowMs) {
 
 /**
  * Applies the interruption rules after the page opens again (Part 2, section 4.3):
- * an input that is not empty becomes a pending hand. A current test task ends
+ * an input that is not empty becomes a Draft. A current test task ends
  * with the result "stopped" at the time of its last user action.
  * @param {object} state - the state that the browser kept
  * @returns {object} the new state
@@ -4581,7 +5785,10 @@ function isValidAppState(value) {
 // ---- Helpers ---------------------------------------------------------------
 
 function isValidDraft(draft) {
-  return isObject(draft) && typeof draft.text === 'string' && isObject(draft.context) && Array.isArray(draft.history);
+  if (!isObject(draft) || typeof draft.text !== 'string' || !isObject(draft.context) || !Array.isArray(draft.history)) {
+    return false;
+  }
+  return draft.pastHand === null || (isObject(draft.pastHand) && Number.isInteger(draft.pastHand.afterHandNumber));
 }
 
 function isValidTest(test, data) {
@@ -4602,9 +5809,93 @@ function withMeasurement(state, measurement) {
   return { ...state, test: { ...state.test, measurement } };
 }
 
+function withCardKeysClosed(state) {
+  const tournament = state.data ? state.data.tournament : null;
+  if (!tournament || tournament.cardKeysHandNumber === null || tournament.cardKeysHandNumber === undefined) {
+    return state;
+  }
+  return withTournament(state, setCardKeysOpen(tournament, false));
+}
+
+/** Only a Draft of a saved hand opens P07 from P06. */
+function isOpenableDraft(record) {
+  return record.kind === RECORD_KIND.HAND && record.isDraft;
+}
+
+function newHandDraft(tournament, time) {
+  return {
+    ...createEntry(),
+    handNumber: tournament.nextHandNumber,
+    context: buildHandContext(tournament, time),
+    isImportant: false,
+    continuesHandNumber: null,
+    usesSystemKeyboard: false,
+    pastHand: null,
+  };
+}
+
+/** The input of a saved hand: its text, the caret at the end, and its own context (M4-10-R7). */
+function recordDraft(record) {
+  return {
+    ...createEntry(record.text),
+    handNumber: record.handNumber,
+    context: record.context,
+    isImportant: record.isImportant,
+    continuesHandNumber: record.handNumber,
+    usesSystemKeyboard: false,
+    pastHand: null,
+  };
+}
+
+function pastHandDraft(tournament, recordBefore, time, isPickerOpen) {
+  return {
+    ...createEntry(),
+    handNumber: tournament.nextHandNumber,
+    context: pastHandContext(recordBefore, time),
+    isImportant: false,
+    continuesHandNumber: null,
+    usesSystemKeyboard: false,
+    pastHand: { afterHandNumber: recordBefore.handNumber, isPickerOpen },
+  };
+}
+
+/**
+ * Opens P07 for a Draft and reports the event DRAFT_OPENED. The continuation
+ * bar of this Draft goes away (Part 2, section 4.3).
+ */
+function openRecordDraft(state, handNumber, source, nowMs) {
+  const { tournament } = state.data;
+  const record = findRecord(tournament, handNumber);
+  if (!record || !isOpenableDraft(record)) {
+    return state;
+  }
+  const shown = tournament.continuationHandNumber === handNumber ? clearContinuation(tournament) : tournament;
+  const opened = navigateTo(withTournament({ ...state, draft: recordDraft(record) }, shown), HAND_INPUT_ROUTE);
+  return reportEvent(opened, createAppEvent(APP_EVENT.DRAFT_OPENED, { handNumber, source }), nowMs);
+}
+
+/** Puts the input into the tournament: with "Save" (isSave) or as a Draft. */
+function storeDraft(tournament, draft, text, isSave) {
+  const { isImportant } = draft;
+  if (draft.continuesHandNumber !== null) {
+    return updateHand(tournament, draft.continuesHandNumber, { text, isImportant, isSave });
+  }
+  if (draft.pastHand) {
+    const { afterHandNumber } = draft.pastHand;
+    return savePastHand(tournament, { text, isImportant, afterHandNumber, isDraft: !isSave, time: draft.context.time });
+  }
+  return saveNewHand(tournament, { text, isImportant, context: draft.context, isDraft: !isSave });
+}
+
 /** P07 returns to the page before it. Without one, it returns to P06. */
 function leaveHandInput(state) {
   return currentRoute(state.trail).page === PAGE_ID.HAND_INPUT ? goBack(state) : state;
+}
+
+/** After the save of a past hand, the App shows P09 in the place of P07 (M4-10-R15). */
+function showHandListAfterPastHand(state) {
+  const trail = currentRoute(state.trail).page === PAGE_ID.HAND_INPUT ? popRoute(state.trail) : state.trail;
+  return { ...state, trail: pushRoute(trail, HAND_LIST_ROUTE) };
 }
 
 function closeDraftWithAutoSave(state) {
@@ -4613,15 +5904,8 @@ function closeDraftWithAutoSave(state) {
     return { state: leaveHandInput(state), text: '' };
   }
   const text = textForSave(draft.text);
-  const tournament = isBlankText(text) ? state.data.tournament : autoSaveDraft(state.data.tournament, draft, text);
+  const tournament = isBlankText(text) ? state.data.tournament : storeDraft(state.data.tournament, draft, text, false);
   return { state: leaveHandInput(withTournament({ ...state, draft: null }, tournament)), text };
-}
-
-function autoSaveDraft(tournament, draft, text) {
-  if (draft.continuesHandNumber !== null) {
-    return updateHand(tournament, draft.continuesHandNumber, { text, isImportant: draft.isImportant, showsResult: false });
-  }
-  return saveNewHand(tournament, { text, isImportant: draft.isImportant, context: draft.context, isAutoSaved: true });
 }
 
 function finishTask(state, result, resultText, isExpected, endedAtMs) {
@@ -4653,7 +5937,7 @@ function placeCaret(draft, selection) {
   }
   return replaceEntryText(entry, entry.text, selection.start);
 }
-return Object.freeze({ STATE_VERSION, MODE, SHORTHAND_FIELD_ID, createInitialAppState, currentPageRoute, navigateTo, goBack, isRouteAvailable, startTrail, startFreeSession, resetFreeSession, openListedState, returnToApp, setCondition, readCondition, closeSession, closeSessionOnResultsPage, startTestSession, currentTask, isMeasuring, beginCurrentTask, endTestSessionEarly, registerTap, registerKeyPress, reportEvent, sessionSnapshot, tapOneTapButton, undoOneTap, openNewDraft, openContinuationDraft, pressDraftKey, countSystemKeyPress, syncDraftText, toggleImportant, toggleSystemKeyboard, saveDraft, leaveDraft, recoverAfterReload, isValidAppState });
+return Object.freeze({ STATE_VERSION, MODE, SHORTHAND_FIELD_ID, FOLD_CARDS_FIELD_ID, createInitialAppState, currentPageRoute, navigateTo, goBack, isRouteAvailable, startTrail, startFreeSession, resetFreeSession, openListedState, createListedDraft, returnToApp, setCondition, readCondition, closeSession, closeSessionOnResultsPage, startTestSession, currentTask, isMeasuring, beginCurrentTask, endTestSessionEarly, registerTap, registerKeyPress, reportEvent, sessionSnapshot, tapOneTapButton, undoOneTap, toggleCardKeys, closeCardKeys, pressCardKey, openNewDraft, openContinuationDraft, openLastRecord, openPastHandDraft, pressDraftKey, countSystemKeyPress, syncDraftText, toggleImportant, toggleSystemKeyboard, togglePastHandPicker, selectPastHandAnchor, saveDraft, leaveDraft, recoverAfterReload, isValidAppState });
 })());
 
 // ---- js/ui/dom.js
@@ -4783,38 +6067,325 @@ function toKebabCase(name) {
 return Object.freeze({ getElement, setText, setVisible, createElement, showToast, buildElement, buildButton, onDataClick });
 })());
 
+// ---- js/ui/key-press.js
+__builtModules.set("js/ui/key-press.js", (() => {
+/**
+ * Keys that act at the touch start: the poker keyboard of P07 and the card keys
+ * of P06. The default action is stopped, so the shorthand box keeps the input
+ * focus and the caret, and the system keyboard does not open. Fast taps with
+ * two thumbs are not lost.
+ */
+
+const KEY_FEEDBACK_MS = 120;
+
+/**
+ * Calls a handler at the touch start (or the left mouse button down) on an
+ * element with a data attribute, for example data-key="A".
+ * @param {HTMLElement} root - the element that holds the keys
+ * @param {string} attribute - the name of the data attribute in camel case, for example "cardKey"
+ * @param {(value: string) => void} handler - the handler; it gets the value of the attribute
+ */
+function onKeyPress(root, attribute, handler) {
+  const selector = `[data-${toKebabCase(attribute)}]`;
+  const listener = (event) => {
+    const keyButton = event.target.closest(selector);
+    if (!keyButton || !root.contains(keyButton)) {
+      return;
+    }
+    event.preventDefault();
+    if (event.type === 'mousedown' && event.button !== 0) {
+      return;
+    }
+    showKeyFeedback(keyButton);
+    handler(keyButton.dataset[attribute]);
+  };
+  root.addEventListener('touchstart', listener, { passive: false });
+  root.addEventListener('mousedown', listener);
+}
+
+function showKeyFeedback(keyButton) {
+  keyButton.classList.add('is-pressed');
+  window.setTimeout(() => keyButton.classList.remove('is-pressed'), KEY_FEEDBACK_MS);
+}
+
+function toKebabCase(name) {
+  return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+return Object.freeze({ onKeyPress });
+})());
+
+// ---- js/ui/live-view.js
+__builtModules.set("js/ui/live-view.js", (() => {
+const { CARD_KEYS } = __builtModules.get("js/card-keys.js");
+const { continuationTitleText, countsText, firstToCompleteText, handsButtonText, lastSnapshotTexts, LIVE_TEXT, nextHandContextText, nextHandTitleText, recentRecordText, resultBarText, toCompleteTitleText } = __builtModules.get("js/labels.js");
+const { canAddFoldCards, draftQueue, findRecord, lastChipSnapshot, recentRecords } = __builtModules.get("js/tournament.js");
+const { CLOCK_STATUS } = __builtModules.get("js/tournament-status.js");
+const { buildElement, getElement, setText, setVisible } = __builtModules.get("js/ui/dom.js");
+/**
+ * Shows the page P06 (On-site main screen). The shell shows the status bar (shell-view.js).
+ * Layout: the drafts P06-live-main-v2-1 to -3 of "Poker PRD Part 2", section 4.4.
+ * Typed text goes into the page only as text.
+ */
+
+/**
+ * Shows the page P06.
+ * @param {object} tournament - the tournament
+ * @param {{ isNetworkOn: boolean }} conditions - the simulated conditions that the page shows
+ */
+function renderLiveScreen(tournament, { isNetworkOn }) {
+  setText(getElement('live-title'), tournament.name);
+  setVisible(getElement('live-offline'), !isNetworkOn);
+  renderContinuationBar(tournament);
+  renderBreakCards(tournament);
+  setText(getElement('next-hand-title'), nextHandTitleText(tournament.nextHandNumber));
+  setText(getElement('next-hand-context'), nextHandContextText(tournament));
+  renderRecords(tournament);
+  renderResultBar(tournament, isNetworkOn);
+  renderCardKeys(tournament);
+  setText(getElement('hands-button'), handsButtonText(tournament.counts.pending));
+}
+
+/** Builds the card keys one time: two rows of eight keys (draft P06-E). */
+function buildCardKeys() {
+  const keys = CARD_KEYS.map((key) =>
+    buildElement('button', {
+      className: 'key card-key',
+      text: key.label,
+      attributes: { type: 'button', 'aria-label': key.hint ? `${key.label} ${key.hint}` : key.label },
+      data: { cardKey: key.id },
+    }),
+  );
+  getElement('card-keys').replaceChildren(...keys);
+}
+
+function renderContinuationBar(tournament) {
+  const record =
+    tournament.continuationHandNumber === null ? null : findRecord(tournament, tournament.continuationHandNumber);
+  setVisible(getElement('continuation-bar'), record !== null);
+  if (!record) {
+    return;
+  }
+  setText(getElement('continuation-title'), continuationTitleText(record.handNumber));
+  setText(getElement('continuation-raw'), record.text);
+}
+
+/** During a break, the hands to complete and the last snapshot come first (section 4.1, S3). */
+function renderBreakCards(tournament) {
+  const isBreak = tournament.clock.status === CLOCK_STATUS.BREAK;
+  setVisible(getElement('break-cards'), isBreak);
+  if (!isBreak) {
+    return;
+  }
+  const [first] = draftQueue(tournament);
+  setText(getElement('to-complete-title'), toCompleteTitleText(tournament.counts.pending));
+  setText(getElement('to-complete-first'), first ? firstToCompleteText(first) : '');
+  const snapshot = lastChipSnapshot(tournament);
+  setVisible(getElement('snapshot-card'), snapshot !== null);
+  if (snapshot) {
+    const texts = lastSnapshotTexts(snapshot, tournament.structure);
+    setText(getElement('snapshot-title'), texts.title);
+    setText(getElement('snapshot-detail'), texts.detail);
+  }
+}
+
+function renderRecords(tournament) {
+  const hasRecords = tournament.records.length > 0;
+  setVisible(getElement('records-summary'), hasRecords);
+  setVisible(getElement('no-records'), !hasRecords);
+  if (!hasRecords) {
+    return;
+  }
+  setText(getElement('session-counts'), countsText(tournament.counts));
+  getElement('recent-records').replaceChildren(...recentRecords(tournament).map(buildRecordRow));
+}
+
+/** A row of the last records is one control: a Draft opens P07, a different record opens P08 (M4-04-R12). */
+function buildRecordRow(record) {
+  const { head, main, tag } = recentRecordText(record);
+  const tagElement = tag ? buildElement('span', { className: tagClassName(tag), text: tag }) : null;
+  const row = buildElement(
+    'button',
+    { className: 'recent-record', attributes: { type: 'button' }, data: { record: String(record.handNumber) } },
+    [
+      buildElement('span', { className: 'recent-record-head', text: head }),
+      buildElement('span', { className: 'recent-record-main', text: main }),
+      tagElement,
+      buildElement('span', { className: 'recent-record-arrow', text: '›', attributes: { 'aria-hidden': 'true' } }),
+    ],
+  );
+  return buildElement('li', {}, [row]);
+}
+
+function tagClassName(tag) {
+  return tag === LIVE_TEXT.DRAFT ? 'tag tag-draft' : 'tag tag-parse';
+}
+
+function renderResultBar(tournament, isNetworkOn) {
+  const { lastResult } = tournament;
+  setVisible(getElement('record-result-bar'), lastResult !== null);
+  if (!lastResult) {
+    return;
+  }
+  setText(getElement('record-result-text'), resultBarText(lastResult, isNetworkOn));
+  setVisible(getElement('undo-button'), lastResult.canUndo);
+  const addCardsButton = getElement('add-cards-button');
+  setVisible(addCardsButton, canAddFoldCards(tournament));
+  addCardsButton.setAttribute('aria-pressed', String(tournament.cardKeysHandNumber !== null));
+}
+
+/** The card keys show above the lower half. The keys of the saved hole cards are marked (draft P06-E). */
+function renderCardKeys(tournament) {
+  const handNumber = tournament.cardKeysHandNumber;
+  const record = handNumber === null ? null : findRecord(tournament, handNumber);
+  const keys = getElement('card-keys');
+  setVisible(keys, record !== null);
+  if (!record) {
+    return;
+  }
+  const chosen = Array.from(record.holeCards ?? '');
+  for (const keyButton of keys.children) {
+    keyButton.classList.toggle('is-selected', chosen.includes(keyButton.dataset.cardKey));
+  }
+}
+return Object.freeze({ renderLiveScreen, buildCardKeys });
+})());
+
+// ---- js/pages/p06-live-main.js
+__builtModules.set("js/pages/p06-live-main.js", (() => {
+const { closeCardKeys, navigateTo, openContinuationDraft, openLastRecord, openNewDraft, pressCardKey, readCondition, registerTap, tapOneTapButton, toggleCardKeys, undoOneTap } = __builtModules.get("js/app-state.js");
+const { CONDITION_ID, NETWORK } = __builtModules.get("js/conditions.js");
+const { createRoute } = __builtModules.get("js/navigation.js");
+const { PAGE_ID } = __builtModules.get("js/page-map.js");
+const { activeTournament } = __builtModules.get("js/situations.js");
+const { RECORD_KIND } = __builtModules.get("js/tournament.js");
+const { getElement, onDataClick } = __builtModules.get("js/ui/dom.js");
+const { onKeyPress } = __builtModules.get("js/ui/key-press.js");
+const { buildCardKeys, renderLiveScreen } = __builtModules.get("js/ui/live-view.js");
+/**
+ * The page P06 (On-site main screen): the drafts P06-live-main-v2-1 to -3 of
+ * "Poker PRD Part 2", section 4.4.
+ *
+ * Entries: "Record hand", "Continue", and a Draft in the last records open P07.
+ * A different record opens P08. "Chips" and "Record chips" open P10, "Hands"
+ * opens P09, "Complete" opens the segment "To complete" of P09, and
+ * "Stage review" opens P12. The status bar opens P04, P05, and P10 (shell).
+ */
+
+/** The parameter of the route of P09 for its segment "To complete". The card for P09 reads it. */
+const TO_COMPLETE_SEGMENT = 'to-complete';
+
+const ONE_TAP_CONTROLS = Object.freeze({
+  fold: RECORD_KIND.FOLD,
+  skip: RECORD_KIND.SKIP,
+});
+
+const ENTRY_ROUTES = Object.freeze({
+  chips: createRoute(PAGE_ID.CHIPS),
+  'record-chips': createRoute(PAGE_ID.CHIPS),
+  hands: createRoute(PAGE_ID.HAND_LIST),
+  complete: createRoute(PAGE_ID.HAND_LIST, TO_COMPLETE_SEGMENT),
+  review: createRoute(PAGE_ID.STAGE_REVIEW),
+});
+
+const P06_PAGE = Object.freeze({
+  id: PAGE_ID.LIVE_MAIN,
+  sectionId: 'screen-live',
+
+  bind(context) {
+    const section = getElement('screen-live');
+    buildCardKeys();
+    onDataClick(section, 'control', context.safely((control) => handleControl(context, control)));
+    onDataClick(section, 'record', context.safely((handNumber) => handleRecordTap(context, Number(handNumber))));
+    onKeyPress(getElement('card-keys'), 'cardKey', context.safely((keyId) => handleCardKey(context, keyId)));
+  },
+
+  render(context) {
+    const state = context.getState();
+    const isNetworkOn = readCondition(state, CONDITION_ID.NETWORK) === NETWORK.ON;
+    renderLiveScreen(activeTournament(state.data), { isNetworkOn });
+  },
+});
+
+/** Each tap on a control of P06 is a user action. A tap on a different control closes the card keys. */
+function handleControl(context, control) {
+  if (control === 'live-back') {
+    context.goBackFromPage();
+    return;
+  }
+  const nowMs = context.now();
+  const state = registerTap(context.getState(), nowMs);
+  if (ONE_TAP_CONTROLS[control]) {
+    context.commit(tapOneTapButton(state, ONE_TAP_CONTROLS[control], nowMs));
+  } else if (control === 'add-cards') {
+    context.commit(toggleCardKeys(state));
+  } else if (control === 'undo') {
+    context.commit(undoOneTap(state));
+  } else if (control === 'record') {
+    context.commit(openNewDraft(state, nowMs));
+  } else if (control === 'continue') {
+    context.commit(openContinuationDraft(state, nowMs));
+  } else if (ENTRY_ROUTES[control]) {
+    context.commit(navigateTo(state, ENTRY_ROUTES[control]));
+  } else {
+    context.commit(closeCardKeys(state));
+    context.showNotInPrototype();
+  }
+}
+
+/** A tap on a row of the last records is a user action (M4-04-R12). */
+function handleRecordTap(context, handNumber) {
+  const nowMs = context.now();
+  context.commit(openLastRecord(registerTap(context.getState(), nowMs), handNumber, nowMs));
+}
+
+/** A card key is a key press in the typed field of the card keys, not a tap (M4-04-A9). */
+function handleCardKey(context, keyId) {
+  context.commit(pressCardKey(context.getState(), keyId, context.now()));
+}
+return Object.freeze({ TO_COMPLETE_SEGMENT, P06_PAGE });
+})());
+
 // ---- js/ui/input-view.js
 __builtModules.set("js/ui/input-view.js", (() => {
 const { conversionText } = __builtModules.get("js/amount.js");
-const { isBlankText, keyboardRows } = __builtModules.get("js/keyboard.js");
-const { handContextText, inputTitleText } = __builtModules.get("js/labels.js");
-const { createElement, getElement, setText, setVisible } = __builtModules.get("js/ui/dom.js");
+const { heroKeyId, isBlankText, keyboardRows } = __builtModules.get("js/keyboard.js");
+const { handContextText, inputTitleText, pastHandContextText, pickerRecordText } = __builtModules.get("js/labels.js");
+const { findRecord } = __builtModules.get("js/tournament.js");
+const { buildElement, createElement, getElement, setText, setVisible } = __builtModules.get("js/ui/dom.js");
 /**
- * Shows the page P07 (手牌录入): the shorthand box, the conversion bar, and
- * the poker keyboard. Layout: page drafts P07-A and P07-B of "Poker PRD
- * Part 2", section 4.4.
+ * Shows the page P07 (Hand input): the context bar, the shorthand box, the
+ * conversion bar, the poker keyboard or the row above the system keyboard,
+ * and the record list of a past hand. Layout: the drafts P07-hand-input-v2-1
+ * to -4 of "Poker PRD Part 2", section 4.4. Typed text goes into the page only as text.
  */
 
 const SMALL_LABEL_LENGTH = 3;
-const HERO_HINT = '我';
+const HERO_HINT = 'Hero';
+const CHANGE_ANCHOR_CONTROL = 'change-anchor';
 
 let builtKeyboardSignature = '';
 
 /**
  * Shows the page P07 for a draft. The text of the box is set by showEntry().
- * @param {object} draft - the draft of the hand
+ * @param {object} draft - the input of the hand
  * @param {object} tournament - the tournament
  */
 function renderInputScreen(draft, tournament) {
-  setText(getElement('input-title'), inputTitleText(draft.handNumber));
+  const isPastHand = Boolean(draft.pastHand);
+  setText(getElement('input-title'), inputTitleText(draft.handNumber, isPastHand));
   renderImportantButton(draft.isImportant);
-  setText(getElement('context-bar'), handContextText(draft.context));
-  setText(getElement('conversion-bar'), conversionText(draft.text, draft.context.blinds.bigBlind));
-  getElement('save-button').disabled = isBlankText(draft.text);
+  renderContextBar(draft, tournament);
+  const bigBlind = draft.context.blinds ? draft.context.blinds.bigBlind : null;
+  setText(getElement('conversion-bar'), conversionText(draft.text, bigBlind));
+  const isSaveAvailable = !isBlankText(draft.text);
+  getElement('save-button').disabled = !isSaveAvailable;
+  getElement('system-save-button').disabled = !isSaveAvailable;
   getElement('abc-button').setAttribute('aria-pressed', String(draft.usesSystemKeyboard));
-  buildPokerKeys(tournament.playerCount, draft.context.heroPosition);
-  // The system keyboard covers the lower half, so rows K1 to K5 are hidden while it is in use.
-  setVisible(getElement('poker-keys'), !draft.usesSystemKeyboard);
+  // The system keyboard covers the lower half: the row "Poker keys" and "Save" shows above it (P07-D, P2-Q32).
+  setVisible(getElement('poker-keyboard'), !draft.usesSystemKeyboard);
+  setVisible(getElement('system-keys-row'), draft.usesSystemKeyboard);
+  buildPokerKeys(tournament.playerCount, heroKeyId(draft.context.heroPosition, tournament.playerCount));
+  renderPastHandPicker(draft, tournament);
 }
 
 /**
@@ -4867,21 +6438,40 @@ function getShorthandBox() {
 }
 
 function renderImportantButton(isImportant) {
-  const button = getElement('important-button');
-  setText(button, isImportant ? '★ 重要' : '☆ 重要');
-  button.setAttribute('aria-pressed', String(isImportant));
+  getElement('important-button').setAttribute('aria-pressed', String(isImportant));
 }
 
-/** Builds rows K1 to K5 again only when the players or Hero's position change. */
-function buildPokerKeys(playerCount, heroPosition) {
-  const signature = `${playerCount}:${heroPosition}`;
+/**
+ * The context bar (P07-C4). For a Draft it has the mark "Draft" (M4-09-R11).
+ * For a past hand it says "Past hand · after hand N", and a tap on it opens
+ * the record list (M4-10-R15).
+ */
+function renderContextBar(draft, tournament) {
+  const bar = getElement('context-bar');
+  const isPastHand = Boolean(draft.pastHand);
+  const record = draft.continuesHandNumber === null ? null : findRecord(tournament, draft.continuesHandNumber);
+  setText(getElement('context-text'), isPastHand ? pastHandContextText(draft.pastHand.afterHandNumber) : handContextText(draft.context));
+  setVisible(getElement('context-draft-mark'), Boolean(record && record.isDraft));
+  setVisible(getElement('context-change'), isPastHand);
+  bar.classList.toggle('is-control', isPastHand);
+  if (isPastHand) {
+    bar.dataset.control = CHANGE_ANCHOR_CONTROL;
+  } else {
+    delete bar.dataset.control;
+  }
+}
+
+/** Builds rows K1 to K5 again only when the players or Hero's key change. */
+function buildPokerKeys(playerCount, heroKey) {
+  const signature = `${playerCount}:${heroKey}`;
   if (signature === builtKeyboardSignature) {
     return;
   }
   const rows = keyboardRows(playerCount).map(({ rowId, keys }) => {
     const row = createElement('div', { className: 'keyboard-row' });
     row.dataset.row = rowId;
-    row.append(...keys.map((key) => createKeyButton(key, rowId === 'K1', key.id === heroPosition)));
+    row.style.setProperty('--key-count', String(keys.length));
+    row.append(...keys.map((key) => createKeyButton(key, rowId === 'K1', key.id === heroKey)));
     return row;
   });
   getElement('poker-keys').replaceChildren(...rows);
@@ -4901,159 +6491,73 @@ function createKeyButton(key, isPositionKey, isHeroPosition) {
   }
   return button;
 }
-return Object.freeze({ renderInputScreen, showEntry, focusShorthandBox, readSelection, getShorthandBox });
-})());
 
-// ---- js/ui/live-view.js
-__builtModules.set("js/ui/live-view.js", (() => {
-const { continuationTitleText, countsText, handsButtonText, nextHandContextText, recentRecordText, resultBarText } = __builtModules.get("js/labels.js");
-const { findRecord, recentRecords } = __builtModules.get("js/tournament.js");
-const { createElement, getElement, setText, setVisible } = __builtModules.get("js/ui/dom.js");
-/**
- * Shows the page P06 (现场主屏). The shell shows the status bar (shell-view.js).
- * Layout: page drafts P06-A and P06-B of "Poker PRD Part 2", section 4.4.
- */
-
-/**
- * Shows the page P06.
- * @param {object} tournament - the tournament
- */
-function renderLiveScreen(tournament) {
-  setText(getElement('live-title'), tournament.name);
-  renderContinuationBar(tournament);
-  setText(getElement('next-hand-title'), `下一手：第 ${tournament.nextHandNumber} 手`);
-  setText(getElement('next-hand-context'), nextHandContextText(tournament));
-  setText(getElement('session-counts'), countsText(tournament.counts));
-  renderRecentRecords(tournament);
-  renderResultBar(tournament.lastResult);
-  setText(getElement('hands-button'), handsButtonText(tournament.counts.pending));
-}
-
-function renderContinuationBar(tournament) {
-  const record =
-    tournament.continuationHandNumber === null ? null : findRecord(tournament, tournament.continuationHandNumber);
-  setVisible(getElement('continuation-bar'), record !== null);
-  if (!record) {
+/** The record list of a past hand (P07-J): all records, the newest first. One tap selects a record. */
+function renderPastHandPicker(draft, tournament) {
+  const isOpen = Boolean(draft.pastHand && draft.pastHand.isPickerOpen);
+  setVisible(getElement('past-hand-picker'), isOpen);
+  if (!isOpen) {
     return;
   }
-  setText(getElement('continuation-title'), continuationTitleText(record.handNumber));
-  setText(getElement('continuation-raw'), record.text);
-}
-
-function renderRecentRecords(tournament) {
-  const items = recentRecords(tournament).map((record) => {
-    const { main, tag } = recentRecordText(record);
-    const item = createElement('li', { className: 'recent-record' });
-    item.append(createElement('span', { className: 'recent-record-main', text: main }));
-    item.append(createElement('span', { className: 'recent-record-tag', text: tag }));
-    return item;
+  const rows = [...tournament.records].reverse().map((record) => {
+    const isSelected = record.handNumber === draft.pastHand.afterHandNumber;
+    const { head, main } = pickerRecordText(record);
+    return buildElement('li', {}, [
+      buildElement(
+        'button',
+        {
+          className: 'picker-row',
+          attributes: { type: 'button', 'aria-pressed': String(isSelected) },
+          data: { anchor: String(record.handNumber) },
+        },
+        [
+          buildElement('span', { className: 'picker-radio', attributes: { 'aria-hidden': 'true' } }),
+          buildElement('span', { className: 'picker-row-text' }, [
+            buildElement('span', { className: 'picker-row-head', text: head }),
+            buildElement('span', { className: 'picker-row-main', text: main }),
+          ]),
+        ],
+      ),
+    ]);
   });
-  getElement('recent-records').replaceChildren(...items);
+  getElement('picker-records').replaceChildren(...rows);
 }
-
-function renderResultBar(lastResult) {
-  setVisible(getElement('record-result-bar'), lastResult !== null);
-  if (!lastResult) {
-    return;
-  }
-  setText(getElement('record-result-text'), resultBarText(lastResult));
-  setVisible(getElement('undo-button'), lastResult.canUndo);
-}
-return Object.freeze({ renderLiveScreen });
-})());
-
-// ---- js/pages/p06-live-main.js
-__builtModules.set("js/pages/p06-live-main.js", (() => {
-const { navigateTo, openContinuationDraft, openNewDraft, registerTap, tapOneTapButton, undoOneTap } = __builtModules.get("js/app-state.js");
-const { createRoute } = __builtModules.get("js/navigation.js");
-const { RECORD_KIND } = __builtModules.get("js/tournament.js");
-const { activeTournament } = __builtModules.get("js/situations.js");
-const { getElement, onDataClick } = __builtModules.get("js/ui/dom.js");
-const { focusShorthandBox } = __builtModules.get("js/ui/input-view.js");
-const { renderLiveScreen } = __builtModules.get("js/ui/live-view.js");
-/**
- * The page P06 (现场主屏). The page keeps the content of the card POKER-13.
- * The card for P06 and P07 changes the content to the revised PRD.
- *
- * Entries: 「记一手」 and 「继续」 open P07. 「筹码」 opens P10, 「手牌」 opens P09,
- * and 「阶段回顾」 opens P12. The status bar opens P04, P05, and P10 (shell).
- */
-
-const ONE_TAP_CONTROLS = Object.freeze({
-  fold: RECORD_KIND.FOLD,
-  skip: RECORD_KIND.SKIP,
-  played: RECORD_KIND.PLAYED,
-});
-
-const ENTRY_ROUTES = Object.freeze({
-  chips: createRoute('P10'),
-  hands: createRoute('P09'),
-  review: createRoute('P12'),
-});
-
-const P06_PAGE = Object.freeze({
-  id: 'P06',
-  sectionId: 'screen-live',
-
-  bind(context) {
-    onDataClick(getElement('screen-live'), 'control', context.safely((control) => handleControl(context, control)));
-  },
-
-  render(context) {
-    renderLiveScreen(activeTournament(context.getState().data));
-  },
-});
-
-/** Each tap on a control of P06 is a user action. */
-function handleControl(context, control) {
-  if (control === 'live-back') {
-    context.goBackFromPage();
-    return;
-  }
-  const nowMs = context.now();
-  const state = registerTap(context.getState(), nowMs);
-  if (ONE_TAP_CONTROLS[control]) {
-    context.commit(tapOneTapButton(state, ONE_TAP_CONTROLS[control], nowMs));
-  } else if (control === 'undo') {
-    context.commit(undoOneTap(state));
-  } else if (control === 'record') {
-    context.commit(openNewDraft(state, nowMs));
-    focusShorthandBox(false);
-  } else if (control === 'continue') {
-    context.commit(openContinuationDraft(state));
-    focusShorthandBox(false);
-  } else if (ENTRY_ROUTES[control]) {
-    context.commit(navigateTo(state, ENTRY_ROUTES[control]));
-  } else {
-    context.commit(state);
-    context.showNotInPrototype();
-  }
-}
-return Object.freeze({ P06_PAGE });
+return Object.freeze({ renderInputScreen, showEntry, focusShorthandBox, readSelection, getShorthandBox });
 })());
 
 // ---- js/pages/p07-hand-input.js
 __builtModules.set("js/pages/p07-hand-input.js", (() => {
-const { countSystemKeyPress, leaveDraft, pressDraftKey, registerTap, saveDraft, syncDraftText, toggleImportant, toggleSystemKeyboard } = __builtModules.get("js/app-state.js");
+const { countSystemKeyPress, leaveDraft, pressDraftKey, registerTap, saveDraft, selectPastHandAnchor, syncDraftText, toggleImportant, togglePastHandPicker, toggleSystemKeyboard } = __builtModules.get("js/app-state.js");
+const { PAGE_ID } = __builtModules.get("js/page-map.js");
 const { activeTournament } = __builtModules.get("js/situations.js");
 const { getElement, onDataClick } = __builtModules.get("js/ui/dom.js");
 const { focusShorthandBox, getShorthandBox, readSelection, renderInputScreen, showEntry } = __builtModules.get("js/ui/input-view.js");
+const { onKeyPress } = __builtModules.get("js/ui/key-press.js");
 /**
- * The page P07 (手牌录入). The page keeps the content of the card POKER-13.
- * The card for P06 and P07 changes the content to the revised PRD.
+ * The page P07 (Hand input): the drafts P07-hand-input-v2-1 to -4 of "Poker
+ * PRD Part 2", section 4.4.
  *
  * The back control of the page and of the browser leaves the page with the
- * interruption rule: the input becomes a pending hand (leaveDraft).
+ * interruption rule: an input that is not empty becomes a Draft (leaveDraft).
  */
 
-const KEY_FEEDBACK_MS = 120;
+/** The controls that change the draft and keep the input focus in the shorthand box. */
+const DRAFT_CONTROLS = Object.freeze({
+  important: toggleImportant,
+  abc: toggleSystemKeyboard,
+  'poker-keys': toggleSystemKeyboard,
+  'change-anchor': togglePastHandPicker,
+  'close-picker': togglePastHandPicker,
+});
 
 const P07_PAGE = Object.freeze({
-  id: 'P07',
+  id: PAGE_ID.HAND_INPUT,
   sectionId: 'screen-input',
 
   bind(context) {
-    onDataClick(getElement('screen-input'), 'control', context.safely((control) => handleControl(context, control)));
+    const section = getElement('screen-input');
+    onDataClick(section, 'control', context.safely((control) => handleControl(context, control)));
+    onDataClick(section, 'anchor', context.safely((handNumber) => handleAnchorTap(context, Number(handNumber))));
     bindKeyboard(context);
   },
 
@@ -5062,6 +6566,8 @@ const P07_PAGE = Object.freeze({
     renderInputScreen(state.draft, activeTournament(state.data));
     if (isEntering) {
       showEntry(state.draft);
+      // P07 opens in the input state, with the poker keyboard (M4-01-R2).
+      focusInput(state.draft);
     }
   },
 
@@ -5083,39 +6589,36 @@ function handleControl(context, control) {
   const state = registerTap(context.getState(), nowMs);
   if (control === 'save') {
     context.commit(saveDraft(state, nowMs));
-  } else if (control === 'important') {
-    context.commit(toggleImportant(state));
-    focusShorthandBox(context.getState().draft.usesSystemKeyboard);
-  } else if (control === 'abc') {
-    context.commit(toggleSystemKeyboard(state));
-    focusShorthandBox(context.getState().draft.usesSystemKeyboard);
+  } else if (DRAFT_CONTROLS[control]) {
+    context.commit(DRAFT_CONTROLS[control](state));
+    focusInput(context.getState().draft);
   } else {
     context.commit(state);
     context.showNotInPrototype();
   }
 }
 
-/**
- * The keys act at the touch start. The default action is stopped, so the
- * shorthand box keeps the input focus and the caret, and the system keyboard
- * does not open. Fast taps with two thumbs are not lost.
- */
+/** A tap on a record of the list of a past hand selects it and closes the list (P07-J). */
+function handleAnchorTap(context, handNumber) {
+  const nowMs = context.now();
+  context.commit(selectPastHandAnchor(registerTap(context.getState(), nowMs), handNumber));
+  focusInput(context.getState().draft);
+}
+
+/** While the record list of a past hand shows, the shorthand box has no focus. */
+function focusInput(draft) {
+  if (!draft) {
+    return;
+  }
+  if (draft.pastHand && draft.pastHand.isPickerOpen) {
+    getShorthandBox().blur();
+    return;
+  }
+  focusShorthandBox(draft.usesSystemKeyboard);
+}
+
 function bindKeyboard(context) {
-  const keyboard = getElement('poker-keyboard');
-  const onKeyDown = context.safely((event) => {
-    const keyButton = event.target.closest('[data-key]');
-    if (!keyButton || !context.getState().draft) {
-      return;
-    }
-    event.preventDefault();
-    if (event.type === 'mousedown' && event.button !== 0) {
-      return;
-    }
-    showKeyFeedback(keyButton);
-    pressKeyButton(context, keyButton.dataset.key);
-  });
-  keyboard.addEventListener('touchstart', onKeyDown, { passive: false });
-  keyboard.addEventListener('mousedown', onKeyDown);
+  onKeyPress(getElement('poker-keyboard'), 'key', context.safely((keyId) => pressKeyButton(context, keyId)));
 
   const box = getShorthandBox();
   box.addEventListener(
@@ -5129,6 +6632,9 @@ function bindKeyboard(context) {
 }
 
 function pressKeyButton(context, keyId) {
+  if (!context.getState().draft) {
+    return;
+  }
   const box = getShorthandBox();
   const selection = document.activeElement === box ? readSelection() : null;
   context.commit(pressDraftKey(context.getState(), keyId, selection, context.now()));
@@ -5136,11 +6642,6 @@ function pressKeyButton(context, keyId) {
   if (document.activeElement !== box) {
     focusShorthandBox(context.getState().draft.usesSystemKeyboard);
   }
-}
-
-function showKeyFeedback(keyButton) {
-  keyButton.classList.add('is-pressed');
-  window.setTimeout(() => keyButton.classList.remove('is-pressed'), KEY_FEEDBACK_MS);
 }
 return Object.freeze({ P07_PAGE });
 })());
@@ -5267,183 +6768,6 @@ function allAppPages() {
   return [...PAGES, PLACEHOLDER_PAGE];
 }
 return Object.freeze({ appPageFor, allAppPages });
-})());
-
-// ---- js/status-bar.js
-__builtModules.set("js/status-bar.js", (() => {
-const { formatBigBlinds, formatChips } = __builtModules.get("js/amount.js");
-const { displayPositionNames, shortPositionName } = __builtModules.get("js/positions.js");
-const { CLOCK_STATUS } = __builtModules.get("js/situations.js");
-const { findLevel } = __builtModules.get("js/structure.js");
-/**
- * The on-site status bar (rule R10 of the main page): the values of its three
- * zones and the bars below it.
- *
- * Source: the new drafts SB-status-bar-v2-1.svg and SB-status-bar-v2-2.svg of
- * "Poker PRD Part 1", section 7.3 (card POKER-20). The states are:
- * SB-1 normal, SB-2 before the start, SB-5 position to calibrate, SB-6 break,
- * SB-7 undo bar after "Next level", and SB-8 structure ended. The states SB-3
- * and SB-4 are not used. All functions are pure.
- *
- * The position zone shows "MP" for UTG+1, UTG+2, and UTG+3. The calibration
- * bar lists all positions with MP1 to MP3 (Part 1, section 4.3, P1-C17).
- */
-
-const STATUS_BAR_TEXT = Object.freeze({
-  CLOCK_LABEL: 'Level · Time left',
-  BREAK_CLOCK_LABEL: 'Break · Time left',
-  STRUCTURE_ENDED_LABEL: 'Structure ended',
-  BLINDS_LABEL: 'SB/BB/Ante',
-  POSITION_LABEL: 'Position',
-  NOT_SYNCED: 'Not synced',
-  NO_LEVEL: 'L–',
-  NO_TIME: '--:--',
-  UNKNOWN: '—',
-  BREAK: 'Break',
-  TO_CALIBRATE_MARK: ' ?',
-});
-
-/** The actions of the controls in the bars below the status bar. */
-const NOTICE_ACTION = Object.freeze({
-  SCAN_CLOCK: 'scanClock',
-  ENTER_MANUALLY: 'enterManually',
-  SET_UP_TABLE: 'setUpTable',
-  STAGE_REVIEW: 'stageReview',
-  UNDO_LEVEL: 'undoLevel',
-  CALIBRATE: 'calibrate',
-});
-
-/**
- * Gives the content of the status bar for a tournament in progress.
- * @param {object} tournament - the tournament in progress
- * @returns {object} the texts of the three zones, the highlight, and the bars below
- *   (notices: [{ id, text, actions: [{ action, label, isMain, value? }] }])
- */
-function buildStatusBar(tournament) {
-  return {
-    ...clockZone(tournament),
-    ...positionZone(tournament),
-    ...chipsZone(tournament),
-    notices: buildNotices(tournament),
-  };
-}
-
-/**
- * Formats the blinds with thousands separators, for example "800/1,600/1,600".
- * @param {{ smallBlind: number, bigBlind: number, ante: number }} blinds - the blinds
- * @returns {string} the text
- */
-function formatBlinds(blinds) {
-  return [blinds.smallBlind, blinds.bigBlind, blinds.ante].map(formatChips).join('/');
-}
-
-function clockZone(tournament) {
-  const { clock } = tournament;
-  if (clock.status === CLOCK_STATUS.NOT_SYNCED) {
-    return zone(STATUS_BAR_TEXT.NO_LEVEL, STATUS_BAR_TEXT.NO_TIME, STATUS_BAR_TEXT.CLOCK_LABEL, STATUS_BAR_TEXT.NOT_SYNCED, STATUS_BAR_TEXT.BLINDS_LABEL);
-  }
-  if (clock.status === CLOCK_STATUS.BREAK) {
-    const next = findLevel(tournament.structure, clock.nextLevelId);
-    return zone(STATUS_BAR_TEXT.BREAK, tournament.countdown, STATUS_BAR_TEXT.BREAK_CLOCK_LABEL, formatBlinds(next), `Next: ${next.id}`);
-  }
-  if (clock.status === CLOCK_STATUS.STRUCTURE_ENDED) {
-    return zone(tournament.level, STATUS_BAR_TEXT.NO_TIME, STATUS_BAR_TEXT.STRUCTURE_ENDED_LABEL, formatBlinds(tournament.blinds), STATUS_BAR_TEXT.BLINDS_LABEL);
-  }
-  return zone(tournament.level, tournament.countdown, STATUS_BAR_TEXT.CLOCK_LABEL, formatBlinds(tournament.blinds), STATUS_BAR_TEXT.BLINDS_LABEL);
-}
-
-function zone(level, time, clockLabel, blinds, blindsLabel) {
-  return { level, time, clockLabel, blinds, blindsLabel };
-}
-
-function positionZone(tournament) {
-  const { heroPosition, table } = tournament;
-  if (!table.isSet || heroPosition === null) {
-    return { position: STATUS_BAR_TEXT.UNKNOWN, positionLabel: STATUS_BAR_TEXT.POSITION_LABEL, isPositionHighlighted: false };
-  }
-  const name = shortPositionName(heroPosition);
-  return table.isPositionToCalibrate
-    ? { position: `${name}${STATUS_BAR_TEXT.TO_CALIBRATE_MARK}`, positionLabel: STATUS_BAR_TEXT.POSITION_LABEL, isPositionHighlighted: true }
-    : { position: name, positionLabel: STATUS_BAR_TEXT.POSITION_LABEL, isPositionHighlighted: false };
-}
-
-function chipsZone(tournament) {
-  if (tournament.chips === null || tournament.clock.status === CLOCK_STATUS.NOT_SYNCED) {
-    return { chips: STATUS_BAR_TEXT.UNKNOWN, depth: STATUS_BAR_TEXT.UNKNOWN };
-  }
-  const bigBlind = depthBigBlind(tournament);
-  return { chips: formatChips(tournament.chips), depth: `${formatBigBlinds(tournament.chips / bigBlind)}BB` };
-}
-
-/** During a break, the BB depth uses the BB of the next Level (Part 3: "24,000 = 30BB" at the break after L6). */
-function depthBigBlind(tournament) {
-  if (tournament.clock.status === CLOCK_STATUS.BREAK) {
-    return findLevel(tournament.structure, tournament.clock.nextLevelId).bigBlind;
-  }
-  return tournament.blinds.bigBlind;
-}
-
-function buildNotices(tournament) {
-  const notices = [];
-  const setupNotice = buildSetupNotice(tournament);
-  if (setupNotice) {
-    notices.push(setupNotice);
-  }
-  if (tournament.table.isSet && tournament.table.isPositionToCalibrate) {
-    notices.push(buildCalibrationNotice(tournament.playerCount));
-  }
-  if (tournament.clock.status === CLOCK_STATUS.BREAK) {
-    notices.push({
-      id: 'break',
-      text: STATUS_BAR_TEXT.BREAK,
-      actions: [{ action: NOTICE_ACTION.STAGE_REVIEW, label: 'Stage review', isMain: true }],
-    });
-  }
-  if (tournament.clock.undoLevelId) {
-    notices.push({
-      id: 'undoLevel',
-      text: `Now in ${tournament.level}`,
-      actions: [{ action: NOTICE_ACTION.UNDO_LEVEL, label: 'Undo', isMain: true }],
-    });
-  }
-  return notices;
-}
-
-/**
- * Before the start (SB-2). If only one of the two tasks is complete, the key of
- * the other task stays (recommended answer of P1-Q35).
- */
-function buildSetupNotice(tournament) {
-  const isClockMissing = tournament.clock.status === CLOCK_STATUS.NOT_SYNCED;
-  const isTableMissing = !tournament.table.isSet;
-  if (!isClockMissing && !isTableMissing) {
-    return null;
-  }
-  const texts = [isClockMissing ? 'Clock not synced.' : '', isTableMissing ? 'Table not set.' : ''];
-  const actions = [];
-  if (isClockMissing) {
-    actions.push({ action: NOTICE_ACTION.SCAN_CLOCK, label: 'Scan clock', isMain: true });
-    actions.push({ action: NOTICE_ACTION.ENTER_MANUALLY, label: 'Enter manually', isMain: false });
-  }
-  if (isTableMissing) {
-    actions.push({ action: NOTICE_ACTION.SET_UP_TABLE, label: 'Set up table', isMain: !isClockMissing });
-  }
-  return { id: 'setup', text: texts.filter(Boolean).join(' '), actions };
-}
-
-function buildCalibrationNotice(playerCount) {
-  return {
-    id: 'calibrate',
-    text: 'Tap your position now:',
-    actions: displayPositionNames(playerCount).map((name) => ({
-      action: NOTICE_ACTION.CALIBRATE,
-      label: name,
-      isMain: false,
-      value: name,
-    })),
-  };
-}
-return Object.freeze({ STATUS_BAR_TEXT, NOTICE_ACTION, buildStatusBar, formatBlinds });
 })());
 
 // ---- js/storage.js
@@ -6350,8 +7674,8 @@ return Object.freeze({ renderStatusBar, renderTabBar, renderTestBanner, renderTo
 __builtModules.set("js/ui/viewport.js", (() => {
 /**
  * Keeps the app in the visible part of the screen. When the system keyboard
- * opens (「ABC」), the visible part becomes smaller. Then the app becomes
- * smaller too, so 「保存」 stays above the system keyboard.
+ * opens ("ABC" on P07), the visible part becomes smaller. Then the app becomes
+ * smaller too, so the row with "Poker keys" and "Save" stays above the system keyboard.
  */
 
 /**
@@ -6377,7 +7701,7 @@ return Object.freeze({ startViewportSync });
 
 // ---- js/app.js
 __builtModules.set("js/app.js", (() => {
-const { createInitialAppState, currentPageRoute, currentTask, goBack, isMeasuring, isRouteAvailable, MODE, navigateTo, recoverAfterReload, registerTap, sessionSnapshot } = __builtModules.get("js/app-state.js");
+const { closeCardKeys, createInitialAppState, currentPageRoute, currentTask, goBack, isMeasuring, isRouteAvailable, MODE, navigateTo, recoverAfterReload, registerTap, sessionSnapshot } = __builtModules.get("js/app-state.js");
 const { createRoute, formatRoute, HOME_ROUTE, parseRoute, planHistorySync, previousRoute, routesEqual } = __builtModules.get("js/navigation.js");
 const { isAppPageId, showsStatusBar, showsTabBar } = __builtModules.get("js/page-map.js");
 const { allAppPages, appPageFor } = __builtModules.get("js/pages/index.js");
@@ -6640,7 +7964,8 @@ function handleNoticeAction(action) {
     return;
   }
   // "Undo" of SB-7 and the position keys of SB-5: the cards for P04 and P05 connect them.
-  commit(registerTap(appState, Date.now()));
+  // A tap on a different control closes the card keys of P06 (M4-04-R13).
+  commit(closeCardKeys(registerTap(appState, Date.now())));
   showToast(MESSAGES.notInPrototype);
 }
 
@@ -6706,71 +8031,110 @@ return Object.freeze({  });
 
     <!-- The pages. P06 and P07 have their sections here. The other pages make their sections in JavaScript. -->
     <main id="screens" class="screens">
-      <!-- P06 现场主屏 -->
-      <section id="screen-live" class="screen screen-live" lang="zh-CN" hidden>
+      <!-- P06 On-site main screen (drafts P06-live-main-v2-1 to -3 of Part 2) -->
+      <section id="screen-live" class="screen screen-live" hidden>
         <div class="title-bar">
-          <button type="button" class="title-back" data-control="live-back" aria-label="返回">‹</button>
+          <button type="button" class="title-back" data-control="live-back" aria-label="Back">‹</button>
           <h1 id="live-title" class="title-text"></h1>
           <span class="title-side"></span>
         </div>
+        <p id="live-offline" class="live-offline" role="status" hidden>No network. Records stay on this phone.</p>
         <div class="live-upper">
           <div id="continuation-bar" class="continuation-bar" hidden>
             <div class="continuation-text">
               <div id="continuation-title" class="continuation-title"></div>
               <div id="continuation-raw" class="continuation-raw"></div>
             </div>
-            <button type="button" class="button button-primary button-small" data-control="continue">继续</button>
+            <button type="button" class="button button-accent" data-control="continue">Continue</button>
+          </div>
+          <div id="break-cards" class="break-cards" hidden>
+            <div class="break-card">
+              <div class="break-card-text">
+                <div id="to-complete-title" class="break-card-title"></div>
+                <div id="to-complete-first" class="break-card-detail"></div>
+              </div>
+              <button type="button" class="button" data-control="complete">Complete</button>
+            </div>
+            <div id="snapshot-card" class="break-card">
+              <div class="break-card-text">
+                <div id="snapshot-title" class="break-card-title"></div>
+                <div id="snapshot-detail" class="break-card-detail"></div>
+              </div>
+              <button type="button" class="button" data-control="record-chips">Record chips</button>
+            </div>
           </div>
           <div class="next-hand-card">
             <div id="next-hand-title" class="next-hand-title"></div>
             <div id="next-hand-context" class="next-hand-context"></div>
           </div>
-          <div class="section-label">本场记录</div>
-          <div id="session-counts" class="session-counts"></div>
-          <div class="section-label">最近记录</div>
-          <ul id="recent-records" class="recent-records"></ul>
+          <div id="records-summary">
+            <div id="session-counts" class="session-counts"></div>
+            <div class="section-label">Last records</div>
+            <ul id="recent-records" class="recent-records"></ul>
+          </div>
+          <p id="no-records" class="no-records" hidden>No records yet</p>
         </div>
         <div id="record-result-bar" class="record-result-bar" hidden>
           <span id="record-result-text" class="record-result-text"></span>
-          <button type="button" id="undo-button" class="button button-small" data-control="undo">撤销</button>
+          <button type="button" id="add-cards-button" class="button button-small button-add-cards" data-control="add-cards"
+            aria-pressed="false">+ Add cards</button>
+          <button type="button" id="undo-button" class="button button-small" data-control="undo">Undo</button>
         </div>
+        <div id="card-keys" class="card-keys" aria-label="Card keys" hidden></div>
         <div class="live-lower">
           <div class="entry-row">
-            <button type="button" class="button" data-control="chips">筹码</button>
-            <button type="button" id="hands-button" class="button button-compact" data-control="hands"></button>
-            <button type="button" class="button" data-control="review">阶段回顾</button>
+            <button type="button" class="button" data-control="chips">Chips</button>
+            <button type="button" id="hands-button" class="button" data-control="hands"></button>
+            <button type="button" class="button button-compact" data-control="review">Stage review</button>
           </div>
-          <button type="button" class="button button-fold" data-control="fold">弃牌</button>
           <div class="one-tap-row">
-            <button type="button" class="button button-one-tap" data-control="skip">跳过</button>
-            <button type="button" class="button button-one-tap" data-control="played">参与底池</button>
+            <button type="button" class="button button-skip" data-control="skip">Skip</button>
+            <button type="button" class="button button-fold" data-control="fold">Fold</button>
           </div>
-          <button type="button" class="button button-primary button-record" data-control="record">记一手</button>
+          <button type="button" class="button button-accent button-record" data-control="record">Record hand</button>
         </div>
       </section>
 
-      <!-- P07 手牌录入 -->
-      <section id="screen-input" class="screen screen-input" lang="zh-CN" hidden>
+      <!-- P07 Hand input (drafts P07-hand-input-v2-1 to -4 of Part 2) -->
+      <section id="screen-input" class="screen screen-input" hidden>
         <div class="title-bar">
-          <button type="button" class="title-back" data-control="input-back" aria-label="返回">‹</button>
+          <button type="button" class="title-back" data-control="input-back" aria-label="Back">‹</button>
           <h1 id="input-title" class="title-text"></h1>
-          <button type="button" id="important-button" class="title-side title-important" data-control="important"
-            aria-pressed="false"></button>
+          <span class="title-side">
+            <button type="button" id="important-button" class="title-important" data-control="important"
+              aria-pressed="false">Important</button>
+          </span>
         </div>
-        <div id="context-bar" class="context-bar"></div>
+        <div id="context-bar" class="context-bar">
+          <span id="context-text" class="context-text"></span>
+          <span id="context-draft-mark" class="tag tag-draft" hidden>Draft</span>
+          <span id="context-change" class="context-change" hidden>Change</span>
+        </div>
         <div class="input-upper">
           <textarea id="shorthand-input" class="shorthand-input" inputmode="none" autocomplete="off" autocorrect="off"
-            autocapitalize="off" spellcheck="false" aria-label="简写输入框"
-            placeholder="写下记得的部分&#10;例：AKo r2.5bb BB c&#10;例：AQs r BB c / Q72 BB x b1200 BB f"></textarea>
-          <p class="input-hint">可以只写一部分。保存不等待网络和 AI。没有写位置的行动是 Hero 的行动。</p>
+            autocapitalize="off" spellcheck="false" aria-label="Shorthand of the hand"
+            placeholder="Write what you remember&#10;Example: AKo r2.5bb BB c"></textarea>
         </div>
         <div id="conversion-bar" class="conversion-bar"></div>
+        <div id="system-keys-row" class="system-keys-row" hidden>
+          <button type="button" class="button" data-control="poker-keys">Poker keys</button>
+          <button type="button" id="system-save-button" class="button button-accent" data-control="save">Save</button>
+        </div>
         <div id="poker-keyboard" class="poker-keyboard">
           <div id="poker-keys" class="poker-keys"></div>
           <div class="keyboard-row keyboard-row-k6">
             <button type="button" id="abc-button" class="key key-abc" data-control="abc" aria-pressed="false">ABC</button>
-            <button type="button" class="key key-space" data-key="space">空格</button>
-            <button type="button" id="save-button" class="key key-save" data-control="save">保存</button>
+            <button type="button" class="key key-space" data-key="space">space</button>
+            <button type="button" id="save-button" class="key key-save" data-control="save">Save</button>
+          </div>
+        </div>
+        <div id="past-hand-picker" class="picker" hidden>
+          <div class="picker-sheet" role="dialog" aria-labelledby="picker-title">
+            <div class="picker-header">
+              <h2 id="picker-title" class="picker-title">Put this hand after</h2>
+              <button type="button" class="picker-close" data-control="close-picker" aria-label="Close">×</button>
+            </div>
+            <ul id="picker-records" class="picker-records"></ul>
           </div>
         </div>
       </section>

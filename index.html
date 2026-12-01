@@ -57,71 +57,110 @@
 
     <!-- The pages. P06 and P07 have their sections here. The other pages make their sections in JavaScript. -->
     <main id="screens" class="screens">
-      <!-- P06 现场主屏 -->
-      <section id="screen-live" class="screen screen-live" lang="zh-CN" hidden>
+      <!-- P06 On-site main screen (drafts P06-live-main-v2-1 to -3 of Part 2) -->
+      <section id="screen-live" class="screen screen-live" hidden>
         <div class="title-bar">
-          <button type="button" class="title-back" data-control="live-back" aria-label="返回">‹</button>
+          <button type="button" class="title-back" data-control="live-back" aria-label="Back">‹</button>
           <h1 id="live-title" class="title-text"></h1>
           <span class="title-side"></span>
         </div>
+        <p id="live-offline" class="live-offline" role="status" hidden>No network. Records stay on this phone.</p>
         <div class="live-upper">
           <div id="continuation-bar" class="continuation-bar" hidden>
             <div class="continuation-text">
               <div id="continuation-title" class="continuation-title"></div>
               <div id="continuation-raw" class="continuation-raw"></div>
             </div>
-            <button type="button" class="button button-primary button-small" data-control="continue">继续</button>
+            <button type="button" class="button button-accent" data-control="continue">Continue</button>
+          </div>
+          <div id="break-cards" class="break-cards" hidden>
+            <div class="break-card">
+              <div class="break-card-text">
+                <div id="to-complete-title" class="break-card-title"></div>
+                <div id="to-complete-first" class="break-card-detail"></div>
+              </div>
+              <button type="button" class="button" data-control="complete">Complete</button>
+            </div>
+            <div id="snapshot-card" class="break-card">
+              <div class="break-card-text">
+                <div id="snapshot-title" class="break-card-title"></div>
+                <div id="snapshot-detail" class="break-card-detail"></div>
+              </div>
+              <button type="button" class="button" data-control="record-chips">Record chips</button>
+            </div>
           </div>
           <div class="next-hand-card">
             <div id="next-hand-title" class="next-hand-title"></div>
             <div id="next-hand-context" class="next-hand-context"></div>
           </div>
-          <div class="section-label">本场记录</div>
-          <div id="session-counts" class="session-counts"></div>
-          <div class="section-label">最近记录</div>
-          <ul id="recent-records" class="recent-records"></ul>
+          <div id="records-summary">
+            <div id="session-counts" class="session-counts"></div>
+            <div class="section-label">Last records</div>
+            <ul id="recent-records" class="recent-records"></ul>
+          </div>
+          <p id="no-records" class="no-records" hidden>No records yet</p>
         </div>
         <div id="record-result-bar" class="record-result-bar" hidden>
           <span id="record-result-text" class="record-result-text"></span>
-          <button type="button" id="undo-button" class="button button-small" data-control="undo">撤销</button>
+          <button type="button" id="add-cards-button" class="button button-small button-add-cards" data-control="add-cards"
+            aria-pressed="false">+ Add cards</button>
+          <button type="button" id="undo-button" class="button button-small" data-control="undo">Undo</button>
         </div>
+        <div id="card-keys" class="card-keys" aria-label="Card keys" hidden></div>
         <div class="live-lower">
           <div class="entry-row">
-            <button type="button" class="button" data-control="chips">筹码</button>
-            <button type="button" id="hands-button" class="button button-compact" data-control="hands"></button>
-            <button type="button" class="button" data-control="review">阶段回顾</button>
+            <button type="button" class="button" data-control="chips">Chips</button>
+            <button type="button" id="hands-button" class="button" data-control="hands"></button>
+            <button type="button" class="button button-compact" data-control="review">Stage review</button>
           </div>
-          <button type="button" class="button button-fold" data-control="fold">弃牌</button>
           <div class="one-tap-row">
-            <button type="button" class="button button-one-tap" data-control="skip">跳过</button>
-            <button type="button" class="button button-one-tap" data-control="played">参与底池</button>
+            <button type="button" class="button button-skip" data-control="skip">Skip</button>
+            <button type="button" class="button button-fold" data-control="fold">Fold</button>
           </div>
-          <button type="button" class="button button-primary button-record" data-control="record">记一手</button>
+          <button type="button" class="button button-accent button-record" data-control="record">Record hand</button>
         </div>
       </section>
 
-      <!-- P07 手牌录入 -->
-      <section id="screen-input" class="screen screen-input" lang="zh-CN" hidden>
+      <!-- P07 Hand input (drafts P07-hand-input-v2-1 to -4 of Part 2) -->
+      <section id="screen-input" class="screen screen-input" hidden>
         <div class="title-bar">
-          <button type="button" class="title-back" data-control="input-back" aria-label="返回">‹</button>
+          <button type="button" class="title-back" data-control="input-back" aria-label="Back">‹</button>
           <h1 id="input-title" class="title-text"></h1>
-          <button type="button" id="important-button" class="title-side title-important" data-control="important"
-            aria-pressed="false"></button>
+          <span class="title-side">
+            <button type="button" id="important-button" class="title-important" data-control="important"
+              aria-pressed="false">Important</button>
+          </span>
         </div>
-        <div id="context-bar" class="context-bar"></div>
+        <div id="context-bar" class="context-bar">
+          <span id="context-text" class="context-text"></span>
+          <span id="context-draft-mark" class="tag tag-draft" hidden>Draft</span>
+          <span id="context-change" class="context-change" hidden>Change</span>
+        </div>
         <div class="input-upper">
           <textarea id="shorthand-input" class="shorthand-input" inputmode="none" autocomplete="off" autocorrect="off"
-            autocapitalize="off" spellcheck="false" aria-label="简写输入框"
-            placeholder="写下记得的部分&#10;例：AKo r2.5bb BB c&#10;例：AQs r BB c / Q72 BB x b1200 BB f"></textarea>
-          <p class="input-hint">可以只写一部分。保存不等待网络和 AI。没有写位置的行动是 Hero 的行动。</p>
+            autocapitalize="off" spellcheck="false" aria-label="Shorthand of the hand"
+            placeholder="Write what you remember&#10;Example: AKo r2.5bb BB c"></textarea>
         </div>
         <div id="conversion-bar" class="conversion-bar"></div>
+        <div id="system-keys-row" class="system-keys-row" hidden>
+          <button type="button" class="button" data-control="poker-keys">Poker keys</button>
+          <button type="button" id="system-save-button" class="button button-accent" data-control="save">Save</button>
+        </div>
         <div id="poker-keyboard" class="poker-keyboard">
           <div id="poker-keys" class="poker-keys"></div>
           <div class="keyboard-row keyboard-row-k6">
             <button type="button" id="abc-button" class="key key-abc" data-control="abc" aria-pressed="false">ABC</button>
-            <button type="button" class="key key-space" data-key="space">空格</button>
-            <button type="button" id="save-button" class="key key-save" data-control="save">保存</button>
+            <button type="button" class="key key-space" data-key="space">space</button>
+            <button type="button" id="save-button" class="key key-save" data-control="save">Save</button>
+          </div>
+        </div>
+        <div id="past-hand-picker" class="picker" hidden>
+          <div class="picker-sheet" role="dialog" aria-labelledby="picker-title">
+            <div class="picker-header">
+              <h2 id="picker-title" class="picker-title">Put this hand after</h2>
+              <button type="button" class="picker-close" data-control="close-picker" aria-label="Close">×</button>
+            </div>
+            <ul id="picker-records" class="picker-records"></ul>
           </div>
         </div>
       </section>
