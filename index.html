@@ -12,6 +12,13 @@
 </head>
 <body>
   <div id="app" class="app">
+    <!-- Prototype tool: the notice when the browser does not keep the data (card POKER-26). It is not part of the App. -->
+    <div id="storage-notice" class="storage-notice" role="status" hidden>
+      <span class="tool-mark">Prototype tool</span>
+      <span class="storage-notice-text">This browser does not keep the data of the prototype. The data stay only until you close this page.</span>
+      <button type="button" class="tools-strip-button" data-shell="close-storage-notice">OK</button>
+    </div>
+
     <!-- Prototype tool: the instruction of the current test task. It is not part of the App. -->
     <div id="test-banner" class="test-banner" hidden>
       <div id="test-banner-title" class="test-banner-title"></div>

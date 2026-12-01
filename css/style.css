@@ -847,6 +847,25 @@ button {
   text-overflow: ellipsis;
 }
 
+/* The notice when the browser does not keep the data (card POKER-26) */
+.storage-notice {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px var(--side-space);
+  border-bottom: 1px dashed var(--color-tool);
+  background: var(--color-tool-light);
+  color: var(--color-tool);
+  font-size: 12px;
+}
+
+.storage-notice-text {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
 .tools-strip-button {
   min-height: 24px;
   padding: 0 10px;

@@ -18,7 +18,7 @@ import { isAppPageId, showsStatusBar, showsTabBar } from './page-map.js';
 import { allAppPages, appPageFor } from './pages/index.js';
 import { activeTournament, findSituation, sessionFacts } from './situations.js';
 import { buildStatusBar, NOTICE_ACTION } from './status-bar.js';
-import { loadAppState, saveAppState, saveSession } from './storage.js';
+import { isBrowserStorageAvailable, loadAppState, saveAppState, saveSession } from './storage.js';
 import { allToolPages, toolPageFor } from './tools/index.js';
 import { getElement, onDataClick, setVisible, showToast } from './ui/dom.js';
 import { renderStatusBar, renderTabBar, renderTestBanner, renderToolsStrip } from './ui/shell-view.js';
@@ -69,6 +69,8 @@ function start() {
   }
   bindShellControls();
   window.addEventListener('popstate', safely(onPopState));
+  // A browser can block the storage for a file:// address. The data then stay until the page closes.
+  setVisible(getElement('storage-notice'), !isBrowserStorageAvailable());
   appState = loadStartState();
   saveAppState(appState);
   replaceHistoryEntry();
@@ -246,6 +248,7 @@ function bindShellControls() {
   onDataClick(getElement('status-notices'), 'noticeAction', safely(handleNoticeAction));
   onDataClick(getElement('tab-bar'), 'tab', safely((pageId) => openAppRoute(createRoute(pageId))));
   onDataClick(getElement('tools-strip'), 'shell', safely(() => commit(navigateTo(appState, HOME_ROUTE))));
+  onDataClick(getElement('storage-notice'), 'shell', () => setVisible(getElement('storage-notice'), false));
 }
 
 /** A tap on a control of the shell on an App page is a user action. */

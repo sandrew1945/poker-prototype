@@ -1,0 +1,101 @@
+POKER APP PROTOTYPE: HOW TO START
+=================================
+
+This folder has 4 files:
+
+- poker-prototype.html: the prototype.
+- start-windows.bat: the start file for a Windows computer.
+- start-macos.command: the start file for a Mac.
+- HOW-TO-START.txt: this file.
+
+Keep the 4 files together in one folder.
+If you got a ZIP file, extract all the files first.
+
+The prototype does not need the Internet. It does not send data to a server.
+It keeps your data and the test results in the browser.
+
+
+WAY 1: USE THE PROTOTYPE ON A COMPUTER
+--------------------------------------
+
+1. Double-click poker-prototype.html.
+2. The browser shows the prototype.
+
+You do not need a start file for this way.
+
+
+WAY 2: USE THE PROTOTYPE ON A PHONE
+-----------------------------------
+
+The phone and the computer must be in the same Wi-Fi network.
+
+On a Windows computer:
+
+1. Double-click start-windows.bat.
+2. A black window opens. It shows the address for the phone.
+3. On the phone, open Safari (iPhone) or Chrome (Android).
+4. Type the address for the phone, for example http://192.168.1.20:8000/
+5. Hold the phone in portrait.
+6. Keep the window open while you use the prototype.
+7. To stop, close the window.
+
+On a Mac:
+
+1. Double-click start-macos.command.
+2. A Terminal window opens. It shows the address for the phone.
+3. Do steps 3 to 7 of the Windows procedure.
+
+Use the same address each time. The browser keeps the results for each address.
+
+
+IF THE COMPUTER ASKS A QUESTION
+-------------------------------
+
+The computer can ask a question at the first start, because the files came
+from the Internet and have no paid signature. The files install nothing.
+
+Windows:
+
+- "Windows protected your PC":
+  1. Click "More info".
+  2. Click "Run anyway".
+
+- "Windows Defender Firewall has blocked some features of this app":
+  1. Select "Private networks".
+  2. Clear "Public networks".
+  3. Click "Allow access".
+  Without this approval, the phone cannot open the address.
+  If Windows asks for an administrator password and you do not have it,
+  click "Cancel". Then use way 1.
+
+- The phone cannot open the address:
+  1. Open Settings > Network & Internet > Wi-Fi.
+  2. Click the name of your Wi-Fi network.
+  3. Set "Network profile type" to "Private".
+  4. Close the black window.
+  5. Double-click start-windows.bat again.
+
+Mac:
+
+- "start-macos.command" cannot be opened, or "Apple could not verify" it:
+  1. Click "Done" or "OK".
+  2. Open System Settings > Privacy & Security.
+  3. Scroll down to "Security".
+  4. Click "Open Anyway" next to the name of the file.
+  5. Click "Open Anyway" again, and type your Mac password if the Mac asks.
+
+- "Do you want the application perl to accept incoming network connections?":
+  Click "Allow".
+
+- Terminal asks to find devices on the local network:
+  Click "Allow".
+
+- The Mac says that you do not have access privileges,
+  or the file opens in a text editor:
+  1. Open the app Terminal.
+  2. Type sh and one space.
+  3. Drag start-macos.command into the Terminal window.
+  4. Push Return.
+
+- The window says that a file or a program is missing:
+  Use way 1.
