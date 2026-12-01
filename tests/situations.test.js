@@ -103,4 +103,25 @@ describe('the five sample situations', () => {
     const hand44 = records[43];
     assert.deepEqual([hand44.context.time, hand44.context.level, hand44.context.heroPosition, hand44.text], ['18:32', 'L9', 'BTN', 'A♥Q♥ ai']);
   });
+
+  test('"Ended": each hand that Part 3 gives agrees with its record', () => {
+    const { records } = createSessionData(SITUATION_ID.ENDED).tournament;
+    const { handOverQuestion, endedTournament } = SAMPLE_DATA.part3;
+    const hands = [handOverQuestion, ...endedTournament.otherSummaryHands, ...endedTournament.keyHands];
+    assert.deepEqual(endedTournament.keyHands.map((hand) => hand.handNumber), [102, 89, 71, 44, 22]);
+    for (const hand of hands) {
+      const record = records[hand.handNumber - 1];
+      const label = `#${hand.handNumber}`;
+      assert.equal(record.handNumber, hand.handNumber, label);
+      assert.equal(record.kind, RECORD_KIND.HAND, label);
+      assert.equal(record.context.level, hand.levelId, label);
+      assert.equal(record.context.heroPosition, hand.position, label);
+      assert.equal(record.text, hand.text, label);
+      assert.equal(record.isAutoSaved, Boolean(hand.isDraft), label);
+      assert.equal(record.isImportant, Boolean(hand.isImportant), label);
+      if (hand.time) {
+        assert.equal(record.context.time, hand.time, label);
+      }
+    }
+  });
 });

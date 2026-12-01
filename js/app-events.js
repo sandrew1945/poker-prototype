@@ -1,7 +1,7 @@
 /**
  * The events that the App pages report. A page reports an event with the one
  * function reportEvent() of app-state.js. In the test mode, an event can end
- * the current test task (see test-tasks.js).
+ * the current test task (see session-plan.js).
  *
  * An event is { type, ...details }. A later card adds the events of its pages
  * here, for example "snapshotSaved".

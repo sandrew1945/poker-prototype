@@ -71,9 +71,20 @@ describe('status bar details', () => {
     assert.equal(clockSynced.chips, '20,000');
   });
 
-  test('the position UTG+1 shows with the name of the drafts, MP1', () => {
+  test('the positions UTG+1, UTG+2, and UTG+3 show as "MP" (Part 1, section 4.3, P1-C17)', () => {
     const tournament = activeTournament(openListedState(findListedState('SB-1')).data);
-    assert.equal(buildStatusBar({ ...tournament, heroPosition: 'UTG+1' }).position, 'MP1');
+    assert.equal(buildStatusBar({ ...tournament, heroPosition: 'UTG+1' }).position, 'MP');
+    assert.equal(buildStatusBar({ ...tournament, heroPosition: 'UTG+2' }).position, 'MP');
+    assert.equal(buildStatusBar({ ...tournament, heroPosition: 'UTG+3', playerCount: 10 }).position, 'MP');
+    assert.equal(buildStatusBar({ ...tournament, heroPosition: 'UTG' }).position, 'UTG');
+  });
+
+  test('a middle position to calibrate shows "MP ?", and the calibration bar keeps MP1 and MP2', () => {
+    const tournament = activeTournament(openListedState(findListedState('SB-5')).data);
+    const bar = buildStatusBar({ ...tournament, heroPosition: 'UTG+2' });
+    assert.equal(bar.position, 'MP ?');
+    assert.equal(bar.isPositionHighlighted, true);
+    assert.deepEqual(bar.notices[0].actions.slice(0, 3).map((action) => action.label), ['UTG', 'MP1', 'MP2']);
   });
 
   test('formats the blinds with thousands separators', () => {

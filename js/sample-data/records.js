@@ -12,6 +12,13 @@
  *
  * The text of hand #10 comes from Part 3 ("Hand 10 as a card"). The other texts
  * are examples of the Developer.
+ *
+ * Part 3 names #7 and #12 as the hands of the AI summary in L1 to L3. But its
+ * first stage review has only 2 hands with content in L1 to L3, and it gives
+ * the full hand #10. Thus #10 has content, and #12 is a one-tap fold.
+ *
+ * The hands #28, #44, #58, #71, #89, #96, and #102 use the values of Part 3
+ * (part3.js). The other records follow the rotation of 9 seats.
  */
 
 /** Records #1 to #18 of the sample tournament. The time is the time of the record. */
@@ -50,7 +57,7 @@ export const LATE_RECORD_KINDS = {
   firstHandNumber: 28,
   lastHandNumber: 102,
   handsWithNoMissingItems: [31, 36, 44, 47, 49, 53, 58, 62, 66, 71, 76, 81, 85, 89, 96, 99, 102],
-  drafts: [34, 40, 55, 69, 79, 92, 98],
+  drafts: [28, 40, 55, 69, 79, 92, 98],
   skips: [30, 38, 45, 51, 60, 64, 73, 83, 87, 94, 100],
 };
 
@@ -71,5 +78,7 @@ export const LATE_TIME_ANCHORS = [
   { handNumber: 44, time: '18:32' },
   { handNumber: 71, time: '21:02' },
   { handNumber: 89, time: '22:36' },
+  // Part 3 gives #96 in L18. L18 starts at 23:00.
+  { handNumber: 96, time: '23:01' },
   { handNumber: 102, time: '23:18' },
 ];

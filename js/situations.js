@@ -303,27 +303,37 @@ function inProgressRows() {
 
 /** The rows of the records #28 to #102 of the ended tournament. */
 function lateRows() {
-  const { records, part3 } = SAMPLE_DATA;
-  const { lateKinds, lateHandTexts, lateDraftTexts, lateTimeAnchors } = records;
-  const keyHands = new Map(part3.endedTournament.keyHands.map((hand) => [hand.handNumber, hand]));
+  const { lateKinds, lateHandTexts, lateDraftTexts, lateTimeAnchors } = SAMPLE_DATA.records;
+  const sourceHands = partThreeHands();
   const rows = [];
   for (let handNumber = lateKinds.firstHandNumber; handNumber <= lateKinds.lastHandNumber; handNumber += 1) {
     const isDraft = lateKinds.drafts.includes(handNumber);
     const isHand = isDraft || lateKinds.handsWithNoMissingItems.includes(handNumber);
     const kind = lateKinds.skips.includes(handNumber) ? RECORD_KIND.SKIP : isHand ? RECORD_KIND.HAND : RECORD_KIND.FOLD;
-    const keyHand = keyHands.get(handNumber);
+    const sourceHand = sourceHands.get(handNumber) ?? {};
     const exampleTexts = isDraft ? lateDraftTexts : lateHandTexts;
     rows.push({
       handNumber,
       kind,
-      time: keyHand ? keyHand.time : interpolateTime(lateTimeAnchors, handNumber),
-      position: keyHand ? keyHand.position : POSITION_CYCLE[(handNumber - 1) % POSITION_CYCLE.length],
-      text: keyHand ? keyHand.text : isHand ? exampleTexts[handNumber % exampleTexts.length] : '',
+      time: sourceHand.time ?? interpolateTime(lateTimeAnchors, handNumber),
+      position: sourceHand.position ?? POSITION_CYCLE[(handNumber - 1) % POSITION_CYCLE.length],
+      text: sourceHand.text ?? (isHand ? exampleTexts[handNumber % exampleTexts.length] : ''),
       isDraft,
-      isImportant: Boolean(keyHand && keyHand.isImportant),
+      isImportant: Boolean(sourceHand.isImportant),
     });
   }
   return rows;
+}
+
+/**
+ * The hands that Part 3 gives, by hand number: the key hands, the other hands
+ * of the AI summary, and the hand of the question "Is this hand over?". Their
+ * values replace the values that the prototype makes.
+ */
+function partThreeHands() {
+  const { handOverQuestion, endedTournament } = SAMPLE_DATA.part3;
+  const hands = [handOverQuestion, ...endedTournament.otherSummaryHands, ...endedTournament.keyHands];
+  return new Map(hands.map((hand) => [hand.handNumber, hand]));
 }
 
 function interpolateTime(anchors, handNumber) {

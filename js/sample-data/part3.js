@@ -24,6 +24,8 @@ export const PART3 = {
     itmAt: '21:10',
     itmLevelId: 'L14',
   },
+  /** The newest record for the question "Is this hand over?" (P11-C, M6-01-A15). */
+  handOverQuestion: { handNumber: 28, time: '16:17', levelId: 'L5', position: 'CO', text: 'AKo r2.5bb BB c', isDraft: true },
   stageReviews: [
     { time: '15:30', fromLevelId: 'L1', toLevelId: 'L3' },
     { time: '17:06', fromLevelId: 'L4', toLevelId: 'L6' },
@@ -77,6 +79,23 @@ export const PART3 = {
       { handNumber: 89, time: '22:36', levelId: 'L17', position: 'CO', text: 'A♣K♣ ai', net: 298000 },
       { handNumber: 71, time: '21:02', levelId: 'L14', position: 'SB', text: 'JJ', isImportant: true, net: -38000 },
       { handNumber: 44, time: '18:32', levelId: 'L9', position: 'BTN', text: 'A♥Q♥ ai', net: 43000 },
+      { handNumber: 22, time: '16:05', levelId: 'L5', position: 'MP2', text: 'QQ ai', isImportant: true, isDraft: true, net: null },
+    ],
+    /**
+     * Other hands that the AI summary names. Part 3 gives the Level, the
+     * position, and the net. The texts are examples of the Developer.
+     * Part 3 also names #7 and #12 for L1 to L3. The records have content in
+     * #7 and #10 (see records.js).
+     */
+    otherSummaryHands: [
+      {
+        handNumber: 58,
+        levelId: 'L12',
+        position: 'BB',
+        text: 'AJo BTN r c / J72 x BTN b c / 5♦ x x / K♠ x BTN b c / BTN AK',
+        net: -21000,
+      },
+      { handNumber: 96, levelId: 'L18', position: 'BB', text: 'Q9o BTN ai c / 8♣5♦2♥ / K♠ / 3♦ / BTN A7', net: -48000 },
     ],
     aiResults: { tournamentSummaryAt: '23:41', messageAt: '23:44' },
   },

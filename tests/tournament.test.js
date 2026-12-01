@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { displayPositionNames, positionAfterButtonMove, positionsFor } from '../js/positions.js';
+import { displayPositionNames, positionAfterButtonMove, positionsFor, shortPositionName } from '../js/positions.js';
 import { createSessionData, SITUATION_ID } from '../js/situations.js';
 import {
   clearContinuation, recentRecords, RECORD_KIND, recordOneTap, saveNewHand, undoLastOneTap, updateHand,
@@ -54,6 +54,15 @@ describe('positions (M3-03, M4-04-A2)', () => {
     assert.deepEqual(displayPositionNames(9), ['UTG', 'MP1', 'MP2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB']);
     assert.deepEqual(displayPositionNames(8), ['UTG', 'MP', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB']);
     assert.deepEqual(displayPositionNames(10).slice(0, 4), ['UTG', 'MP1', 'MP2', 'MP3']);
+  });
+
+  test('the short name of UTG+1, UTG+2, UTG+3, and MP1 to MP3 is MP (P1-C17)', () => {
+    for (const position of ['UTG+1', 'UTG+2', 'UTG+3', 'MP', 'MP1', 'MP2', 'MP3']) {
+      assert.equal(shortPositionName(position), 'MP', position);
+    }
+    for (const position of ['UTG', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB']) {
+      assert.equal(shortPositionName(position), position);
+    }
   });
 
   test('rejects an unknown number of players or position', () => {

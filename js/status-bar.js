@@ -7,9 +7,12 @@
  * SB-1 normal, SB-2 before the start, SB-5 position to calibrate, SB-6 break,
  * SB-7 undo bar after "Next level", and SB-8 structure ended. The states SB-3
  * and SB-4 are not used. All functions are pure.
+ *
+ * The position zone shows "MP" for UTG+1, UTG+2, and UTG+3. The calibration
+ * bar lists all positions with MP1 to MP3 (Part 1, section 4.3, P1-C17).
  */
 import { formatBigBlinds, formatChips } from './amount.js';
-import { displayPositionNames } from './positions.js';
+import { displayPositionNames, shortPositionName } from './positions.js';
 import { CLOCK_STATUS } from './situations.js';
 import { findLevel } from './structure.js';
 
@@ -85,20 +88,10 @@ function positionZone(tournament) {
   if (!table.isSet || heroPosition === null) {
     return { position: STATUS_BAR_TEXT.UNKNOWN, positionLabel: STATUS_BAR_TEXT.POSITION_LABEL, isPositionHighlighted: false };
   }
-  const name = displayName(heroPosition, tournament.playerCount);
+  const name = shortPositionName(heroPosition);
   return table.isPositionToCalibrate
     ? { position: `${name}${STATUS_BAR_TEXT.TO_CALIBRATE_MARK}`, positionLabel: STATUS_BAR_TEXT.POSITION_LABEL, isPositionHighlighted: true }
     : { position: name, positionLabel: STATUS_BAR_TEXT.POSITION_LABEL, isPositionHighlighted: false };
-}
-
-/** The status bar uses the names of the new drafts (MP1, MP2) for the positions UTG+1 and UTG+2. */
-function displayName(position, playerCount) {
-  if (!position.startsWith('UTG+')) {
-    return position;
-  }
-  const names = displayPositionNames(playerCount);
-  const index = Number(position.slice('UTG+'.length));
-  return names[index] ?? position;
 }
 
 function chipsZone(tournament) {
