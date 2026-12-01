@@ -2,7 +2,7 @@
  * The Chinese text of the pages P06 and P07. The text comes from the page
  * drafts of "Poker PRD Part 2", section 4.4. All functions are pure.
  */
-import { formatBigBlinds, formatChips } from './amount.js';
+import { formatChips } from './amount.js';
 import { RECORD_KIND } from './tournament.js';
 
 const RECORD_LIST_LABELS = Object.freeze({
@@ -18,6 +18,8 @@ const RESULT_BAR_LABELS = Object.freeze({
 });
 
 const PENDING_TAG = '待补录';
+/** The text for a position or a chip count that is not known (the table is not set). */
+const UNKNOWN_VALUE = '—';
 const MARK_ONLY_TAG = '仅标记';
 
 /**
@@ -27,16 +29,6 @@ const MARK_ONLY_TAG = '仅标记';
  */
 export function blindsText(blinds) {
   return `${blinds.smallBlind}/${blinds.bigBlind}/${blinds.ante}`;
-}
-
-/**
- * Formats the BB depth of the chips, for example "60BB".
- * @param {number} chips - the chips
- * @param {number} bigBlind - the BB
- * @returns {string} the text
- */
-export function bigBlindDepthText(chips, bigBlind) {
-  return `${formatBigBlinds(chips / bigBlind)}BB`;
 }
 
 /**
@@ -55,7 +47,12 @@ export function clockTimeText(timeMs) {
  * @returns {string} for example "自动带入：L5 · 200/400/400 · CO · 筹码 24,000"
  */
 export function nextHandContextText(tournament) {
-  const parts = [tournament.level, blindsText(tournament.blinds), tournament.heroPosition, `筹码 ${formatChips(tournament.chips)}`];
+  const parts = [
+    tournament.level,
+    blindsText(tournament.blinds),
+    tournament.heroPosition ?? UNKNOWN_VALUE,
+    `筹码 ${chipsText(tournament.chips)}`,
+  ];
   return `自动带入：${parts.join(' · ')}`;
 }
 
@@ -69,8 +66,8 @@ export function handContextText(context) {
     context.time,
     context.level,
     blindsText(context.blinds),
-    context.heroPosition,
-    `筹码 ${formatChips(context.chips)}`,
+    context.heroPosition ?? UNKNOWN_VALUE,
+    `筹码 ${chipsText(context.chips)}`,
   ];
   return `自动带入：${parts.join(' · ')}`;
 }
@@ -149,4 +146,8 @@ function recordTag(record) {
     return PENDING_TAG;
   }
   return '';
+}
+
+function chipsText(chips) {
+  return chips === null ? UNKNOWN_VALUE : formatChips(chips);
 }

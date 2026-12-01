@@ -1,43 +1,12 @@
 /**
- * Shows the status bar, the test banner, and the page P06 (现场主屏).
+ * Shows the page P06 (现场主屏). The shell shows the status bar (shell-view.js).
  * Layout: page drafts P06-A and P06-B of "Poker PRD Part 2", section 4.4.
  */
-import { formatChips } from '../amount.js';
 import {
-  bigBlindDepthText, blindsText, continuationTitleText, countsText, handsButtonText, nextHandContextText,
-  recentRecordText, resultBarText,
+  continuationTitleText, countsText, handsButtonText, nextHandContextText, recentRecordText, resultBarText,
 } from '../labels.js';
 import { findRecord, recentRecords } from '../tournament.js';
 import { createElement, getElement, setText, setVisible } from './dom.js';
-
-/**
- * Shows the status bar (P06-C1 to P06-C3). The clock does not run in the prototype.
- * @param {object} tournament - the tournament
- */
-export function renderStatusBar(tournament) {
-  setText(getElement('status-level'), tournament.level);
-  setText(getElement('status-countdown'), tournament.countdown);
-  setText(getElement('status-blinds'), blindsText(tournament.blinds));
-  setText(getElement('status-position'), tournament.heroPosition);
-  setText(getElement('status-chips'), formatChips(tournament.chips));
-  setText(getElement('status-depth'), bigBlindDepthText(tournament.chips, tournament.blinds.bigBlind));
-}
-
-/**
- * Shows the test hand during a test task. The player does not have to remember it.
- * @param {object | null} task - the current test task, or null to hide the banner
- * @param {number} taskNumber - the number of the task in the session
- * @param {number} taskCount - the number of tasks in the session
- */
-export function renderTestBanner(task, taskNumber, taskCount) {
-  const banner = getElement('test-banner');
-  setVisible(banner, task !== null);
-  if (!task) {
-    return;
-  }
-  setText(getElement('test-banner-title'), `测试 ${taskNumber}/${taskCount} · ${task.taskId} ${task.handName}`);
-  setText(getElement('test-banner-hand'), task.reference ?? task.situation);
-}
 
 /**
  * Shows the page P06.

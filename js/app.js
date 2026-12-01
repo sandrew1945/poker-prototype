@@ -1,310 +1,280 @@
 /**
- * Entry of the prototype. It keeps the state, saves it in the browser after
- * each change, shows the current page, and connects the controls to the
- * state transitions of app-state.js.
+ * Entry of the prototype: the page shell. It keeps the state, saves it in the
+ * browser after each change, mirrors the trail of the pages in the browser
+ * history, shows the current page, and connects the controls of the shell
+ * (status bar, tab bar, and the strip of the prototype tools).
+ *
+ * The pages are in js/pages/ (App pages) and js/tools/ (prototype tools). Each
+ * page gets a context object with the functions of the shell.
  */
 import {
-  beginCurrentTask, countSystemKeyPress, createInitialAppState, currentTask, endTestSessionEarly, isMeasuring,
-  leaveDraft, MODE, openContinuationDraft, openNewDraft, openResultsPage, pressDraftKey, recoverAfterReload,
-  registerTap, saveDraft, SCREEN, sessionSnapshot, startFreeMode, startTestSession, syncDraftText, tapOneTapButton,
-  toggleImportant, toggleSystemKeyboard, undoOneTap,
+  createInitialAppState, currentPageRoute, currentTask, goBack, isMeasuring, isRouteAvailable, MODE, navigateTo,
+  recoverAfterReload, registerTap, sessionSnapshot,
 } from './app-state.js';
-import { formatResultsText } from './results.js';
-import { TEST_TASKS } from './session-plan.js';
-import { deleteAllSessions, loadAppState, loadSessions, saveAppState, saveSession } from './storage.js';
-import { RECORD_KIND } from './tournament.js';
-import { copyText } from './ui/clipboard.js';
-import { getElement, setText, setVisible, showToast } from './ui/dom.js';
-import { focusShorthandBox, getShorthandBox, readSelection, renderInputScreen, showEntry } from './ui/input-view.js';
-import { renderLiveScreen, renderStatusBar, renderTestBanner } from './ui/live-view.js';
-import { renderResults, renderTaskCard } from './ui/page-views.js';
+import {
+  createRoute, formatRoute, HOME_ROUTE, parseRoute, planHistorySync, previousRoute, routesEqual,
+} from './navigation.js';
+import { isAppPageId, showsStatusBar, showsTabBar } from './page-map.js';
+import { allAppPages, appPageFor } from './pages/index.js';
+import { activeTournament, findSituation, sessionFacts } from './situations.js';
+import { buildStatusBar, NOTICE_ACTION } from './status-bar.js';
+import { loadAppState, saveAppState, saveSession } from './storage.js';
+import { allToolPages, toolPageFor } from './tools/index.js';
+import { getElement, onDataClick, setVisible, showToast } from './ui/dom.js';
+import { renderStatusBar, renderTabBar, renderTestBanner, renderToolsStrip } from './ui/shell-view.js';
 import { startViewportSync } from './ui/viewport.js';
 
-const SCREEN_ELEMENT_IDS = Object.freeze({
-  [SCREEN.HOME]: 'screen-home',
-  [SCREEN.TASK]: 'screen-task',
-  [SCREEN.LIVE]: 'screen-live',
-  [SCREEN.INPUT]: 'screen-input',
-  [SCREEN.RESULTS]: 'screen-results',
-});
-
-const ONE_TAP_CONTROLS = Object.freeze({
-  fold: RECORD_KIND.FOLD,
-  skip: RECORD_KIND.SKIP,
-  played: RECORD_KIND.PLAYED,
-});
-
-const MAX_LABEL_LENGTH = 40;
-const KEY_FEEDBACK_MS = 120;
-/** A second tap of a fast double tap must not start the next task by accident. */
-const TASK_CARD_TAP_DELAY_MS = 600;
-
 const MESSAGES = Object.freeze({
-  notInPrototype: '原型不包含这个页面',
-  unexpectedError: '出现错误。请返回首页再试一次。',
-  copied: '已复制全部结果。',
-  copyFailed: '不能自动复制。请手动选择下面的结果文本。',
-  confirmEndTest: '结束这次测试？没有做的任务不记录。',
-  confirmDelete: '删除这台手机上的全部测试结果？删除后不能恢复。',
+  notInPrototype: 'This control is not in the prototype yet.',
+  unexpectedError: 'Something went wrong. Open the prototype home and try again.',
+});
+
+const STATUS_ZONE_ROUTES = Object.freeze({
+  'status-clock': createRoute('P04'),
+  'status-position': createRoute('P05'),
+  'status-chips': createRoute('P10'),
+});
+
+const NOTICE_ROUTES = Object.freeze({
+  [NOTICE_ACTION.SCAN_CLOCK]: createRoute('P04'),
+  [NOTICE_ACTION.ENTER_MANUALLY]: createRoute('P04'),
+  [NOTICE_ACTION.SET_UP_TABLE]: createRoute('P05'),
+  [NOTICE_ACTION.STAGE_REVIEW]: createRoute('P12'),
 });
 
 let appState = createInitialAppState();
-let taskCardShownAtMs = 0;
+let shownPage = null;
+/** The hash that the next popstate event gives after the prototype called history.back(). */
+let expectedPopHash = null;
+
+const context = Object.freeze({
+  getState: () => appState,
+  commit,
+  now: () => Date.now(),
+  safely,
+  showToast,
+  showNotInPrototype: () => showToast(MESSAGES.notInPrototype),
+  confirm: (message) => window.confirm(message),
+  goBackFromPage,
+  ensureSection,
+  rerender: () => render(appState),
+});
 
 start();
 
 function start() {
   startViewportSync(getElement('app'));
-  bindHomeControls();
-  bindTaskControls();
-  bindAppPageControls();
-  bindKeyboard();
-  bindResultsControls();
-  try {
-    commit(recoverAfterReload(loadAppState()));
-  } catch (error) {
-    console.error('The kept state could not be shown. The prototype starts again.', error);
-    commit(createInitialAppState());
+  for (const page of [...allAppPages(), ...allToolPages()]) {
+    page.bind(context);
   }
+  bindShellControls();
+  window.addEventListener('popstate', safely(onPopState));
+  appState = loadStartState();
+  saveAppState(appState);
+  replaceHistoryEntry();
+  render(null);
 }
 
-/** Keeps a new state, saves it in the browser, and shows it. */
-function commit(nextState) {
-  const previousScreen = appState.screen;
+/** Reads the kept state, applies the interruption rules, and opens the route of the address. */
+function loadStartState() {
+  let state;
+  try {
+    state = recoverAfterReload(loadAppState());
+  } catch (error) {
+    console.error('The kept state could not be used. The prototype starts again.', error);
+    state = createInitialAppState();
+  }
+  if (!isRouteAvailable(state, currentPageRoute(state))) {
+    state = { ...state, trail: [HOME_ROUTE] };
+  }
+  const addressRoute = parseRoute(window.location.hash);
+  const isNewRoute = addressRoute && !state.trail.some((route) => routesEqual(route, addressRoute));
+  return isNewRoute && isRouteAvailable(state, addressRoute) ? navigateTo(state, addressRoute) : state;
+}
+
+/**
+ * Keeps a new state, saves it in the browser, and shows it.
+ * @param {object} nextState - the new state
+ * @param {{ isHistorySynced?: boolean }} [options] - isHistorySynced: the browser history already agrees
+ */
+function commit(nextState, { isHistorySynced = false } = {}) {
+  const previous = appState;
   appState = nextState;
   saveAppState(appState);
   const session = sessionSnapshot(appState);
   if (session) {
     saveSession(session);
   }
-  render(previousScreen);
+  if (isHistorySynced) {
+    replaceHistoryEntryIfDifferent();
+  } else {
+    syncHistory(previous.trail, appState.trail);
+  }
+  render(previous);
 }
 
-function render(previousScreen) {
-  const { screen } = appState;
-  for (const [name, elementId] of Object.entries(SCREEN_ELEMENT_IDS)) {
-    setVisible(getElement(elementId), name === screen);
-  }
-  const isAppPage = screen === SCREEN.LIVE || screen === SCREEN.INPUT;
-  setVisible(getElement('status-bar'), isAppPage);
-  renderTestBanner(isAppPage && isMeasuring(appState) ? currentTask(appState) : null, taskNumber(), TEST_TASKS.length);
-  if (isAppPage) {
-    renderStatusBar(appState.tournament);
-  }
-  if (previousScreen === SCREEN.INPUT && screen !== SCREEN.INPUT) {
-    getShorthandBox().blur();
-  }
-  renderScreen(screen, previousScreen);
-}
+// ---- Browser history -------------------------------------------------------
 
-function renderScreen(screen, previousScreen) {
-  if (screen === SCREEN.LIVE) {
-    renderLiveScreen(appState.tournament);
-  } else if (screen === SCREEN.INPUT) {
-    renderInputScreen(appState.draft, appState.tournament);
-    if (previousScreen !== SCREEN.INPUT) {
-      showEntry(appState.draft);
-    }
-  } else if (screen === SCREEN.TASK) {
-    renderCurrentTaskCard(previousScreen);
-  } else if (screen === SCREEN.RESULTS) {
-    renderResultsPage();
+function syncHistory(previousTrail, nextTrail) {
+  const plan = planHistorySync(previousTrail, nextTrail);
+  const firstDepth = nextTrail.length - (plan.routes ? plan.routes.length : 0);
+  if (plan.action === 'push') {
+    plan.routes.forEach((route, index) => pushHistoryEntry(route, firstDepth + index));
+  } else if (plan.action === 'back' && historyDepth() > 0) {
+    expectedPopHash = formatRoute(plan.routes[0]);
+    window.history.back();
+  } else if (plan.action === 'back') {
+    replaceHistoryEntry();
+  } else if (plan.action === 'replace') {
+    const [first, ...rest] = plan.routes;
+    window.history.replaceState({ depth: firstDepth }, '', formatRoute(first));
+    rest.forEach((route, index) => pushHistoryEntry(route, firstDepth + index + 1));
   }
 }
 
-function renderCurrentTaskCard(previousScreen) {
-  const task = currentTask(appState);
-  if (!task) {
+function pushHistoryEntry(route, depth) {
+  window.history.pushState({ depth }, '', formatRoute(route));
+}
+
+function historyDepth() {
+  const entry = window.history.state;
+  return entry && Number.isInteger(entry.depth) ? entry.depth : 0;
+}
+
+function replaceHistoryEntry() {
+  window.history.replaceState({ depth: appState.trail.length - 1 }, '', formatRoute(currentPageRoute(appState)));
+}
+
+function replaceHistoryEntryIfDifferent() {
+  if (window.location.hash !== formatRoute(currentPageRoute(appState))) {
+    replaceHistoryEntry();
+  }
+}
+
+/** The back control of the browser does the same as the back control of the page. */
+function onPopState() {
+  if (expectedPopHash !== null) {
+    expectedPopHash = null;
+    replaceHistoryEntryIfDifferent();
     return;
   }
-  if (previousScreen !== SCREEN.TASK) {
-    taskCardShownAtMs = Date.now();
+  const route = parseRoute(window.location.hash);
+  if (routesEqual(route, currentPageRoute(appState))) {
+    return;
   }
-  renderTaskCard(task, taskNumber(), TEST_TASKS.length, appState.test.rows.at(-1) ?? null);
+  if (route && routesEqual(route, previousRoute(appState.trail))) {
+    commit(backTransition(appState), { isHistorySynced: true });
+  } else if (route && isRouteAvailable(appState, route)) {
+    commit(navigateTo(appState, route), { isHistorySynced: true });
+  } else {
+    replaceHistoryEntry();
+  }
 }
 
-function renderResultsPage() {
-  const sessions = loadSessions();
-  renderResults(sessions, formatResultsText(sessions, Date.now()));
+// ---- Pages -----------------------------------------------------------------
+
+function pageFor(pageId) {
+  return isAppPageId(pageId) ? appPageFor(pageId) : toolPageFor(pageId);
 }
 
-function taskNumber() {
-  return appState.test ? appState.test.taskIndex + 1 : 0;
+/** The back control of the current page. On an App page, the tap is a user action. */
+function goBackFromPage() {
+  commit(backTransition(appState));
+}
+
+function backTransition(state) {
+  const nowMs = Date.now();
+  const page = pageFor(currentPageRoute(state).page);
+  const tapped = registerTap(state, nowMs);
+  return page.back ? page.back(tapped, nowMs) : goBack(tapped);
+}
+
+/**
+ * Gives the section of a page. A page that has no section in index.html gets a new one.
+ * @param {string} sectionId - the ID of the section
+ * @param {string} className - the class of a new section
+ * @returns {HTMLElement} the section
+ */
+function ensureSection(sectionId, className) {
+  const existing = document.getElementById(sectionId);
+  if (existing) {
+    return existing;
+  }
+  const section = document.createElement('section');
+  section.id = sectionId;
+  section.className = className;
+  section.hidden = true;
+  getElement('screens').append(section);
+  return section;
+}
+
+function render(previous) {
+  const route = currentPageRoute(appState);
+  const page = pageFor(route.page);
+  const isEntering = page !== shownPage || !previous || !routesEqual(currentPageRoute(previous), route);
+  if (shownPage && shownPage !== page && shownPage.leave) {
+    shownPage.leave(context);
+  }
+  for (const section of getElement('screens').children) {
+    setVisible(section, section.id === page.sectionId);
+  }
+  renderShell(route);
+  page.render(context, { route, isEntering });
+  shownPage = page;
+}
+
+function renderShell(route) {
+  const isAppPage = isAppPageId(route.page);
+  const facts = sessionFacts(appState.data);
+  const isTaskShown = isAppPage && isMeasuring(appState);
+  renderTestBanner(
+    isTaskShown
+      ? { task: currentTask(appState), taskNumber: appState.test.taskIndex + 1, taskCount: appState.test.taskIds.length }
+      : null,
+  );
+  const showsToolsStrip = isAppPage && appState.mode === MODE.FREE;
+  renderToolsStrip(showsToolsStrip ? findSituation(appState.situationId).name : null);
+  const statusBar = showsStatusBar(route.page, facts.isTournamentInProgress);
+  renderStatusBar(statusBar ? buildStatusBar(activeTournament(appState.data)) : null);
+  renderTabBar(showsTabBar(route.page, facts.hasAccount) ? route.page : null);
+}
+
+// ---- Shell controls --------------------------------------------------------
+
+function bindShellControls() {
+  onDataClick(getElement('status-bar'), 'control', safely((control) => openAppRoute(STATUS_ZONE_ROUTES[control])));
+  onDataClick(getElement('status-notices'), 'noticeAction', safely(handleNoticeAction));
+  onDataClick(getElement('tab-bar'), 'tab', safely((pageId) => openAppRoute(createRoute(pageId))));
+  onDataClick(getElement('tools-strip'), 'shell', safely(() => commit(navigateTo(appState, HOME_ROUTE))));
+}
+
+/** A tap on a control of the shell on an App page is a user action. */
+function openAppRoute(route) {
+  if (!route) {
+    return;
+  }
+  const nowMs = Date.now();
+  commit(navigateTo(registerTap(appState, nowMs), route));
+}
+
+function handleNoticeAction(action) {
+  if (NOTICE_ROUTES[action]) {
+    openAppRoute(NOTICE_ROUTES[action]);
+    return;
+  }
+  // "Undo" of SB-7 and the position keys of SB-5: the cards for P04 and P05 connect them.
+  commit(registerTap(appState, Date.now()));
+  showToast(MESSAGES.notInPrototype);
 }
 
 /** Runs an event handler. An error does not stop the prototype. */
 function safely(handler) {
-  return (event) => {
+  return (...args) => {
     try {
-      handler(event);
+      handler(...args);
     } catch (error) {
       console.error(error);
       showToast(MESSAGES.unexpectedError);
     }
   };
-}
-
-function onDataAttribute(element, attribute, handler) {
-  element.addEventListener(
-    'click',
-    safely((event) => {
-      const target = event.target.closest(`[data-${attribute}]`);
-      if (target) {
-        handler(target.dataset[attribute]);
-      }
-    }),
-  );
-}
-
-function bindHomeControls() {
-  onDataAttribute(getElement('screen-home'), 'home', (action) => {
-    if (action === 'start-test') {
-      commit(startTestSession({ sessionId: createSessionId(), label: readSessionLabel(), nowMs: Date.now() }));
-    } else if (action === 'start-free') {
-      commit(startFreeMode());
-    } else if (action === 'open-results') {
-      commit(openResultsPage());
-    }
-  });
-}
-
-function bindTaskControls() {
-  onDataAttribute(getElement('screen-task'), 'task', (action) => {
-    if (action === 'begin' && Date.now() - taskCardShownAtMs >= TASK_CARD_TAP_DELAY_MS) {
-      commit(beginCurrentTask(appState, Date.now()));
-    } else if (action === 'end' && window.confirm(MESSAGES.confirmEndTest)) {
-      commit(endTestSessionEarly(appState, Date.now()));
-    }
-  });
-}
-
-/** The controls of the status bar, P06, and P07. Each tap is a user action. */
-function bindAppPageControls() {
-  const handleControl = (control) => {
-    if (appState.screen === SCREEN.LIVE) {
-      handleLiveControl(control);
-    } else if (appState.screen === SCREEN.INPUT) {
-      handleInputControl(control);
-    }
-  };
-  onDataAttribute(getElement('status-bar'), 'control', handleControl);
-  onDataAttribute(getElement('screen-live'), 'control', handleControl);
-  onDataAttribute(getElement('screen-input'), 'control', handleControl);
-}
-
-function handleLiveControl(control) {
-  const nowMs = Date.now();
-  const state = registerTap(appState, nowMs);
-  if (ONE_TAP_CONTROLS[control]) {
-    commit(tapOneTapButton(state, ONE_TAP_CONTROLS[control], nowMs));
-  } else if (control === 'undo') {
-    commit(undoOneTap(state));
-  } else if (control === 'record') {
-    commit(openNewDraft(state, nowMs));
-    focusShorthandBox(false);
-  } else if (control === 'continue') {
-    commit(openContinuationDraft(state));
-    focusShorthandBox(false);
-  } else if (control === 'live-back' && appState.mode === MODE.FREE) {
-    // In the free mode, the home page of the prototype takes the place of the tournament list (P02).
-    commit(createInitialAppState());
-  } else {
-    commit(state);
-    showToast(MESSAGES.notInPrototype);
-  }
-}
-
-function handleInputControl(control) {
-  const nowMs = Date.now();
-  const state = registerTap(appState, nowMs);
-  if (control === 'save') {
-    commit(saveDraft(state, nowMs));
-  } else if (control === 'input-back') {
-    commit(leaveDraft(state, nowMs));
-  } else if (control === 'important') {
-    commit(toggleImportant(state));
-    focusShorthandBox(appState.draft.usesSystemKeyboard);
-  } else if (control === 'abc') {
-    commit(toggleSystemKeyboard(state));
-    focusShorthandBox(appState.draft.usesSystemKeyboard);
-  } else {
-    commit(state);
-    showToast(MESSAGES.notInPrototype);
-  }
-}
-
-/**
- * The keys act at the touch start. The default action is stopped, so the
- * shorthand box keeps the input focus and the caret, and the system keyboard
- * does not open. Fast taps with two thumbs are not lost.
- */
-function bindKeyboard() {
-  const keyboard = getElement('poker-keyboard');
-  const onKeyDown = safely((event) => {
-    const keyButton = event.target.closest('[data-key]');
-    if (!keyButton || appState.screen !== SCREEN.INPUT) {
-      return;
-    }
-    event.preventDefault();
-    if (event.type === 'mousedown' && event.button !== 0) {
-      return;
-    }
-    showKeyFeedback(keyButton);
-    pressKeyButton(keyButton.dataset.key);
-  });
-  keyboard.addEventListener('touchstart', onKeyDown, { passive: false });
-  keyboard.addEventListener('mousedown', onKeyDown);
-
-  const box = getShorthandBox();
-  box.addEventListener('beforeinput', safely(() => commit(countSystemKeyPress(appState, Date.now()))));
-  box.addEventListener('input', safely(() => commit(syncDraftText(appState, box.value, box.selectionStart))));
-}
-
-function pressKeyButton(keyId) {
-  const box = getShorthandBox();
-  const selection = document.activeElement === box ? readSelection() : null;
-  commit(pressDraftKey(appState, keyId, selection, Date.now()));
-  showEntry(appState.draft);
-  if (document.activeElement !== box) {
-    focusShorthandBox(appState.draft.usesSystemKeyboard);
-  }
-}
-
-function showKeyFeedback(keyButton) {
-  keyButton.classList.add('is-pressed');
-  window.setTimeout(() => keyButton.classList.remove('is-pressed'), KEY_FEEDBACK_MS);
-}
-
-function bindResultsControls() {
-  onDataAttribute(getElement('screen-results'), 'results', (action) => {
-    if (action === 'copy') {
-      copyAllResults();
-    } else if (action === 'home') {
-      commit(createInitialAppState());
-    } else if (action === 'delete' && window.confirm(MESSAGES.confirmDelete)) {
-      // Leave the session first, so the next save does not write it again.
-      commit(openResultsPage());
-      deleteAllSessions();
-      renderResultsPage();
-    }
-  });
-}
-
-function copyAllResults() {
-  const text = formatResultsText(loadSessions(), Date.now());
-  getElement('results-text').value = text;
-  copyText(text)
-    .then((isCopied) => setText(getElement('copy-status'), isCopied ? MESSAGES.copied : MESSAGES.copyFailed))
-    .catch((error) => {
-      console.error(error);
-      setText(getElement('copy-status'), MESSAGES.copyFailed);
-    });
-}
-
-function readSessionLabel() {
-  return getElement('session-label').value.trim().slice(0, MAX_LABEL_LENGTH);
-}
-
-function createSessionId() {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }

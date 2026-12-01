@@ -1,0 +1,93 @@
+/**
+ * The conditions of the prototype. A condition simulates a state that the
+ * prototype cannot cause, for example no network. The Human sets a condition
+ * with the tool "Conditions"; a test task or a listed state can also set one.
+ *
+ * A later card adds a condition with one more entry in CONDITIONS. A page
+ * reads a condition with conditionValue() or with a helper such as isNetworkOn().
+ * All functions are pure.
+ */
+import { deepFreeze, isObject } from './data-utils.js';
+
+export const CONDITION_ID = Object.freeze({ NETWORK: 'network' });
+export const NETWORK = Object.freeze({ ON: 'on', OFF: 'off' });
+
+export const CONDITIONS = deepFreeze([
+  {
+    id: CONDITION_ID.NETWORK,
+    name: 'Network',
+    description: 'Simulates a phone with or without a network connection.',
+    values: [
+      { id: NETWORK.ON, label: 'On' },
+      { id: NETWORK.OFF, label: 'Off' },
+    ],
+    defaultValue: NETWORK.ON,
+  },
+]);
+
+/**
+ * Gives the default value of each condition.
+ * @returns {Record<string, string>} for example { network: "on" }
+ */
+export function defaultConditions() {
+  return Object.fromEntries(CONDITIONS.map((condition) => [condition.id, condition.defaultValue]));
+}
+
+/**
+ * Sets the value of a condition.
+ * @param {Record<string, string>} conditions - the current conditions
+ * @param {string} conditionId - the ID of the condition
+ * @param {string} value - the new value
+ * @returns {Record<string, string>} the new conditions
+ * @throws {RangeError} if the condition or the value is not known
+ */
+export function withCondition(conditions, conditionId, value) {
+  if (!isValidValue(conditionId, value)) {
+    throw new RangeError(`"${value}" is not a value of the condition "${conditionId}".`);
+  }
+  return { ...conditions, [conditionId]: value };
+}
+
+/**
+ * Reads the value of a condition. A missing value gives the default value.
+ * @param {Record<string, string>} conditions - the conditions
+ * @param {string} conditionId - the ID of the condition
+ * @returns {string} the value
+ * @throws {RangeError} if the condition is not known
+ */
+export function conditionValue(conditions, conditionId) {
+  const condition = findCondition(conditionId);
+  const value = isObject(conditions) ? conditions[conditionId] : undefined;
+  return isValidValue(conditionId, value) ? value : condition.defaultValue;
+}
+
+/**
+ * Tells if the simulated phone has a network connection.
+ * @param {Record<string, string>} conditions - the conditions
+ * @returns {boolean} true if the condition "Network" is on
+ */
+export function isNetworkOn(conditions) {
+  return conditionValue(conditions, CONDITION_ID.NETWORK) === NETWORK.ON;
+}
+
+/**
+ * Makes a complete set of conditions from values that are not trusted, for
+ * example from the browser storage. Values that are not known are not used.
+ * @param {unknown} value - the values
+ * @returns {Record<string, string>} one valid value for each condition
+ */
+export function normalizeConditions(value) {
+  return Object.fromEntries(CONDITIONS.map((condition) => [condition.id, conditionValue(value, condition.id)]));
+}
+
+function findCondition(conditionId) {
+  const condition = CONDITIONS.find((candidate) => candidate.id === conditionId);
+  if (!condition) {
+    throw new RangeError(`No condition has the ID "${conditionId}".`);
+  }
+  return condition;
+}
+
+function isValidValue(conditionId, value) {
+  return findCondition(conditionId).values.some((candidate) => candidate.id === value);
+}

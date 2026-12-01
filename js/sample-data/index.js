@@ -1,0 +1,29 @@
+/**
+ * The one place of the sample data of the prototype. Each page gets its sample
+ * data from this module, through a session copy (see situations.js).
+ *
+ * The data are frozen: they do not change. A session of the prototype works on
+ * a copy. The numbers and the names are examples, not target values.
+ *
+ * Choices where the sample values of the three parts do not agree:
+ * - The next hand is hand 28 (Part 2). Part 1 gives hand 24.
+ * - The records that no part gives are in records.js.
+ */
+import { deepFreeze } from '../data-utils.js';
+import { PART1 } from './part1.js';
+import { PART2 } from './part2.js';
+import { PART3 } from './part3.js';
+import { EARLY_RECORDS, LATE_DRAFT_TEXTS, LATE_HAND_TEXTS, LATE_RECORD_KINDS, LATE_TIME_ANCHORS } from './records.js';
+
+export const SAMPLE_DATA = deepFreeze({
+  part1: PART1,
+  part2: PART2,
+  part3: PART3,
+  records: {
+    early: EARLY_RECORDS,
+    lateKinds: LATE_RECORD_KINDS,
+    lateHandTexts: LATE_HAND_TEXTS,
+    lateDraftTexts: LATE_DRAFT_TEXTS,
+    lateTimeAnchors: LATE_TIME_ANCHORS,
+  },
+});

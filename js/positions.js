@@ -33,6 +33,24 @@ export function positionsFor(playerCount) {
 }
 
 /**
+ * Gives the position names that the new page drafts show. The positions
+ * UTG+1, UTG+2, and UTG+3 have the name MP (decisions.md, POKER-16, P1-C17):
+ * "MP" at a table of 8 players, and "MP1" to "MP3" at a table of 9 or 10.
+ * @param {number} playerCount - the number of players in the rotation (2 to 10)
+ * @returns {string[]} the position names in the preflop action order
+ */
+export function displayPositionNames(playerCount) {
+  const positions = positionsFor(playerCount);
+  const middleCount = positions.filter((position) => position.startsWith('UTG+')).length;
+  return positions.map((position) => {
+    if (!position.startsWith('UTG+')) {
+      return position;
+    }
+    return middleCount === 1 ? 'MP' : `MP${position.slice('UTG+'.length)}`;
+  });
+}
+
+/**
  * Gives Hero's position in the next hand. The Button moves one seat, so Hero
  * moves one step earlier in the action order (CO becomes HJ, UTG becomes BB).
  * @param {string} position - Hero's position in this hand

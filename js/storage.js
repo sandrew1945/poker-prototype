@@ -1,14 +1,16 @@
 /**
- * The browser storage of the prototype. The data stays in the browser of the
- * phone. The prototype sends no data to a server.
+ * The browser storage of the prototype. All the code gets the browser storage
+ * through this module. The data stay in the browser of the phone. The
+ * prototype sends no data to a server.
  *
  * The storage is not trusted: each read examines the shape of the data, and a
- * read or a write that fails does not stop the prototype.
+ * read or a write that fails does not stop the prototype. The keys of version 1
+ * (the prototype of POKER-13) stay in the browser; this version does not read them.
  */
 import { createInitialAppState, isValidAppState } from './app-state.js';
 
-const APP_STATE_KEY = 'pokerPrototype.appState.v1';
-const RESULTS_KEY = 'pokerPrototype.results.v1';
+const APP_STATE_KEY = 'pokerPrototype.appState.v2';
+const RESULTS_KEY = 'pokerPrototype.results.v2';
 
 /**
  * Reads the state of the prototype.
