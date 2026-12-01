@@ -18,24 +18,52 @@ The card POKER-25 made the base of the full prototype:
 
 The pages P06 and P07 operate as in the card POKER-13. Their text is still in Chinese. The card POKER-27 changes them to the revised PRD. Each other page shows its page ID, its name, and the text "This page is not in the prototype yet." The later cards add these pages.
 
+The card POKER-26 made the start with no prerequisites (decision O1 of POKER-24, method 2):
+
+- A build step that makes one HTML file: `package/poker-prototype.html`.
+- The start file `start-windows.bat` for Windows 10 and Windows 11, and the start file `start-macos.command` for macOS.
+- The instruction file `HOW-TO-START.txt` for a player.
+
 ## Technology
 
 - Use only HTML, CSS, and JavaScript.
 - Do not use a package, a framework, server code, or a network call.
 - Use only static imports with relative paths between the modules. Do not load a file at run time. All the code gets the browser storage through `js/storage.js`.
+- Use only the import and export forms that the build supports (see "Build").
 - The unit tests use the built-in test runner of Node.js.
+- Only the developer needs Node.js, for the build and the tests. A person who uses the prototype needs no program.
 
 ## Commands
 
 | Command | Value |
 |---|---|
-| Build | No build step. The card POKER-26 adds the build of one HTML file. |
+| Build | `node tools/build.js`. It makes `package/poker-prototype.html`. |
 | Lint | No command |
 | Test | `node --test` |
 | Run one test | `node --test <file>`, for example `node --test tests/status-bar.test.js` |
-| Start | `python3 -m http.server 8000` in the root folder of this repository. The card POKER-26 replaces this procedure. |
+| Start | Double-click `package/poker-prototype.html`, or a start file in `package/`. See "Start procedure". |
 
 The tests are in the folder `tests`. They use Node.js 22 or a newer version.
+
+## Build
+
+The build puts `index.html`, `css/style.css`, and all the modules of `js/` into one HTML file. Then the prototype opens from a `file://` address, with no web server.
+
+1. Change the source files.
+2. Run the build command: `node tools/build.js`.
+3. Run the tests: `node --test`.
+4. Commit the source files and `package/poker-prototype.html` together.
+
+Rules of the build:
+
+- The build starts at `js/app.js` and follows each static import. A new module is in the build when a module imports it. Do not change the build script for a new module.
+- Each module becomes one function scope. The modules run in the order of the ES module rules: each module after the modules that it imports.
+- The build supports these forms: `import { a, b as c } from './file.js';`, `import * as name from './file.js';`, `import './file.js';`, `export function`, `export async function`, `export class`, `export const name = ...`, and `export { a, b as c };`.
+- Start each import and each export statement at the beginning of a line.
+- The build stops with a message for a different form, for example a default export, `export let`, a dynamic import, or a circular import.
+- The file has no date and no random value. The same source gives the same file.
+- The file has a content security policy that blocks each network request.
+- The unit test `tests/build.test.js` fails if the committed file is not the same as a new build. The message tells you to run the build command.
 
 ## Files
 
@@ -57,10 +85,17 @@ The tests are in the folder `tests`. They use Node.js 22 or a newer version.
 | `js/app-events.js` | The events that the pages report |
 | `js/measurement.js`, `js/results.js` | The measurement and the result rows |
 | `js/keyboard.js`, `js/tournament.js`, `js/positions.js`, `js/amount.js`, `js/labels.js` | The logic and the text of P06 and P07 |
-| `js/storage.js` | The browser storage |
+| `js/storage.js` | The browser storage. If the browser does not keep a value, the value stays in memory until the page closes. |
 | `js/pages/` | The App pages. One file for each page, and `index.js` with the list of the pages. |
 | `js/tools/` | The pages of the prototype tools |
 | `js/ui/` | The code that shows the parts of the pages |
+| `tools/build.js` | The build command |
+| `tools/single-file-build.js` | The build: it joins the page, the styles, and the modules into one HTML file |
+| `package/poker-prototype.html` | The one HTML file. The build makes it. Do not change it by hand. |
+| `package/start-windows.bat` | The start file for Windows: a local web server with Windows PowerShell 5.1 |
+| `package/start-macos.command` | The start file for macOS: a local web server with `/usr/bin/perl` |
+| `package/HOW-TO-START.txt` | The instructions for a player |
+| `.gitattributes` | The line ends of the package files: CRLF for the batch file, LF for the other files |
 | `tests/` | The unit tests |
 
 ### Add a page, a state, a test task, or a condition
@@ -70,23 +105,68 @@ The tests are in the folder `tests`. They use Node.js 22 or a newer version.
 - Test task: add one entry in `TEST_TASKS` of `js/session-plan.js`. If the page reports a new event, add it in `js/app-events.js` and call `reportEvent()` from the page.
 - Condition: add one entry in `CONDITIONS` of `js/conditions.js`.
 
+After each change, run the build command and commit the new `package/poker-prototype.html` (see "Build").
+
 ## Start procedure
 
-The phone and the computer must be in the same Wi-Fi network. The prototype must not be on an Internet host.
+The folder `package/` has all the files for a start. The Human gets the folder with a copy of this repository, and sends the folder to a player. No build and no program are necessary. The prototype must not be on an Internet host.
 
-1. On the computer, open a terminal in the root folder of this repository.
-2. Start the local web server: `python3 -m http.server 8000`.
-3. Find the IP address of the computer. On a Mac, use the command `ipconfig getifaddr en0`.
-4. On the phone, open Safari (iOS) or Chrome (Android).
-5. Open the address `http://<IP address>:8000/`, for example `http://192.168.1.20:8000/`.
-6. Hold the phone in portrait.
+The file `package/HOW-TO-START.txt` gives the same procedure to a player. It also says what to do when the computer asks a question.
 
-Notes:
+### Way 1: on a computer
 
+1. Double-click `package/poker-prototype.html`.
+2. The browser shows the prototype from a `file://` address.
+
+### Way 2: on a phone
+
+The phone and the computer must be in the same Wi-Fi network.
+
+1. On the computer, double-click the start file: `start-windows.bat` on Windows, or `start-macos.command` on macOS.
+2. A window opens. It shows the address for the phone and the address for the same computer.
+3. On the phone, open Safari (iOS) or Chrome (Android).
+4. Open the address for the phone, for example `http://192.168.1.20:8000/`.
+5. Hold the phone in portrait.
+6. To stop the server, close the window or push Ctrl+C.
+
+The start file starts a local web server on the port 8000. If the port is in use, it uses the next free port. The server gives only `poker-prototype.html`, for a GET request of `/` or `/poker-prototype.html`. Each other path gets the status 404. The server writes no file and keeps no log.
+
+### Start for development
+
+1. Run the build command: `node tools/build.js`.
+2. Open `package/poker-prototype.html` with a double-click, or use a start file.
+
+### Limits
+
+- At the first start, Windows and macOS can ask for an approval of the start file, because it came from the Internet and has no paid signature.
+- Windows can ask for an approval of the connections from the phone. To give it, Windows can ask for an administrator password. Without the approval, only way 1 operates.
+- On Windows, the Wi-Fi network must have the network profile "Private". Else the firewall can block the phone.
+- The browser keeps the data and the results for each address. A `file://` address, the address of the computer, and a different port each have their own data.
+- Some browsers do not let a `file://` page keep data. The prototype then shows one notice. The data stay only until the page closes.
+- When the start file runs on a different port, for example 8001, the phone does not show the results of the port 8000.
+- The server answers one request at a time. A connection that sends nothing can delay the next request by 2 seconds.
+- The start file for macOS uses `/usr/bin/perl`. A later macOS version can remove this program. Then use way 1.
+- The start file for Windows had no run on Windows before the first test of the Human. See "First test on Windows".
 - After the page loads, the prototype operates with no network. It sends no data to a server.
-- If the phone does not open the page, make sure that the firewall of the computer accepts connections to Python.
-- To stop the server, push Ctrl+C in the terminal.
-- The card POKER-26 replaces this procedure with one HTML file and two start files.
+
+### First test on Windows
+
+Do this test one time on a Windows 10 or Windows 11 computer, with a user that has no administrator rights if possible.
+
+1. Copy the folder `package/` to the Windows computer.
+2. Double-click `poker-prototype.html`. Make sure that the browser shows the home page of the prototype.
+3. Double-click `start-windows.bat`.
+4. If Windows shows "Windows protected your PC", click "More info". Then click "Run anyway".
+5. Make sure that the window shows an address for the phone and the address `http://127.0.0.1:8000/`.
+6. If the firewall asks for approval, select "Private networks" and click "Allow access".
+7. On the same computer, open `http://127.0.0.1:8000/` in a browser. Make sure that the prototype shows.
+8. Open `http://127.0.0.1:8000/start-windows.bat`. Make sure that the browser shows "Not found".
+9. On a phone in the same Wi-Fi network, open the address for the phone. Make sure that the prototype shows.
+10. Double-click `start-windows.bat` a second time. Make sure that the second window shows the port 8001.
+11. Push Ctrl+C in each window. Make sure that the window shows "The server stopped."
+12. Move `poker-prototype.html` to a different folder. Double-click `start-windows.bat`.
+13. Make sure that the window shows a message about the missing file, and stays open.
+14. Write the result of each step in a comment on the card POKER-26.
 
 ## Prototype tools
 
@@ -149,7 +229,7 @@ Each test task starts with a new copy of the data of its sample situation.
 
 ### Procedure for each player
 
-1. Open the prototype on the phone.
+1. Open the prototype on the phone (see "Start procedure", way 2).
 2. On the home page, select a test set, for example "Path 2".
 3. Write a label in the field "Session label", for example "Player A practice". Do not write a name or other personal data.
 4. Tap "Start test".

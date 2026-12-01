@@ -1,0 +1,7 @@
+# Line ends of the package files (card POKER-26).
+# cmd.exe needs CRLF in a batch file. sh and Perl need LF.
+# The built HTML file keeps LF on each computer, so the unit test can compare it with a new build.
+package/start-windows.bat text eol=crlf
+package/start-macos.command text eol=lf
+package/poker-prototype.html text eol=lf
+package/*.txt text eol=crlf
