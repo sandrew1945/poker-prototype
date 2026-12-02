@@ -65,6 +65,10 @@ describe('number format', () => {
     assert.equal(formatChipsWithBigBlinds(24000, 400), '24,000 (60BB)');
     assert.equal(formatChipsWithBigBlinds(24000, 1600), '24,000 (15BB)');
     assert.equal(formatChipsWithBigBlinds(24000, null), '24,000 (—)');
+    // A chip count has a whole number of BB, as the drafts of Part 2 show it (P08-J, P08-K, P08-N).
+    assert.equal(formatChipsWithBigBlinds(18400, 300), '18,400 (61BB)');
+    assert.equal(formatChipsWithBigBlinds(21500, 200), '21,500 (108BB)');
+    assert.equal(formatChipsWithBigBlinds(20000, 150), '20,000 (133BB)');
   });
 
   test('a BB multiple has a maximum of two decimals', () => {

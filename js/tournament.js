@@ -31,8 +31,6 @@ const ONE_TAP_COUNT_CHANGES = Object.freeze({
 
 const SAVED_HAND_COUNT_CHANGE = Object.freeze({ recorded: 1, skipped: 0, pending: 0 });
 const DRAFT_COUNT_CHANGE = Object.freeze({ recorded: 1, skipped: 0, pending: 1 });
-const NO_COUNT_CHANGE = Object.freeze({ recorded: 0, skipped: 0, pending: 0 });
-const COMPLETED_DRAFT_COUNT_CHANGE = Object.freeze({ recorded: 0, skipped: 0, pending: -1 });
 
 /** The text that a fold record with hole cards gets after the cards, for example "72o f". */
 const FOLD_ACTION_TEXT = 'f';
@@ -241,28 +239,64 @@ export function pastHandContext(recordBefore, time) {
  * Changes the text of a saved hand. The Button does not move (Part 2, section 4.3; M4-10-R7).
  * With "Save", a Draft stops being a Draft and gets the mark "To parse". An
  * auto-save keeps the Draft.
+ *
+ * A one-tap fold or skip can also get a text from P08 ("Complete", M4-10-R14).
+ * It keeps its number, its time, and its context, and it becomes a hand. With
+ * "Save", it gets the mark "To parse". An auto-save makes it a Draft.
  * @param {object} tournament - the tournament
  * @param {number} handNumber - the number of the hand
  * @param {{ text: string, isImportant: boolean, isSave: boolean }} change - the change; isSave is true for "Save"
  * @returns {object} the new tournament
- * @throws {RangeError} if no saved hand has this number
+ * @throws {RangeError} if no record has this number
  */
 export function updateHand(tournament, handNumber, { text, isImportant, isSave }) {
-  const index = tournament.records.findIndex(
-    (record) => record.handNumber === handNumber && record.kind === RECORD_KIND.HAND,
-  );
-  if (index === -1) {
-    throw new RangeError(`No saved hand has the number ${handNumber}.`);
-  }
+  const index = findRecordIndex(tournament, handNumber);
   const before = tournament.records[index];
-  const after = isSave ? { ...before, text, isImportant, isDraft: false, isToParse: true } : { ...before, text, isImportant };
+  const after = handAfterUpdate(before, { text, isImportant, isSave });
   const records = tournament.records.map((record, position) => (position === index ? after : record));
-  const countChange = before.isDraft && !after.isDraft ? COMPLETED_DRAFT_COUNT_CHANGE : NO_COUNT_CHANGE;
   return {
     ...tournament,
     records,
-    counts: addCounts(tournament.counts, countChange),
+    counts: addCounts(tournament.counts, countChangeOf(before, after)),
     lastResult: isSave ? savedHandResult(handNumber, text, true) : tournament.lastResult,
+  };
+}
+
+/**
+ * Puts a changed record in the place of the record with the same number. The
+ * count "To complete" follows the change of the mark "Draft" (M4-10-R8, R10).
+ * @param {object} tournament - the tournament
+ * @param {object} record - the changed record
+ * @returns {object} the new tournament
+ * @throws {RangeError} if no record has the number of the record
+ */
+export function replaceRecord(tournament, record) {
+  const index = findRecordIndex(tournament, record.handNumber);
+  const before = tournament.records[index];
+  const records = tournament.records.map((candidate, position) => (position === index ? record : candidate));
+  return { ...tournament, records, counts: addCounts(tournament.counts, countChangeOf(before, record)) };
+}
+
+/**
+ * Deletes a record (M4-10-R17, R18). The numbers of the other records do not
+ * change, and the deleted number is not used again. The Button and Hero's
+ * position do not move. The counts no longer include the record.
+ * @param {object} tournament - the tournament
+ * @param {number} handNumber - the number of the record
+ * @returns {object} the new tournament
+ * @throws {RangeError} if no record has this number
+ */
+export function deleteRecord(tournament, handNumber) {
+  const index = findRecordIndex(tournament, handNumber);
+  const removed = tournament.records[index];
+  const isLastResult = tournament.lastResult && tournament.lastResult.handNumber === handNumber;
+  return {
+    ...tournament,
+    records: tournament.records.filter((record) => record.handNumber !== handNumber),
+    counts: subtractCounts(tournament.counts, recordCounts(removed)),
+    lastResult: isLastResult ? null : tournament.lastResult,
+    continuationHandNumber: tournament.continuationHandNumber === handNumber ? null : tournament.continuationHandNumber,
+    cardKeysHandNumber: tournament.cardKeysHandNumber === handNumber ? null : tournament.cardKeysHandNumber,
   };
 }
 
@@ -338,6 +372,28 @@ function afterNewRecord(tournament, record, countChange) {
     continuationHandNumber: null,
     cardKeysHandNumber: null,
   };
+}
+
+function handAfterUpdate(before, { text, isImportant, isSave }) {
+  const isOneTap = before.kind !== RECORD_KIND.HAND;
+  const changed = { ...before, kind: RECORD_KIND.HAND, text, isImportant };
+  if (isSave) {
+    return { ...changed, isDraft: false, isToParse: true };
+  }
+  return isOneTap ? { ...changed, isDraft: true } : changed;
+}
+
+/** The counts of one record (M5-04-R2): a skip is skipped, each other record is recorded, a Draft is to complete. */
+function recordCounts(record) {
+  return {
+    recorded: record.kind === RECORD_KIND.SKIP ? 0 : 1,
+    skipped: record.kind === RECORD_KIND.SKIP ? 1 : 0,
+    pending: record.isDraft ? 1 : 0,
+  };
+}
+
+function countChangeOf(before, after) {
+  return subtractCounts(recordCounts(after), recordCounts(before));
 }
 
 function savedHandResult(handNumber, text, isUpdate) {

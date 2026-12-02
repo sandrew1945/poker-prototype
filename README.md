@@ -16,7 +16,9 @@ The card POKER-25 made the base of the full prototype:
 - The prototype tools: the home page, the state list, the conditions, and the results.
 - The general test mode. The card POKER-27 added three test tasks to the four test tasks of the card POKER-13 (see "Test sets").
 
-The card POKER-27 changed the pages P06 and P07 to the revised Part 2 and its new drafts (see "Pages P06 and P07"). Their text is in English. Each other page shows its page ID, its name, and the text "This page is not in the prototype yet." The later cards add these pages.
+The card POKER-27 changed the pages P06 and P07 to the revised Part 2 and its new drafts (see "Pages P06 and P07"). Their text is in English.
+
+The card POKER-28 added the page P08 (see "Page P08"). Each other page shows its page ID, its name, and the text "This page is not in the prototype yet." The later cards add these pages.
 
 The card POKER-26 made the start with no prerequisites (decision O1 of POKER-24, method 2):
 
@@ -75,17 +77,21 @@ Rules of the build:
 | `js/app-state.js` | The state transitions: navigation, free mode, test mode, P06, P07, and the interruption rules |
 | `js/navigation.js` | The routes (for example `#/P08/19`) and the trail of the pages |
 | `js/page-map.js` | The page map: the names of P01 to P19, the parent pages, the status bar, the tab bar, and the page relations |
-| `js/sample-data/` | The sample data of the three PRD parts. `records.js` has the records that the drafts do not give. |
+| `js/sample-data/` | The sample data of the three PRD parts. `records.js` has the records that the drafts do not give. `standard-records.js` has the standard records of the sample hands (P08). |
 | `js/situations.js` | The five sample situations and the session copy of the sample data |
 | `js/structure.js` | The Levels, the breaks, and the clock times |
 | `js/status-bar.js` | The content of the status bar and of the bars below it |
 | `js/conditions.js` | The simulated conditions, for example "Network" |
-| `js/state-list.js` | The states of the tool "State list": the status bar, P06, and P07 |
+| `js/state-list.js` | The states of the tool "State list": the status bar, P06, and P07. It also adds the states of `js/state-list-hand-detail.js` (P08). |
 | `js/session-plan.js` | The test tasks and the test sets |
 | `js/app-events.js` | The events that the pages report |
 | `js/measurement.js`, `js/results.js` | The measurement and the result rows |
 | `js/keyboard.js`, `js/card-keys.js`, `js/tournament.js`, `js/positions.js`, `js/amount.js`, `js/labels.js` | The logic and the text of P06 and P07: the poker keyboard, the card keys, the records, the positions, the amounts, and the English texts |
 | `js/tournament-status.js` | The status values of a tournament and of its clock |
+| `js/cards.js` | The notation of a card: "A♠", "A" (no suit), or "?" (unknown card) |
+| `js/hand-record.js` | The standard record of a hand and the changes of the player, the missing items, and the rule for a hand that is over |
+| `js/hand-detail-model.js`, `js/hand-detail-labels.js` | The content of P08 and its English texts |
+| `js/hand-detail-view.js`, `js/hand-detail-state.js` | The panel and the dialog of P08, and the transitions of its controls |
 | `js/storage.js` | The browser storage. If the browser does not keep a value, the value stays in memory until the page closes. |
 | `js/pages/` | The App pages. One file for each page, and `index.js` with the list of the pages. |
 | `js/tools/` | The pages of the prototype tools |
@@ -102,7 +108,7 @@ Rules of the build:
 ### Add a page, a state, a test task, or a condition
 
 - Page: add a file in `js/pages/` and one line in `js/pages/index.js`. The page makes its section with `context.ensureSection()`.
-- State of the state list: add one entry in `STATE_LIST` of `js/state-list.js`. A state of P07 also has `draft`: the input of the page (`LISTED_DRAFT_KIND`).
+- State of the state list: add one entry in `STATE_LIST` of `js/state-list.js`. A state of P07 also has `draft`: the input of the page (`LISTED_DRAFT_KIND`). A state of P08 can have `detail`: the panel or the dialog (`js/hand-detail-view.js`). A data change can set a field (`{ path, value }`), add an item to a list (`{ path, insertAt, value }`), or remove one (`{ path, removeAt }`).
 - Test task: add one entry in `TEST_TASKS` of `js/session-plan.js`. If the page reports a new event, add it in `js/app-events.js` and call `reportEvent()` from the page.
 - Condition: add one entry in `CONDITIONS` of `js/conditions.js`.
 
@@ -196,7 +202,59 @@ The pages use the revised "Poker PRD Part 2" and its new drafts `P06-live-main-v
 
 - The prototype has no AI parse. A hand that the player saved with "Save" has the mark "To parse". It is not a Draft.
 - A hand that the App saved automatically is a Draft. It counts as a hand "To complete".
-- The card for P08 adds the standard records of the sample hands.
+- P08 shows the standard records of the sample hands (see "Page P08").
+
+## Page P08
+
+The page uses the revised "Poker PRD Part 2" and its new drafts `P08-hand-detail-v2-1` to `-6`. The text of the page comes from the tables of the texts below the drafts. The route has the number of the hand, for example `#/P08/19`.
+
+### P08 Hand detail
+
+- Entries: a record of "Last records" on P06 that is not a Draft, and the links of the pages that no card made yet (P09, P14, P18, P19).
+- The title shows the hand number and "Important". The context line shows the time, the Level, the blinds, the position, and the chips with the number of BB. "Edit" opens the context of this hand (P08-O).
+- The body shows the marks ("Draft", "To parse", "Added later"), the legend "Check this", the text of the player ("Your text"), and the standard record by street: Pre-flop, Flop, Turn, River. Each street has its cards, its pot, and its actions with the chips, the BB, and "total bet" or "added".
+- A card has three shapes: rank and suit; rank only, with a dashed line; and an unknown card, with a dashed frame and "?". A fuzzy hand has "o" or "s" next to its cards.
+- A field that is not sure has a background color and an underline. A value that comes from it also has them. The page does not show the names of the kinds of data, for example the name of an AI inference (M4-11-R14). The page has no verification state, no completeness level, and no control to confirm all.
+- The showdown shows the board, the cards of each player, the hand names, "Winner", "1st" to "3rd", or "Tie", and the system decision. Below it, the actual result or the result of the player ("Your result").
+- The missing items ("+ Hole cards", "+ Actions after pre-flop", "+ Result") and "Stop completing" show for a Draft.
+- The two rows of controls: "Complete" (a Draft or a hand with missing items) or "Edit text", "Delete", "AI review", and "Share".
+
+### Controls of P08
+
+Each control saves at once. Each tap is one user action.
+
+| Control | Result |
+|---|---|
+| A tap on a highlighted field | The readings (P08-E). A tap on a reading saves it and removes the highlight. "Enter a different value" opens the edit panel. |
+| A tap on an action | The edit panel (P08-F): the kind of the action, the amount in chips or in BB, and "Done". An empty amount is "Unknown". |
+| A tap on a card | The card panel: rank keys, suit keys, and "Done" (P2-Q34). A second tap on the selected suit removes it. |
+| "+ Result" | The values "Won", "Lost", and "Split pot" in place (P08-C). A tap on a value saves it. |
+| "+ Hole cards" | The card panel for the card of Hero that is not known. |
+| "+ Actions after pre-flop", "Complete", "Edit text" | P07 with the text and the caret at the end. "Save" in P07 goes back to P08. A one-tap fold or skip opens P07 with an empty box (M4-10-R14). |
+| "Edit" of the context, or a tap on a highlighted Level | The panel of P08-O: Level, SB, BB, Ante, and the position. "Save" changes this hand only. |
+| "Edit" of the actual result | The box "Type your net result" and "Save". A side pot or a split pot shows this box at once ("Needs your check"). |
+| "Edit" of "Your result" | The values "Won", "Lost", and "Split pot" in place. |
+| "Stop completing" | The hand leaves the queue "To complete". The content does not change. |
+| "Retry" (P08-H) | The failure goes. The page then shows what the sample data give for the text. |
+| "Delete" | The confirmation (P08-P). "Delete" removes the record and shows P09. The number of the hand is not used again. |
+| "AI review", "Share" | The routes of P11 and P15. For a hand that is not over (Part 3, M6-01-R20), the question "Is this hand over?" shows first (P08-Q). "Hand is over" saves the answer: the question does not show again for this hand. Without network, the two controls are not available. |
+
+### Standard records of the sample hands
+
+- The prototype has no AI parse and no hand evaluator. The file `js/sample-data/standard-records.js` has the standard record of each text that the drafts of P08 show, of the example hands 1, 2, and 3 of section 4.3, of the completed Draft #26 (M4-10-A5), and of "72o f".
+- A hand whose text is in the file shows its standard record. Example: the hand that a player saves with the text of example hand 1 shows the standard record of example hand 1.
+- A hand whose text is not in the file shows the page of P08-G with the mark "To parse". With a network, the line "The prototype has no parse for this text." takes the place of the network text.
+- Without network, a hand with the mark "To parse" shows the page of P08-G.
+- The drafts P08-J to P08-N use the hands #15, #9, #17, #10, and #7 with showdowns. In the sample data these hands are other records. The tool "State list" puts the records of the drafts in their place only for these states.
+
+### Limits of P08
+
+- The pot, the net result, and the Showdown decision are sample data. After a change, the prototype does not calculate them again. Example: a new suit of the BTN cards in P08-M does not change the system decision.
+- A new amount of a "Raise by" does not get a total bet. A reading of the sample data has its total bet.
+- After a change of the text in P07, the page shows the standard record of the new text, if the file has one. The changes of the player stay for the fields that the new record also has.
+- P06 keeps the mark "To parse" for a hand that the player saved, also when P08 shows its standard record.
+- The routes of P09, P11, and P15 show "This page is not in the prototype yet." until the cards for these pages make them.
+- After the end of the tournament, "Complete" and "Edit text" show "This control is not in the prototype yet.", because P07 shows only during a tournament.
 
 ## Prototype tools
 

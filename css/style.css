@@ -895,6 +895,679 @@ button {
   text-overflow: ellipsis;
 }
 
+/* P08 Hand detail (drafts P08-hand-detail-v2-1 to -6 of Part 2). The body scrolls; the two rows of controls stay at the bottom. */
+
+.screen-detail {
+  position: relative;
+}
+
+.screen-detail .title-bar {
+  grid-template-columns: 104px 1fr 104px;
+}
+
+.detail-context {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px var(--side-space);
+  background: var(--color-panel);
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.detail-context-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.detail-context-added {
+  margin-bottom: 2px;
+}
+
+.detail-context-part {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+}
+
+button.detail-context-part {
+  color: var(--color-text);
+  font-weight: bold;
+}
+
+.link-button {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 13px;
+  text-decoration: underline;
+}
+
+/* A field that is not sure: background color and underline, so it shows also in gray tones (M4-11-R7, R14). */
+.is-unsure {
+  background: var(--color-accent-light);
+  box-shadow: inset 0 -2px 0 var(--color-accent);
+}
+
+.detail-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px var(--side-space) 12px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.detail-marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.detail-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.detail-legend-swatch {
+  display: inline-block;
+  width: 22px;
+  height: 14px;
+}
+
+.parse-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+}
+
+.parse-box.is-accent {
+  border-color: var(--color-accent);
+  background: var(--color-accent-light);
+}
+
+.parse-box-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.parse-box-title {
+  font-weight: bold;
+}
+
+.parse-box-line {
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.your-text {
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+}
+
+.your-text-label {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.your-text-value {
+  font-weight: bold;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.parse-placeholder {
+  margin-top: 12px;
+}
+
+.parse-placeholder-title {
+  font-weight: bold;
+}
+
+.muted {
+  color: var(--color-faint);
+}
+
+/* The standard record by street (M4-03-R12): the label, the cards, and the pot; then one row for each action. */
+
+.street {
+  margin-bottom: 8px;
+}
+
+.street-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.street-label {
+  flex-shrink: 0;
+  width: 64px;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.street-cards {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.street-hero {
+  font-weight: bold;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.street-pot {
+  flex-shrink: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.action-row {
+  display: grid;
+  grid-template-columns: 64px 44px 1fr auto;
+  align-items: center;
+  width: 100%;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: 14px;
+}
+
+/* The empty first cell puts the actor below the name of Hero, after the name of the street. */
+.action-row::before {
+  content: "";
+}
+
+.action-row.is-control:active {
+  background: var(--color-panel);
+}
+
+.action-actor {
+  font-weight: bold;
+}
+
+.action-semantic {
+  padding-left: 6px;
+  color: var(--color-faint);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Cards (M4-03-R17, M4-05-R9): rank and suit; rank only with a dashed line; an unknown card with a dashed frame. */
+
+.card-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.card {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 34px;
+  padding: 0;
+  border: 1.5px solid var(--color-text);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: bold;
+  line-height: 1;
+}
+
+.card-rank {
+  font-size: 15px;
+}
+
+.card-suit {
+  font-size: 13px;
+}
+
+.card-no-suit {
+  width: 12px;
+  margin-top: 4px;
+  border-top: 1.5px dashed var(--color-faint);
+}
+
+.card-unknown {
+  border: 1.5px dashed var(--color-faint);
+  background: var(--color-panel);
+  color: var(--color-faint);
+}
+
+button.card:active {
+  background: var(--color-accent-light);
+}
+
+.card-kind {
+  margin-left: 2px;
+  color: var(--color-muted);
+  font-weight: bold;
+}
+
+/* Showdown (M4-12-R14): the board, the cards of each player, the hand names, and the system decision. */
+
+.showdown {
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.showdown-head,
+.showdown-player {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+}
+
+.showdown-title {
+  flex-shrink: 0;
+  width: 86px;
+  font-weight: bold;
+}
+
+.showdown-actor {
+  flex-shrink: 0;
+  width: 40px;
+  font-weight: bold;
+}
+
+.showdown-hand {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.showdown-decision-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--color-line);
+}
+
+.showdown-decision {
+  font-weight: bold;
+  font-size: 16px;
+}
+
+.showdown-note {
+  color: var(--color-muted);
+  font-size: 13px;
+  text-align: right;
+}
+
+.detail-hint {
+  margin: 6px 0;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.result-line {
+  display: flex;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.result-line-label {
+  flex-shrink: 0;
+  width: 64px;
+  font-weight: bold;
+}
+
+.actual-result {
+  padding: 6px 0;
+}
+
+.actual-result-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.actual-result-head > .muted {
+  flex: 1;
+}
+
+.actual-result-net {
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.actual-result-reason {
+  margin: 2px 0 6px;
+  font-size: 14px;
+}
+
+.input-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.text-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.text-input:focus {
+  outline: none;
+  border: 2px solid var(--color-accent);
+}
+
+.input-error {
+  margin: 6px 0;
+  color: var(--color-danger);
+  font-size: 13px;
+}
+
+/* Missing items (M4-10-R1, R5, R6) and the values in place (P08-C). */
+
+.missing-items {
+  margin-top: 8px;
+}
+
+.missing-title {
+  margin-bottom: 6px;
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.chip-row,
+.choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-surface);
+  font-size: 14px;
+}
+
+.chip.is-open {
+  border: 2px solid var(--color-accent);
+  background: var(--color-accent-light);
+}
+
+.chip.is-selected {
+  border-color: var(--color-banner);
+  background: var(--color-banner);
+  color: var(--color-on-primary);
+  font-weight: bold;
+}
+
+.choice-box {
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-accent-light);
+}
+
+.choice-title {
+  margin-bottom: 6px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.choice-row .chip {
+  flex: 1;
+}
+
+.stop-completing {
+  margin-top: 8px;
+}
+
+.detail-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 8px var(--side-space);
+  border-top: 1px solid var(--color-line);
+}
+
+.detail-actions .button {
+  min-height: 44px;
+}
+
+/* Panels (P08-E, P08-F, P08-O, P2-Q34) and dialogs (P08-P, P08-Q) over the dark page. */
+
+.detail-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.detail-layer.is-dialog {
+  justify-content: center;
+  padding: 0 var(--side-space);
+}
+
+.detail-sheet {
+  max-height: 88%;
+  overflow-y: auto;
+  padding: 6px 16px 16px;
+  border-radius: 14px 14px 0 0;
+  background: var(--color-surface);
+}
+
+.detail-dialog {
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sheet-title,
+.dialog-title {
+  margin: 4px 0;
+  font-size: 18px;
+}
+
+.sheet-subtitle,
+.sheet-label {
+  margin: 8px 0 6px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.sheet-note {
+  margin: 6px 0;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.dialog-line {
+  margin: 6px 0;
+}
+
+.reading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  text-align: left;
+}
+
+.reading[aria-pressed="true"] {
+  border: 2px solid var(--color-accent);
+  background: var(--color-accent-light);
+}
+
+.reading[aria-pressed="true"] .picker-radio {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 3px var(--color-surface);
+  background: var(--color-accent);
+}
+
+.reading-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.reading-main {
+  font-weight: bold;
+}
+
+.reading-detail {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.unit-switch {
+  display: flex;
+  flex-shrink: 0;
+  padding: 2px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+}
+
+.unit-option {
+  min-width: 56px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-muted);
+}
+
+.unit-option.is-selected {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: bold;
+}
+
+.sheet-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.sheet-footer-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.sheet-footer .button {
+  min-height: 46px;
+}
+
+.sheet-done {
+  min-width: 46%;
+}
+
+.card-panel-keys {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--key-gap);
+}
+
+.card-panel-suits {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.context-fields {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.context-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* All positions of the table in one row (draft P08-O): 8 to 10 keys share the width. */
+.position-keys {
+  display: flex;
+  gap: 4px;
+}
+
+.position-key {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 19px;
+  background: var(--color-surface);
+  font-size: 12px;
+}
+
+.position-key.is-selected {
+  border-color: var(--color-banner);
+  background: var(--color-banner);
+  color: var(--color-on-primary);
+  font-weight: bold;
+}
+
 /* Shared text of the pages of the prototype tools */
 
 .page-title {
