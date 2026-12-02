@@ -9,9 +9,10 @@
  */
 import { P06_PAGE } from './p06-live-main.js';
 import { P07_PAGE } from './p07-hand-input.js';
+import { P08_PAGE } from './p08-hand-detail.js';
 import { PLACEHOLDER_PAGE } from './placeholder-page.js';
 
-const PAGES = Object.freeze([P06_PAGE, P07_PAGE]);
+const PAGES = Object.freeze([P06_PAGE, P07_PAGE, P08_PAGE]);
 
 /**
  * Gives the page of an App page ID.

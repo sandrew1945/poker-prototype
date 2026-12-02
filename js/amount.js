@@ -80,12 +80,14 @@ export function conversionText(text, bigBlind) {
 /**
  * Formats a chip count as an absolute value and as a number of BB (M5-02-R11),
  * for example "24,000 (60BB)". With an unknown BB: "24,000 (—)" (M5-02-A9).
+ * The BB number of a chip count is a whole number, as the drafts of Part 2
+ * show it: "18,400 (61BB)" at BB 300 (P08-J) and "21,300 (53BB)" at BB 400 (P10).
  * @param {number} chips - the number of chips
  * @param {number | null} bigBlind - the BB; null if it is not known
  * @returns {string} the text
  */
 export function formatChipsWithBigBlinds(chips, bigBlind) {
-  const bigBlindsText = isKnownBigBlind(bigBlind) ? `${formatBigBlinds(chips / bigBlind)}BB` : UNKNOWN_VALUE;
+  const bigBlindsText = isKnownBigBlind(bigBlind) ? `${Math.round(chips / bigBlind)}BB` : UNKNOWN_VALUE;
   return `${formatChips(chips)} (${bigBlindsText})`;
 }
 
@@ -109,4 +111,45 @@ export function formatBigBlinds(bigBlinds) {
 
 function isKnownBigBlind(bigBlind) {
   return Number.isFinite(bigBlind) && bigBlind > 0;
+}
+
+const TYPED_SEPARATORS = /[\s,]/g;
+const TYPED_AMOUNT_PATTERN = /^(\d+(\.\d+)?|\.\d+)$/;
+const TYPED_WHOLE_PATTERN = /^\d+$/;
+const TYPED_SIGNED_WHOLE_PATTERN = /^[+-]?\d+$/;
+
+/**
+ * Reads an amount that the player typed in a box of P08 (P08-F). Spaces and
+ * thousands separators are allowed. The text is not trusted.
+ * @param {string} text - the typed text, for example "1,250" or "2.5"
+ * @returns {{ isEmpty: boolean, isValid: boolean, value: number | null }} the value; null for an empty or a wrong text
+ */
+export function readTypedAmount(text) {
+  const compact = String(text ?? '').replace(TYPED_SEPARATORS, '');
+  if (compact === '') {
+    return { isEmpty: true, isValid: true, value: null };
+  }
+  const isValid = TYPED_AMOUNT_PATTERN.test(compact);
+  return { isEmpty: false, isValid, value: isValid ? Number(compact) : null };
+}
+
+/**
+ * Reads a whole number that the player typed, for example a blind of P08-O.
+ * @param {string} text - the typed text, for example "400"
+ * @returns {number | null} the number, or null for an empty or a wrong text
+ */
+export function readTypedWholeNumber(text) {
+  const compact = String(text ?? '').replace(TYPED_SEPARATORS, '');
+  return TYPED_WHOLE_PATTERN.test(compact) ? Number(compact) : null;
+}
+
+/**
+ * Reads a net result that the player typed (M4-12-R8): a whole number of chips
+ * with an optional sign. The minus sign "−" is also accepted.
+ * @param {string} text - the typed text, for example "-1000" or "+6,200"
+ * @returns {number | null} the net result, or null for an empty or a wrong text
+ */
+export function readTypedNet(text) {
+  const compact = String(text ?? '').replace(TYPED_SEPARATORS, '').replace('−', '-');
+  return TYPED_SIGNED_WHOLE_PATTERN.test(compact) ? Number(compact) : null;
 }

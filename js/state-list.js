@@ -7,16 +7,22 @@
  * state needs. A data change is { path, value }: the path of a field of the
  * session data, for example "tournament.clock.status". A path can name an
  * item of a list by its index, for example "tournament.records.26.text".
+ * A change can also add an item to a list ({ path, insertAt, value }) or
+ * remove one ({ path, removeAt }).
  * A state of P07 also has "draft": the input of the page (LISTED_DRAFT_KIND).
- * A later card adds the states of its pages with data only. All functions are pure.
+ * A state of P08 can have "detail": the panel or the dialog of the page
+ * (state-list-hand-detail.js). A later card adds the states of its pages with
+ * data only. All functions are pure.
  *
  * Sources: the drafts SB-status-bar-v2-1 and -2 (Part 1), and the drafts
- * P06-live-main-v2-1 to -3 and P07-hand-input-v2-1 to -4 (Part 2, section 4.4).
+ * P06-live-main-v2-1 to -3, P07-hand-input-v2-1 to -4, and
+ * P08-hand-detail-v2-1 to -6 (Part 2, section 4.4).
  */
 import { deepCopy, deepFreeze, isObject } from './data-utils.js';
 import { createRoute } from './navigation.js';
 import { findAppPage, isAppPageId } from './page-map.js';
 import { CLOCK_STATUS, SITUATION_ID } from './situations.js';
+import { HAND_DETAIL_STATES } from './state-list-hand-detail.js';
 import { RECORD_KIND } from './tournament.js';
 
 /** The kinds of the input of a listed state of P07. */
@@ -159,6 +165,8 @@ export const STATE_LIST = deepFreeze([
     text: 'QQ r1k BTN c',
     isPickerOpen: true,
   }),
+
+  ...HAND_DETAIL_STATES,
 ]);
 
 /**
@@ -192,22 +200,49 @@ export function groupStates(list = STATE_LIST) {
 /**
  * Applies the data changes of a state to a copy of the session data.
  * @param {object} data - the session data
- * @param {{ path: string, value: unknown }[]} changes - the changes
+ * @param {{ path: string, value?: unknown, insertAt?: number, removeAt?: number }[]} changes - the changes:
+ *   set the field at the path; with insertAt, add the value to the list at the path; with removeAt, remove one item
  * @returns {object} the changed copy; the input stays the same
- * @throws {RangeError} if a path does not lead to an existing object
+ * @throws {RangeError} if a path does not lead to an existing object or list, or if an index is not in the list
  */
 export function applyChanges(data, changes) {
   const copy = deepCopy(data);
-  for (const { path, value } of changes) {
-    const keys = path.split('.');
+  for (const change of changes) {
+    if ('insertAt' in change || 'removeAt' in change) {
+      changeList(copy, change);
+      continue;
+    }
+    const keys = change.path.split('.');
     const fieldName = keys.pop();
-    const target = keys.reduce((current, key) => (isObject(current) ? current[key] : undefined), copy);
+    const target = objectAt(copy, keys);
     if (!isObject(target)) {
       throw new RangeError(`The session data have no object at "${keys.join('.')}".`);
     }
-    target[fieldName] = deepCopy(value);
+    target[fieldName] = deepCopy(change.value);
   }
   return copy;
+}
+
+function changeList(data, { path, insertAt, removeAt, value }) {
+  const list = objectAt(data, path.split('.'));
+  if (!Array.isArray(list)) {
+    throw new RangeError(`The session data have no list at "${path}".`);
+  }
+  const isInsert = insertAt !== undefined;
+  const index = isInsert ? insertAt : removeAt;
+  const lastIndex = isInsert ? list.length : list.length - 1;
+  if (!Number.isInteger(index) || index < 0 || index > lastIndex) {
+    throw new RangeError(`The index ${index} is not in the list at "${path}".`);
+  }
+  if (isInsert) {
+    list.splice(index, 0, deepCopy(value));
+  } else {
+    list.splice(index, 1);
+  }
+}
+
+function objectAt(data, keys) {
+  return keys.reduce((current, key) => (isObject(current) ? current[key] : undefined), data);
 }
 
 function groupTitle(group) {

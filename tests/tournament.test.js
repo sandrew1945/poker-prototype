@@ -4,9 +4,9 @@ import { describe, test } from 'node:test';
 import { displayPositionNames, positionAfterButtonMove, positionsFor, shortPositionName } from '../js/positions.js';
 import { CLOCK_STATUS, createSessionData, SITUATION_ID } from '../js/situations.js';
 import {
-  buildHandContext, canAddFoldCards, clearContinuation, draftQueue, findRecord, foldRecordText, lastChipSnapshot,
-  recentRecords, RECORD_KIND, recordOneTap, saveNewHand, savePastHand, setCardKeysOpen, setFoldCards, undoLastOneTap,
-  upcomingLevel, updateHand,
+  buildHandContext, canAddFoldCards, clearContinuation, deleteRecord, draftQueue, findRecord, foldRecordText,
+  lastChipSnapshot, recentRecords, RECORD_KIND, recordOneTap, replaceRecord, saveNewHand, savePastHand,
+  setCardKeysOpen, setFoldCards, undoLastOneTap, upcomingLevel, updateHand,
 } from '../js/tournament.js';
 
 const L5_BLINDS = { smallBlind: 200, bigBlind: 400, ante: 400 };
@@ -263,5 +263,43 @@ describe('queue and snapshots', () => {
 
   test('the last chip snapshot is the snapshot of 16:02 (24,000)', () => {
     assert.deepEqual(lastChipSnapshot(sampleTournament()), { time: '16:02', levelId: 'L5', chips: 24000 });
+  });
+});
+
+describe('P08: the change and the delete of a record (M4-10-R10, R14, R17, R18)', () => {
+  test('a changed record replaces the record with the same number; the count "To complete" follows the Draft', () => {
+    const tournament = sampleTournament();
+    const draft = tournament.records[25];
+    const changed = replaceRecord(tournament, { ...draft, isDraft: false });
+    assert.equal(changed.records[25].isDraft, false);
+    assert.deepEqual(changed.counts, { ...tournament.counts, pending: tournament.counts.pending - 1 });
+    assert.throws(() => replaceRecord(tournament, { ...draft, handNumber: 99 }), RangeError);
+  });
+
+  test('the delete keeps the other numbers, the next number, and the position of Hero', () => {
+    const tournament = sampleTournament();
+    const deleted = deleteRecord(tournament, 25);
+    assert.deepEqual(deleted.records.slice(-2).map((record) => record.handNumber), [26, 27]);
+    assert.deepEqual(deleted.counts, { recorded: 23, skipped: 3, pending: 3 });
+    assert.equal(deleted.nextHandNumber, tournament.nextHandNumber);
+    assert.equal(deleted.heroPosition, tournament.heroPosition);
+    assert.throws(() => deleteRecord(tournament, 99), RangeError);
+  });
+
+  test('the delete of the record of the result strip removes the strip and its undo', () => {
+    const folded = recordOneTap(sampleTournament(), 'fold', '16:17');
+    const deleted = deleteRecord(folded, 28);
+    assert.equal(deleted.lastResult, null);
+    assert.equal(undoLastOneTap(deleted), deleted);
+  });
+
+  test('a one-tap skip with a saved text is a hand "To parse"; with an auto-save it is a Draft', () => {
+    const tournament = sampleTournament();
+    const saved = updateHand(tournament, 25, { text: 'AKo', isImportant: false, isSave: true });
+    assert.deepEqual([saved.records[24].kind, saved.records[24].isToParse, saved.records[24].isDraft], ['hand', true, false]);
+    assert.deepEqual(saved.counts, { recorded: 24, skipped: 3, pending: 3 });
+    const drafted = updateHand(tournament, 25, { text: 'AKo', isImportant: false, isSave: false });
+    assert.equal(drafted.records[24].isDraft, true);
+    assert.deepEqual(drafted.counts, { recorded: 24, skipped: 3, pending: 4 });
   });
 });

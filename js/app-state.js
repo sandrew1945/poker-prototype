@@ -9,6 +9,7 @@
  * - conditions: the simulated conditions, for example { network: "on" }.
  * - trail: the routes from which the player came, the current route last.
  * - draft: the input of the page P07, or null.
+ * - handDetail: the panel and the dialog of the page P08, or null (hand-detail-view.js).
  * - test: the test session, or null.
  *
  * Sources: "Poker PRD Part 2", M4-04, M4-09, M4-10, and section 4.3 (the
@@ -26,6 +27,7 @@ import { addKeyPress, addTap, startAtEvent, startMeasurement } from './measureme
 import {
   createRoute, currentRoute, HOME_ROUTE, isValidTrail, popRoute, pushRoute, RESULTS_ROUTE, routesEqual, TASK_ROUTE,
 } from './navigation.js';
+import { createDetailView, isValidDetailView } from './hand-detail-view.js';
 import { findAppPage, isAppPageId, PAGE_ID, TOOL_PAGE_ID } from './page-map.js';
 import { buildTaskRow, TASK_RESULT } from './results.js';
 import { findTestSet, findTestTask, matchesExpected, testTasksOfSet } from './session-plan.js';
@@ -36,8 +38,8 @@ import {
   saveNewHand, savePastHand, setCardKeysOpen, setFoldCards, undoLastOneTap, updateHand,
 } from './tournament.js';
 
-/** Version 3 (card POKER-27): Drafts, the card keys, and past hands. A state of version 2 is not used. */
-export const STATE_VERSION = 3;
+/** Version 4 (card POKER-28): the state of the page P08. A state of version 3 is not used. */
+export const STATE_VERSION = 4;
 
 export const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
@@ -63,6 +65,7 @@ export function createInitialAppState() {
     conditions: defaultConditions(),
     trail: [HOME_ROUTE],
     draft: null,
+    handDetail: null,
     test: null,
   };
 }
@@ -80,13 +83,14 @@ export function currentPageRoute(state) {
 
 /**
  * Opens a page. The current page goes into the trail. The card keys of P06
- * close, because the player tapped a different control (M4-04-R13).
+ * close, because the player tapped a different control (M4-04-R13). A panel
+ * of P08 closes.
  * @param {object} state - the state
  * @param {object} route - the route of the page
  * @returns {object} the new state
  */
 export function navigateTo(state, route) {
-  return { ...withCardKeysClosed(state), trail: pushRoute(state.trail, route) };
+  return { ...withCardKeysClosed(state), handDetail: null, trail: pushRoute(state.trail, route) };
 }
 
 /**
@@ -98,7 +102,7 @@ export function navigateTo(state, route) {
  * @returns {object} the new state
  */
 export function goBack(currentState) {
-  const state = withCardKeysClosed(currentState);
+  const state = { ...withCardKeysClosed(currentState), handDetail: null };
   const trail = popToAvailableRoute(state, state.trail);
   if (trail !== null) {
     return { ...state, trail };
@@ -135,6 +139,9 @@ export function isRouteAvailable(state, route) {
   }
   if (route.page === PAGE_ID.LIVE_MAIN) {
     return activeTournament(state.data) !== null;
+  }
+  if (route.page === PAGE_ID.HAND_DETAIL) {
+    return Boolean(state.data.tournament) && findRecord(state.data.tournament, Number(route.param)) !== null;
   }
   return true;
 }
@@ -207,7 +214,7 @@ export function resetFreeSession(state) {
 
 /**
  * Opens a state of the tool "State list": its situation, its conditions, its
- * data changes, and, for P07, the input of the page.
+ * data changes, for P07 the input of the page, and for P08 the panel or the dialog.
  * @param {object} listedState - the state of the list (see state-list.js)
  * @returns {object} the new state, at the page of the listed state
  */
@@ -218,7 +225,10 @@ export function openListedState(listedState) {
     data: applyChanges(free.data, listedState.changes),
     conditions: normalizeConditions({ ...free.conditions, ...listedState.conditions }),
   };
-  const session = listedState.draft ? { ...changed, draft: createListedDraft(changed.data.tournament, listedState.draft) } : changed;
+  const withDraft = listedState.draft ? { ...changed, draft: createListedDraft(changed.data.tournament, listedState.draft) } : changed;
+  const session = listedState.detail
+    ? { ...withDraft, handDetail: createDetailView(Number(listedState.route.param), listedState.detail) }
+    : withDraft;
   return { ...session, trail: startTrail(session, listedState.route) };
 }
 
@@ -605,6 +615,23 @@ export function openPastHandDraft(state, nowMs) {
   return navigateTo({ ...state, draft }, HAND_INPUT_ROUTE);
 }
 
+/**
+ * Opens P07 from P08 with the text of a record: "Complete" or "Edit text"
+ * (M4-10-R6, M4-03-R10). The caret is at the end. A one-tap fold or skip opens
+ * with an empty box (M4-10-R14). After "Save", P07 goes back to P08.
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the record
+ * @returns {object} the new state; the same state if P07 cannot show, for example after the end of the tournament
+ */
+export function openRecordInput(state, handNumber) {
+  const tournament = activeTournament(state.data);
+  const record = tournament ? findRecord(tournament, handNumber) : null;
+  if (!record) {
+    return state;
+  }
+  return navigateTo({ ...state, draft: recordDraft(record) }, HAND_INPUT_ROUTE);
+}
+
 // ---- P07: hand input -------------------------------------------------------
 
 /**
@@ -773,6 +800,9 @@ export function isValidAppState(value) {
     return false;
   }
   if (value.draft !== null && !isValidDraft(value.draft)) {
+    return false;
+  }
+  if (value.handDetail !== null && !isValidDetailView(value.handDetail)) {
     return false;
   }
   if (currentRoute(value.trail).page === PAGE_ID.HAND_INPUT && value.draft === null) {

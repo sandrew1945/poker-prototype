@@ -14,15 +14,21 @@ import { createSessionData, isKnownSituation } from '../js/situations.js';
 import { applyChanges, groupStates, STATE_LIST } from '../js/state-list.js';
 
 describe('the tool "State list"', () => {
-  test('has the six states of the status bar and the 18 states of P06 and P07 (card POKER-27)', () => {
+  test('has the six states of the status bar, the 18 states of P06 and P07, and the 17 states of P08', () => {
     const groups = groupStates();
-    assert.deepEqual(groups.map((group) => group.title), ['Status bar', 'P06 On-site main screen', 'P07 Hand input']);
+    assert.deepEqual(groups.map((group) => group.title), [
+      'Status bar', 'P06 On-site main screen', 'P07 Hand input', 'P08 Hand detail',
+    ]);
     assert.deepEqual(groups[0].states.map((state) => state.stateId), ['SB-1', 'SB-2', 'SB-5', 'SB-6', 'SB-7', 'SB-8']);
     assert.deepEqual(groups[1].states.map((state) => state.stateId), [
       'P06-A', 'P06-E', 'P06-B', 'P06-C', 'P06-D', 'P06-F', 'P06-G', 'P06-H',
     ]);
     assert.deepEqual(groups[2].states.map((state) => state.stateId), [
       'P07-A', 'P07-B', 'P07-C', 'P07-D', 'P07-G', 'P07-H', 'P07-E', 'P07-F', 'P07-I', 'P07-J',
+    ]);
+    assert.deepEqual(groups[3].states.map((state) => state.stateId), [
+      'P08-A', 'P08-B', 'P08-C', 'P08-D', 'P08-E', 'P08-F', 'P08-G', 'P08-H', 'P08-I',
+      'P08-J', 'P08-K', 'P08-L', 'P08-M', 'P08-N', 'P08-O', 'P08-P', 'P08-Q',
     ]);
   });
 
@@ -46,6 +52,18 @@ describe('the tool "State list"', () => {
     assert.equal(changed.tournament.clock.status, 'break');
     assert.equal(data.tournament.clock.status, 'running');
     assert.throws(() => applyChanges(data, [{ path: 'tournament.missing.field', value: 1 }]), RangeError);
+  });
+
+  test('a change can add an item to a list or remove one', () => {
+    const data = createSessionData('in-progress');
+    const inserted = applyChanges(data, [{ path: 'tournament.records', insertAt: 12, value: { handNumber: 28 } }]);
+    assert.deepEqual(inserted.tournament.records.slice(11, 14).map((record) => record.handNumber), [12, 28, 13]);
+    const removed = applyChanges(data, [{ path: 'tournament.records', removeAt: 26 }]);
+    assert.equal(removed.tournament.records.length, 26);
+    assert.equal(removed.tournament.records.at(-1).handNumber, 26);
+    assert.equal(data.tournament.records.length, 27);
+    assert.throws(() => applyChanges(data, [{ path: 'tournament.records', removeAt: 27 }]), RangeError);
+    assert.throws(() => applyChanges(data, [{ path: 'tournament.counts', insertAt: 0, value: 1 }]), RangeError);
   });
 });
 

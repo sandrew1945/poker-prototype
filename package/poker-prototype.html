@@ -908,6 +908,679 @@ button {
   text-overflow: ellipsis;
 }
 
+/* P08 Hand detail (drafts P08-hand-detail-v2-1 to -6 of Part 2). The body scrolls; the two rows of controls stay at the bottom. */
+
+.screen-detail {
+  position: relative;
+}
+
+.screen-detail .title-bar {
+  grid-template-columns: 104px 1fr 104px;
+}
+
+.detail-context {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px var(--side-space);
+  background: var(--color-panel);
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.detail-context-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.detail-context-added {
+  margin-bottom: 2px;
+}
+
+.detail-context-part {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+}
+
+button.detail-context-part {
+  color: var(--color-text);
+  font-weight: bold;
+}
+
+.link-button {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 13px;
+  text-decoration: underline;
+}
+
+/* A field that is not sure: background color and underline, so it shows also in gray tones (M4-11-R7, R14). */
+.is-unsure {
+  background: var(--color-accent-light);
+  box-shadow: inset 0 -2px 0 var(--color-accent);
+}
+
+.detail-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px var(--side-space) 12px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.detail-marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.detail-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.detail-legend-swatch {
+  display: inline-block;
+  width: 22px;
+  height: 14px;
+}
+
+.parse-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+}
+
+.parse-box.is-accent {
+  border-color: var(--color-accent);
+  background: var(--color-accent-light);
+}
+
+.parse-box-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.parse-box-title {
+  font-weight: bold;
+}
+
+.parse-box-line {
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.your-text {
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+}
+
+.your-text-label {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.your-text-value {
+  font-weight: bold;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.parse-placeholder {
+  margin-top: 12px;
+}
+
+.parse-placeholder-title {
+  font-weight: bold;
+}
+
+.muted {
+  color: var(--color-faint);
+}
+
+/* The standard record by street (M4-03-R12): the label, the cards, and the pot; then one row for each action. */
+
+.street {
+  margin-bottom: 8px;
+}
+
+.street-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.street-label {
+  flex-shrink: 0;
+  width: 64px;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.street-cards {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.street-hero {
+  font-weight: bold;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.street-pot {
+  flex-shrink: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.action-row {
+  display: grid;
+  grid-template-columns: 64px 44px 1fr auto;
+  align-items: center;
+  width: 100%;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: 14px;
+}
+
+/* The empty first cell puts the actor below the name of Hero, after the name of the street. */
+.action-row::before {
+  content: "";
+}
+
+.action-row.is-control:active {
+  background: var(--color-panel);
+}
+
+.action-actor {
+  font-weight: bold;
+}
+
+.action-semantic {
+  padding-left: 6px;
+  color: var(--color-faint);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Cards (M4-03-R17, M4-05-R9): rank and suit; rank only with a dashed line; an unknown card with a dashed frame. */
+
+.card-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.card {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 34px;
+  padding: 0;
+  border: 1.5px solid var(--color-text);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: bold;
+  line-height: 1;
+}
+
+.card-rank {
+  font-size: 15px;
+}
+
+.card-suit {
+  font-size: 13px;
+}
+
+.card-no-suit {
+  width: 12px;
+  margin-top: 4px;
+  border-top: 1.5px dashed var(--color-faint);
+}
+
+.card-unknown {
+  border: 1.5px dashed var(--color-faint);
+  background: var(--color-panel);
+  color: var(--color-faint);
+}
+
+button.card:active {
+  background: var(--color-accent-light);
+}
+
+.card-kind {
+  margin-left: 2px;
+  color: var(--color-muted);
+  font-weight: bold;
+}
+
+/* Showdown (M4-12-R14): the board, the cards of each player, the hand names, and the system decision. */
+
+.showdown {
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.showdown-head,
+.showdown-player {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+}
+
+.showdown-title {
+  flex-shrink: 0;
+  width: 86px;
+  font-weight: bold;
+}
+
+.showdown-actor {
+  flex-shrink: 0;
+  width: 40px;
+  font-weight: bold;
+}
+
+.showdown-hand {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.showdown-decision-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--color-line);
+}
+
+.showdown-decision {
+  font-weight: bold;
+  font-size: 16px;
+}
+
+.showdown-note {
+  color: var(--color-muted);
+  font-size: 13px;
+  text-align: right;
+}
+
+.detail-hint {
+  margin: 6px 0;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.result-line {
+  display: flex;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.result-line-label {
+  flex-shrink: 0;
+  width: 64px;
+  font-weight: bold;
+}
+
+.actual-result {
+  padding: 6px 0;
+}
+
+.actual-result-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.actual-result-head > .muted {
+  flex: 1;
+}
+
+.actual-result-net {
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.actual-result-reason {
+  margin: 2px 0 6px;
+  font-size: 14px;
+}
+
+.input-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.text-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.text-input:focus {
+  outline: none;
+  border: 2px solid var(--color-accent);
+}
+
+.input-error {
+  margin: 6px 0;
+  color: var(--color-danger);
+  font-size: 13px;
+}
+
+/* Missing items (M4-10-R1, R5, R6) and the values in place (P08-C). */
+
+.missing-items {
+  margin-top: 8px;
+}
+
+.missing-title {
+  margin-bottom: 6px;
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.chip-row,
+.choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-surface);
+  font-size: 14px;
+}
+
+.chip.is-open {
+  border: 2px solid var(--color-accent);
+  background: var(--color-accent-light);
+}
+
+.chip.is-selected {
+  border-color: var(--color-banner);
+  background: var(--color-banner);
+  color: var(--color-on-primary);
+  font-weight: bold;
+}
+
+.choice-box {
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-accent-light);
+}
+
+.choice-title {
+  margin-bottom: 6px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.choice-row .chip {
+  flex: 1;
+}
+
+.stop-completing {
+  margin-top: 8px;
+}
+
+.detail-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 8px var(--side-space);
+  border-top: 1px solid var(--color-line);
+}
+
+.detail-actions .button {
+  min-height: 44px;
+}
+
+/* Panels (P08-E, P08-F, P08-O, P2-Q34) and dialogs (P08-P, P08-Q) over the dark page. */
+
+.detail-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.detail-layer.is-dialog {
+  justify-content: center;
+  padding: 0 var(--side-space);
+}
+
+.detail-sheet {
+  max-height: 88%;
+  overflow-y: auto;
+  padding: 6px 16px 16px;
+  border-radius: 14px 14px 0 0;
+  background: var(--color-surface);
+}
+
+.detail-dialog {
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sheet-title,
+.dialog-title {
+  margin: 4px 0;
+  font-size: 18px;
+}
+
+.sheet-subtitle,
+.sheet-label {
+  margin: 8px 0 6px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.sheet-note {
+  margin: 6px 0;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.dialog-line {
+  margin: 6px 0;
+}
+
+.reading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  text-align: left;
+}
+
+.reading[aria-pressed="true"] {
+  border: 2px solid var(--color-accent);
+  background: var(--color-accent-light);
+}
+
+.reading[aria-pressed="true"] .picker-radio {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 3px var(--color-surface);
+  background: var(--color-accent);
+}
+
+.reading-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.reading-main {
+  font-weight: bold;
+}
+
+.reading-detail {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.unit-switch {
+  display: flex;
+  flex-shrink: 0;
+  padding: 2px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+}
+
+.unit-option {
+  min-width: 56px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-muted);
+}
+
+.unit-option.is-selected {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: bold;
+}
+
+.sheet-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.sheet-footer-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.sheet-footer .button {
+  min-height: 46px;
+}
+
+.sheet-done {
+  min-width: 46%;
+}
+
+.card-panel-keys {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--key-gap);
+}
+
+.card-panel-suits {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.context-fields {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.context-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* All positions of the table in one row (draft P08-O): 8 to 10 keys share the width. */
+.position-keys {
+  display: flex;
+  gap: 4px;
+}
+
+.position-key {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 19px;
+  background: var(--color-surface);
+  font-size: 12px;
+}
+
+.position-key.is-selected {
+  border-color: var(--color-banner);
+  background: var(--color-banner);
+  color: var(--color-on-primary);
+  font-weight: bold;
+}
+
 /* Shared text of the pages of the prototype tools */
 
 .page-title {
@@ -2005,12 +2678,14 @@ function conversionText(text, bigBlind) {
 /**
  * Formats a chip count as an absolute value and as a number of BB (M5-02-R11),
  * for example "24,000 (60BB)". With an unknown BB: "24,000 (—)" (M5-02-A9).
+ * The BB number of a chip count is a whole number, as the drafts of Part 2
+ * show it: "18,400 (61BB)" at BB 300 (P08-J) and "21,300 (53BB)" at BB 400 (P10).
  * @param {number} chips - the number of chips
  * @param {number | null} bigBlind - the BB; null if it is not known
  * @returns {string} the text
  */
 function formatChipsWithBigBlinds(chips, bigBlind) {
-  const bigBlindsText = isKnownBigBlind(bigBlind) ? `${formatBigBlinds(chips / bigBlind)}BB` : UNKNOWN_VALUE;
+  const bigBlindsText = isKnownBigBlind(bigBlind) ? `${Math.round(chips / bigBlind)}BB` : UNKNOWN_VALUE;
   return `${formatChips(chips)} (${bigBlindsText})`;
 }
 
@@ -2035,7 +2710,48 @@ function formatBigBlinds(bigBlinds) {
 function isKnownBigBlind(bigBlind) {
   return Number.isFinite(bigBlind) && bigBlind > 0;
 }
-return Object.freeze({ AMOUNT_UNIT, EMPTY_CONVERSION_TEXT, findLatestAmount, convertAmount, conversionText, formatChipsWithBigBlinds, formatChips, formatBigBlinds });
+
+const TYPED_SEPARATORS = /[\s,]/g;
+const TYPED_AMOUNT_PATTERN = /^(\d+(\.\d+)?|\.\d+)$/;
+const TYPED_WHOLE_PATTERN = /^\d+$/;
+const TYPED_SIGNED_WHOLE_PATTERN = /^[+-]?\d+$/;
+
+/**
+ * Reads an amount that the player typed in a box of P08 (P08-F). Spaces and
+ * thousands separators are allowed. The text is not trusted.
+ * @param {string} text - the typed text, for example "1,250" or "2.5"
+ * @returns {{ isEmpty: boolean, isValid: boolean, value: number | null }} the value; null for an empty or a wrong text
+ */
+function readTypedAmount(text) {
+  const compact = String(text ?? '').replace(TYPED_SEPARATORS, '');
+  if (compact === '') {
+    return { isEmpty: true, isValid: true, value: null };
+  }
+  const isValid = TYPED_AMOUNT_PATTERN.test(compact);
+  return { isEmpty: false, isValid, value: isValid ? Number(compact) : null };
+}
+
+/**
+ * Reads a whole number that the player typed, for example a blind of P08-O.
+ * @param {string} text - the typed text, for example "400"
+ * @returns {number | null} the number, or null for an empty or a wrong text
+ */
+function readTypedWholeNumber(text) {
+  const compact = String(text ?? '').replace(TYPED_SEPARATORS, '');
+  return TYPED_WHOLE_PATTERN.test(compact) ? Number(compact) : null;
+}
+
+/**
+ * Reads a net result that the player typed (M4-12-R8): a whole number of chips
+ * with an optional sign. The minus sign "−" is also accepted.
+ * @param {string} text - the typed text, for example "-1000" or "+6,200"
+ * @returns {number | null} the net result, or null for an empty or a wrong text
+ */
+function readTypedNet(text) {
+  const compact = String(text ?? '').replace(TYPED_SEPARATORS, '').replace('−', '-');
+  return TYPED_SIGNED_WHOLE_PATTERN.test(compact) ? Number(compact) : null;
+}
+return Object.freeze({ AMOUNT_UNIT, EMPTY_CONVERSION_TEXT, findLatestAmount, convertAmount, conversionText, formatChipsWithBigBlinds, formatChips, formatBigBlinds, readTypedAmount, readTypedWholeNumber, readTypedNet });
 })());
 
 // ---- js/page-map.js
@@ -2794,6 +3510,384 @@ const LATE_TIME_ANCHORS = [
 return Object.freeze({ EARLY_RECORDS, LATE_RECORD_KINDS, LATE_HAND_TEXTS, LATE_DRAFT_TEXTS, LATE_TIME_ANCHORS });
 })());
 
+// ---- js/sample-data/standard-records.js
+__builtModules.set("js/sample-data/standard-records.js", (() => {
+/**
+ * The standard records of the sample hands (P08; "Poker PRD Part 2", M4-03-R12
+ * to R17, and the drafts P08-hand-detail-v2-1 to -6).
+ *
+ * The prototype has no AI parse (POKER-24, B6). A standard record is sample
+ * data for one shorthand text: the "parse" of the prototype finds the record
+ * of the text. A text that is not in this list has no standard record.
+ *
+ * Shape of a standard record:
+ * - text: the shorthand text of the player.
+ * - heroCards: two cards, for example ["A♠", "K♦"], ["A", "K"], or ["A", "?"] (see cards.js).
+ * - heroCardKind: "o", "s", or null. It shows next to cards that have no suit (M4-05-R9).
+ * - streets: the streets of the record, in order. A street has:
+ *   - street: "preflop", "flop", "turn", or "river".
+ *   - board: the new board cards, or null when the street is not known ("Unknown").
+ *   - pot: the pot that the line of the street shows; null for "Pot Unknown"; no field for no pot.
+ *   - potDependsOn: the field of an action that the pot comes from, if that field is not sure.
+ *   - actions: { actor, type, chips?, totalChips?, readings? }. chips is the amount in chips;
+ *     no chips field for an action with no amount, null for an unknown amount.
+ *     readings: the readings of a field that is not sure (M4-03-R15). The first one shows.
+ *     Each reading has the pot of its street.
+ * - showdown: the players { actor, cards?, cardKind?, handName, mark? } and the system decision
+ *   { text, outcome, isUnsure?, note?, hint? }. Hero has no cards field: Hero's cards are heroCards.
+ * - result: the text of the row "Result" of a hand with no showdown; null for "Unknown".
+ * - actual: the actual result: { net } (chips; null for unknown), with an optional note,
+ *   or { needsCheck }: the reason why the App does not settle the hand (M4-12-R8).
+ * - playerResult: the result that the player wrote, for example "lose" gives "lost" (M4-12-A9).
+ * - playerResultHint: the line below a result that differs from the system decision.
+ * - missingItems: "holeCards", "actions", and "result" (M4-10-R1).
+ *
+ * The pots, the Showdown decisions, and the net results are sample data. The
+ * prototype has no hand evaluator. The BB numbers are a calculation with the BB of the hand.
+ *
+ * Sources of the hands:
+ * - Example hand 3 of section 4.3 (hand #19, P08-A), example hand 1 (hand #26, P08-B),
+ *   and example hand 2.
+ * - Hand #21 (P08-D, M4-03-A9): the field "BB raise 3k" has two readings.
+ * - The past hand "QQ r1k BTN c" (P08-I, M4-10-A12).
+ * - The hands of the showdown drafts P08-J to P08-N (#15, #9, #17, #10, #7). The drafts show
+ *   only the river and the showdown. The Developer chose the texts and the earlier
+ *   streets so that the pot of the river agrees with the draft (POKER-21, D12).
+ * - Two more texts of the flows of Part 2: the completed Draft #26 (M4-10-A5) and "72o f"
+ *   (a fold with the hole cards, M4-04-A9).
+ */
+
+function action(actor, type, chips) {
+  return chips === undefined ? { actor, type } : { actor, type, chips };
+}
+
+const EXAMPLE_HAND_3 = {
+  text: 'A♠K♦ r1k BTN c / K♥7♠2♦ b1200 BTN c / 5♣ b3k BTN c / 9♥ x BTN x / BTN K♣Q♣',
+  heroCards: ['A♠', 'K♦'],
+  heroCardKind: null,
+  streets: [
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BTN', 'call', 1000)] },
+    { street: 'flop', board: ['K♥', '7♠', '2♦'], pot: 3000, actions: [action('Hero', 'bet', 1200), action('BTN', 'call', 1200)] },
+    { street: 'turn', board: ['5♣'], pot: 5400, actions: [action('Hero', 'bet', 3000), action('BTN', 'call', 3000)] },
+    { street: 'river', board: ['9♥'], pot: 11400, actions: [action('Hero', 'check'), action('BTN', 'check')] },
+  ],
+  showdown: {
+    players: [
+      { actor: 'Hero', handName: 'Pair of Kings, Ace kicker', mark: 'winner' },
+      { actor: 'BTN', cards: ['K♣', 'Q♣'], handName: 'Pair of Kings, Queen kicker' },
+    ],
+    decision: { text: 'Hero wins', outcome: 'won' },
+  },
+  actual: { net: 6200 },
+  missingItems: [],
+};
+
+const EXAMPLE_HAND_1 = {
+  text: 'AKo r2.5bb BB c',
+  heroCards: ['A', 'K'],
+  heroCardKind: 'o',
+  streets: [
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BB', 'call', 1000)] },
+    { street: 'flop', board: null, actions: [] },
+    { street: 'turn', board: null, actions: [] },
+    { street: 'river', board: null, actions: [] },
+  ],
+  result: null,
+  missingItems: ['actions', 'result'],
+};
+
+const EXAMPLE_HAND_2 = {
+  text: 'AQs r BB c / Q72 BB x b1200 BB f',
+  heroCards: ['A', 'Q'],
+  heroCardKind: 's',
+  streets: [
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', null), action('BB', 'call', null)] },
+    {
+      street: 'flop',
+      board: ['Q', '7', '2'],
+      pot: null,
+      actions: [action('BB', 'check'), action('Hero', 'bet', 1200), action('BB', 'fold')],
+    },
+  ],
+  result: 'Hero wins: BB folds on the flop',
+  actual: { net: null },
+  missingItems: [],
+};
+
+const DRAFT_26_COMPLETED = {
+  text: 'AKo r2.5bb BB c / K72 x BB b1200 f',
+  heroCards: ['A', 'K'],
+  heroCardKind: 'o',
+  streets: [
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BB', 'call', 1000)] },
+    {
+      street: 'flop',
+      board: ['K', '7', '2'],
+      pot: 2400,
+      actions: [action('Hero', 'check'), action('BB', 'bet', 1200), action('Hero', 'fold')],
+    },
+  ],
+  result: 'Hero folds on the flop',
+  actual: { net: -1000 },
+  missingItems: [],
+};
+
+const HAND_21 = {
+  text: 'AQs r1k BB raise 3k f',
+  heroCards: ['A', 'Q'],
+  heroCardKind: 's',
+  streets: [
+    {
+      street: 'preflop',
+      board: [],
+      pot: 4600,
+      potDependsOn: 'preflop-1',
+      actions: [
+        action('Hero', 'raiseTo', 1000),
+        {
+          actor: 'BB',
+          type: 'raiseTo',
+          chips: 3000,
+          sourceText: 'raise 3k',
+          readings: [
+            { type: 'raiseTo', chips: 3000, pot: 4600 },
+            { type: 'raiseBy', chips: 3000, totalChips: 4000, pot: 5600 },
+          ],
+        },
+        action('Hero', 'fold'),
+      ],
+    },
+  ],
+  result: 'Hero folds before the flop',
+  actual: { net: -1000 },
+  missingItems: [],
+};
+
+const FOLD_WITH_CARDS = {
+  text: '72o f',
+  heroCards: ['7', '2'],
+  heroCardKind: 'o',
+  streets: [{ street: 'preflop', board: [], actions: [action('Hero', 'fold')] }],
+  result: 'Hero folds before the flop',
+  missingItems: [],
+};
+
+const PAST_HAND = {
+  text: 'QQ r1k BTN c',
+  heroCards: ['Q', 'Q'],
+  heroCardKind: null,
+  streets: [
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BTN', 'call', 1000)] },
+    { street: 'flop', board: null, actions: [] },
+    { street: 'turn', board: null, actions: [] },
+    { street: 'river', board: null, actions: [] },
+  ],
+  result: null,
+  missingItems: ['actions', 'result'],
+};
+
+/** P08-J: three players, a side pot. L4, Hero at UTG. */
+const HAND_15_SIDE_POT = {
+  text: 'A♠K♦ r750 BTN c BB c / K♥7♠2♦ BB x b900 BTN c BB c / 5♣ BB x b700 BTN c BB c / 9♥ BB ai2700 b9000 BTN c / BTN 7♥7♦ BB K♣Q♣',
+  heroCards: ['A♠', 'K♦'],
+  heroCardKind: null,
+  streets: [
+    {
+      street: 'preflop',
+      board: [],
+      actions: [action('Hero', 'raiseTo', 750), action('BTN', 'call', 750), action('BB', 'call', 750)],
+    },
+    {
+      street: 'flop',
+      board: ['K♥', '7♠', '2♦'],
+      pot: 2700,
+      actions: [action('BB', 'check'), action('Hero', 'bet', 900), action('BTN', 'call', 900), action('BB', 'call', 900)],
+    },
+    {
+      street: 'turn',
+      board: ['5♣'],
+      pot: 5400,
+      actions: [action('BB', 'check'), action('Hero', 'bet', 700), action('BTN', 'call', 700), action('BB', 'call', 700)],
+    },
+    {
+      street: 'river',
+      board: ['9♥'],
+      pot: 7500,
+      actions: [action('BB', 'allIn', 2700), action('Hero', 'bet', 9000), action('BTN', 'call', 9000)],
+    },
+  ],
+  showdown: {
+    players: [
+      { actor: 'BTN', cards: ['7♥', '7♦'], handName: 'Three of a kind, Sevens', mark: '1st' },
+      { actor: 'Hero', handName: 'Pair of Kings, Ace kicker', mark: '2nd' },
+      { actor: 'BB', cards: ['K♣', 'Q♣'], handName: 'Pair of Kings, Queen kicker', mark: '3rd' },
+    ],
+    decision: { text: 'BTN wins', outcome: 'lost' },
+  },
+  actual: { needsCheck: 'Side pot: the App does not settle this hand.' },
+  missingItems: [],
+};
+
+/** P08-K: a royal flush on the board, a tie. L3, Hero at BTN. */
+const HAND_9_TIE = {
+  text: '7♥7♦ r500 BB c / A♠K♠Q♠ BB x b600 BB c / J♠ BB x b450 BB c / T♠ BB x x / BB 9♣9♦',
+  heroCards: ['7♥', '7♦'],
+  heroCardKind: null,
+  streets: [
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 500), action('BB', 'call', 500)] },
+    {
+      street: 'flop',
+      board: ['A♠', 'K♠', 'Q♠'],
+      pot: 1300,
+      actions: [action('BB', 'check'), action('Hero', 'bet', 600), action('BB', 'call', 600)],
+    },
+    {
+      street: 'turn',
+      board: ['J♠'],
+      pot: 2500,
+      actions: [action('BB', 'check'), action('Hero', 'bet', 450), action('BB', 'call', 450)],
+    },
+    { street: 'river', board: ['T♠'], pot: 3400, actions: [action('BB', 'check'), action('Hero', 'check')] },
+  ],
+  showdown: {
+    players: [
+      { actor: 'Hero', handName: 'Royal flush on the board', mark: 'tie' },
+      { actor: 'BB', cards: ['9♣', '9♦'], handName: 'Royal flush on the board', mark: 'tie' },
+    ],
+    decision: { text: 'Tie', outcome: 'split' },
+  },
+  actual: { needsCheck: 'Split pot: the App does not settle this hand.' },
+  missingItems: [],
+};
+
+/** P08-L: fuzzy hole cards and a board with ranks only. L4, Hero at SB. */
+const HAND_17_RANKS_ONLY = {
+  text: 'AKo BTN r750 c / A57 x BTN b675 c / J x BTN b600 c / 2 x BTN x / BTN QQ',
+  heroCards: ['A', 'K'],
+  heroCardKind: 'o',
+  streets: [
+    { street: 'preflop', board: [], actions: [action('BTN', 'raiseTo', 750), action('Hero', 'call', 750)] },
+    {
+      street: 'flop',
+      board: ['A', '5', '7'],
+      pot: 2100,
+      actions: [action('Hero', 'check'), action('BTN', 'bet', 675), action('Hero', 'call', 675)],
+    },
+    {
+      street: 'turn',
+      board: ['J'],
+      pot: 3450,
+      actions: [action('Hero', 'check'), action('BTN', 'bet', 600), action('Hero', 'call', 600)],
+    },
+    { street: 'river', board: ['2'], pot: 4650, actions: [action('Hero', 'check'), action('BTN', 'check')] },
+  ],
+  showdown: {
+    players: [
+      { actor: 'Hero', handName: 'Pair of Aces', mark: 'winner' },
+      { actor: 'BTN', cards: ['Q', 'Q'], handName: 'Pair of Queens' },
+    ],
+    decision: { text: 'Hero wins', outcome: 'won', note: 'Ranks only' },
+  },
+  actual: { net: 2550, note: 'Ranks only' },
+  missingItems: [],
+};
+
+/** P08-M: a flush is possible, and the player wrote "lose". L3, Hero at CO. */
+const HAND_10_FLUSH_POSSIBLE = {
+  text: 'AKo r500 BTN c / K♠7♠2♠ b900 BTN c / 5♦ b1000 BTN c / 9♥ b2000 BTN c / BTN JTs lose',
+  heroCards: ['A', 'K'],
+  heroCardKind: 'o',
+  streets: [
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 500), action('BTN', 'call', 500)] },
+    { street: 'flop', board: ['K♠', '7♠', '2♠'], pot: 1500, actions: [action('Hero', 'bet', 900), action('BTN', 'call', 900)] },
+    { street: 'turn', board: ['5♦'], pot: 3300, actions: [action('Hero', 'bet', 1000), action('BTN', 'call', 1000)] },
+    { street: 'river', board: ['9♥'], pot: 5300, actions: [action('Hero', 'bet', 2000), action('BTN', 'call', 2000)] },
+  ],
+  showdown: {
+    players: [
+      { actor: 'Hero', handName: 'Pair of Kings', mark: 'winner' },
+      { actor: 'BTN', cards: ['J', 'T'], cardKind: 's', handName: 'King high' },
+    ],
+    decision: { text: 'Hero wins', outcome: 'won', isUnsure: true, note: 'Ranks only · Flush possible' },
+  },
+  playerResult: 'lost',
+  playerResultHint: 'Add the suits of the BTN cards, or change the result.',
+  missingItems: [],
+};
+
+/** P08-N: one hole card of Hero is not known. L2, Hero at BB. */
+const HAND_7_ONE_CARD_UNKNOWN = {
+  text: 'A? BTN r300 SB c c / A57 SB x x BTN b300 SB f c / J x BTN b225 c / 2 x BTN x / BTN QQ',
+  heroCards: ['A', '?'],
+  heroCardKind: null,
+  streets: [
+    {
+      street: 'preflop',
+      board: [],
+      actions: [action('BTN', 'raiseTo', 300), action('SB', 'call', 300), action('Hero', 'call', 300)],
+    },
+    {
+      street: 'flop',
+      board: ['A', '5', '7'],
+      pot: 1050,
+      actions: [
+        action('SB', 'check'),
+        action('Hero', 'check'),
+        action('BTN', 'bet', 300),
+        action('SB', 'fold'),
+        action('Hero', 'call', 300),
+      ],
+    },
+    {
+      street: 'turn',
+      board: ['J'],
+      pot: 1650,
+      actions: [action('Hero', 'check'), action('BTN', 'bet', 225), action('Hero', 'call', 225)],
+    },
+    { street: 'river', board: ['2'], pot: 2100, actions: [action('Hero', 'check'), action('BTN', 'check')] },
+  ],
+  showdown: {
+    players: [
+      { actor: 'Hero', handName: '—' },
+      { actor: 'BTN', cards: ['Q', 'Q'], handName: 'Pair of Queens' },
+    ],
+    decision: { text: 'Unknown', outcome: null, hint: 'Add the second card of Hero to get a decision.' },
+  },
+  missingItems: ['holeCards', 'result'],
+};
+
+const STANDARD_RECORDS = [
+  EXAMPLE_HAND_3,
+  EXAMPLE_HAND_1,
+  EXAMPLE_HAND_2,
+  DRAFT_26_COMPLETED,
+  HAND_21,
+  FOLD_WITH_CARDS,
+  PAST_HAND,
+  HAND_15_SIDE_POT,
+  HAND_9_TIE,
+  HAND_17_RANKS_ONLY,
+  HAND_10_FLUSH_POSSIBLE,
+  HAND_7_ONE_CARD_UNKNOWN,
+];
+
+/**
+ * The records of the showdown drafts P08-J to P08-N and of the past hand of
+ * P08-I. In the sample data, the hands #7, #9, #10, #15, and #17 have different
+ * records (records.js): the tool "State list" puts these records in their place
+ * only for the state of the draft. The context values are those of the drafts.
+ */
+const HAND_DETAIL_STATE_RECORDS = {
+  hand15: { handNumber: 15, time: '15:46', level: 'L4', position: 'UTG', chips: 18400, text: HAND_15_SIDE_POT.text },
+  hand9: { handNumber: 9, time: '15:02', level: 'L3', position: 'BTN', chips: 21500, text: HAND_9_TIE.text },
+  hand17: { handNumber: 17, time: '15:56', level: 'L4', position: 'SB', chips: 18400, text: HAND_17_RANKS_ONLY.text },
+  hand10: { handNumber: 10, time: '15:14', level: 'L3', position: 'CO', chips: 21500, text: HAND_10_FLUSH_POSSIBLE.text },
+  hand7: { handNumber: 7, time: '14:52', level: 'L2', position: 'BB', chips: 20000, text: HAND_7_ONE_CARD_UNKNOWN.text, isDraft: true },
+  pastHand: { handNumber: 28, afterHandNumber: 12, savedAt: '16:17', level: 'L3', text: PAST_HAND.text, isDraft: true },
+};
+return Object.freeze({ STANDARD_RECORDS, HAND_DETAIL_STATE_RECORDS });
+})());
+
 // ---- js/sample-data/index.js
 __builtModules.set("js/sample-data/index.js", (() => {
 const { deepFreeze } = __builtModules.get("js/data-utils.js");
@@ -2801,6 +3895,7 @@ const { PART1 } = __builtModules.get("js/sample-data/part1.js");
 const { PART2 } = __builtModules.get("js/sample-data/part2.js");
 const { PART3 } = __builtModules.get("js/sample-data/part3.js");
 const { EARLY_RECORDS, LATE_DRAFT_TEXTS, LATE_HAND_TEXTS, LATE_RECORD_KINDS, LATE_TIME_ANCHORS } = __builtModules.get("js/sample-data/records.js");
+const { HAND_DETAIL_STATE_RECORDS, STANDARD_RECORDS } = __builtModules.get("js/sample-data/standard-records.js");
 /**
  * The one place of the sample data of the prototype. Each page gets its sample
  * data from this module, through a session copy (see situations.js).
@@ -2811,6 +3906,7 @@ const { EARLY_RECORDS, LATE_DRAFT_TEXTS, LATE_HAND_TEXTS, LATE_RECORD_KINDS, LAT
  * Choices where the sample values of the three parts do not agree:
  * - The next hand is hand 28 (Part 2). Part 1 gives hand 24.
  * - The records that no part gives are in records.js.
+ * - The standard records of the sample hands (P08) are in standard-records.js.
  */
 
 const SAMPLE_DATA = deepFreeze({
@@ -2824,6 +3920,8 @@ const SAMPLE_DATA = deepFreeze({
     lateDraftTexts: LATE_DRAFT_TEXTS,
     lateTimeAnchors: LATE_TIME_ANCHORS,
   },
+  standardRecords: STANDARD_RECORDS,
+  handDetailStateRecords: HAND_DETAIL_STATE_RECORDS,
 });
 return Object.freeze({ SAMPLE_DATA });
 })());
@@ -2989,8 +4087,6 @@ const ONE_TAP_COUNT_CHANGES = Object.freeze({
 
 const SAVED_HAND_COUNT_CHANGE = Object.freeze({ recorded: 1, skipped: 0, pending: 0 });
 const DRAFT_COUNT_CHANGE = Object.freeze({ recorded: 1, skipped: 0, pending: 1 });
-const NO_COUNT_CHANGE = Object.freeze({ recorded: 0, skipped: 0, pending: 0 });
-const COMPLETED_DRAFT_COUNT_CHANGE = Object.freeze({ recorded: 0, skipped: 0, pending: -1 });
 
 /** The text that a fold record with hole cards gets after the cards, for example "72o f". */
 const FOLD_ACTION_TEXT = 'f';
@@ -3199,28 +4295,64 @@ function pastHandContext(recordBefore, time) {
  * Changes the text of a saved hand. The Button does not move (Part 2, section 4.3; M4-10-R7).
  * With "Save", a Draft stops being a Draft and gets the mark "To parse". An
  * auto-save keeps the Draft.
+ *
+ * A one-tap fold or skip can also get a text from P08 ("Complete", M4-10-R14).
+ * It keeps its number, its time, and its context, and it becomes a hand. With
+ * "Save", it gets the mark "To parse". An auto-save makes it a Draft.
  * @param {object} tournament - the tournament
  * @param {number} handNumber - the number of the hand
  * @param {{ text: string, isImportant: boolean, isSave: boolean }} change - the change; isSave is true for "Save"
  * @returns {object} the new tournament
- * @throws {RangeError} if no saved hand has this number
+ * @throws {RangeError} if no record has this number
  */
 function updateHand(tournament, handNumber, { text, isImportant, isSave }) {
-  const index = tournament.records.findIndex(
-    (record) => record.handNumber === handNumber && record.kind === RECORD_KIND.HAND,
-  );
-  if (index === -1) {
-    throw new RangeError(`No saved hand has the number ${handNumber}.`);
-  }
+  const index = findRecordIndex(tournament, handNumber);
   const before = tournament.records[index];
-  const after = isSave ? { ...before, text, isImportant, isDraft: false, isToParse: true } : { ...before, text, isImportant };
+  const after = handAfterUpdate(before, { text, isImportant, isSave });
   const records = tournament.records.map((record, position) => (position === index ? after : record));
-  const countChange = before.isDraft && !after.isDraft ? COMPLETED_DRAFT_COUNT_CHANGE : NO_COUNT_CHANGE;
   return {
     ...tournament,
     records,
-    counts: addCounts(tournament.counts, countChange),
+    counts: addCounts(tournament.counts, countChangeOf(before, after)),
     lastResult: isSave ? savedHandResult(handNumber, text, true) : tournament.lastResult,
+  };
+}
+
+/**
+ * Puts a changed record in the place of the record with the same number. The
+ * count "To complete" follows the change of the mark "Draft" (M4-10-R8, R10).
+ * @param {object} tournament - the tournament
+ * @param {object} record - the changed record
+ * @returns {object} the new tournament
+ * @throws {RangeError} if no record has the number of the record
+ */
+function replaceRecord(tournament, record) {
+  const index = findRecordIndex(tournament, record.handNumber);
+  const before = tournament.records[index];
+  const records = tournament.records.map((candidate, position) => (position === index ? record : candidate));
+  return { ...tournament, records, counts: addCounts(tournament.counts, countChangeOf(before, record)) };
+}
+
+/**
+ * Deletes a record (M4-10-R17, R18). The numbers of the other records do not
+ * change, and the deleted number is not used again. The Button and Hero's
+ * position do not move. The counts no longer include the record.
+ * @param {object} tournament - the tournament
+ * @param {number} handNumber - the number of the record
+ * @returns {object} the new tournament
+ * @throws {RangeError} if no record has this number
+ */
+function deleteRecord(tournament, handNumber) {
+  const index = findRecordIndex(tournament, handNumber);
+  const removed = tournament.records[index];
+  const isLastResult = tournament.lastResult && tournament.lastResult.handNumber === handNumber;
+  return {
+    ...tournament,
+    records: tournament.records.filter((record) => record.handNumber !== handNumber),
+    counts: subtractCounts(tournament.counts, recordCounts(removed)),
+    lastResult: isLastResult ? null : tournament.lastResult,
+    continuationHandNumber: tournament.continuationHandNumber === handNumber ? null : tournament.continuationHandNumber,
+    cardKeysHandNumber: tournament.cardKeysHandNumber === handNumber ? null : tournament.cardKeysHandNumber,
   };
 }
 
@@ -3298,6 +4430,28 @@ function afterNewRecord(tournament, record, countChange) {
   };
 }
 
+function handAfterUpdate(before, { text, isImportant, isSave }) {
+  const isOneTap = before.kind !== RECORD_KIND.HAND;
+  const changed = { ...before, kind: RECORD_KIND.HAND, text, isImportant };
+  if (isSave) {
+    return { ...changed, isDraft: false, isToParse: true };
+  }
+  return isOneTap ? { ...changed, isDraft: true } : changed;
+}
+
+/** The counts of one record (M5-04-R2): a skip is skipped, each other record is recorded, a Draft is to complete. */
+function recordCounts(record) {
+  return {
+    recorded: record.kind === RECORD_KIND.SKIP ? 0 : 1,
+    skipped: record.kind === RECORD_KIND.SKIP ? 1 : 0,
+    pending: record.isDraft ? 1 : 0,
+  };
+}
+
+function countChangeOf(before, after) {
+  return subtractCounts(recordCounts(after), recordCounts(before));
+}
+
 function savedHandResult(handNumber, text, isUpdate) {
   return { handNumber, kind: RECORD_KIND.HAND, text, canUndo: false, isUpdate };
 }
@@ -3330,7 +4484,7 @@ function subtractCounts(counts, change) {
 function moveHero(tournament, move) {
   return tournament.heroPosition === null ? null : move(tournament.heroPosition, tournament.playerCount);
 }
-return Object.freeze({ RECORD_KIND, upcomingLevel, buildHandContext, recordOneTap, undoLastOneTap, canAddFoldCards, setCardKeysOpen, setFoldCards, foldRecordText, saveNewHand, savePastHand, pastHandContext, updateHand, clearContinuation, findRecord, recentRecords, draftQueue, lastChipSnapshot });
+return Object.freeze({ RECORD_KIND, upcomingLevel, buildHandContext, recordOneTap, undoLastOneTap, canAddFoldCards, setCardKeysOpen, setFoldCards, foldRecordText, saveNewHand, savePastHand, pastHandContext, updateHand, replaceRecord, deleteRecord, clearContinuation, findRecord, recentRecords, draftQueue, lastChipSnapshot });
 })());
 
 // ---- js/situations.js
@@ -4318,6 +5472,679 @@ function assertTime(timeMs) {
 return Object.freeze({ TIMER_START, TIME_LIMIT_SECONDS, startMeasurement, startAtEvent, addTap, addKeyPress, countUserActions, summarizeMeasurement, isWithinTimeLimit, median });
 })());
 
+// ---- js/cards.js
+__builtModules.set("js/cards.js", (() => {
+/**
+ * The notation of one playing card in the standard records of the prototype.
+ *
+ * A card is a short text with the precision that the player gave (M4-05-R1, R9):
+ * - "A♠": rank and suit.
+ * - "A": rank only. The suit is not known.
+ * - "?": an unknown card.
+ *
+ * The App never adds a suit that the player did not give (M4-05-R2). All
+ * functions are pure.
+ */
+
+const RANKS = Object.freeze(['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6', '5', '4', '3', '2']);
+const SUITS = Object.freeze(['♠', '♥', '♦', '♣']);
+const UNKNOWN_CARD = '?';
+
+/** The three shapes of a card on P08 (M4-05-R9; drafts P08-hand-detail-v2-1 to -5). */
+const CARD_SHAPE = Object.freeze({
+  FULL: 'full',
+  RANK_ONLY: 'rankOnly',
+  UNKNOWN: 'unknown',
+});
+
+/**
+ * Reads a card text.
+ * @param {string} card - for example "A♠", "A", or "?"
+ * @returns {{ rank: string | null, suit: string | null, shape: string }} the parts; null for a part that is not known
+ * @throws {RangeError} if the text is not a card
+ */
+function parseCard(card) {
+  if (card === UNKNOWN_CARD) {
+    return { rank: null, suit: null, shape: CARD_SHAPE.UNKNOWN };
+  }
+  const [rank, suit = null, ...rest] = Array.from(String(card));
+  if (!RANKS.includes(rank) || rest.length > 0 || (suit !== null && !SUITS.includes(suit))) {
+    throw new RangeError(`"${card}" is not a card.`);
+  }
+  return { rank, suit, shape: suit === null ? CARD_SHAPE.RANK_ONLY : CARD_SHAPE.FULL };
+}
+
+/**
+ * Tells if a text is a card of the notation.
+ * @param {unknown} card - the text
+ * @returns {boolean} true for "A♠", "A", or "?"
+ */
+function isCard(card) {
+  if (typeof card !== 'string') {
+    return false;
+  }
+  try {
+    parseCard(card);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Makes a card text from its parts.
+ * @param {string | null} rank - the rank, or null for an unknown card
+ * @param {string | null} suit - the suit, or null when it is not known
+ * @returns {string} for example "A♠", "A", or "?"
+ * @throws {RangeError} if a part is not valid, or if a suit has no rank
+ */
+function formatCard(rank, suit) {
+  if (rank === null) {
+    if (suit !== null) {
+      throw new RangeError('A card with a suit must have a rank.');
+    }
+    return UNKNOWN_CARD;
+  }
+  const card = suit === null ? rank : `${rank}${suit}`;
+  parseCard(card);
+  return card;
+}
+
+/**
+ * Tells if the rank of a card is known.
+ * @param {string} card - the card
+ * @returns {boolean} false for "?"
+ */
+function hasRank(card) {
+  return parseCard(card).rank !== null;
+}
+return Object.freeze({ RANKS, SUITS, UNKNOWN_CARD, CARD_SHAPE, parseCard, isCard, formatCard, hasRank });
+})());
+
+// ---- js/hand-record.js
+__builtModules.set("js/hand-record.js", (() => {
+const { hasRank, parseCard } = __builtModules.get("js/cards.js");
+const { deepCopy, isObject } = __builtModules.get("js/data-utils.js");
+const { SAMPLE_DATA } = __builtModules.get("js/sample-data/index.js");
+const { RECORD_KIND } = __builtModules.get("js/tournament.js");
+const { TOURNAMENT_STATUS } = __builtModules.get("js/tournament-status.js");
+/**
+ * The standard record of a hand (P08) and the changes of the player.
+ *
+ * The prototype has no AI parse and no hand evaluator (POKER-24, B6). The
+ * "parse" finds the standard record of the text in the sample data
+ * (sample-data/standard-records.js). The changes of the player stay in the
+ * record of the tournament, in the field "edits":
+ * { actions: { [fieldId]: { type, chips? } }, readings: { [fieldId]: index },
+ *   cards: { [fieldId]: card }, result: outcome | null, net: number | null }.
+ *
+ * A field ID names one field of the standard record, for example "flop-0" (the
+ * first action of the flop), "hero-1" (the second hole card of Hero),
+ * "board-3" (the turn card), or "player-BTN-0" (a card that BTN showed).
+ *
+ * Sources: "Poker PRD Part 2", M4-03-R12 to R17, M4-05, M4-07, M4-10-R1, R6,
+ * M4-11-R14 to R16, M4-12, and "Poker PRD Part 3", M6-01-R20 (a hand that is
+ * over). All functions are pure.
+ */
+
+const STREET = Object.freeze({ PREFLOP: 'preflop', FLOP: 'flop', TURN: 'turn', RIVER: 'river' });
+
+/** The kinds of an action (M4-07-R1, R10). */
+const ACTION_TYPE = Object.freeze({
+  FOLD: 'fold',
+  CHECK: 'check',
+  CALL: 'call',
+  BET: 'bet',
+  RAISE_TO: 'raiseTo',
+  RAISE_BY: 'raiseBy',
+  ALL_IN: 'allIn',
+});
+
+/** The order of the kinds of an action in the edit panel (draft P08-F). */
+const ACTION_TYPES = Object.freeze(Object.values(ACTION_TYPE));
+
+/** The missing items of a hand (M4-10-R1), in the order of the drafts. */
+const MISSING_ITEM = Object.freeze({ HOLE_CARDS: 'holeCards', ACTIONS: 'actions', RESULT: 'result' });
+
+/** The result of Hero that the player selects (M4-10-A4): "Won", "Lost", "Split pot". */
+const OUTCOME = Object.freeze({ WON: 'won', LOST: 'lost', SPLIT: 'split' });
+
+const HERO = 'Hero';
+const BOARD_SIZE_BEFORE = Object.freeze({ preflop: 0, flop: 0, turn: 3, river: 4 });
+const UNKNOWN_BOARD_SIZE = Object.freeze({ preflop: 0, flop: 3, turn: 1, river: 1 });
+const MISSING_ITEM_ORDER = Object.freeze([MISSING_ITEM.HOLE_CARDS, MISSING_ITEM.ACTIONS, MISSING_ITEM.RESULT]);
+const AMOUNT_TYPES = Object.freeze([ACTION_TYPE.CALL, ACTION_TYPE.BET, ACTION_TYPE.RAISE_TO, ACTION_TYPE.RAISE_BY, ACTION_TYPE.ALL_IN]);
+
+/**
+ * Finds the standard record of a shorthand text: the "parse" of the prototype.
+ * @param {string} text - the text of the record
+ * @param {object[]} [records] - the standard records
+ * @returns {object | null} the standard record, or null if the sample data have none for the text
+ */
+function findStandardRecord(text, records = SAMPLE_DATA.standardRecords) {
+  const trimmed = typeof text === 'string' ? text.trim() : '';
+  if (!trimmed) {
+    return null;
+  }
+  return records.find((record) => record.text === trimmed) ?? null;
+}
+
+/**
+ * Tells if an action kind has an amount.
+ * @param {string} type - an ACTION_TYPE value
+ * @returns {boolean} true for call, bet, raise to, raise by, and all-in
+ */
+function actionHasAmount(type) {
+  return AMOUNT_TYPES.includes(type);
+}
+
+/**
+ * Gives the ID of the field of an action.
+ * @param {string} street - a STREET value
+ * @param {number} index - the index of the action in its street
+ * @returns {string} for example "flop-0"
+ */
+function actionFieldId(street, index) {
+  return `${street}-${index}`;
+}
+
+/**
+ * Gives the changes of the player in a record, with a value for each part.
+ * @param {object} record - the record of the tournament
+ * @returns {{ actions: object, readings: object, cards: object, result: string | null, net: number | null }} the changes
+ */
+function editsOf(record) {
+  const edits = isObject(record.edits) ? record.edits : {};
+  return {
+    actions: isObject(edits.actions) ? edits.actions : {},
+    readings: isObject(edits.readings) ? edits.readings : {},
+    cards: isObject(edits.cards) ? edits.cards : {},
+    result: Object.values(OUTCOME).includes(edits.result) ? edits.result : null,
+    net: Number.isFinite(edits.net) ? edits.net : null,
+  };
+}
+
+/**
+ * Applies the changes of the player to a standard record. The result has the
+ * field ID and the state of each field.
+ * @param {object} standard - the standard record of the sample data
+ * @param {object} record - the record of the tournament, with its "edits"
+ * @returns {object} the record that P08 shows:
+ *   { heroCards, heroCardKind, streets, showdown, result, outcome, actual, playerResult, missingItems }
+ */
+function resolveStandardRecord(standard, record) {
+  const edits = editsOf(record);
+  const heroCards = standard.heroCards.map((card, index) => cardField(`hero-${index}`, card, edits));
+  const heroCardKind = kindWhenNoSuit(standard.heroCardKind, heroCards);
+  const streets = standard.streets.map((street) => resolveStreet(street, edits));
+  const hero = { cards: heroCards, cardKind: heroCardKind };
+  return {
+    heroCards,
+    heroCardKind,
+    streets,
+    showdown: standard.showdown ? resolveShowdown(standard.showdown, hero, streets, edits) : null,
+    result: standard.result ?? null,
+    outcome: edits.result,
+    actual: resolveActual(standard.actual, edits),
+    playerResult: edits.result ?? standard.playerResult ?? null,
+    playerResultHint: standard.playerResultHint ?? null,
+    missingItems: remainingMissingItems(standard, heroCards, edits),
+  };
+}
+
+/**
+ * Gives the missing items that a hand still has after the changes of the player.
+ * @param {object | null} standard - the standard record, or null
+ * @param {object} record - the record of the tournament
+ * @returns {string[]} MISSING_ITEM values
+ */
+function missingItemsOf(standard, record) {
+  return standard ? resolveStandardRecord(standard, record).missingItems : [];
+}
+
+/**
+ * Finds one field of a resolved record.
+ * @param {object} resolved - the result of resolveStandardRecord()
+ * @param {string} fieldId - the field ID
+ * @returns {{ kind: 'action' | 'card', street?: string, field: object } | null} the field, or null
+ */
+function findField(resolved, fieldId) {
+  for (const street of resolved.streets) {
+    const found = street.actions.find((candidate) => candidate.fieldId === fieldId);
+    if (found) {
+      return { kind: 'action', street: street.street, field: found };
+    }
+  }
+  const card = allCardFields(resolved).find((candidate) => candidate.fieldId === fieldId);
+  return card ? { kind: 'card', field: card } : null;
+}
+
+// ---- Changes of the player (each returns a new record) ---------------------
+
+/**
+ * Saves a new value of an action (P08-F). The field is then a fact, with no highlight (M4-03-R16).
+ * @param {object} record - the record
+ * @param {string} fieldId - the field ID of the action
+ * @param {{ type: string, chips?: number | null }} value - the kind and the amount in chips
+ * @returns {object} the new record
+ * @throws {RangeError} if the kind is not known
+ */
+function withActionEdit(record, fieldId, { type, chips = null }) {
+  if (!ACTION_TYPES.includes(type)) {
+    throw new RangeError(`Unknown action "${type}".`);
+  }
+  const value = actionHasAmount(type) ? { type, chips } : { type };
+  return withEdits(record, (edits) => {
+    edits.actions[fieldId] = value;
+    delete edits.readings[fieldId];
+  });
+}
+
+/**
+ * Selects one reading of a field that is not sure (P08-E). The current reading is also a selection.
+ * @param {object} record - the record
+ * @param {string} fieldId - the field ID
+ * @param {number} index - the index of the reading
+ * @returns {object} the new record
+ */
+function withReading(record, fieldId, index) {
+  return withEdits(record, (edits) => {
+    edits.readings[fieldId] = index;
+    delete edits.actions[fieldId];
+  });
+}
+
+/**
+ * Saves a new card (P2-Q34: the panel with rank keys and suit keys).
+ * @param {object} record - the record
+ * @param {string} fieldId - the field ID of the card
+ * @param {string} card - the card, for example "J♠"
+ * @returns {object} the new record
+ * @throws {RangeError} if the card is not valid
+ */
+function withCardEdit(record, fieldId, card) {
+  parseCard(card);
+  return withEdits(record, (edits) => {
+    edits.cards[fieldId] = card;
+  });
+}
+
+/**
+ * Saves the result of Hero that the player selected ("+ Result" or "Edit" of "Your result").
+ * @param {object} record - the record
+ * @param {string} outcome - an OUTCOME value
+ * @returns {object} the new record
+ * @throws {RangeError} if the outcome is not known
+ */
+function withResult(record, outcome) {
+  if (!Object.values(OUTCOME).includes(outcome)) {
+    throw new RangeError(`Unknown result "${outcome}".`);
+  }
+  return withEdits(record, (edits) => {
+    edits.result = outcome;
+  });
+}
+
+/**
+ * Saves the net result that the player typed (M4-12-R7, R8).
+ * @param {object} record - the record
+ * @param {number} chips - the net result in chips, for example -1000
+ * @returns {object} the new record
+ * @throws {RangeError} if the value is not a whole number
+ */
+function withNet(record, chips) {
+  if (!Number.isInteger(chips)) {
+    throw new RangeError(`The net result must be a whole number of chips. Received: ${chips}`);
+  }
+  return withEdits(record, (edits) => {
+    edits.net = chips;
+  });
+}
+
+/**
+ * Saves the context of one hand (P08-O, M4-08-R7). The values are then facts: no highlight.
+ * @param {object} record - the record
+ * @param {{ level: string, blinds: object, heroPosition: string | null }} context - the new values
+ * @returns {object} the new record
+ */
+function withContextEdit(record, { level, blinds, heroPosition }) {
+  return {
+    ...record,
+    isContextConfirmed: true,
+    context: { ...record.context, level, blinds: { ...blinds }, heroPosition, isPositionToCalibrate: false },
+  };
+}
+
+// ---- A hand that is over (Part 3, M6-01-R20) -------------------------------
+
+/**
+ * Tells if the App knows that a hand is over (M6-01-R20): Hero folded, the
+ * record has a showdown or a result, a newer record exists, the tournament is
+ * ended, or the player answered "Hand is over" (M6-01-R21).
+ * @param {object} record - the record
+ * @param {object} tournament - the tournament of the record
+ * @returns {boolean} true if the hand is over
+ */
+function isHandOver(record, tournament) {
+  if (record.isHandOverConfirmed || record.kind === RECORD_KIND.FOLD) {
+    return true;
+  }
+  if (tournament.status === TOURNAMENT_STATUS.ENDED || hasNewerRecord(record, tournament)) {
+    return true;
+  }
+  const standard = findStandardRecord(record.text);
+  if (!standard) {
+    return false;
+  }
+  const resolved = resolveStandardRecord(standard, record);
+  return hasHeroFold(resolved) || resolved.showdown !== null || resolved.result !== null || resolved.outcome !== null;
+}
+
+// ---- Helpers ---------------------------------------------------------------
+
+function withEdits(record, change) {
+  const edits = deepCopy(editsOf(record));
+  change(edits);
+  return { ...record, edits };
+}
+
+function cardField(fieldId, card, edits) {
+  return { fieldId, card: edits.cards[fieldId] ?? card };
+}
+
+/** The mark "o" or "s" shows only while a hole card has no suit (M4-05-A5, A7). */
+function kindWhenNoSuit(kind, cards) {
+  return kind && cards.some((field) => parseCard(field.card).suit === null) ? kind : null;
+}
+
+function resolveStreet(street, edits) {
+  const actions = street.actions.map((base, index) => resolveAction(street.street, base, index, edits));
+  const isKnown = street.board !== null;
+  const board = isKnown
+    ? street.board.map((card, index) => cardField(`board-${BOARD_SIZE_BEFORE[street.street] + index}`, card, edits))
+    : Array.from({ length: UNKNOWN_BOARD_SIZE[street.street] }, () => ({ fieldId: null, card: '?' }));
+  return { street: street.street, isKnown, board, actions, ...resolvePot(street, actions) };
+}
+
+function resolveAction(street, base, index, edits) {
+  const fieldId = actionFieldId(street, index);
+  const shown = { actor: base.actor, sourceText: base.sourceText ?? null, readings: base.readings ?? null };
+  if (edits.actions[fieldId]) {
+    return { ...shown, ...amountOf(edits.actions[fieldId]), fieldId, readingIndex: null, isUnsure: false };
+  }
+  const readingIndex = base.readings && Number.isInteger(edits.readings[fieldId]) ? edits.readings[fieldId] : null;
+  const value = readingIndex !== null && base.readings[readingIndex] ? base.readings[readingIndex] : base;
+  return { ...shown, ...amountOf(value), fieldId, readingIndex, isUnsure: Boolean(base.readings) && readingIndex === null };
+}
+
+function amountOf(value) {
+  const amount = { type: value.type };
+  if ('chips' in value) {
+    amount.chips = value.chips;
+  }
+  if (Number.isFinite(value.totalChips)) {
+    amount.totalChips = value.totalChips;
+  }
+  return amount;
+}
+
+/** A pot that comes from a field that is not sure is also not sure (M4-11-R6). A selected reading gives its pot. */
+function resolvePot(street, actions) {
+  if (!('pot' in street)) {
+    return { hasPot: false, pot: null, isPotUnsure: false };
+  }
+  const source = street.potDependsOn ? actions.find((candidate) => candidate.fieldId === street.potDependsOn) : null;
+  if (!source) {
+    return { hasPot: true, pot: street.pot, isPotUnsure: false };
+  }
+  const reading = source.readingIndex !== null ? source.readings[source.readingIndex] : null;
+  return { hasPot: true, pot: reading ? reading.pot : street.pot, isPotUnsure: source.isUnsure };
+}
+
+function resolveShowdown(showdown, hero, streets, edits) {
+  const board = streets.flatMap((street) => (street.isKnown ? street.board : []));
+  const players = showdown.players.map((player) => {
+    if (player.actor === HERO) {
+      return { actor: HERO, cards: hero.cards, cardKind: hero.cardKind, handName: player.handName, mark: player.mark ?? null };
+    }
+    const cards = player.cards.map((card, index) => cardField(`player-${player.actor}-${index}`, card, edits));
+    const cardKind = kindWhenNoSuit(player.cardKind, cards);
+    return { actor: player.actor, cards, cardKind, handName: player.handName, mark: player.mark ?? null };
+  });
+  return { board, players, decision: { ...showdown.decision, isUnsure: Boolean(showdown.decision.isUnsure) } };
+}
+
+/** The net that the player typed replaces the net of the sample data and the "Needs your check" (M4-12-R8). */
+function resolveActual(actual, edits) {
+  if (edits.net !== null) {
+    return { net: edits.net, note: null, needsCheck: null };
+  }
+  if (!actual) {
+    return null;
+  }
+  if (actual.needsCheck) {
+    return { net: null, note: null, needsCheck: actual.needsCheck };
+  }
+  return { net: actual.net ?? null, note: actual.note ?? null, needsCheck: null };
+}
+
+function remainingMissingItems(standard, heroCards, edits) {
+  const items = standard.missingItems ?? [];
+  return MISSING_ITEM_ORDER.filter((item) => {
+    if (!items.includes(item)) {
+      return false;
+    }
+    if (item === MISSING_ITEM.HOLE_CARDS) {
+      return !heroCards.every((field) => hasRank(field.card));
+    }
+    if (item === MISSING_ITEM.RESULT) {
+      return edits.result === null;
+    }
+    return true;
+  });
+}
+
+function allCardFields(resolved) {
+  const board = resolved.streets.flatMap((street) => street.board.filter((field) => field.fieldId !== null));
+  const players = resolved.showdown
+    ? resolved.showdown.players.filter((player) => player.actor !== HERO).flatMap((player) => player.cards)
+    : [];
+  return [...resolved.heroCards, ...board, ...players];
+}
+
+function hasHeroFold(resolved) {
+  return resolved.streets.some((street) =>
+    street.actions.some((candidate) => candidate.actor === HERO && candidate.type === ACTION_TYPE.FOLD),
+  );
+}
+
+function hasNewerRecord(record, tournament) {
+  const index = tournament.records.findIndex((candidate) => candidate.handNumber === record.handNumber);
+  return index !== -1 && index < tournament.records.length - 1;
+}
+return Object.freeze({ STREET, ACTION_TYPE, ACTION_TYPES, MISSING_ITEM, OUTCOME, findStandardRecord, actionHasAmount, actionFieldId, editsOf, resolveStandardRecord, missingItemsOf, findField, withActionEdit, withReading, withCardEdit, withResult, withNet, withContextEdit, isHandOver });
+})());
+
+// ---- js/hand-detail-view.js
+__builtModules.set("js/hand-detail-view.js", (() => {
+const { parseCard, RANKS, SUITS } = __builtModules.get("js/cards.js");
+const { isObject } = __builtModules.get("js/data-utils.js");
+const { ACTION_TYPES } = __builtModules.get("js/hand-record.js");
+/**
+ * The state of the page P08 (Hand detail) that is not data of the hand: the
+ * panel or the dialog that shows, the missing item that shows its values in
+ * place, and the part of the page to show first. It is the field "handDetail"
+ * of the state of the prototype (app-state.js), or null.
+ *
+ * Shape: { handNumber, panel, openItem, scrollTo, netText, hasNetError }
+ * - panel: null, or one of these (drafts P08-hand-detail-v2-2, -5, and -6):
+ *   - { kind: "readings", fieldId }                            P08-E
+ *   - { kind: "action", fieldId, actionType, amountText, unit, hasError }   P08-F
+ *   - { kind: "card", fieldId, rank, suit }                    P2-Q34
+ *   - { kind: "context", levelText, smallBlindText, bigBlindText, anteText, position, hasError }   P08-O
+ *   - { kind: "delete" }                                       P08-P
+ *   - { kind: "handOver", target }                             P08-Q; target is "P11" or "P15"
+ * - openItem: null, "result" (P08-C), "playerResult", or "net" (the box "Type your net result").
+ * - scrollTo: null, or "river": the page shows the river and the showdown first (P08-J to P08-N).
+ * - netText and hasNetError: the text of the box "Type your net result" after a value that is not valid.
+ *
+ * Typed text stays in the box until the player taps a control. All functions are pure.
+ */
+
+const PANEL_KIND = Object.freeze({
+  READINGS: 'readings',
+  ACTION: 'action',
+  CARD: 'card',
+  CONTEXT: 'context',
+  DELETE: 'delete',
+  HAND_OVER: 'handOver',
+});
+
+const OPEN_ITEM = Object.freeze({ RESULT: 'result', PLAYER_RESULT: 'playerResult', NET: 'net' });
+
+const AMOUNT_INPUT_UNIT = Object.freeze({ CHIPS: 'chips', BIG_BLINDS: 'bigBlinds' });
+
+/** The pages that "AI review" and "Share" open (Part 3). */
+const REVIEW_TARGET = Object.freeze({ AI_REVIEW: 'P11', SHARE: 'P15' });
+
+const SCROLL_TARGET = Object.freeze({ RIVER: 'river' });
+
+/**
+ * Makes the state of P08 for a hand.
+ * @param {number} handNumber - the number of the hand
+ * @param {{ panel?: object | null, openItem?: string | null, scrollTo?: string | null }} [spec] - the parts
+ * @returns {object} the state of the page
+ */
+function createDetailView(handNumber, { panel = null, openItem = null, scrollTo = null } = {}) {
+  return { handNumber, panel, openItem, scrollTo, netText: '', hasNetError: false };
+}
+
+/**
+ * Gives the state of P08 for a hand. A state of a different hand is not used.
+ * @param {object | null} view - the field "handDetail" of the state
+ * @param {number} handNumber - the number of the hand that P08 shows
+ * @returns {object} the state of the page
+ */
+function detailViewFor(view, handNumber) {
+  return view && view.handNumber === handNumber ? view : createDetailView(handNumber);
+}
+
+/**
+ * Makes the panel of an action (P08-F) with the current value of the action.
+ * @param {string} fieldId - the field ID
+ * @param {{ type: string, chips?: number | null }} value - the action that shows now
+ * @returns {object} the panel
+ */
+function createActionPanel(fieldId, value) {
+  const amountText = Number.isFinite(value.chips) ? String(value.chips) : '';
+  return {
+    kind: PANEL_KIND.ACTION,
+    fieldId,
+    actionType: value.type,
+    amountText,
+    unit: AMOUNT_INPUT_UNIT.CHIPS,
+    hasError: false,
+  };
+}
+
+/**
+ * Makes the panel of a card (P2-Q34) with the current card.
+ * @param {string} fieldId - the field ID
+ * @param {string} card - the card that shows now
+ * @returns {object} the panel
+ */
+function createCardPanel(fieldId, card) {
+  const { rank, suit } = parseCard(card);
+  return { kind: PANEL_KIND.CARD, fieldId, rank, suit };
+}
+
+/**
+ * Makes the panel of the context (P08-O) with the context of the hand.
+ * @param {object} context - the context of the hand
+ * @param {string | null} position - the position name of the list, or null
+ * @returns {object} the panel
+ */
+function createContextPanel(context, position) {
+  const blinds = context.blinds ?? {};
+  return {
+    kind: PANEL_KIND.CONTEXT,
+    levelText: context.level ?? '',
+    smallBlindText: textOf(blinds.smallBlind),
+    bigBlindText: textOf(blinds.bigBlind),
+    anteText: textOf(blinds.ante),
+    position,
+    hasError: false,
+  };
+}
+
+/**
+ * Makes sure that a value from the browser storage is a state of P08. The storage is not trusted.
+ * @param {unknown} value - the value
+ * @returns {boolean} true if the value can be used
+ */
+function isValidDetailView(value) {
+  if (!isObject(value) || !Number.isInteger(value.handNumber)) {
+    return false;
+  }
+  if (![null, ...Object.values(OPEN_ITEM)].includes(value.openItem ?? null)) {
+    return false;
+  }
+  if (![null, ...Object.values(SCROLL_TARGET)].includes(value.scrollTo ?? null)) {
+    return false;
+  }
+  if (typeof value.netText !== 'string' || typeof value.hasNetError !== 'boolean') {
+    return false;
+  }
+  return value.panel === null || value.panel === undefined || isValidPanel(value.panel);
+}
+
+function isValidPanel(panel) {
+  if (!isObject(panel)) {
+    return false;
+  }
+  switch (panel.kind) {
+    case PANEL_KIND.READINGS:
+      return typeof panel.fieldId === 'string';
+    case PANEL_KIND.ACTION:
+      return (
+        typeof panel.fieldId === 'string' &&
+        ACTION_TYPES.includes(panel.actionType) &&
+        typeof panel.amountText === 'string' &&
+        Object.values(AMOUNT_INPUT_UNIT).includes(panel.unit)
+      );
+    case PANEL_KIND.CARD:
+      return typeof panel.fieldId === 'string' && isPart(panel.rank, RANKS) && isPart(panel.suit, SUITS);
+    case PANEL_KIND.CONTEXT:
+      return ['levelText', 'smallBlindText', 'bigBlindText', 'anteText'].every((key) => typeof panel[key] === 'string');
+    case PANEL_KIND.DELETE:
+      return true;
+    case PANEL_KIND.HAND_OVER:
+      return Object.values(REVIEW_TARGET).includes(panel.target);
+    default:
+      return false;
+  }
+}
+
+/** A part of a card is null (not known) or a value of the list. */
+function isPart(value, list) {
+  return value === null || list.includes(value);
+}
+
+function textOf(value) {
+  return Number.isFinite(value) ? String(value) : '';
+}
+
+/**
+ * Tells if the card panel can save: a card needs a rank. The suit can stay unknown.
+ * @param {{ rank: string | null }} panel - the card panel
+ * @returns {boolean} true if a rank is selected
+ */
+function canSaveCard(panel) {
+  return panel.rank !== null;
+}
+return Object.freeze({ PANEL_KIND, OPEN_ITEM, AMOUNT_INPUT_UNIT, REVIEW_TARGET, SCROLL_TARGET, createDetailView, detailViewFor, createActionPanel, createCardPanel, createContextPanel, isValidDetailView, canSaveCard });
+})());
+
 // ---- js/results.js
 __builtModules.set("js/results.js", (() => {
 const { isWithinTimeLimit, median, summarizeMeasurement, TIME_LIMIT_SECONDS } = __builtModules.get("js/measurement.js");
@@ -4781,12 +6608,173 @@ function taskNumber(taskId) {
 return Object.freeze({ TEST_TASKS, TEST_SETS, DEFAULT_TEST_SET_ID, findTestTask, findTestSet, testTasksOfSet, isSetAvailable, availableTestSets, matchesExpected, timingNote });
 })());
 
+// ---- js/state-list-hand-detail.js
+__builtModules.set("js/state-list-hand-detail.js", (() => {
+const { CONDITION_ID, NETWORK } = __builtModules.get("js/conditions.js");
+const { deepFreeze } = __builtModules.get("js/data-utils.js");
+const { OPEN_ITEM, PANEL_KIND, REVIEW_TARGET, SCROLL_TARGET } = __builtModules.get("js/hand-detail-view.js");
+const { createRoute } = __builtModules.get("js/navigation.js");
+const { SAMPLE_DATA } = __builtModules.get("js/sample-data/index.js");
+const { SITUATION_ID } = __builtModules.get("js/situations.js");
+const { blindsOf, findLevel } = __builtModules.get("js/structure.js");
+const { RECORD_KIND } = __builtModules.get("js/tournament.js");
+/**
+ * The states of the page P08 (Hand detail) for the tool "State list": the 17
+ * states of the drafts P08-hand-detail-v2-1 to -6 ("Poker PRD Part 2",
+ * section 4.4). Each state is data (see state-list.js). A state of P08 can
+ * also have "detail": the panel, the dialog, or the part of the page to show
+ * first (hand-detail-view.js).
+ *
+ * The drafts P08-J to P08-N use the hands #15, #9, #17, #10, and #7 with
+ * showdowns (POKER-21, D12). In the sample data these hands have different
+ * records. Each of these states puts the record of its draft in the place of
+ * the sample record, with the context values of the draft.
+ */
+
+const STATE_RECORDS = SAMPLE_DATA.handDetailStateRecords;
+const SHOWS_RIVER = Object.freeze({ scrollTo: SCROLL_TARGET.RIVER });
+
+/** The records #1 to #27 have the indexes 0 to 26. */
+function recordIndex(handNumber) {
+  return handNumber - 1;
+}
+
+function blindsOfLevel(levelId) {
+  return blindsOf(findLevel(SAMPLE_DATA.part1.structure, levelId));
+}
+
+/** A hand of a showdown draft, with the context of the draft. */
+function showdownRecord({ handNumber, time, level, position, chips, text, isDraft = false }) {
+  return {
+    handNumber,
+    kind: RECORD_KIND.HAND,
+    text,
+    isImportant: false,
+    isDraft,
+    isPositionToCalibrate: false,
+    isToParse: false,
+    context: { time, level, blinds: blindsOfLevel(level), heroPosition: position, isPositionToCalibrate: false, chips },
+  };
+}
+
+/** The past hand of P08-I: hand 28 after hand 12 (M4-10-R16). */
+function pastHandRecord({ handNumber, afterHandNumber, savedAt, level, text, isDraft }) {
+  return {
+    handNumber,
+    kind: RECORD_KIND.HAND,
+    text,
+    isImportant: false,
+    isDraft,
+    isPositionToCalibrate: false,
+    isToParse: false,
+    isPastHand: true,
+    afterHandNumber,
+    savedAt,
+    context: { time: savedAt, level, blinds: blindsOfLevel(level), heroPosition: null, isPositionToCalibrate: false, chips: null },
+  };
+}
+
+function replaceWith(row) {
+  return { path: `tournament.records.${recordIndex(row.handNumber)}`, value: showdownRecord(row) };
+}
+
+function p08State(stateId, name, handNumber, { conditions = {}, changes = [], detail = null } = {}) {
+  return {
+    stateId,
+    name,
+    group: 'P08',
+    route: createRoute('P08', handNumber),
+    situationId: SITUATION_ID.IN_PROGRESS,
+    conditions,
+    changes,
+    detail,
+  };
+}
+
+const PAST_HAND = STATE_RECORDS.pastHand;
+
+const HAND_DETAIL_STATES = deepFreeze([
+  p08State('P08-A', 'Complete hand with a showdown', 19),
+  p08State('P08-B', 'Draft with unknown items', 26),
+  p08State('P08-C', 'Selection of a missing item', 26, { detail: { openItem: OPEN_ITEM.RESULT } }),
+  p08State('P08-D', 'Fields that are not sure', 21),
+  p08State('P08-E', 'Readings of one field', 21, { detail: { panel: { kind: PANEL_KIND.READINGS, fieldId: 'preflop-1' } } }),
+  p08State('P08-F', 'Edit of one field', 19, {
+    detail: {
+      panel: {
+        kind: PANEL_KIND.ACTION,
+        fieldId: 'flop-0',
+        actionType: 'bet',
+        amountText: '1,250',
+        unit: 'chips',
+        hasError: false,
+      },
+    },
+  }),
+  p08State('P08-G', 'Hand that waits for the parse, no network', 20, {
+    conditions: { [CONDITION_ID.NETWORK]: NETWORK.OFF },
+  }),
+  p08State('P08-H', 'Parse failed, with retry', 20, {
+    changes: [{ path: `tournament.records.${recordIndex(20)}.isParseFailed`, value: true }],
+  }),
+  p08State('P08-I', 'Past hand with the mark "Added later"', PAST_HAND.handNumber, {
+    changes: [
+      { path: 'tournament.records', insertAt: PAST_HAND.afterHandNumber, value: pastHandRecord(PAST_HAND) },
+      { path: 'tournament.nextHandNumber', value: PAST_HAND.handNumber + 1 },
+      { path: 'tournament.counts', value: { recorded: 24, skipped: 4, pending: 4 } },
+    ],
+  }),
+  p08State('P08-J', 'Showdown: 3 players and a side pot', 15, {
+    changes: [replaceWith(STATE_RECORDS.hand15)],
+    detail: SHOWS_RIVER,
+  }),
+  p08State('P08-K', 'Showdown: tie', 9, { changes: [replaceWith(STATE_RECORDS.hand9)], detail: SHOWS_RIVER }),
+  p08State('P08-L', 'Showdown: fuzzy hole cards, ranks only', 17, {
+    changes: [replaceWith(STATE_RECORDS.hand17)],
+    detail: SHOWS_RIVER,
+  }),
+  p08State('P08-M', 'Showdown: flush possible, result differs', 10, {
+    changes: [replaceWith(STATE_RECORDS.hand10)],
+    detail: SHOWS_RIVER,
+  }),
+  p08State('P08-N', 'Showdown: one card unknown', 7, {
+    changes: [replaceWith(STATE_RECORDS.hand7), { path: 'tournament.counts', value: { recorded: 23, skipped: 4, pending: 4 } }],
+    detail: SHOWS_RIVER,
+  }),
+  p08State('P08-O', 'Edit of the context of one hand', 19, {
+    detail: {
+      panel: {
+        kind: PANEL_KIND.CONTEXT,
+        levelText: 'L5',
+        smallBlindText: '200',
+        bigBlindText: '400',
+        anteText: '400',
+        position: 'CO',
+        hasError: false,
+      },
+    },
+  }),
+  p08State('P08-P', 'Delete of a hand: confirmation', 26, { detail: { panel: { kind: PANEL_KIND.DELETE } } }),
+  // P08-Q: the App asks only when it cannot know that the hand is over (M6-01-R20). Hand 26 is then the
+  // newest record: this state deletes the record #27 first. The number 27 is not used again.
+  p08State('P08-Q', 'Question before AI review or share', 26, {
+    changes: [
+      { path: 'tournament.records', removeAt: recordIndex(27) },
+      { path: 'tournament.counts', value: { recorded: 22, skipped: 4, pending: 3 } },
+    ],
+    detail: { panel: { kind: PANEL_KIND.HAND_OVER, target: REVIEW_TARGET.AI_REVIEW } },
+  }),
+]);
+return Object.freeze({ HAND_DETAIL_STATES });
+})());
+
 // ---- js/state-list.js
 __builtModules.set("js/state-list.js", (() => {
 const { deepCopy, deepFreeze, isObject } = __builtModules.get("js/data-utils.js");
 const { createRoute } = __builtModules.get("js/navigation.js");
 const { findAppPage, isAppPageId } = __builtModules.get("js/page-map.js");
 const { CLOCK_STATUS, SITUATION_ID } = __builtModules.get("js/situations.js");
+const { HAND_DETAIL_STATES } = __builtModules.get("js/state-list-hand-detail.js");
 const { RECORD_KIND } = __builtModules.get("js/tournament.js");
 /**
  * The tool "State list": the states of the page drafts that the Human can open
@@ -4797,11 +6785,16 @@ const { RECORD_KIND } = __builtModules.get("js/tournament.js");
  * state needs. A data change is { path, value }: the path of a field of the
  * session data, for example "tournament.clock.status". A path can name an
  * item of a list by its index, for example "tournament.records.26.text".
+ * A change can also add an item to a list ({ path, insertAt, value }) or
+ * remove one ({ path, removeAt }).
  * A state of P07 also has "draft": the input of the page (LISTED_DRAFT_KIND).
- * A later card adds the states of its pages with data only. All functions are pure.
+ * A state of P08 can have "detail": the panel or the dialog of the page
+ * (state-list-hand-detail.js). A later card adds the states of its pages with
+ * data only. All functions are pure.
  *
  * Sources: the drafts SB-status-bar-v2-1 and -2 (Part 1), and the drafts
- * P06-live-main-v2-1 to -3 and P07-hand-input-v2-1 to -4 (Part 2, section 4.4).
+ * P06-live-main-v2-1 to -3, P07-hand-input-v2-1 to -4, and
+ * P08-hand-detail-v2-1 to -6 (Part 2, section 4.4).
  */
 
 /** The kinds of the input of a listed state of P07. */
@@ -4944,6 +6937,8 @@ const STATE_LIST = deepFreeze([
     text: 'QQ r1k BTN c',
     isPickerOpen: true,
   }),
+
+  ...HAND_DETAIL_STATES,
 ]);
 
 /**
@@ -4977,22 +6972,49 @@ function groupStates(list = STATE_LIST) {
 /**
  * Applies the data changes of a state to a copy of the session data.
  * @param {object} data - the session data
- * @param {{ path: string, value: unknown }[]} changes - the changes
+ * @param {{ path: string, value?: unknown, insertAt?: number, removeAt?: number }[]} changes - the changes:
+ *   set the field at the path; with insertAt, add the value to the list at the path; with removeAt, remove one item
  * @returns {object} the changed copy; the input stays the same
- * @throws {RangeError} if a path does not lead to an existing object
+ * @throws {RangeError} if a path does not lead to an existing object or list, or if an index is not in the list
  */
 function applyChanges(data, changes) {
   const copy = deepCopy(data);
-  for (const { path, value } of changes) {
-    const keys = path.split('.');
+  for (const change of changes) {
+    if ('insertAt' in change || 'removeAt' in change) {
+      changeList(copy, change);
+      continue;
+    }
+    const keys = change.path.split('.');
     const fieldName = keys.pop();
-    const target = keys.reduce((current, key) => (isObject(current) ? current[key] : undefined), copy);
+    const target = objectAt(copy, keys);
     if (!isObject(target)) {
       throw new RangeError(`The session data have no object at "${keys.join('.')}".`);
     }
-    target[fieldName] = deepCopy(value);
+    target[fieldName] = deepCopy(change.value);
   }
   return copy;
+}
+
+function changeList(data, { path, insertAt, removeAt, value }) {
+  const list = objectAt(data, path.split('.'));
+  if (!Array.isArray(list)) {
+    throw new RangeError(`The session data have no list at "${path}".`);
+  }
+  const isInsert = insertAt !== undefined;
+  const index = isInsert ? insertAt : removeAt;
+  const lastIndex = isInsert ? list.length : list.length - 1;
+  if (!Number.isInteger(index) || index < 0 || index > lastIndex) {
+    throw new RangeError(`The index ${index} is not in the list at "${path}".`);
+  }
+  if (isInsert) {
+    list.splice(index, 0, deepCopy(value));
+  } else {
+    list.splice(index, 1);
+  }
+}
+
+function objectAt(data, keys) {
+  return keys.reduce((current, key) => (isObject(current) ? current[key] : undefined), data);
 }
 
 function groupTitle(group) {
@@ -5014,6 +7036,7 @@ const { createEntry, findKey, isBlankText, pressKey, removeSelection, replaceEnt
 const { clockTimeText } = __builtModules.get("js/labels.js");
 const { addKeyPress, addTap, startAtEvent, startMeasurement } = __builtModules.get("js/measurement.js");
 const { createRoute, currentRoute, HOME_ROUTE, isValidTrail, popRoute, pushRoute, RESULTS_ROUTE, routesEqual, TASK_ROUTE } = __builtModules.get("js/navigation.js");
+const { createDetailView, isValidDetailView } = __builtModules.get("js/hand-detail-view.js");
 const { findAppPage, isAppPageId, PAGE_ID, TOOL_PAGE_ID } = __builtModules.get("js/page-map.js");
 const { buildTaskRow, TASK_RESULT } = __builtModules.get("js/results.js");
 const { findTestSet, findTestTask, matchesExpected, testTasksOfSet } = __builtModules.get("js/session-plan.js");
@@ -5031,14 +7054,15 @@ const { buildHandContext, clearContinuation, findRecord, foldRecordText, pastHan
  * - conditions: the simulated conditions, for example { network: "on" }.
  * - trail: the routes from which the player came, the current route last.
  * - draft: the input of the page P07, or null.
+ * - handDetail: the panel and the dialog of the page P08, or null (hand-detail-view.js).
  * - test: the test session, or null.
  *
  * Sources: "Poker PRD Part 2", M4-04, M4-09, M4-10, and section 4.3 (the
  * interruption rules), and the measurement rules of the card POKER-13.
  */
 
-/** Version 3 (card POKER-27): Drafts, the card keys, and past hands. A state of version 2 is not used. */
-const STATE_VERSION = 3;
+/** Version 4 (card POKER-28): the state of the page P08. A state of version 3 is not used. */
+const STATE_VERSION = 4;
 
 const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
@@ -5064,6 +7088,7 @@ function createInitialAppState() {
     conditions: defaultConditions(),
     trail: [HOME_ROUTE],
     draft: null,
+    handDetail: null,
     test: null,
   };
 }
@@ -5081,13 +7106,14 @@ function currentPageRoute(state) {
 
 /**
  * Opens a page. The current page goes into the trail. The card keys of P06
- * close, because the player tapped a different control (M4-04-R13).
+ * close, because the player tapped a different control (M4-04-R13). A panel
+ * of P08 closes.
  * @param {object} state - the state
  * @param {object} route - the route of the page
  * @returns {object} the new state
  */
 function navigateTo(state, route) {
-  return { ...withCardKeysClosed(state), trail: pushRoute(state.trail, route) };
+  return { ...withCardKeysClosed(state), handDetail: null, trail: pushRoute(state.trail, route) };
 }
 
 /**
@@ -5099,7 +7125,7 @@ function navigateTo(state, route) {
  * @returns {object} the new state
  */
 function goBack(currentState) {
-  const state = withCardKeysClosed(currentState);
+  const state = { ...withCardKeysClosed(currentState), handDetail: null };
   const trail = popToAvailableRoute(state, state.trail);
   if (trail !== null) {
     return { ...state, trail };
@@ -5136,6 +7162,9 @@ function isRouteAvailable(state, route) {
   }
   if (route.page === PAGE_ID.LIVE_MAIN) {
     return activeTournament(state.data) !== null;
+  }
+  if (route.page === PAGE_ID.HAND_DETAIL) {
+    return Boolean(state.data.tournament) && findRecord(state.data.tournament, Number(route.param)) !== null;
   }
   return true;
 }
@@ -5208,7 +7237,7 @@ function resetFreeSession(state) {
 
 /**
  * Opens a state of the tool "State list": its situation, its conditions, its
- * data changes, and, for P07, the input of the page.
+ * data changes, for P07 the input of the page, and for P08 the panel or the dialog.
  * @param {object} listedState - the state of the list (see state-list.js)
  * @returns {object} the new state, at the page of the listed state
  */
@@ -5219,7 +7248,10 @@ function openListedState(listedState) {
     data: applyChanges(free.data, listedState.changes),
     conditions: normalizeConditions({ ...free.conditions, ...listedState.conditions }),
   };
-  const session = listedState.draft ? { ...changed, draft: createListedDraft(changed.data.tournament, listedState.draft) } : changed;
+  const withDraft = listedState.draft ? { ...changed, draft: createListedDraft(changed.data.tournament, listedState.draft) } : changed;
+  const session = listedState.detail
+    ? { ...withDraft, handDetail: createDetailView(Number(listedState.route.param), listedState.detail) }
+    : withDraft;
   return { ...session, trail: startTrail(session, listedState.route) };
 }
 
@@ -5606,6 +7638,23 @@ function openPastHandDraft(state, nowMs) {
   return navigateTo({ ...state, draft }, HAND_INPUT_ROUTE);
 }
 
+/**
+ * Opens P07 from P08 with the text of a record: "Complete" or "Edit text"
+ * (M4-10-R6, M4-03-R10). The caret is at the end. A one-tap fold or skip opens
+ * with an empty box (M4-10-R14). After "Save", P07 goes back to P08.
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the record
+ * @returns {object} the new state; the same state if P07 cannot show, for example after the end of the tournament
+ */
+function openRecordInput(state, handNumber) {
+  const tournament = activeTournament(state.data);
+  const record = tournament ? findRecord(tournament, handNumber) : null;
+  if (!record) {
+    return state;
+  }
+  return navigateTo({ ...state, draft: recordDraft(record) }, HAND_INPUT_ROUTE);
+}
+
 // ---- P07: hand input -------------------------------------------------------
 
 /**
@@ -5776,6 +7825,9 @@ function isValidAppState(value) {
   if (value.draft !== null && !isValidDraft(value.draft)) {
     return false;
   }
+  if (value.handDetail !== null && !isValidDetailView(value.handDetail)) {
+    return false;
+  }
   if (currentRoute(value.trail).page === PAGE_ID.HAND_INPUT && value.draft === null) {
     return false;
   }
@@ -5937,7 +7989,7 @@ function placeCaret(draft, selection) {
   }
   return replaceEntryText(entry, entry.text, selection.start);
 }
-return Object.freeze({ STATE_VERSION, MODE, SHORTHAND_FIELD_ID, FOLD_CARDS_FIELD_ID, createInitialAppState, currentPageRoute, navigateTo, goBack, isRouteAvailable, startTrail, startFreeSession, resetFreeSession, openListedState, createListedDraft, returnToApp, setCondition, readCondition, closeSession, closeSessionOnResultsPage, startTestSession, currentTask, isMeasuring, beginCurrentTask, endTestSessionEarly, registerTap, registerKeyPress, reportEvent, sessionSnapshot, tapOneTapButton, undoOneTap, toggleCardKeys, closeCardKeys, pressCardKey, openNewDraft, openContinuationDraft, openLastRecord, openPastHandDraft, pressDraftKey, countSystemKeyPress, syncDraftText, toggleImportant, toggleSystemKeyboard, togglePastHandPicker, selectPastHandAnchor, saveDraft, leaveDraft, recoverAfterReload, isValidAppState });
+return Object.freeze({ STATE_VERSION, MODE, SHORTHAND_FIELD_ID, FOLD_CARDS_FIELD_ID, createInitialAppState, currentPageRoute, navigateTo, goBack, isRouteAvailable, startTrail, startFreeSession, resetFreeSession, openListedState, createListedDraft, returnToApp, setCondition, readCondition, closeSession, closeSessionOnResultsPage, startTestSession, currentTask, isMeasuring, beginCurrentTask, endTestSessionEarly, registerTap, registerKeyPress, reportEvent, sessionSnapshot, tapOneTapButton, undoOneTap, toggleCardKeys, closeCardKeys, pressCardKey, openNewDraft, openContinuationDraft, openLastRecord, openPastHandDraft, openRecordInput, pressDraftKey, countSystemKeyPress, syncDraftText, toggleImportant, toggleSystemKeyboard, togglePastHandPicker, selectPastHandAnchor, saveDraft, leaveDraft, recoverAfterReload, isValidAppState });
 })());
 
 // ---- js/ui/dom.js
@@ -6646,6 +8698,2362 @@ function pressKeyButton(context, keyId) {
 return Object.freeze({ P07_PAGE });
 })());
 
+// ---- js/hand-detail-labels.js
+__builtModules.set("js/hand-detail-labels.js", (() => {
+const { formatBigBlinds, formatChips } = __builtModules.get("js/amount.js");
+const { ACTION_TYPE, OUTCOME, STREET } = __builtModules.get("js/hand-record.js");
+/**
+ * The English text of the page P08 (Hand detail). The texts come from the
+ * tables of the texts below the drafts P08-hand-detail-v2-1 to -6 ("Poker PRD
+ * Part 2", section 4.4). A few texts of the prototype are not in the drafts:
+ * they are marked "prototype" below. All functions are pure.
+ */
+
+const SEPARATOR = ' · ';
+const MINUS_SIGN = '−';
+const UNKNOWN_BB_TEXT = '(—)';
+
+const DETAIL_TEXT = Object.freeze({
+  IMPORTANT: 'Important',
+  EDIT: 'Edit',
+  YOUR_TEXT: 'Your text',
+  DRAFT: 'Draft',
+  TO_PARSE: 'To parse',
+  ADDED_LATER: 'Added later',
+  CHECK_THIS: 'Check this',
+  UNKNOWN: 'Unknown',
+  SHOWDOWN: 'Showdown',
+  SYSTEM_DECISION: 'System decision',
+  ACTUAL_RESULT: 'Actual result',
+  YOUR_RESULT: 'Your result',
+  NEEDS_YOUR_CHECK: 'Needs your check',
+  TYPE_NET_RESULT: 'Type your net result',
+  SAVE: 'Save',
+  DIFFERS: 'Differs from the system decision',
+  RESULT: 'Result',
+  MISSING_ITEMS: 'Missing items',
+  STOP_COMPLETING: 'Stop completing',
+  RESULT_OF_HERO: 'Result of Hero',
+  COMPLETE: 'Complete',
+  EDIT_TEXT: 'Edit text',
+  DELETE: 'Delete',
+  AI_REVIEW: 'AI review',
+  SHARE: 'Share',
+  NO_NETWORK: 'No network',
+  PARSE_WHEN_NETWORK: 'The App parses this hand when the network is back.',
+  PARSE_FAILED: 'Parse failed',
+  TRIES_AGAIN: 'The App tries again later.',
+  RETRY: 'Retry',
+  /** Prototype: the line of a hand with network whose text has no standard record (card POKER-28). */
+  NO_PARSE_IN_PROTOTYPE: 'The prototype has no parse for this text.',
+  STANDARD_RECORD: 'Standard record',
+  SHOWS_AFTER_PARSE: 'Shows after the parse',
+  SELECT_READING: 'Select the correct reading',
+  SHOWN_READING: 'the reading that shows now',
+  ENTER_DIFFERENT_VALUE: 'Enter a different value',
+  ACTION: 'Action',
+  AMOUNT: 'Amount',
+  CHIPS: 'Chips',
+  BB: 'BB',
+  DONE: 'Done',
+  /** Prototype: the labels of the card panel (P2-Q34 gives the panel, not its texts). */
+  RANK: 'Rank',
+  SUIT: 'Suit',
+  LEVEL: 'Level',
+  SB: 'SB',
+  ANTE: 'Ante',
+  POSITION: 'Position',
+  CANCEL: 'Cancel',
+  CLOSE: 'Close',
+  DELETE_LINES: Object.freeze([
+    'You cannot get this record back.',
+    'The share links of this hand stop.',
+    'Hand cards in chats stay.',
+  ]),
+  HAND_OVER_TITLE: 'Is this hand over?',
+  HAND_OVER_TEXT: 'AI review and share use only a hand that is over.',
+  HAND_IS_OVER: 'Hand is over',
+  /** Prototype: the messages of a value that is not valid. */
+  AMOUNT_ERROR: 'Type an amount in numbers, for example 1250.',
+  CONTEXT_ERROR: 'Type the Level as L and a number, for example L5, and the blinds in numbers.',
+  NET_ERROR: 'Type the net result in whole chips, for example -1000.',
+});
+
+const STREET_LABELS = Object.freeze({
+  [STREET.PREFLOP]: 'Pre-flop',
+  [STREET.FLOP]: 'Flop',
+  [STREET.TURN]: 'Turn',
+  [STREET.RIVER]: 'River',
+});
+
+const ACTION_LABELS = Object.freeze({
+  [ACTION_TYPE.FOLD]: 'Fold',
+  [ACTION_TYPE.CHECK]: 'Check',
+  [ACTION_TYPE.CALL]: 'Call',
+  [ACTION_TYPE.BET]: 'Bet',
+  [ACTION_TYPE.RAISE_TO]: 'Raise to',
+  [ACTION_TYPE.RAISE_BY]: 'Raise by',
+  [ACTION_TYPE.ALL_IN]: 'All-in',
+});
+
+const MISSING_ITEM_LABELS = Object.freeze({
+  holeCards: '+ Hole cards',
+  actions: '+ Actions after pre-flop',
+  result: '+ Result',
+});
+
+const OUTCOME_LABELS = Object.freeze({ [OUTCOME.WON]: 'Won', [OUTCOME.LOST]: 'Lost', [OUTCOME.SPLIT]: 'Split pot' });
+const OUTCOME_TEXTS = Object.freeze({ [OUTCOME.WON]: 'Hero won', [OUTCOME.LOST]: 'Hero lost', [OUTCOME.SPLIT]: 'Split pot' });
+
+const SHOWDOWN_MARKS = Object.freeze({ winner: 'Winner', tie: 'Tie', '1st': '1st', '2nd': '2nd', '3rd': '3rd' });
+
+const SEMANTIC = Object.freeze({ TOTAL_BET: 'total bet', ADDED: 'added' });
+
+/** The text of a one-tap record on P08 (the notes below the drafts: the page of P08-B). */
+const ONE_TAP_RESULTS = Object.freeze({ fold: 'Fold (cards unknown)', skip: 'Skip' });
+
+/**
+ * The title of P08.
+ * @param {number} handNumber - the number of the hand
+ * @returns {string} for example "Hand 19"
+ */
+function detailTitleText(handNumber) {
+  return `Hand ${handNumber}`;
+}
+
+/**
+ * The first line of the context of a past hand (P08-I, M4-10-R16).
+ * @param {string} savedAt - the time of the input
+ * @param {number} afterHandNumber - the record before the past hand
+ * @returns {string} for example "Added 16:17 · after hand 12"
+ */
+function pastHandAddedText(savedAt, afterHandNumber) {
+  return `Added ${savedAt}${SEPARATOR}after hand ${afterHandNumber}`;
+}
+
+/**
+ * The name of a street.
+ * @param {string} street - a STREET value
+ * @returns {string} for example "Pre-flop"
+ */
+function streetLabel(street) {
+  return STREET_LABELS[street];
+}
+
+/**
+ * The name of an action kind.
+ * @param {string} type - an ACTION_TYPE value
+ * @returns {string} for example "Raise to"
+ */
+function actionLabel(type) {
+  return ACTION_LABELS[type];
+}
+
+/**
+ * The meaning of an amount (M4-07-R7): "added" for a raise by, else "total bet".
+ * @param {string} type - an ACTION_TYPE value
+ * @returns {string} "total bet" or "added"
+ */
+function amountSemanticText(type) {
+  return type === ACTION_TYPE.RAISE_BY ? SEMANTIC.ADDED : SEMANTIC.TOTAL_BET;
+}
+
+/**
+ * The text of a missing item (M4-10-R1).
+ * @param {string} item - a MISSING_ITEM value
+ * @returns {string} for example "+ Result"
+ */
+function missingItemText(item) {
+  return MISSING_ITEM_LABELS[item];
+}
+
+/**
+ * The text of a value of "Result of Hero" (P08-C).
+ * @param {string} outcome - an OUTCOME value
+ * @returns {string} "Won", "Lost", or "Split pot"
+ */
+function outcomeChoiceText(outcome) {
+  return OUTCOME_LABELS[outcome];
+}
+
+/**
+ * The text of a result that the player selected or wrote.
+ * @param {string} outcome - an OUTCOME value
+ * @returns {string} "Hero won", "Hero lost", or "Split pot"
+ */
+function outcomeText(outcome) {
+  return OUTCOME_TEXTS[outcome];
+}
+
+/**
+ * The mark of a player in the showdown (M4-12-R3, R14).
+ * @param {string | null} mark - "winner", "tie", "1st", "2nd", "3rd", or null
+ * @returns {string | null} for example "Winner"
+ */
+function showdownMarkText(mark) {
+  return mark ? SHOWDOWN_MARKS[mark] ?? null : null;
+}
+
+/**
+ * The result text of a one-tap record.
+ * @param {string} kind - "fold" or "skip"
+ * @returns {string} "Fold (cards unknown)" or "Skip"
+ */
+function oneTapResultText(kind) {
+  return ONE_TAP_RESULTS[kind] ?? kind;
+}
+
+/**
+ * The parts of an amount: the chips and the number of BB (M4-03-R12, M5-02-R11).
+ * @param {number | null} chips - the amount; null when it is not known
+ * @param {number | null} bigBlind - the BB of the hand; null when it is not known
+ * @returns {{ chipsText: string, bigBlindsText: string } | null} for example "1,000" and "(2.5BB)"; null for an unknown amount
+ */
+function amountParts(chips, bigBlind) {
+  if (!Number.isFinite(chips)) {
+    return null;
+  }
+  return { chipsText: formatChips(chips), bigBlindsText: bigBlindsText(chips, bigBlind, '') };
+}
+
+/**
+ * The parts of a net result with its sign (M4-12-R7).
+ * @param {number | null} chips - the net result; null when it is not known
+ * @param {number | null} bigBlind - the BB of the hand
+ * @returns {{ chipsText: string, bigBlindsText: string } | null} for example "Net +6,200" and "(+15.5BB)"
+ */
+function netParts(chips, bigBlind) {
+  if (!Number.isFinite(chips)) {
+    return null;
+  }
+  const sign = signOf(chips);
+  return {
+    chipsText: `Net ${sign}${formatChips(Math.abs(chips))}`,
+    bigBlindsText: bigBlindsText(Math.abs(chips), bigBlind, sign),
+  };
+}
+
+/**
+ * The text of a net result, for example "Net +6,200 (+15.5BB)" or "Net Unknown".
+ * @param {number | null} chips - the net result
+ * @param {number | null} bigBlind - the BB of the hand
+ * @returns {string} the text
+ */
+function netText(chips, bigBlind) {
+  const parts = netParts(chips, bigBlind);
+  return parts ? `${parts.chipsText} ${parts.bigBlindsText}` : `Net ${DETAIL_TEXT.UNKNOWN}`;
+}
+
+/**
+ * The text of a pot, for example "Pot 3,000 (7.5BB)" or "Pot Unknown" (M4-07-R8).
+ * @param {number | null} chips - the pot
+ * @param {number | null} bigBlind - the BB of the hand
+ * @returns {string} the text
+ */
+function potText(chips, bigBlind) {
+  const parts = amountParts(chips, bigBlind);
+  return parts ? `Pot ${parts.chipsText} ${parts.bigBlindsText}` : `Pot ${DETAIL_TEXT.UNKNOWN}`;
+}
+
+/**
+ * The text of an action, for example "Raise to 1,000 (2.5BB)", "Check", or
+ * "Raise by 3,000 (7.5BB) · total 4,000 (10BB)".
+ * @param {{ type: string, chips?: number | null, totalChips?: number }} value - the action
+ * @param {number | null} bigBlind - the BB of the hand
+ * @returns {string} the text
+ */
+function actionText(value, bigBlind) {
+  const label = actionLabel(value.type);
+  if (!('chips' in value)) {
+    return label;
+  }
+  const parts = amountParts(value.chips, bigBlind);
+  const amount = parts ? `${parts.chipsText} ${parts.bigBlindsText}` : DETAIL_TEXT.UNKNOWN;
+  const total = Number.isFinite(value.totalChips) ? `${SEPARATOR}total ${formatAmount(value.totalChips, bigBlind)}` : '';
+  return `${label} ${amount}${total}`;
+}
+
+/**
+ * The second line of a reading (P08-E).
+ * @param {{ type: string, chips: number, totalChips?: number }} reading - the reading
+ * @param {number | null} bigBlind - the BB of the hand
+ * @param {boolean} isShown - true for the reading that shows now
+ * @returns {string} for example "Total bet 3,000 · the reading that shows now"
+ */
+function readingDetailText(reading, bigBlind, isShown) {
+  const detail =
+    reading.type === ACTION_TYPE.RAISE_BY
+      ? `Added amount${SEPARATOR}total bet ${formatAmount(reading.totalChips ?? reading.chips, bigBlind)}`
+      : `Total bet ${formatChips(reading.chips)}`;
+  return isShown ? `${detail}${SEPARATOR}${DETAIL_TEXT.SHOWN_READING}` : detail;
+}
+
+/**
+ * The title of the panel of the readings (P08-E).
+ * @param {string} actor - the player of the action
+ * @param {string} sourceText - the words of the text, for example "raise 3k"
+ * @returns {string} for example "BB · raise 3k"
+ */
+function readingsTitleText(actor, sourceText) {
+  return `${actor}${SEPARATOR}${sourceText}`;
+}
+
+/**
+ * The title of the panel of an action (P08-F).
+ * @param {string} street - a STREET value
+ * @param {string} actor - the player of the action
+ * @returns {string} for example "Flop · Hero"
+ */
+function actionPanelTitleText(street, actor) {
+  return `${streetLabel(street)}${SEPARATOR}${actor}`;
+}
+
+/**
+ * The title of the panel of a card (P2-Q34).
+ * @param {string} owner - "Hero", a position, or a street name
+ * @param {number} index - the index of the card of the owner, from 0
+ * @returns {string} for example "Hero · card 2"
+ */
+function cardPanelTitleText(owner, index) {
+  return `${owner}${SEPARATOR}card ${index + 1}`;
+}
+
+/**
+ * The line below the amount of the panel of an action (P08-F), for example
+ * "= 3.13BB (BB 400) · total bet" or "= 1,200 chips (BB 400) · total bet".
+ * @param {number | null} amount - the typed number; null when the box is empty or not valid
+ * @param {'chips' | 'bigBlinds'} unit - the unit of the typed number
+ * @param {string} type - the kind of the action
+ * @param {number | null} bigBlind - the BB of the hand
+ * @returns {string} the text; only the meaning when no number is typed
+ */
+function amountConversionText(amount, unit, type, bigBlind) {
+  const semantic = amountSemanticText(type);
+  if (!Number.isFinite(amount)) {
+    return semantic;
+  }
+  const isBigBlindKnown = Number.isFinite(bigBlind) && bigBlind > 0;
+  const bigBlindNote = isBigBlindKnown ? `(BB ${formatChips(bigBlind)})` : '(BB unknown)';
+  let converted;
+  if (unit === 'bigBlinds') {
+    converted = isBigBlindKnown ? `${formatChips(amount * bigBlind)} chips` : '— chips';
+  } else {
+    converted = isBigBlindKnown ? `${formatBigBlinds(amount / bigBlind)}BB` : '— BB';
+  }
+  return `= ${converted} ${bigBlindNote}${SEPARATOR}${semantic}`;
+}
+
+/**
+ * The title of the panel of the context (P08-O).
+ * @param {number} handNumber - the number of the hand
+ * @returns {string} for example "Hand 19: context"
+ */
+function contextPanelTitleText(handNumber) {
+  return `Hand ${handNumber}: context`;
+}
+
+/**
+ * The note of the panel of the context (P08-O, M4-08-R7).
+ * @param {number} handNumber - the number of the hand
+ * @returns {string} for example "This change applies to hand 19 only."
+ */
+function contextPanelNoteText(handNumber) {
+  return `This change applies to hand ${handNumber} only.`;
+}
+
+/**
+ * The title of the confirmation of a delete (P08-P, M4-10-R17).
+ * @param {number} handNumber - the number of the hand
+ * @returns {string} for example "Delete hand 26?"
+ */
+function deleteTitleText(handNumber) {
+  return `Delete hand ${handNumber}?`;
+}
+
+function formatAmount(chips, bigBlind) {
+  return `${formatChips(chips)} ${bigBlindsText(chips, bigBlind, '')}`;
+}
+
+function bigBlindsText(chips, bigBlind, sign) {
+  const isKnown = Number.isFinite(bigBlind) && bigBlind > 0;
+  return isKnown ? `(${sign}${formatBigBlinds(chips / bigBlind)}BB)` : UNKNOWN_BB_TEXT;
+}
+
+function signOf(chips) {
+  if (chips > 0) {
+    return '+';
+  }
+  return chips < 0 ? MINUS_SIGN : '';
+}
+return Object.freeze({ DETAIL_TEXT, detailTitleText, pastHandAddedText, streetLabel, actionLabel, amountSemanticText, missingItemText, outcomeChoiceText, outcomeText, showdownMarkText, oneTapResultText, amountParts, netParts, netText, potText, actionText, readingDetailText, readingsTitleText, actionPanelTitleText, cardPanelTitleText, amountConversionText, contextPanelTitleText, contextPanelNoteText, deleteTitleText });
+})());
+
+// ---- js/hand-detail-model.js
+__builtModules.set("js/hand-detail-model.js", (() => {
+const { RANKS, SUITS } = __builtModules.get("js/cards.js");
+const { actionPanelTitleText, actionText, amountConversionText, amountParts, amountSemanticText, cardPanelTitleText, contextPanelNoteText, contextPanelTitleText, DETAIL_TEXT, deleteTitleText, detailTitleText, missingItemText, netParts, oneTapResultText, outcomeChoiceText, outcomeText, pastHandAddedText, readingDetailText, readingsTitleText, showdownMarkText, streetLabel } = __builtModules.get("js/hand-detail-labels.js");
+const { AMOUNT_INPUT_UNIT, canSaveCard, OPEN_ITEM, PANEL_KIND } = __builtModules.get("js/hand-detail-view.js");
+const { ACTION_TYPES, actionHasAmount, findField, findStandardRecord, MISSING_ITEM, OUTCOME, resolveStandardRecord, STREET } = __builtModules.get("js/hand-record.js");
+const { readTypedAmount } = __builtModules.get("js/amount.js");
+const { contextParts, handContextText } = __builtModules.get("js/labels.js");
+const { displayPositionNames, shortPositionName } = __builtModules.get("js/positions.js");
+const { RECORD_KIND } = __builtModules.get("js/tournament.js");
+/**
+ * The content of the page P08 (Hand detail) for one record: the model that
+ * ui/detail-view.js shows. All functions are pure.
+ *
+ * P08 has three kinds of content:
+ * - "record": the standard record of the text (P08-A to P08-F, P08-I to P08-Q).
+ * - "waiting": the text has no standard record now: no network, a failed parse,
+ *   or no standard record in the sample data (P08-G, P08-H). The mark is "To parse".
+ * - "oneTap": a one-tap fold or skip with no text. It uses the page of P08-B
+ *   with its own result text (the notes below the drafts).
+ *
+ * Sources: "Poker PRD Part 2", M4-03-R10 to R17, M4-05-R9, M4-07-R7 to R10,
+ * M4-08-R7, M4-09-R11, M4-10-R1 to R10, R16, R17, M4-11-R14 to R16, M4-12, and
+ * the drafts P08-hand-detail-v2-1 to -6. Page "AI review" and "Share" rules:
+ * the main page, section 9.7, and the draft P08-H.
+ */
+
+const DETAIL_CONTENT = Object.freeze({ RECORD: 'record', WAITING: 'waiting', ONE_TAP: 'oneTap' });
+
+const HERO = 'Hero';
+const SEPARATOR = ' · ';
+const OUTCOME_ORDER = Object.freeze([OUTCOME.WON, OUTCOME.LOST, OUTCOME.SPLIT]);
+const STREET_OF_BOARD_CARD = Object.freeze([
+  { street: STREET.FLOP, index: 0 },
+  { street: STREET.FLOP, index: 1 },
+  { street: STREET.FLOP, index: 2 },
+  { street: STREET.TURN, index: 0 },
+  { street: STREET.RIVER, index: 0 },
+]);
+
+/**
+ * Tells which content P08 shows for a record.
+ * @param {object} record - the record
+ * @param {boolean} isNetworkOn - false when the phone has no network
+ * @returns {string} a DETAIL_CONTENT value
+ */
+function detailContentOf(record, isNetworkOn) {
+  if (!record.text && record.kind !== RECORD_KIND.HAND) {
+    return DETAIL_CONTENT.ONE_TAP;
+  }
+  const standard = findStandardRecord(record.text);
+  const isWaitingForNetwork = Boolean(record.isToParse) && !isNetworkOn;
+  return standard && !record.isParseFailed && !isWaitingForNetwork ? DETAIL_CONTENT.RECORD : DETAIL_CONTENT.WAITING;
+}
+
+/**
+ * Builds the content of P08.
+ * @param {{ record: object, tournament: object, isNetworkOn: boolean, view: object }} input
+ *   the record, its tournament, the condition "Network", and the state of the page (hand-detail-view.js)
+ * @returns {object} the model of the page
+ */
+function buildHandDetailModel({ record, tournament, isNetworkOn, view }) {
+  const content = detailContentOf(record, isNetworkOn);
+  const resolved = content === DETAIL_CONTENT.RECORD ? resolveStandardRecord(findStandardRecord(record.text), record) : null;
+  const bigBlind = record.context.blinds ? record.context.blinds.bigBlind : null;
+  const isContextUnsure = Boolean(record.isPastHand) && !record.isContextConfirmed;
+  const shared = { record, bigBlind, isBigBlindsUnsure: isContextUnsure, isControl: content === DETAIL_CONTENT.RECORD };
+  const context = buildContext(record, isContextUnsure);
+  const body = resolved ? buildRecordBody(resolved, shared, view) : buildOtherBody(record, content, isNetworkOn);
+  const missingItems = resolved ? resolved.missingItems : [];
+  return {
+    handNumber: record.handNumber,
+    title: detailTitleText(record.handNumber),
+    isImportant: Boolean(record.isImportant),
+    content,
+    context,
+    marks: buildMarks(record, content),
+    hasLegend: context.isUnsure || Boolean(resolved && hasUnsureField(body)),
+    text: record.text || null,
+    ...body,
+    missing: buildMissing(missingItems, record, view),
+    netInput: { text: view.netText, hasError: view.hasNetError },
+    buttons: buildButtons(record, content, missingItems, isNetworkOn),
+    panel: buildPanel(view.panel, { record, resolved, tournament, bigBlind }),
+  };
+}
+
+// ---- Context, marks, and buttons -------------------------------------------
+
+function buildContext(record, isUnsure) {
+  if (!record.isPastHand) {
+    return { addedText: null, parts: [{ text: handContextText(record.context), isUnsure: false }], isUnsure: false };
+  }
+  const [level, blinds, ...rest] = contextParts(record.context);
+  return {
+    addedText: pastHandAddedText(record.savedAt ?? record.context.time, record.afterHandNumber),
+    parts: [
+      { text: `${level}${SEPARATOR}${blinds}`, isUnsure },
+      { text: `${SEPARATOR}${rest.join(SEPARATOR)}`, isUnsure: false },
+    ],
+    isUnsure,
+  };
+}
+
+function buildMarks(record, content) {
+  const marks = [];
+  if (record.isPastHand) {
+    marks.push(DETAIL_TEXT.ADDED_LATER);
+  }
+  if (record.isDraft) {
+    marks.push(DETAIL_TEXT.DRAFT);
+  }
+  if (content === DETAIL_CONTENT.WAITING) {
+    marks.push(DETAIL_TEXT.TO_PARSE);
+  }
+  return marks;
+}
+
+/**
+ * The two rows of controls. "Complete" for a Draft or a hand with missing items, else
+ * "Edit text" (P2-Q33). "AI review" and "Share" need the network (P08-G). "AI review" also
+ * needs the parse (P08-H).
+ */
+function buildButtons(record, content, missingItems, isNetworkOn) {
+  const isComplete = record.isDraft || missingItems.length > 0 || content !== DETAIL_CONTENT.RECORD;
+  return {
+    first: { text: isComplete ? DETAIL_TEXT.COMPLETE : DETAIL_TEXT.EDIT_TEXT, isAccent: isComplete },
+    aiReview: { isEnabled: isNetworkOn && !record.isParseFailed, isAccent: !isComplete },
+    share: { isEnabled: isNetworkOn },
+  };
+}
+
+function buildMissing(items, record, view) {
+  const isResultOpen = view.openItem === OPEN_ITEM.RESULT;
+  return {
+    items: items.map((item) => ({ id: item, text: missingItemText(item), isOpen: isResultOpen && item === MISSING_ITEM.RESULT })),
+    choices: isResultOpen && items.includes(MISSING_ITEM.RESULT) ? buildOutcomeChoices() : null,
+    canStopCompleting: Boolean(record.isDraft),
+  };
+}
+
+function buildOutcomeChoices() {
+  return {
+    title: DETAIL_TEXT.RESULT_OF_HERO,
+    options: OUTCOME_ORDER.map((outcome) => ({ outcome, text: outcomeChoiceText(outcome) })),
+  };
+}
+
+// ---- The body: standard record, showdown, and results ----------------------
+
+function buildOtherBody(record, content, isNetworkOn) {
+  if (content === DETAIL_CONTENT.ONE_TAP) {
+    return {
+      parseBox: null,
+      streets: [oneTapPreflop(record)],
+      showsParsePlaceholder: false,
+      showdown: null,
+      resultRow: { text: oneTapResultText(record.kind), isUnknown: false },
+      actualRow: null,
+      playerResultRow: null,
+    };
+  }
+  return {
+    parseBox: buildParseBox(record, isNetworkOn),
+    streets: [],
+    showsParsePlaceholder: true,
+    showdown: null,
+    resultRow: null,
+    actualRow: null,
+    playerResultRow: null,
+  };
+}
+
+/** P08-H: a failed parse. P08-G: no network. With a network, the prototype has no parse for the text (card POKER-28). */
+function buildParseBox(record, isNetworkOn) {
+  if (record.isParseFailed) {
+    return { title: DETAIL_TEXT.PARSE_FAILED, text: DETAIL_TEXT.TRIES_AGAIN, hasRetry: true, isAccent: true };
+  }
+  if (!isNetworkOn) {
+    return { title: DETAIL_TEXT.NO_NETWORK, text: DETAIL_TEXT.PARSE_WHEN_NETWORK, hasRetry: false, isAccent: false };
+  }
+  return { title: null, text: DETAIL_TEXT.NO_PARSE_IN_PROTOTYPE, hasRetry: false, isAccent: false };
+}
+
+function oneTapPreflop(record) {
+  const unknownCards = [unknownCard(), unknownCard()];
+  const actions = record.kind === RECORD_KIND.FOLD ? [plainAction(HERO, 'Fold')] : [];
+  return {
+    street: STREET.PREFLOP,
+    label: streetLabel(STREET.PREFLOP),
+    hero: { label: heroLabel(record.context.heroPosition), cards: unknownCards, kind: null },
+    board: [],
+    isKnown: true,
+    pot: null,
+    actions,
+  };
+}
+
+function buildRecordBody(resolved, shared, view) {
+  return {
+    parseBox: null,
+    streets: resolved.streets.map((street) => buildStreet(street, resolved, shared)),
+    showsParsePlaceholder: false,
+    showdown: resolved.showdown ? buildShowdown(resolved.showdown, shared) : null,
+    resultRow: resolved.showdown ? null : buildResultRow(resolved),
+    actualRow: buildActualRow(resolved.actual, shared, view),
+    playerResultRow: resolved.showdown ? buildPlayerResultRow(resolved, view) : null,
+  };
+}
+
+function buildStreet(street, resolved, shared) {
+  const isPreflop = street.street === STREET.PREFLOP;
+  return {
+    street: street.street,
+    label: streetLabel(street.street),
+    hero: isPreflop
+      ? {
+          label: heroLabel(shared.record.context.heroPosition),
+          cards: resolved.heroCards.map((field) => cardModel(field, shared)),
+          kind: resolved.heroCardKind,
+        }
+      : null,
+    board: isPreflop ? [] : street.board.map((field) => cardModel(field, shared)),
+    isKnown: street.isKnown,
+    pot: street.hasPot ? potSegments(street.pot, street.isPotUnsure, shared) : null,
+    actions: street.actions.map((value) => buildAction(value, shared)),
+  };
+}
+
+function buildAction(value, shared) {
+  return {
+    fieldId: value.fieldId,
+    actor: value.actor,
+    segments: actionSegments(value, shared),
+    semantic: 'chips' in value ? amountSemanticText(value.type) : null,
+    isUnsure: value.isUnsure,
+    isControl: shared.isControl,
+  };
+}
+
+function actionSegments(value, shared) {
+  const fullText = actionText(value, shared.bigBlind);
+  const parts = 'chips' in value ? amountParts(value.chips, shared.bigBlind) : null;
+  if (value.isUnsure || !parts || !shared.isBigBlindsUnsure) {
+    return [{ text: fullText, isUnsure: value.isUnsure }];
+  }
+  const head = fullText.slice(0, fullText.indexOf(parts.bigBlindsText));
+  const tail = fullText.slice(head.length + parts.bigBlindsText.length);
+  return [
+    { text: head, isUnsure: false },
+    { text: parts.bigBlindsText, isUnsure: true },
+    { text: tail, isUnsure: false },
+  ].filter((segment) => segment.text !== '');
+}
+
+function potSegments(pot, isPotUnsure, shared) {
+  const parts = amountParts(pot, shared.bigBlind);
+  if (!parts) {
+    return [{ text: `Pot ${DETAIL_TEXT.UNKNOWN}`, isUnsure: isPotUnsure }];
+  }
+  if (isPotUnsure || !shared.isBigBlindsUnsure) {
+    return [{ text: `Pot ${parts.chipsText} ${parts.bigBlindsText}`, isUnsure: isPotUnsure }];
+  }
+  return [
+    { text: `Pot ${parts.chipsText} `, isUnsure: false },
+    { text: parts.bigBlindsText, isUnsure: true },
+  ];
+}
+
+function buildShowdown(showdown, shared) {
+  return {
+    board: showdown.board.map((field) => cardModel(field, shared)),
+    players: showdown.players.map((player) => ({
+      actor: player.actor,
+      cards: player.cards.map((field) => cardModel(field, shared)),
+      kind: player.cardKind,
+      handName: player.handName,
+      markText: showdownMarkText(player.mark),
+    })),
+    decision: {
+      text: showdown.decision.text,
+      isUnsure: showdown.decision.isUnsure,
+      note: showdown.decision.note ?? null,
+    },
+    hint: showdown.decision.hint ?? null,
+  };
+}
+
+/** The row "Result" of a hand with no showdown: the selected result, the result of the record, or "Unknown". */
+function buildResultRow(resolved) {
+  const text = resolved.outcome ? outcomeText(resolved.outcome) : resolved.result;
+  return { text: text ?? DETAIL_TEXT.UNKNOWN, isUnknown: text === null };
+}
+
+function buildActualRow(actual, shared, view) {
+  if (!actual) {
+    return null;
+  }
+  const isInput = actual.needsCheck !== null || view.openItem === OPEN_ITEM.NET;
+  if (isInput) {
+    return { needsCheck: actual.needsCheck, isInput: true, segments: [], note: null };
+  }
+  const parts = netParts(actual.net, shared.bigBlind);
+  const segments = parts
+    ? [
+        { text: `${parts.chipsText} `, isUnsure: false },
+        { text: parts.bigBlindsText, isUnsure: shared.isBigBlindsUnsure },
+      ]
+    : [{ text: `Net ${DETAIL_TEXT.UNKNOWN}`, isUnsure: false }];
+  return { needsCheck: null, isInput: false, segments, note: actual.note };
+}
+
+/** "Your result" (M4-12-R10): the result of the player and the system decision show together. */
+function buildPlayerResultRow(resolved, view) {
+  if (!resolved.playerResult) {
+    return null;
+  }
+  const decisionOutcome = resolved.showdown.decision.outcome ?? null;
+  const differs = decisionOutcome !== null && decisionOutcome !== resolved.playerResult;
+  return {
+    text: outcomeText(resolved.playerResult),
+    differs,
+    hint: differs ? resolved.playerResultHint : null,
+    choices: view.openItem === OPEN_ITEM.PLAYER_RESULT ? buildOutcomeChoices() : null,
+  };
+}
+
+// ---- Panels and dialogs ----------------------------------------------------
+
+function buildPanel(panel, { record, resolved, tournament, bigBlind }) {
+  if (!panel) {
+    return null;
+  }
+  switch (panel.kind) {
+    case PANEL_KIND.READINGS:
+      return resolved ? buildReadingsPanel(panel, resolved, bigBlind) : null;
+    case PANEL_KIND.ACTION:
+      return resolved ? buildActionPanel(panel, resolved, bigBlind) : null;
+    case PANEL_KIND.CARD:
+      return resolved ? buildCardPanel(panel, resolved) : null;
+    case PANEL_KIND.CONTEXT:
+      return buildContextPanel(panel, record, tournament);
+    case PANEL_KIND.DELETE:
+      return { kind: panel.kind, title: deleteTitleText(record.handNumber), lines: DETAIL_TEXT.DELETE_LINES };
+    case PANEL_KIND.HAND_OVER:
+      return { kind: panel.kind, title: DETAIL_TEXT.HAND_OVER_TITLE, text: DETAIL_TEXT.HAND_OVER_TEXT };
+    default:
+      return null;
+  }
+}
+
+function buildReadingsPanel(panel, resolved, bigBlind) {
+  const found = findField(resolved, panel.fieldId);
+  if (!found || found.kind !== 'action' || !found.field.readings) {
+    return null;
+  }
+  const { field } = found;
+  const shownIndex = field.readingIndex ?? (field.isUnsure ? 0 : null);
+  return {
+    kind: panel.kind,
+    title: readingsTitleText(field.actor, field.sourceText ?? ''),
+    subtitle: DETAIL_TEXT.SELECT_READING,
+    options: field.readings.map((reading, index) => ({
+      index,
+      mainText: actionText({ type: reading.type, chips: reading.chips }, bigBlind),
+      detailText: readingDetailText(reading, bigBlind, index === shownIndex),
+      isSelected: index === shownIndex,
+    })),
+  };
+}
+
+function buildActionPanel(panel, resolved, bigBlind) {
+  const found = findField(resolved, panel.fieldId);
+  if (!found || found.kind !== 'action') {
+    return null;
+  }
+  const typed = readTypedAmount(panel.amountText);
+  return {
+    kind: panel.kind,
+    title: actionPanelTitleText(found.street, found.field.actor),
+    types: ACTION_TYPES.map((type) => ({ type, text: actionText({ type }, bigBlind), isSelected: type === panel.actionType })),
+    showsAmount: actionHasAmount(panel.actionType),
+    amountText: panel.amountText,
+    unit: panel.unit,
+    units: [
+      { unit: AMOUNT_INPUT_UNIT.CHIPS, text: DETAIL_TEXT.CHIPS, isSelected: panel.unit === AMOUNT_INPUT_UNIT.CHIPS },
+      { unit: AMOUNT_INPUT_UNIT.BIG_BLINDS, text: DETAIL_TEXT.BB, isSelected: panel.unit === AMOUNT_INPUT_UNIT.BIG_BLINDS },
+    ],
+    conversionText: amountConversionText(typed.value, panel.unit, panel.actionType, bigBlind),
+    errorText: panel.hasError ? DETAIL_TEXT.AMOUNT_ERROR : null,
+  };
+}
+
+function buildCardPanel(panel, resolved) {
+  if (!findField(resolved, panel.fieldId)) {
+    return null;
+  }
+  return {
+    kind: panel.kind,
+    title: cardPanelTitle(panel.fieldId),
+    ranks: RANKS.map((rank) => ({ value: rank, isSelected: rank === panel.rank })),
+    suits: SUITS.map((suit) => ({ value: suit, isSelected: suit === panel.suit })),
+    canSave: canSaveCard(panel),
+  };
+}
+
+function buildContextPanel(panel, record, tournament) {
+  const positions = displayPositionNames(tournament.playerCount);
+  return {
+    kind: panel.kind,
+    title: contextPanelTitleText(record.handNumber),
+    fields: [
+      { id: 'levelText', label: DETAIL_TEXT.LEVEL, text: panel.levelText, isNumber: false },
+      { id: 'smallBlindText', label: DETAIL_TEXT.SB, text: panel.smallBlindText, isNumber: true },
+      { id: 'bigBlindText', label: DETAIL_TEXT.BB, text: panel.bigBlindText, isNumber: true },
+      { id: 'anteText', label: DETAIL_TEXT.ANTE, text: panel.anteText, isNumber: true },
+    ],
+    positions: positions.map((name) => ({ name, isSelected: name === panel.position })),
+    note: contextPanelNoteText(record.handNumber),
+    errorText: panel.hasError ? DETAIL_TEXT.CONTEXT_ERROR : null,
+  };
+}
+
+/** The title of the card panel: "Hero · card 1", "Flop · card 2", "Turn · card 1", or "BTN · card 1". */
+function cardPanelTitle(fieldId) {
+  const [owner, ...rest] = fieldId.split('-');
+  const index = Number(rest.at(-1));
+  if (owner === 'hero') {
+    return cardPanelTitleText(HERO, index);
+  }
+  if (owner === 'board') {
+    const place = STREET_OF_BOARD_CARD[index];
+    return cardPanelTitleText(streetLabel(place.street), place.index);
+  }
+  return cardPanelTitleText(rest.slice(0, -1).join('-'), index);
+}
+
+// ---- Helpers ---------------------------------------------------------------
+
+/** The position of Hero with the names of Part 1: UTG+1 to UTG+3 show as "MP" (P1-C17). */
+function heroLabel(position) {
+  return position ? `${HERO} (${shortPositionName(position)})` : HERO;
+}
+
+function cardModel(field, shared) {
+  return { card: field.card, fieldId: field.fieldId, isControl: shared.isControl && field.fieldId !== null };
+}
+
+function unknownCard() {
+  return { card: '?', fieldId: null, isControl: false };
+}
+
+function plainAction(actor, text) {
+  return { fieldId: null, actor, segments: [{ text, isUnsure: false }], semantic: null, isUnsure: false, isControl: false };
+}
+
+function hasUnsureField(body) {
+  const isAnyUnsure = (segments) => segments.some((segment) => segment.isUnsure);
+  const inStreets = body.streets.some(
+    (street) => (street.pot && isAnyUnsure(street.pot)) || street.actions.some((value) => isAnyUnsure(value.segments)),
+  );
+  return inStreets || Boolean(body.showdown && body.showdown.decision.isUnsure);
+}
+return Object.freeze({ DETAIL_CONTENT, detailContentOf, buildHandDetailModel, cardPanelTitle });
+})());
+
+// ---- js/hand-detail-state.js
+__builtModules.set("js/hand-detail-state.js", (() => {
+const { readTypedAmount, readTypedNet, readTypedWholeNumber } = __builtModules.get("js/amount.js");
+const { navigateTo, openRecordInput } = __builtModules.get("js/app-state.js");
+const { formatCard, hasRank } = __builtModules.get("js/cards.js");
+const { AMOUNT_INPUT_UNIT, canSaveCard, createActionPanel, createCardPanel, createContextPanel, detailViewFor, OPEN_ITEM, PANEL_KIND, REVIEW_TARGET } = __builtModules.get("js/hand-detail-view.js");
+const { actionHasAmount, findField, findStandardRecord, isHandOver, MISSING_ITEM, missingItemsOf, OUTCOME, resolveStandardRecord, withActionEdit, withCardEdit, withContextEdit, withNet, withReading, withResult } = __builtModules.get("js/hand-record.js");
+const { createRoute, popRoute, pushRoute } = __builtModules.get("js/navigation.js");
+const { PAGE_ID } = __builtModules.get("js/page-map.js");
+const { displayPositionNames, positionsFor } = __builtModules.get("js/positions.js");
+const { deleteRecord, findRecord, replaceRecord } = __builtModules.get("js/tournament.js");
+/**
+ * The state transitions of the page P08 (Hand detail). All functions are pure:
+ * each takes the state of the prototype and returns a new state. The page code
+ * (pages/p08-hand-detail.js) counts each tap as a user action before it calls them.
+ *
+ * Each change of the player saves at once (M4-03-R16, M4-10-R6). The prototype
+ * does not calculate the pot, the net result, or the Showdown decision again
+ * after a change (card POKER-28).
+ *
+ * Sources: "Poker PRD Part 2", M4-03-R16, M4-07-R10, M4-08-R7, M4-10-R5 to R10,
+ * R17, R18, M4-12-R7 to R10, P2-Q34, the drafts P08-hand-detail-v2-1 to -6, and
+ * "Poker PRD Part 3", M6-01-R20, R21.
+ */
+
+const LEVEL_PATTERN = /^L([1-9]\d?)$/i;
+const HAND_LIST_ROUTE = createRoute(PAGE_ID.HAND_LIST);
+
+// ---- Marks and simple controls ---------------------------------------------
+
+/**
+ * Sets or removes the mark "Important" of the hand (M4-10-R3).
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @returns {object} the new state
+ */
+function toggleRecordImportant(state, handNumber) {
+  return changeRecord(state, handNumber, (record) => ({ ...record, isImportant: !record.isImportant }));
+}
+
+/**
+ * "Stop completing": the hand leaves the queue "To complete". Its content does not change (M4-10-R10).
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @returns {object} the new state
+ */
+function stopCompleting(state, handNumber) {
+  return changeRecord(state, handNumber, (record) => ({ ...record, isDraft: false, isCompletionStopped: true }));
+}
+
+/**
+ * "Retry" after a failed parse (M4-03-R9). The prototype has no parse: the
+ * failure goes, and the page shows what the sample data give for the text.
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @returns {object} the new state
+ */
+function retryParse(state, handNumber) {
+  return changeRecord(state, handNumber, (record) => ({ ...record, isParseFailed: false }));
+}
+
+/**
+ * Closes the panel or the dialog of P08 ("Cancel", "×", or a tap on the dark page).
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @returns {object} the new state
+ */
+function closePanel(state, handNumber) {
+  return withView(state, { ...viewOf(state, handNumber), panel: null });
+}
+
+// ---- Missing items and the results -----------------------------------------
+
+/**
+ * A tap on a missing item (M4-10-R6). "+ Result" shows its values in place
+ * (P08-C), and a second tap hides them. "+ Hole cards" opens the card panel
+ * for the first card that Hero does not know. "+ Actions after pre-flop" opens
+ * P07 with the text, as "Complete" does.
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @param {string} item - a MISSING_ITEM value
+ * @returns {object} the new state
+ */
+function openMissingItem(state, handNumber, item) {
+  if (item === MISSING_ITEM.ACTIONS) {
+    return openRecordInput(state, handNumber);
+  }
+  if (item === MISSING_ITEM.RESULT) {
+    return toggleOpenItem(state, handNumber, OPEN_ITEM.RESULT);
+  }
+  const resolved = resolvedOf(state, handNumber);
+  const unknown = resolved ? resolved.heroCards.find((field) => !hasRank(field.card)) : null;
+  return unknown ? openPanel(state, handNumber, createCardPanel(unknown.fieldId, unknown.card)) : state;
+}
+
+/**
+ * "Edit" of "Your result": shows the values in place (M4-12-R10).
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @returns {object} the new state
+ */
+function openPlayerResult(state, handNumber) {
+  return toggleOpenItem(state, handNumber, OPEN_ITEM.PLAYER_RESULT);
+}
+
+/**
+ * A tap on a value of "Result of Hero" (P08-C, M4-10-A4). The App saves at
+ * once. A Draft with no more missing items is no longer a Draft (M4-10-R8).
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @param {string} outcome - an OUTCOME value
+ * @returns {object} the new state
+ */
+function selectOutcome(state, handNumber, outcome) {
+  if (!Object.values(OUTCOME).includes(outcome)) {
+    return state;
+  }
+  const changed = changeRecord(state, handNumber, (record) => completeIfNoMissingItems(withResult(record, outcome)));
+  return withView(changed, { ...viewOf(changed, handNumber), openItem: null });
+}
+
+/**
+ * "Edit" of the actual result: shows the box "Type your net result".
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @returns {object} the new state
+ */
+function openNetInput(state, handNumber) {
+  return withView(state, { ...viewOf(state, handNumber), openItem: OPEN_ITEM.NET, netText: '', hasNetError: false });
+}
+
+/**
+ * "Save" of the net result that the player typed (M4-12-R7, R8). A text that is
+ * not a whole number stays in the box with a message.
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @param {string} netText - the typed text, for example "-1000"
+ * @returns {object} the new state
+ */
+function saveNet(state, handNumber, netText) {
+  const chips = readTypedNet(netText);
+  const view = viewOf(state, handNumber);
+  if (chips === null) {
+    return withView(state, { ...view, netText: String(netText ?? ''), hasNetError: true });
+  }
+  const changed = changeRecord(state, handNumber, (record) => withNet(record, chips));
+  return withView(changed, { ...view, openItem: null, netText: '', hasNetError: false });
+}
+
+// ---- Fields of the standard record -----------------------------------------
+
+/**
+ * A tap on a field of the standard record (M4-03-R16). A field that is not sure
+ * shows its readings (P08-E). A different action opens the edit panel (P08-F).
+ * A card opens the card panel (P2-Q34).
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @param {string} fieldId - the field ID
+ * @returns {object} the new state
+ */
+function openField(state, handNumber, fieldId) {
+  const resolved = resolvedOf(state, handNumber);
+  const found = resolved ? findField(resolved, fieldId) : null;
+  if (!found) {
+    return state;
+  }
+  if (found.kind === 'card') {
+    return openPanel(state, handNumber, createCardPanel(fieldId, found.field.card));
+  }
+  if (found.field.isUnsure && found.field.readings) {
+    return openPanel(state, handNumber, { kind: PANEL_KIND.READINGS, fieldId });
+  }
+  return openPanel(state, handNumber, createActionPanel(fieldId, found.field));
+}
+
+/**
+ * Selects one reading (P08-E). The highlight goes, also when the player selects the current reading (M4-03-R16).
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @param {number} index - the index of the reading
+ * @returns {object} the new state
+ */
+function selectReading(state, handNumber, index) {
+  const panel = viewOf(state, handNumber).panel;
+  if (!panel || panel.kind !== PANEL_KIND.READINGS || !Number.isInteger(index)) {
+    return state;
+  }
+  const changed = changeRecord(state, handNumber, (record) => withReading(record, panel.fieldId, index));
+  return closePanel(changed, handNumber);
+}
+
+/**
+ * "Enter a different value" of the readings: the edit panel of the same field (P08-F).
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @returns {object} the new state
+ */
+function enterDifferentValue(state, handNumber) {
+  const panel = viewOf(state, handNumber).panel;
+  const resolved = resolvedOf(state, handNumber);
+  const found = panel && resolved ? findField(resolved, panel.fieldId) : null;
+  if (!found || found.kind !== 'action') {
+    return state;
+  }
+  return openPanel(state, handNumber, createActionPanel(panel.fieldId, found.field));
+}
+
+/**
+ * Selects the kind of the action in the edit panel. The typed amount stays.
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @param {string} actionType - an ACTION_TYPE value
+ * @param {string} amountText - the text of the box "Amount"
+ * @returns {object} the new state
+ */
+function setPanelActionType(state, handNumber, actionType, amountText) {
+  return changeActionPanel(state, handNumber, { actionType, amountText: String(amountText ?? ''), hasError: false });
+}
+
+/**
+ * Selects the unit of the typed amount: chips or BB (M4-06-R4, R5). The typed number stays.
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @param {string} unit - an AMOUNT_INPUT_UNIT value
+ * @param {string} amountText - the text of the box "Amount"
+ * @returns {object} the new state
+ */
+function setPanelAmountUnit(state, handNumber, unit, amountText) {
+  if (!Object.values(AMOUNT_INPUT_UNIT).includes(unit)) {
+    return state;
+  }
+  return changeActionPanel(state, handNumber, { unit, amountText: String(amountText ?? ''), hasError: false });
+}
+
+/**
+ * "Done" of the edit panel (P08-F): the App saves the action at once. An empty
+ * amount is "Unknown". An amount that is not a number keeps the panel open with a message.
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @param {string} amountText - the text of the box "Amount"
+ * @returns {object} the new state
+ */
+function saveActionPanel(state, handNumber, amountText) {
+  const panel = viewOf(state, handNumber).panel;
+  const located = locate(state, handNumber);
+  if (!panel || panel.kind !== PANEL_KIND.ACTION || !located) {
+    return state;
+  }
+  const bigBlind = located.record.context.blinds ? located.record.context.blinds.bigBlind : null;
+  const chips = actionHasAmount(panel.actionType) ? chipsOf(amountText, panel.unit, bigBlind) : null;
+  if (chips === undefined) {
+    return changeActionPanel(state, handNumber, { amountText: String(amountText ?? ''), hasError: true });
+  }
+  const value = { type: panel.actionType, chips };
+  const changed = changeRecord(state, handNumber, (record) => withActionEdit(record, panel.fieldId, value));
+  return closePanel(changed, handNumber);
+}
+
+/**
+ * Selects a rank or a suit in the card panel (P2-Q34). A second tap on the selected suit removes it.
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @param {{ rank?: string, suit?: string }} part - the rank or the suit
+ * @returns {object} the new state
+ */
+function setPanelCardPart(state, handNumber, part) {
+  const view = viewOf(state, handNumber);
+  const panel = view.panel;
+  if (!panel || panel.kind !== PANEL_KIND.CARD) {
+    return state;
+  }
+  const next = { ...panel };
+  if (part.rank !== undefined) {
+    next.rank = part.rank;
+  }
+  if (part.suit !== undefined) {
+    next.suit = panel.suit === part.suit ? null : part.suit;
+  }
+  try {
+    formatCard(next.rank, next.rank === null ? null : next.suit);
+  } catch {
+    return state;
+  }
+  return withView(state, { ...view, panel: next });
+}
+
+/**
+ * "Done" of the card panel: the App saves the card at once. A Draft with no
+ * more missing items is no longer a Draft.
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @returns {object} the new state
+ */
+function saveCardPanel(state, handNumber) {
+  const panel = viewOf(state, handNumber).panel;
+  if (!panel || panel.kind !== PANEL_KIND.CARD || !canSaveCard(panel)) {
+    return state;
+  }
+  const card = formatCard(panel.rank, panel.suit);
+  const changed = changeRecord(state, handNumber, (record) => completeIfNoMissingItems(withCardEdit(record, panel.fieldId, card)));
+  return closePanel(changed, handNumber);
+}
+
+// ---- Context (P08-O) -------------------------------------------------------
+
+/**
+ * "Edit" of the context, or a tap on a highlighted Level (P08-I): the panel of P08-O.
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @returns {object} the new state
+ */
+function openContextPanel(state, handNumber) {
+  const located = locate(state, handNumber);
+  if (!located) {
+    return state;
+  }
+  const { record, tournament } = located;
+  const position = listPositionName(record.context.heroPosition, tournament.playerCount);
+  return openPanel(state, handNumber, createContextPanel(record.context, position));
+}
+
+/**
+ * Selects a position in the panel of the context. The typed values stay.
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @param {string} position - a position name of the list, for example "CO"
+ * @param {object} texts - the texts of the boxes: levelText, smallBlindText, bigBlindText, anteText
+ * @returns {object} the new state
+ */
+function setContextPosition(state, handNumber, position, texts) {
+  const view = viewOf(state, handNumber);
+  const located = locate(state, handNumber);
+  if (!view.panel || view.panel.kind !== PANEL_KIND.CONTEXT || !located) {
+    return state;
+  }
+  if (!displayPositionNames(located.tournament.playerCount).includes(position)) {
+    return state;
+  }
+  return withView(state, { ...view, panel: { ...view.panel, ...contextTexts(texts), position, hasError: false } });
+}
+
+/**
+ * "Save" of the panel of the context (M4-08-R7). The change applies to this
+ * hand only, and the values are facts: no highlight. Values that are not valid
+ * keep the panel open with a message.
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @param {object} texts - the texts of the boxes: levelText, smallBlindText, bigBlindText, anteText
+ * @returns {object} the new state
+ */
+function saveContextPanel(state, handNumber, texts) {
+  const view = viewOf(state, handNumber);
+  if (!view.panel || view.panel.kind !== PANEL_KIND.CONTEXT) {
+    return state;
+  }
+  const typed = contextTexts(texts);
+  const values = readContext(typed);
+  if (!values) {
+    return withView(state, { ...view, panel: { ...view.panel, ...typed, hasError: true } });
+  }
+  const context = { ...values, heroPosition: view.panel.position };
+  const changed = changeRecord(state, handNumber, (record) => withContextEdit(record, context));
+  return closePanel(changed, handNumber);
+}
+
+// ---- Delete, AI review, and share ------------------------------------------
+
+/**
+ * "Delete": the confirmation of P08-P (M4-10-R17).
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @returns {object} the new state
+ */
+function openDeleteDialog(state, handNumber) {
+  return openPanel(state, handNumber, { kind: PANEL_KIND.DELETE });
+}
+
+/**
+ * "Delete" in the confirmation: the record goes (M4-10-R18), and the App shows
+ * P09 in the place of P08. The number of the hand is not used again.
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @returns {object} the new state
+ */
+function confirmDelete(state, handNumber) {
+  if (!locate(state, handNumber)) {
+    return state;
+  }
+  const tournament = deleteRecord(state.data.tournament, handNumber);
+  const trail = pushRoute(popRoute(state.trail), HAND_LIST_ROUTE);
+  return { ...state, data: { ...state.data, tournament }, handDetail: null, trail };
+}
+
+/**
+ * "AI review" or "Share" (Part 3, M6-01-R20, R21). A hand that is over opens
+ * P11 or P15 at once. Else the App asks one time: "Is this hand over?" (P08-Q).
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @param {string} target - a REVIEW_TARGET value
+ * @returns {object} the new state
+ */
+function requestReview(state, handNumber, target) {
+  const located = locate(state, handNumber);
+  if (!located || !Object.values(REVIEW_TARGET).includes(target)) {
+    return state;
+  }
+  if (isHandOver(located.record, located.tournament)) {
+    return navigateTo(state, createRoute(target, handNumber));
+  }
+  return openPanel(state, handNumber, { kind: PANEL_KIND.HAND_OVER, target });
+}
+
+/**
+ * "Hand is over": the App saves the answer and continues to P11 or P15. It does not ask again for this hand.
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @returns {object} the new state
+ */
+function confirmHandOver(state, handNumber) {
+  const panel = viewOf(state, handNumber).panel;
+  if (!panel || panel.kind !== PANEL_KIND.HAND_OVER) {
+    return state;
+  }
+  const changed = changeRecord(state, handNumber, (record) => ({ ...record, isHandOverConfirmed: true }));
+  return navigateTo(changed, createRoute(panel.target, handNumber));
+}
+
+// ---- Helpers ---------------------------------------------------------------
+
+function locate(state, handNumber) {
+  const tournament = state.data ? state.data.tournament : null;
+  const record = tournament ? findRecord(tournament, handNumber) : null;
+  return record ? { tournament, record } : null;
+}
+
+function resolvedOf(state, handNumber) {
+  const located = locate(state, handNumber);
+  const standard = located ? findStandardRecord(located.record.text) : null;
+  return standard ? resolveStandardRecord(standard, located.record) : null;
+}
+
+function viewOf(state, handNumber) {
+  return detailViewFor(state.handDetail, handNumber);
+}
+
+function withView(state, view) {
+  return { ...state, handDetail: view };
+}
+
+function openPanel(state, handNumber, panel) {
+  return withView(state, { ...viewOf(state, handNumber), panel, openItem: null });
+}
+
+function toggleOpenItem(state, handNumber, item) {
+  const view = viewOf(state, handNumber);
+  return withView(state, { ...view, openItem: view.openItem === item ? null : item });
+}
+
+function changeActionPanel(state, handNumber, change) {
+  const view = viewOf(state, handNumber);
+  if (!view.panel || view.panel.kind !== PANEL_KIND.ACTION) {
+    return state;
+  }
+  return withView(state, { ...view, panel: { ...view.panel, ...change } });
+}
+
+function changeRecord(state, handNumber, change) {
+  const located = locate(state, handNumber);
+  if (!located) {
+    return state;
+  }
+  const tournament = replaceRecord(located.tournament, change(located.record));
+  return { ...state, data: { ...state.data, tournament } };
+}
+
+/** A Draft that has no more missing items after a change in place is no longer a Draft (M4-09-R10, M4-10-R8). */
+function completeIfNoMissingItems(record) {
+  const standard = findStandardRecord(record.text);
+  if (!record.isDraft || !standard || missingItemsOf(standard, record).length > 0) {
+    return record;
+  }
+  return { ...record, isDraft: false };
+}
+
+/** Gives the amount in chips; null for an empty box ("Unknown"); undefined for a text that is not valid. */
+function chipsOf(amountText, unit, bigBlind) {
+  const typed = readTypedAmount(amountText);
+  if (typed.isEmpty) {
+    return null;
+  }
+  if (!typed.isValid || typed.value <= 0) {
+    return undefined;
+  }
+  if (unit === AMOUNT_INPUT_UNIT.CHIPS) {
+    return Math.round(typed.value);
+  }
+  return Number.isFinite(bigBlind) && bigBlind > 0 ? Math.round(typed.value * bigBlind) : undefined;
+}
+
+function contextTexts(texts = {}) {
+  return {
+    levelText: String(texts.levelText ?? ''),
+    smallBlindText: String(texts.smallBlindText ?? ''),
+    bigBlindText: String(texts.bigBlindText ?? ''),
+    anteText: String(texts.anteText ?? ''),
+  };
+}
+
+/** Reads the Level and the blinds of P08-O. Returns null if a value is not valid. */
+function readContext(typed) {
+  const levelMatch = LEVEL_PATTERN.exec(typed.levelText.trim());
+  const smallBlind = readTypedWholeNumber(typed.smallBlindText);
+  const bigBlind = readTypedWholeNumber(typed.bigBlindText);
+  const ante = readTypedWholeNumber(typed.anteText);
+  if (!levelMatch || !smallBlind || !bigBlind || ante === null) {
+    return null;
+  }
+  return { level: `L${levelMatch[1]}`, blinds: { smallBlind, bigBlind, ante } };
+}
+
+/** The name of a position in the list of P08-O: MP1 for UTG+1 at a table of 9 players. */
+function listPositionName(position, playerCount) {
+  if (!position) {
+    return null;
+  }
+  const names = displayPositionNames(playerCount);
+  if (names.includes(position)) {
+    return position;
+  }
+  const index = positionsFor(playerCount).indexOf(position);
+  return index === -1 ? null : names[index];
+}
+return Object.freeze({ toggleRecordImportant, stopCompleting, retryParse, closePanel, openMissingItem, openPlayerResult, selectOutcome, openNetInput, saveNet, openField, selectReading, enterDifferentValue, setPanelActionType, setPanelAmountUnit, saveActionPanel, setPanelCardPart, saveCardPanel, openContextPanel, setContextPosition, saveContextPanel, openDeleteDialog, confirmDelete, requestReview, confirmHandOver });
+})());
+
+// ---- js/ui/detail-panels.js
+__builtModules.set("js/ui/detail-panels.js", (() => {
+const { DETAIL_TEXT } = __builtModules.get("js/hand-detail-labels.js");
+const { PANEL_KIND } = __builtModules.get("js/hand-detail-view.js");
+const { buildElement } = __builtModules.get("js/ui/dom.js");
+/**
+ * Shows the panels and the dialogs of the page P08 over the dark page:
+ * - the readings of a field (P08-E) and the edit of an action (P08-F),
+ * - the edit of a card (P2-Q34: the panel of P08-F with rank keys and suit keys),
+ * - the edit of the context (P08-O),
+ * - the confirmation of a delete (P08-P) and the question "Is this hand over?" (P08-Q).
+ * Layout: the drafts P08-hand-detail-v2-2, -5, and -6 of "Poker PRD Part 2".
+ * Typed text goes into the page only as text.
+ */
+
+/** The IDs of the boxes of the panels. The page reads them before it saves. */
+const PANEL_INPUT_ID = Object.freeze({
+  AMOUNT: 'detail-amount',
+  CONVERSION: 'detail-conversion',
+  CONTEXT_PREFIX: 'detail-context-',
+});
+
+const SHEET_BUILDERS = Object.freeze({
+  [PANEL_KIND.READINGS]: buildReadingsSheet,
+  [PANEL_KIND.ACTION]: buildActionSheet,
+  [PANEL_KIND.CARD]: buildCardSheet,
+  [PANEL_KIND.CONTEXT]: buildContextSheet,
+  [PANEL_KIND.DELETE]: buildDeleteDialog,
+  [PANEL_KIND.HAND_OVER]: buildHandOverDialog,
+});
+
+const DIALOG_KINDS = Object.freeze([PANEL_KIND.DELETE, PANEL_KIND.HAND_OVER]);
+
+/**
+ * Shows the panel of the model, or hides the layer.
+ * @param {HTMLElement} layer - the layer of the panels
+ * @param {object | null} panel - the panel model, or null
+ * @param {{ bigBlind: number | null }} context - the BB of the hand, for the line below the amount
+ */
+function renderDetailPanel(layer, panel, { bigBlind }) {
+  layer.hidden = panel === null;
+  if (!panel) {
+    layer.replaceChildren();
+    return;
+  }
+  const isDialog = DIALOG_KINDS.includes(panel.kind);
+  const content = SHEET_BUILDERS[panel.kind](panel, bigBlind);
+  layer.className = isDialog ? 'detail-layer is-dialog' : 'detail-layer';
+  layer.replaceChildren(
+    buildElement('div', { className: isDialog ? 'detail-dialog' : 'detail-sheet', attributes: sheetAttributes(panel) }, content),
+  );
+}
+
+function sheetAttributes(panel) {
+  return { role: DIALOG_KINDS.includes(panel.kind) ? 'alertdialog' : 'dialog', 'aria-label': panel.title };
+}
+
+function buildSheetHeader(title) {
+  return buildElement('div', { className: 'sheet-header' }, [
+    buildElement('h2', { className: 'sheet-title', text: title }),
+    buildElement('button', {
+      className: 'picker-close',
+      text: '×',
+      attributes: { type: 'button', 'aria-label': DETAIL_TEXT.CLOSE },
+      data: { control: 'panel-close' },
+    }),
+  ]);
+}
+
+/** P08-E: the readings of a field that is not sure. The current reading is selected. */
+function buildReadingsSheet(panel) {
+  const options = panel.options.map((option) =>
+    buildElement(
+      'button',
+      {
+        className: 'reading',
+        attributes: { type: 'button', 'aria-pressed': String(option.isSelected) },
+        data: { reading: String(option.index) },
+      },
+      [
+        buildElement('span', { className: 'picker-radio', attributes: { 'aria-hidden': 'true' } }),
+        buildElement('span', { className: 'reading-text' }, [
+          buildElement('span', { className: 'reading-main', text: option.mainText }),
+          buildElement('span', { className: 'reading-detail', text: option.detailText }),
+        ]),
+      ],
+    ),
+  );
+  return [
+    buildSheetHeader(panel.title),
+    buildElement('p', { className: 'sheet-subtitle', text: panel.subtitle }),
+    ...options,
+    buildElement('button', {
+      className: 'button button-block',
+      text: DETAIL_TEXT.ENTER_DIFFERENT_VALUE,
+      attributes: { type: 'button' },
+      data: { control: 'readings-different' },
+    }),
+  ];
+}
+
+/** P08-F: the kind of the action, the amount with its unit, and "Done". */
+function buildActionSheet(panel, bigBlind) {
+  const types = panel.types.map((type) =>
+    buildElement('button', {
+      className: type.isSelected ? 'chip is-selected' : 'chip',
+      text: type.text,
+      attributes: { type: 'button', 'aria-pressed': String(type.isSelected) },
+      data: { actionType: type.type },
+    }),
+  );
+  return [
+    buildSheetHeader(panel.title),
+    buildElement('div', { className: 'sheet-label', text: DETAIL_TEXT.ACTION }),
+    buildElement('div', { className: 'chip-row' }, types),
+    panel.showsAmount ? buildAmountPart(panel, bigBlind) : null,
+    panel.errorText ? buildElement('p', { className: 'input-error', text: panel.errorText }) : null,
+    buildElement('div', { className: 'sheet-footer' }, [
+      buildElement('button', {
+        className: 'button button-accent sheet-done',
+        text: DETAIL_TEXT.DONE,
+        attributes: { type: 'button' },
+        data: { control: 'action-done' },
+      }),
+    ]),
+  ];
+}
+
+function buildAmountPart(panel, bigBlind) {
+  const input = buildElement('input', {
+    className: 'text-input',
+    attributes: {
+      id: PANEL_INPUT_ID.AMOUNT,
+      type: 'text',
+      inputmode: 'decimal',
+      autocomplete: 'off',
+      'aria-label': DETAIL_TEXT.AMOUNT,
+    },
+    data: {
+      inputUnit: panel.unit,
+      inputType: panel.types.find((type) => type.isSelected).type,
+      bigBlind: String(bigBlind ?? ''),
+    },
+  });
+  input.value = panel.amountText;
+  const units = panel.units.map((unit) =>
+    buildElement('button', {
+      className: unit.isSelected ? 'unit-option is-selected' : 'unit-option',
+      text: unit.text,
+      attributes: { type: 'button', 'aria-pressed': String(unit.isSelected) },
+      data: { unit: unit.unit },
+    }),
+  );
+  return buildElement('div', {}, [
+    buildElement('div', { className: 'sheet-label', text: DETAIL_TEXT.AMOUNT }),
+    buildElement('div', { className: 'input-row' }, [input, buildElement('div', { className: 'unit-switch' }, units)]),
+    buildElement('p', {
+      className: 'sheet-note',
+      text: panel.conversionText,
+      attributes: { id: PANEL_INPUT_ID.CONVERSION, 'aria-live': 'polite' },
+    }),
+  ]);
+}
+
+/** P2-Q34: the rank keys and the suit keys of one card. A second tap on the selected suit removes it. */
+function buildCardSheet(panel) {
+  const keys = (values, attribute) =>
+    values.map((key) =>
+      buildElement('button', {
+        className: key.isSelected ? 'key card-key is-selected' : 'key card-key',
+        text: key.value,
+        attributes: { type: 'button', 'aria-pressed': String(key.isSelected) },
+        data: { [attribute]: key.value },
+      }),
+    );
+  const done = buildElement('button', {
+    className: 'button button-accent sheet-done',
+    text: DETAIL_TEXT.DONE,
+    attributes: { type: 'button' },
+    data: { control: 'card-done' },
+  });
+  done.disabled = !panel.canSave;
+  return [
+    buildSheetHeader(panel.title),
+    buildElement('div', { className: 'sheet-label', text: DETAIL_TEXT.RANK }),
+    buildElement('div', { className: 'card-panel-keys' }, keys(panel.ranks, 'rank')),
+    buildElement('div', { className: 'sheet-label', text: DETAIL_TEXT.SUIT }),
+    buildElement('div', { className: 'card-panel-keys card-panel-suits' }, keys(panel.suits, 'suit')),
+    buildElement('div', { className: 'sheet-footer' }, [done]),
+  ];
+}
+
+/** P08-O: Level, SB, BB, Ante, and the position of one hand. */
+function buildContextSheet(panel) {
+  const fields = panel.fields.map((field) => {
+    const input = buildElement('input', {
+      className: 'text-input',
+      attributes: {
+        id: `${PANEL_INPUT_ID.CONTEXT_PREFIX}${field.id}`,
+        type: 'text',
+        inputmode: field.isNumber ? 'numeric' : 'text',
+        autocomplete: 'off',
+        autocapitalize: 'characters',
+        'aria-label': field.label,
+      },
+      data: { contextField: field.id },
+    });
+    input.value = field.text;
+    return buildElement('label', { className: 'context-field' }, [
+      buildElement('span', { className: 'sheet-label', text: field.label }),
+      input,
+    ]);
+  });
+  const positions = panel.positions.map((position) =>
+    buildElement('button', {
+      className: position.isSelected ? 'position-key is-selected' : 'position-key',
+      text: position.name,
+      attributes: { type: 'button', 'aria-pressed': String(position.isSelected) },
+      data: { position: position.name },
+    }),
+  );
+  return [
+    buildSheetHeader(panel.title),
+    buildElement('div', { className: 'context-fields' }, fields),
+    buildElement('div', { className: 'sheet-label', text: DETAIL_TEXT.POSITION }),
+    buildElement('div', { className: 'position-keys' }, positions),
+    buildElement('p', { className: 'sheet-note', text: panel.note }),
+    panel.errorText ? buildElement('p', { className: 'input-error', text: panel.errorText }) : null,
+    buildElement('div', { className: 'sheet-footer sheet-footer-two' }, [
+      buildElement('button', {
+        className: 'button',
+        text: DETAIL_TEXT.CANCEL,
+        attributes: { type: 'button' },
+        data: { control: 'panel-close' },
+      }),
+      buildElement('button', {
+        className: 'button button-accent',
+        text: DETAIL_TEXT.SAVE,
+        attributes: { type: 'button' },
+        data: { control: 'context-save' },
+      }),
+    ]),
+  ];
+}
+
+/** P08-P: three lines, "Delete", and "Cancel" (M4-10-R17). */
+function buildDeleteDialog(panel) {
+  return [
+    buildElement('h2', { className: 'dialog-title', text: panel.title }),
+    ...panel.lines.map((line) => buildElement('p', { className: 'dialog-line', text: line })),
+    dialogButton(DETAIL_TEXT.DELETE, 'delete-confirm', true),
+    dialogButton(DETAIL_TEXT.CANCEL, 'panel-close', false),
+  ];
+}
+
+/** P08-Q: "Is this hand over?", "Hand is over", and "Cancel" (Part 3, M6-01-R21). */
+function buildHandOverDialog(panel) {
+  return [
+    buildElement('h2', { className: 'dialog-title', text: panel.title }),
+    buildElement('p', { className: 'dialog-line', text: panel.text }),
+    dialogButton(DETAIL_TEXT.HAND_IS_OVER, 'hand-over-confirm', true),
+    dialogButton(DETAIL_TEXT.CANCEL, 'panel-close', false),
+  ];
+}
+
+function dialogButton(text, control, isAccent) {
+  return buildElement('button', {
+    className: isAccent ? 'button button-accent button-block' : 'button button-block',
+    text,
+    attributes: { type: 'button' },
+    data: { control },
+  });
+}
+return Object.freeze({ PANEL_INPUT_ID, renderDetailPanel });
+})());
+
+// ---- js/ui/card-view.js
+__builtModules.set("js/ui/card-view.js", (() => {
+const { CARD_SHAPE, parseCard } = __builtModules.get("js/cards.js");
+const { buildElement } = __builtModules.get("js/ui/dom.js");
+/**
+ * Draws a playing card with HTML and CSS (M4-03-R17, M4-05-R9). A card has
+ * three shapes (drafts P08-hand-detail-v2-1 to -5):
+ * - rank and suit;
+ * - rank only: the suit is not known, and a dashed line is below the rank;
+ * - unknown card: a dashed frame with "?".
+ * The page never adds a suit that the player did not give.
+ */
+
+const UNKNOWN_CARD_LABEL = 'Unknown card';
+const SUIT_UNKNOWN_LABEL = 'suit unknown';
+
+/**
+ * Makes the element of one card. A card that the player can change is a button with data-field.
+ * @param {{ card: string, fieldId: string | null, isControl: boolean }} model - the card
+ * @returns {HTMLElement} the card
+ */
+function buildCard(model) {
+  const { rank, suit, shape } = parseCard(model.card);
+  const label = cardLabel(rank, suit, shape);
+  const attributes = model.isControl ? { type: 'button', 'aria-label': label } : { role: 'img', 'aria-label': label };
+  return buildElement(
+    model.isControl ? 'button' : 'span',
+    {
+      className: `card card-${shape}`,
+      attributes,
+      data: model.isControl ? { field: model.fieldId } : {},
+    },
+    [
+      buildElement('span', { className: 'card-rank', text: rank ?? '?', attributes: { 'aria-hidden': 'true' } }),
+      shape === CARD_SHAPE.UNKNOWN ? null : buildSuitMark(suit),
+    ],
+  );
+}
+
+/**
+ * Makes a row of cards with the mark "o" or "s" after them when the suits are not known (M4-05-R9).
+ * @param {object[]} cards - the card models
+ * @param {string | null} kind - "o", "s", or null
+ * @returns {HTMLElement} the row
+ */
+function buildCardRow(cards, kind = null) {
+  return buildElement('span', { className: 'card-row' }, [
+    ...cards.map(buildCard),
+    kind ? buildElement('span', { className: 'card-kind', text: kind }) : null,
+  ]);
+}
+
+function buildSuitMark(suit) {
+  if (suit === null) {
+    return buildElement('span', { className: 'card-no-suit', attributes: { 'aria-hidden': 'true' } });
+  }
+  return buildElement('span', { className: 'card-suit', text: suit, attributes: { 'aria-hidden': 'true' } });
+}
+
+function cardLabel(rank, suit, shape) {
+  if (shape === CARD_SHAPE.UNKNOWN) {
+    return UNKNOWN_CARD_LABEL;
+  }
+  return suit === null ? `${rank}, ${SUIT_UNKNOWN_LABEL}` : `${rank}${suit}`;
+}
+return Object.freeze({ buildCard, buildCardRow });
+})());
+
+// ---- js/ui/detail-view.js
+__builtModules.set("js/ui/detail-view.js", (() => {
+const { DETAIL_TEXT } = __builtModules.get("js/hand-detail-labels.js");
+const { buildCardRow } = __builtModules.get("js/ui/card-view.js");
+const { buildElement } = __builtModules.get("js/ui/dom.js");
+/**
+ * Shows the page P08 (Hand detail) from its model (hand-detail-model.js):
+ * the title bar, the context line, the body with the standard record, and the
+ * two rows of controls. The panels and the dialogs are in detail-panels.js.
+ * Layout: the drafts P08-hand-detail-v2-1 to -6 of "Poker PRD Part 2".
+ *
+ * Typed text and the text of the player go into the page only as text. Each
+ * control has a data attribute that pages/p08-hand-detail.js reads.
+ */
+
+/** The ID of the box "Type your net result". */
+const NET_INPUT_ID = 'detail-net-input';
+
+/**
+ * The keyboard of the box "Type your net result". A net result can be
+ * negative (M4-12-R8). The number pads of Safari on iOS ("numeric",
+ * "decimal") have no minus sign, so the box uses the text keyboard.
+ */
+const NET_INPUT_MODE = 'text';
+
+/**
+ * Makes the fixed parts of the page one time: title bar, context, body, controls, and the layer of the panels.
+ * @param {HTMLElement} section - the section of the page
+ */
+function buildDetailFrame(section) {
+  section.replaceChildren(
+    buildElement('div', { className: 'title-bar' }, [
+      buildElement('button', {
+        className: 'title-back',
+        text: '‹',
+        attributes: { type: 'button', 'aria-label': 'Back' },
+        data: { control: 'detail-back' },
+      }),
+      buildElement('h1', { className: 'title-text', attributes: { id: 'detail-title' } }),
+      buildElement('span', { className: 'title-side' }, [
+        buildElement('button', {
+          className: 'title-important',
+          text: DETAIL_TEXT.IMPORTANT,
+          attributes: { type: 'button', id: 'detail-important', 'aria-pressed': 'false' },
+          data: { control: 'important' },
+        }),
+      ]),
+    ]),
+    buildElement('div', { className: 'detail-context', attributes: { id: 'detail-context' } }),
+    buildElement('div', { className: 'detail-body', attributes: { id: 'detail-body' } }),
+    buildElement('div', { className: 'detail-actions', attributes: { id: 'detail-actions' } }),
+    buildElement('div', { className: 'detail-layer', attributes: { id: 'detail-layer', hidden: '' } }),
+  );
+}
+
+/**
+ * Shows the title, the context, the body, and the controls.
+ * @param {HTMLElement} section - the section of the page
+ * @param {object} model - the model of the page
+ */
+function renderDetailPage(section, model) {
+  section.querySelector('#detail-title').textContent = model.title;
+  section.querySelector('#detail-important').setAttribute('aria-pressed', String(model.isImportant));
+  section.querySelector('#detail-context').replaceChildren(...buildContext(model.context));
+  section.querySelector('#detail-body').replaceChildren(...buildBody(model));
+  section.querySelector('#detail-actions').replaceChildren(...buildActions(model.buttons));
+}
+
+// ---- Context ---------------------------------------------------------------
+
+function buildContext(context) {
+  const parts = context.parts.map((part) =>
+    part.isUnsure
+      ? buildElement('button', {
+          className: 'detail-context-part is-unsure',
+          text: part.text,
+          attributes: { type: 'button' },
+          data: { control: 'context-edit' },
+        })
+      : buildElement('span', { className: 'detail-context-part', text: part.text }),
+  );
+  return [
+    buildElement('div', { className: 'detail-context-text' }, [
+      context.addedText ? buildElement('div', { className: 'detail-context-added', text: context.addedText }) : null,
+      buildElement('div', { className: 'detail-context-line' }, parts),
+    ]),
+    buildElement('button', {
+      className: 'link-button',
+      text: DETAIL_TEXT.EDIT,
+      attributes: { type: 'button' },
+      data: { control: 'context-edit' },
+    }),
+  ];
+}
+
+// ---- Body ------------------------------------------------------------------
+
+function buildBody(model) {
+  return [
+    buildMarks(model),
+    model.parseBox ? buildParseBox(model.parseBox) : null,
+    model.text ? buildTextBox(model.text) : null,
+    model.showsParsePlaceholder ? buildParsePlaceholder() : null,
+    model.streets.length > 0 ? buildElement('div', { className: 'record-streets' }, model.streets.map(buildStreet)) : null,
+    model.showdown ? buildShowdown(model.showdown) : null,
+    model.showdown && model.showdown.hint ? buildElement('p', { className: 'detail-hint', text: model.showdown.hint }) : null,
+    model.resultRow ? buildResultRow(model.resultRow) : null,
+    model.actualRow ? buildActualRow(model.actualRow, model) : null,
+    model.playerResultRow ? buildPlayerResultRow(model.playerResultRow) : null,
+    buildMissing(model.missing),
+  ].filter((element) => element !== null);
+}
+
+function buildMarks(model) {
+  if (model.marks.length === 0 && !model.hasLegend) {
+    return null;
+  }
+  return buildElement('div', { className: 'detail-marks' }, [
+    ...model.marks.map((mark) => buildElement('span', { className: 'tag', text: mark })),
+    model.hasLegend
+      ? buildElement('span', { className: 'detail-legend' }, [
+          buildElement('span', { className: 'detail-legend-swatch is-unsure', attributes: { 'aria-hidden': 'true' } }),
+          buildElement('span', { text: DETAIL_TEXT.CHECK_THIS }),
+        ])
+      : null,
+  ]);
+}
+
+function buildParseBox(box) {
+  return buildElement('div', { className: box.isAccent ? 'parse-box is-accent' : 'parse-box', attributes: { role: 'status' } }, [
+    buildElement('div', { className: 'parse-box-text' }, [
+      box.title ? buildElement('div', { className: 'parse-box-title', text: box.title }) : null,
+      buildElement('div', { className: 'parse-box-line', text: box.text }),
+    ]),
+    box.hasRetry
+      ? buildElement('button', {
+          className: 'button button-accent',
+          text: DETAIL_TEXT.RETRY,
+          attributes: { type: 'button' },
+          data: { control: 'retry' },
+        })
+      : null,
+  ]);
+}
+
+function buildTextBox(text) {
+  return buildElement('div', { className: 'your-text' }, [
+    buildElement('div', { className: 'your-text-label', text: DETAIL_TEXT.YOUR_TEXT }),
+    buildElement('div', { className: 'your-text-value', text }),
+  ]);
+}
+
+function buildParsePlaceholder() {
+  return buildElement('div', { className: 'parse-placeholder' }, [
+    buildElement('div', { className: 'parse-placeholder-title', text: DETAIL_TEXT.STANDARD_RECORD }),
+    buildElement('div', { className: 'muted', text: DETAIL_TEXT.SHOWS_AFTER_PARSE }),
+  ]);
+}
+
+function buildStreet(street) {
+  const cards = street.hero
+    ? [
+        buildElement('span', { className: 'street-hero', text: street.hero.label }),
+        buildCardRow(street.hero.cards, street.hero.kind),
+      ]
+    : [buildCardRow(street.board), street.isKnown ? null : buildElement('span', { className: 'muted', text: DETAIL_TEXT.UNKNOWN })];
+  return buildElement('section', { className: 'street', data: { street: street.street } }, [
+    buildElement('div', { className: 'street-head' }, [
+      buildElement('span', { className: 'street-label', text: street.label }),
+      buildElement('span', { className: 'street-cards' }, cards),
+      street.pot ? buildElement('span', { className: 'street-pot' }, buildSegments(street.pot)) : null,
+    ]),
+    ...street.actions.map(buildActionRow),
+  ]);
+}
+
+function buildActionRow(action) {
+  const children = [
+    buildElement('span', { className: 'action-actor', text: action.actor }),
+    buildElement('span', { className: 'action-text' }, buildSegments(action.segments)),
+    buildElement('span', { className: 'action-semantic', text: action.semantic ?? '' }),
+  ];
+  if (!action.isControl) {
+    return buildElement('div', { className: 'action-row' }, children);
+  }
+  return buildElement(
+    'button',
+    { className: 'action-row is-control', attributes: { type: 'button' }, data: { field: action.fieldId } },
+    children,
+  );
+}
+
+/** A field that is not sure has a background color and an underline (M4-11-R7, R14). */
+function buildSegments(segments) {
+  return segments.map((segment) =>
+    buildElement('span', { className: segment.isUnsure ? 'is-unsure' : '', text: segment.text }),
+  );
+}
+
+function buildShowdown(showdown) {
+  const decisionValue = buildElement('span', {
+    className: showdown.decision.isUnsure ? 'showdown-decision is-unsure' : 'showdown-decision',
+    text: showdown.decision.text,
+  });
+  return buildElement('section', { className: 'showdown', data: { street: 'showdown' } }, [
+    buildElement('div', { className: 'showdown-head' }, [
+      buildElement('span', { className: 'showdown-title', text: DETAIL_TEXT.SHOWDOWN }),
+      buildCardRow(showdown.board),
+    ]),
+    ...showdown.players.map((player) =>
+      buildElement('div', { className: 'showdown-player' }, [
+        buildElement('span', { className: 'showdown-actor', text: player.actor }),
+        buildCardRow(player.cards, player.kind),
+        buildElement('span', { className: 'showdown-hand', text: player.handName }),
+        player.markText ? buildElement('span', { className: 'tag', text: player.markText }) : null,
+      ]),
+    ),
+    buildElement('div', { className: 'showdown-decision-row' }, [
+      buildElement('span', { className: 'muted', text: DETAIL_TEXT.SYSTEM_DECISION }),
+      decisionValue,
+    ]),
+    showdown.decision.note ? buildElement('div', { className: 'showdown-note', text: showdown.decision.note }) : null,
+  ]);
+}
+
+function buildResultRow(row) {
+  return buildElement('div', { className: 'result-line' }, [
+    buildElement('span', { className: 'result-line-label', text: DETAIL_TEXT.RESULT }),
+    buildElement('span', { className: row.isUnknown ? 'result-line-value muted' : 'result-line-value', text: row.text }),
+  ]);
+}
+
+function buildActualRow(row, model) {
+  if (row.isInput) {
+    return buildElement('div', { className: 'actual-result' }, [
+      buildElement('div', { className: 'actual-result-head' }, [
+        buildElement('span', { className: 'muted', text: DETAIL_TEXT.ACTUAL_RESULT }),
+        row.needsCheck ? buildElement('span', { className: 'tag', text: DETAIL_TEXT.NEEDS_YOUR_CHECK }) : null,
+      ]),
+      row.needsCheck ? buildElement('p', { className: 'actual-result-reason', text: row.needsCheck }) : null,
+      buildNetInput(model.netInput),
+    ]);
+  }
+  return buildElement('div', { className: 'actual-result' }, [
+    buildElement('div', { className: 'actual-result-head' }, [
+      buildElement('span', { className: 'muted', text: DETAIL_TEXT.ACTUAL_RESULT }),
+      buildElement('span', { className: 'actual-result-net' }, buildSegments(row.segments)),
+      buildElement('button', {
+        className: 'button button-small',
+        text: DETAIL_TEXT.EDIT,
+        attributes: { type: 'button' },
+        data: { control: 'net-edit' },
+      }),
+    ]),
+    row.note ? buildElement('div', { className: 'showdown-note', text: row.note }) : null,
+  ]);
+}
+
+function buildNetInput(netInput) {
+  const input = buildElement('input', {
+    className: 'text-input',
+    attributes: {
+      id: NET_INPUT_ID,
+      type: 'text',
+      inputmode: NET_INPUT_MODE,
+      autocomplete: 'off',
+      placeholder: DETAIL_TEXT.TYPE_NET_RESULT,
+      'aria-label': DETAIL_TEXT.TYPE_NET_RESULT,
+    },
+  });
+  input.value = netInput.text;
+  return buildElement('div', {}, [
+    buildElement('div', { className: 'input-row' }, [
+      input,
+      buildElement('button', {
+        className: 'button',
+        text: DETAIL_TEXT.SAVE,
+        attributes: { type: 'button' },
+        data: { control: 'net-save' },
+      }),
+    ]),
+    netInput.hasError ? buildElement('p', { className: 'input-error', text: DETAIL_TEXT.NET_ERROR }) : null,
+  ]);
+}
+
+function buildPlayerResultRow(row) {
+  return buildElement('div', { className: 'actual-result' }, [
+    buildElement('div', { className: 'actual-result-head' }, [
+      buildElement('span', { className: 'muted', text: DETAIL_TEXT.YOUR_RESULT }),
+      buildElement('span', { className: 'actual-result-net', text: row.text }),
+      buildElement('button', {
+        className: 'button button-small',
+        text: DETAIL_TEXT.EDIT,
+        attributes: { type: 'button', 'aria-expanded': String(row.choices !== null) },
+        data: { control: 'player-result-edit' },
+      }),
+    ]),
+    row.differs ? buildElement('span', { className: 'tag', text: DETAIL_TEXT.DIFFERS }) : null,
+    row.hint ? buildElement('p', { className: 'detail-hint', text: row.hint }) : null,
+    row.choices ? buildChoices(row.choices) : null,
+  ]);
+}
+
+function buildMissing(missing) {
+  if (missing.items.length === 0 && !missing.canStopCompleting) {
+    return null;
+  }
+  const items = missing.items.map((item) =>
+    buildElement('button', {
+      className: item.isOpen ? 'chip is-open' : 'chip',
+      text: item.text,
+      attributes: { type: 'button', 'aria-expanded': String(item.isOpen) },
+      data: { missing: item.id },
+    }),
+  );
+  return buildElement('div', { className: 'missing-items' }, [
+    missing.items.length > 0 ? buildElement('div', { className: 'missing-title', text: DETAIL_TEXT.MISSING_ITEMS }) : null,
+    missing.items.length > 0 ? buildElement('div', { className: 'chip-row' }, items) : null,
+    missing.choices ? buildChoices(missing.choices) : null,
+    missing.canStopCompleting
+      ? buildElement('button', {
+          className: 'link-button stop-completing',
+          text: DETAIL_TEXT.STOP_COMPLETING,
+          attributes: { type: 'button' },
+          data: { control: 'stop-completing' },
+        })
+      : null,
+  ]);
+}
+
+/** P08-C: the values of "+ Result" in place. A tap on a value saves at once. */
+function buildChoices(choices) {
+  return buildElement('div', { className: 'choice-box' }, [
+    buildElement('div', { className: 'choice-title', text: choices.title }),
+    buildElement(
+      'div',
+      { className: 'choice-row' },
+      choices.options.map((option) =>
+        buildElement('button', {
+          className: 'chip',
+          text: option.text,
+          attributes: { type: 'button' },
+          data: { outcome: option.outcome },
+        }),
+      ),
+    ),
+  ]);
+}
+
+// ---- Controls --------------------------------------------------------------
+
+/** The two rows of controls (P08-A and P08-B): "Complete" or "Edit text", "Delete", "AI review", "Share". */
+function buildActions(buttons) {
+  return [
+    actionButton(buttons.first.text, 'complete', { isAccent: buttons.first.isAccent }),
+    actionButton(DETAIL_TEXT.DELETE, 'delete'),
+    actionButton(DETAIL_TEXT.AI_REVIEW, 'ai-review', buttons.aiReview),
+    actionButton(DETAIL_TEXT.SHARE, 'share', buttons.share),
+  ];
+}
+
+function actionButton(text, control, { isAccent = false, isEnabled = true } = {}) {
+  const button = buildElement('button', {
+    className: isAccent && isEnabled ? 'button button-accent' : 'button',
+    text,
+    attributes: { type: 'button' },
+    data: { control },
+  });
+  button.disabled = !isEnabled;
+  return button;
+}
+return Object.freeze({ NET_INPUT_ID, NET_INPUT_MODE, buildDetailFrame, renderDetailPage });
+})());
+
+// ---- js/pages/p08-hand-detail.js
+__builtModules.set("js/pages/p08-hand-detail.js", (() => {
+const { readTypedAmount } = __builtModules.get("js/amount.js");
+const { openRecordInput, readCondition, registerTap } = __builtModules.get("js/app-state.js");
+const { CONDITION_ID, NETWORK } = __builtModules.get("js/conditions.js");
+const { amountConversionText } = __builtModules.get("js/hand-detail-labels.js");
+const { buildHandDetailModel } = __builtModules.get("js/hand-detail-model.js");
+const { closePanel, confirmDelete, confirmHandOver, enterDifferentValue, openContextPanel, openDeleteDialog, openField, openMissingItem, openNetInput, openPlayerResult, requestReview, retryParse, saveActionPanel, saveCardPanel, saveContextPanel, saveNet, selectOutcome, selectReading, setContextPosition, setPanelActionType, setPanelAmountUnit, setPanelCardPart, stopCompleting, toggleRecordImportant } = __builtModules.get("js/hand-detail-state.js");
+const { detailViewFor, OPEN_ITEM, PANEL_KIND, REVIEW_TARGET, SCROLL_TARGET } = __builtModules.get("js/hand-detail-view.js");
+const { currentRoute } = __builtModules.get("js/navigation.js");
+const { PAGE_ID } = __builtModules.get("js/page-map.js");
+const { findRecord } = __builtModules.get("js/tournament.js");
+const { onDataClick } = __builtModules.get("js/ui/dom.js");
+const { PANEL_INPUT_ID, renderDetailPanel } = __builtModules.get("js/ui/detail-panels.js");
+const { buildDetailFrame, NET_INPUT_ID, renderDetailPage } = __builtModules.get("js/ui/detail-view.js");
+/**
+ * The page P08 (Hand detail): the drafts P08-hand-detail-v2-1 to -6 of "Poker
+ * PRD Part 2", section 4.4. The route has the number of the hand, for example
+ * "#/P08/19".
+ *
+ * Entries: a record of the last records of P06 that is not a Draft, and the
+ * links of P09, P14, P18, and P19. "Complete" and "Edit text" open P07; "Save"
+ * in P07 goes back to P08. "AI review" opens P11, and "Share" opens P15.
+ *
+ * Each tap on a control is a user action. A typed value stays in its box until
+ * the player taps "Done" or "Save".
+ */
+
+const SECTION_ID = 'screen-detail';
+const SECTION_CLASS = 'screen screen-detail';
+const CONTEXT_FIELDS = Object.freeze(['levelText', 'smallBlindText', 'bigBlindText', 'anteText']);
+/** The space above the river when the page shows it first (P08-J to P08-N). */
+const SCROLL_MARGIN_PX = 8;
+
+/** The controls of P08 and their transitions. Each gets the state after the tap and the number of the hand. */
+const CONTROLS = Object.freeze({
+  important: toggleRecordImportant,
+  'context-edit': openContextPanel,
+  'stop-completing': stopCompleting,
+  delete: openDeleteDialog,
+  'ai-review': (state, handNumber) => requestReview(state, handNumber, REVIEW_TARGET.AI_REVIEW),
+  share: (state, handNumber) => requestReview(state, handNumber, REVIEW_TARGET.SHARE),
+  retry: retryParse,
+  'net-edit': openNetInput,
+  'net-save': (state, handNumber) => saveNet(state, handNumber, readValue(NET_INPUT_ID)),
+  'player-result-edit': openPlayerResult,
+  'panel-close': closePanel,
+  'readings-different': enterDifferentValue,
+  'action-done': (state, handNumber) => saveActionPanel(state, handNumber, readValue(PANEL_INPUT_ID.AMOUNT)),
+  'card-done': saveCardPanel,
+  'context-save': (state, handNumber) => saveContextPanel(state, handNumber, readContextTexts()),
+  'delete-confirm': confirmDelete,
+  'hand-over-confirm': confirmHandOver,
+});
+
+const P08_PAGE = Object.freeze({
+  id: PAGE_ID.HAND_DETAIL,
+  sectionId: SECTION_ID,
+
+  bind(context) {
+    const section = context.ensureSection(SECTION_ID, SECTION_CLASS);
+    buildDetailFrame(section);
+    const onTap = (transition) => context.safely((value) => tap(context, (state, handNumber) => transition(state, handNumber, value)));
+    onDataClick(section, 'control', context.safely((control) => handleControl(context, control)));
+    onDataClick(section, 'field', onTap(openField));
+    onDataClick(section, 'missing', onTap(openMissingItem));
+    onDataClick(section, 'outcome', onTap(selectOutcome));
+    onDataClick(section, 'reading', onTap((state, handNumber, index) => selectReading(state, handNumber, Number(index))));
+    onDataClick(section, 'actionType', onTap((state, handNumber, type) =>
+      setPanelActionType(state, handNumber, type, readValue(PANEL_INPUT_ID.AMOUNT))));
+    onDataClick(section, 'unit', onTap((state, handNumber, unit) =>
+      setPanelAmountUnit(state, handNumber, unit, readValue(PANEL_INPUT_ID.AMOUNT))));
+    onDataClick(section, 'rank', onTap((state, handNumber, rank) => setPanelCardPart(state, handNumber, { rank })));
+    onDataClick(section, 'suit', onTap((state, handNumber, suit) => setPanelCardPart(state, handNumber, { suit })));
+    onDataClick(section, 'position', onTap((state, handNumber, position) =>
+      setContextPosition(state, handNumber, position, readContextTexts())));
+    bindLayer(context, section);
+    bindInputs(context, section);
+  },
+
+  render(context, { route, isEntering }) {
+    const state = context.getState();
+    const section = context.ensureSection(SECTION_ID, SECTION_CLASS);
+    const handNumber = Number(route.param);
+    const tournament = state.data ? state.data.tournament : null;
+    const record = tournament ? findRecord(tournament, handNumber) : null;
+    if (!record) {
+      return;
+    }
+    const view = detailViewFor(state.handDetail, handNumber);
+    const isNetworkOn = readCondition(state, CONDITION_ID.NETWORK) === NETWORK.ON;
+    const model = buildHandDetailModel({ record, tournament, isNetworkOn, view });
+    const body = section.querySelector('#detail-body');
+    const scrollTop = body.scrollTop;
+    renderDetailPage(section, model);
+    const bigBlind = record.context.blinds ? record.context.blinds.bigBlind : null;
+    renderDetailPanel(section.querySelector('#detail-layer'), model.panel, { bigBlind });
+    body.scrollTop = isEntering ? scrollTargetOf(body, view.scrollTo) : scrollTop;
+    focusInput(view);
+  },
+
+  leave() {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  },
+});
+
+/** Runs a transition after the tap counts as a user action. */
+function tap(context, transition) {
+  const nowMs = context.now();
+  const state = registerTap(context.getState(), nowMs);
+  context.commit(transition(state, handNumberOf(state)));
+}
+
+function handleControl(context, control) {
+  if (control === 'detail-back') {
+    context.goBackFromPage();
+    return;
+  }
+  if (control === 'complete') {
+    openInput(context);
+    return;
+  }
+  const transition = CONTROLS[control];
+  if (transition) {
+    tap(context, transition);
+  } else {
+    tap(context, (state) => state);
+    context.showNotInPrototype();
+  }
+}
+
+/** "Complete" or "Edit text" opens P07. After the end of the tournament, P07 cannot show. */
+function openInput(context) {
+  const nowMs = context.now();
+  const state = registerTap(context.getState(), nowMs);
+  const opened = openRecordInput(state, handNumberOf(state));
+  context.commit(opened);
+  if (opened === state) {
+    context.showNotInPrototype();
+  }
+}
+
+/** A tap on the dark page outside a panel closes it, as "Cancel" does. */
+function bindLayer(context, section) {
+  const layer = section.querySelector('#detail-layer');
+  layer.addEventListener(
+    'click',
+    context.safely((event) => {
+      if (event.target === layer) {
+        tap(context, closePanel);
+      }
+    }),
+  );
+}
+
+/** The line below the amount follows the typed number (P08-F). The key Enter saves the box. */
+function bindInputs(context, section) {
+  section.addEventListener(
+    'input',
+    context.safely((event) => {
+      if (event.target.id === PANEL_INPUT_ID.AMOUNT) {
+        updateConversion(event.target);
+      }
+    }),
+  );
+  section.addEventListener(
+    'keydown',
+    context.safely((event) => {
+      if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement)) {
+        return;
+      }
+      event.preventDefault();
+      const control = enterControlOf(event.target);
+      if (control) {
+        handleControl(context, control);
+      }
+    }),
+  );
+}
+
+function enterControlOf(input) {
+  if (input.id === NET_INPUT_ID) {
+    return 'net-save';
+  }
+  if (input.id === PANEL_INPUT_ID.AMOUNT) {
+    return 'action-done';
+  }
+  return input.id.startsWith(PANEL_INPUT_ID.CONTEXT_PREFIX) ? 'context-save' : null;
+}
+
+function updateConversion(input) {
+  const line = document.getElementById(PANEL_INPUT_ID.CONVERSION);
+  if (!line) {
+    return;
+  }
+  const bigBlind = input.dataset.bigBlind ? Number(input.dataset.bigBlind) : null;
+  const amount = readTypedAmount(input.value).value;
+  line.textContent = amountConversionText(amount, input.dataset.inputUnit, input.dataset.inputType, bigBlind);
+}
+
+function handNumberOf(state) {
+  return Number(currentRoute(state.trail).param);
+}
+
+function readValue(id) {
+  const input = document.getElementById(id);
+  return input ? input.value : '';
+}
+
+function readContextTexts() {
+  return Object.fromEntries(CONTEXT_FIELDS.map((field) => [field, readValue(`${PANEL_INPUT_ID.CONTEXT_PREFIX}${field}`)]));
+}
+
+function scrollTargetOf(body, scrollTo) {
+  if (scrollTo !== SCROLL_TARGET.RIVER) {
+    return 0;
+  }
+  const river = body.querySelector('[data-street="river"]');
+  return river ? Math.max(river.offsetTop - SCROLL_MARGIN_PX, 0) : 0;
+}
+
+/**
+ * Keeps the input focus in the box of the amount while the panel of P08-F shows
+ * (the draft shows the number pad), and in the box of the net result after "Edit".
+ * The caret goes to the end of the text.
+ */
+function focusInput(view) {
+  const inputId = inputToFocus(view);
+  const input = inputId ? document.getElementById(inputId) : null;
+  if (!input || document.activeElement === input) {
+    return;
+  }
+  input.focus({ preventScroll: true });
+  input.setSelectionRange(input.value.length, input.value.length);
+}
+
+function inputToFocus(view) {
+  if (view.panel && view.panel.kind === PANEL_KIND.ACTION) {
+    return PANEL_INPUT_ID.AMOUNT;
+  }
+  return !view.panel && view.openItem === OPEN_ITEM.NET ? NET_INPUT_ID : null;
+}
+return Object.freeze({ P08_PAGE });
+})());
+
 // ---- js/pages/placeholder-page.js
 __builtModules.set("js/pages/placeholder-page.js", (() => {
 const { navigateTo, registerTap } = __builtModules.get("js/app-state.js");
@@ -6738,6 +11146,7 @@ return Object.freeze({ NOT_IN_PROTOTYPE_TEXT, PLACEHOLDER_PAGE });
 __builtModules.set("js/pages/index.js", (() => {
 const { P06_PAGE } = __builtModules.get("js/pages/p06-live-main.js");
 const { P07_PAGE } = __builtModules.get("js/pages/p07-hand-input.js");
+const { P08_PAGE } = __builtModules.get("js/pages/p08-hand-detail.js");
 const { PLACEHOLDER_PAGE } = __builtModules.get("js/pages/placeholder-page.js");
 /**
  * The registry of the App pages that the prototype has. Each page is in its
@@ -6749,7 +11158,7 @@ const { PLACEHOLDER_PAGE } = __builtModules.get("js/pages/placeholder-page.js");
  * index.html makes its section with context.ensureSection() in bind().
  */
 
-const PAGES = Object.freeze([P06_PAGE, P07_PAGE]);
+const PAGES = Object.freeze([P06_PAGE, P07_PAGE, P08_PAGE]);
 
 /**
  * Gives the page of an App page ID.
