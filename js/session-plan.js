@@ -6,7 +6,9 @@
  * sample situation, a start page, the start rule of the time, the start events
  * (for the start rule TIMER_START.START_EVENT), the end condition (the events
  * that end the task), the stop events, an optional time limit, an optional
- * expected result, and isInPaths (false: the task is only in "All tasks").
+ * expected result, isInPaths (false: the task is only in "All tasks"), and an
+ * optional startHandList: the page state of P09 at the start of the task, for
+ * example the segment that P09 showed last (Part 2, section 4.3, T10).
  * A later card adds a test task with one more entry in TEST_TASKS. If its page
  * reports a new event, the card also adds the event in app-events.js.
  *
@@ -22,6 +24,7 @@
  */
 import { APP_EVENT } from './app-events.js';
 import { deepFreeze } from './data-utils.js';
+import { HAND_LIST_SEGMENT } from './hand-list-model.js';
 import { TIMER_START, TIME_LIMIT_SECONDS } from './measurement.js';
 import { createRoute } from './navigation.js';
 import { SITUATION_ID } from './situations.js';
@@ -168,7 +171,8 @@ export const TEST_TASKS = deepFreeze([
     variant: 'One item in place: the result of Draft #26',
     instruction:
       `Hand 26 is a Draft: "${DRAFT_26_TEXT}". You lost this hand. ` +
-      'Tap "Hands", then hand 26. Tap "+ Result", then "Lost".',
+      'Tap "Hands". The page opens with "To complete", the segment that it showed last. ' +
+      'Tap hand 26 in "To complete". Tap "+ Result", then "Lost".',
     reference: null,
     keySequence: [],
     situationId: SITUATION_ID.IN_PROGRESS,
@@ -181,6 +185,8 @@ export const TEST_TASKS = deepFreeze([
     timeLimitSeconds: null,
     expected: { type: APP_EVENT.RESULT_ADDED, handNumber: 26, outcome: 'lost' },
     isInPaths: false,
+    // Part 2, section 4.3: the player taps a hand in "To complete", and P09 keeps the last segment.
+    startHandList: { segment: HAND_LIST_SEGMENT.TO_COMPLETE },
   },
   {
     id: 'T10-shorthand',

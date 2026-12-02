@@ -23,7 +23,7 @@ export const TIMER_START = Object.freeze({
   START_EVENT: 'startEvent',
 });
 
-/** The time limit of the task T09 in seconds (decision D8). */
+/** The time limit of the tasks T09 and T11 in seconds (decision D8). */
 export const TIME_LIMIT_SECONDS = 30;
 
 const MILLISECONDS_PER_SECOND = 1000;

@@ -5,6 +5,7 @@ import { APP_EVENT, createAppEvent } from '../js/app-events.js';
 import {
   CONDITION_ID, conditionValue, defaultConditions, isNetworkOn, NETWORK, normalizeConditions, STORAGE, withCondition,
 } from '../js/conditions.js';
+import { isValidHandListView } from '../js/hand-list-model.js';
 import { TIMER_START } from '../js/measurement.js';
 import { isValidRoute } from '../js/navigation.js';
 import {
@@ -109,6 +110,7 @@ describe('the test tasks and the test sets', () => {
       assert.ok(Object.values(TIMER_START).includes(task.timerStart), task.id);
       assert.ok(task.endEvents.length > 0, task.id);
       assert.ok([...task.endEvents, ...task.stopEvents].every((type) => Object.values(APP_EVENT).includes(type)), task.id);
+      assert.ok(task.startHandList === undefined || isValidHandListView({ focusHandNumber: null, ...task.startHandList }), task.id);
     }
     assert.equal(new Set(TEST_TASKS.map((task) => task.id)).size, TEST_TASKS.length);
   });

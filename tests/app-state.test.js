@@ -14,6 +14,7 @@ import {
 import { pressChipsKey, saveSnapshot } from '../js/chips-state.js';
 import { CONDITION_ID, NETWORK } from '../js/conditions.js';
 import { addResult, openMissingItem } from '../js/hand-detail-state.js';
+import { buildHandListModel, HAND_LIST_SEGMENT } from '../js/hand-list-model.js';
 import { createRoute, HOME_ROUTE } from '../js/navigation.js';
 import { TASK_RESULT } from '../js/results.js';
 import { findTestTask, TEST_TASKS } from '../js/session-plan.js';
@@ -99,7 +100,7 @@ function doContinuationBarTask(state, clock) {
   return tap(completed, clock, saveDraft);
 }
 
-/** Does the task "T10 in place": "Hands", hand 26, "+ Result", "Lost" (M4-10-A4). */
+/** Does the task "T10 in place": "Hands" (P09 opens "To complete"), hand 26, "+ Result", "Lost" (M4-10-A4). */
 function doInPlaceTask(state, clock) {
   const started = beginCurrentTask(state, clock.next());
   const list = tap(started, clock, (current) => openHandList(current, null));
@@ -306,6 +307,19 @@ describe('the start of a test task', () => {
     const clock = createClock();
     const started = beginCurrentTask(newSession(clock), clock.next());
     assert.equal(beginCurrentTask(started, clock.next()), started);
+  });
+
+  test('"T10 in place" starts with "To complete" as the last segment of P09 (Part 2, section 4.3)', () => {
+    const clock = createClock();
+    const session = newSession(clock, 'all');
+    // The first task of "All tasks" (T08) has no page state of P09.
+    assert.equal(beginCurrentTask(session, clock.next()).handList, null);
+    const inPlaceSession = { ...session, test: { ...session.test, taskIds: ['T10-in-place'] } };
+    const list = tap(beginCurrentTask(inPlaceSession, clock.next()), clock, (current) => openHandList(current, null));
+    const model = buildHandListModel(list.data.tournament, list.handList);
+    assert.equal(pageOf(list), 'P09');
+    assert.equal(model.segment, HAND_LIST_SEGMENT.TO_COMPLETE);
+    assert.ok(model.rows.some((row) => row.handNumber === 26));
   });
 });
 

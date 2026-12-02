@@ -443,7 +443,8 @@ export function isMeasuring(state) {
 
 /**
  * Starts the current task: makes the data of its situation, sets its
- * conditions, shows its start page, and starts the measurement.
+ * conditions and the page state of P09 of the task, shows its start page,
+ * and starts the measurement.
  * @param {object} state - the state
  * @param {number} nowMs - the time when the start page shows
  * @returns {object} the new state
@@ -460,7 +461,7 @@ export function beginCurrentTask(state, nowMs) {
     conditions: normalizeConditions({ ...defaultConditions(), ...task.conditions }),
     draft: null,
     handDetail: null,
-    handList: null,
+    handList: task.startHandList ? handListViewOf(task.startHandList) : null,
     chipsInput: null,
     chipNotice: null,
     test: { ...state.test, measurement: startMeasurement(task.timerStart, nowMs) },

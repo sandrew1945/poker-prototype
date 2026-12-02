@@ -118,7 +118,7 @@ Rules of the build:
 
 - Page: add a file in `js/pages/` and one line in `js/pages/index.js`. The page makes its section with `context.ensureSection()`.
 - State of the state list: add one entry in `STATE_LIST` of `js/state-list.js`. A state of P07 also has `draft`: the input of the page (`LISTED_DRAFT_KIND`). A state of P08 can have `detail`: the panel or the dialog (`js/hand-detail-view.js`). A state of P09 can have `handList` (the segment), and a state of P10 can have `chipsInput` (the input) and `chipNotice` (the notice after "Save snapshot"). A data change can set a field (`{ path, value }`), add an item to a list (`{ path, insertAt, value }`), or remove one (`{ path, removeAt }`).
-- Test task: add one entry in `TEST_TASKS` of `js/session-plan.js`. If the page reports a new event, add it in `js/app-events.js` and call `reportEvent()` from the page.
+- Test task: add one entry in `TEST_TASKS` of `js/session-plan.js`. If the page reports a new event, add it in `js/app-events.js` and call `reportEvent()` from the page. A test task can have `startHandList`: the segment that P09 showed last at the start of the task.
 - Condition: add one entry in `CONDITIONS` of `js/conditions.js`.
 
 After each change, run the build command and commit the new `package/poker-prototype.html` (see "Build").
@@ -379,14 +379,14 @@ The eleven test tasks at this time:
 | 5 | T09 | Example hand 3: `A♠K♦ r1k BTN c / K♥7♠2♦ b1200 BTN c / 5♣ b3k BTN c / 9♥ x BTN x / BTN K♣Q♣` | 3 / 1 / 43 | 30 seconds (data only) |
 | 6 | T10: complete a hand, from the last records | Tap the Draft #26, type `/ K72 x BB b1200 f`, "Save" (M4-10-A10). | 3 / 1 / 12 | None |
 | 7 | T10: complete a hand, from the continuation bar | Preparation: "Record hand", type `AKo r2.5bb`, back control. Measured part: "Continue", type `BB c`, "Save". | 3 / 1 / 2 (measured part) | None |
-| 8 | T10: complete one item in place | "Hands", the Draft #26, "+ Result", "Lost" (M4-10-A4). | 4 / 0 / 0 | None |
+| 8 | T10: complete one item in place | "Hands", the Draft #26 in "To complete", "+ Result", "Lost" (M4-10-A4). | 4 / 0 / 0 | None |
 | 9 | T10: complete a hand with shorthand | "Hands", the Draft #26, "Complete", type `/ K72 x BB b1200 f`, "Save" (M4-10-A5). | 5 / 1 / 12 | None |
 | 10 | T10: add a past hand | "Hands", "Add a past hand", type `QQ r1k BTN c`, "Save" (M4-10-A12). | 4 / 1 / 7 | None |
 | 11 | T11: record a chip snapshot | "Chips" or the chip zone of the status bar, type `21.3k`, "Save snapshot" (M5-01-A2). | 3 / 1 / 5 | 30 seconds |
 
 - The numbers of task 2 are the fold (1 / 0 / 0) and the option of section 4.3 of Part 2 (2 / 1 / 3).
 - The preparation of task 7 is not measured. The time and the counts start at the tap on "Continue".
-- Task 8: the Draft #26 is also in the segment "All", so the tap on "To complete" is not necessary. Part 2 (section 4.3) gives 1 more tap when the player changes the segment.
+- Task 8: at the start of the task, "To complete" is the segment that P09 showed last. Thus "Hands" opens "To complete", and the player taps the Draft #26 in the queue. Part 2 (section 4.3) gives 1 more tap when the player changes the segment.
 - Tasks 8, 9, and 10 have the numbers of section 4.3 of Part 2.
 
 Each test task starts with a new copy of the data of its sample situation.
@@ -420,8 +420,10 @@ Do one practice session before the measured session:
 
 ### Pass condition
 
-- The test passes if the time of the task T09 for example hand 1 is 30 seconds or less (decision D8).
-- The task T11 also has the limit of 30 seconds (decision D8). The results compare its time with the limit.
+- The test passes only if each of these tasks has a time of 30 seconds or less (decision D8):
+  - The task T09 for example hand 1.
+  - The task T11.
+- The results compare the time of each of these tasks with the limit.
 - For example hands 2 and 3, the results show the time and the comparison with the limit. These results are data for the Human. They are not a pass condition.
 - The T10 tasks have no time limit (P2-C22).
 

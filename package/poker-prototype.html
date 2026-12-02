@@ -7242,7 +7242,7 @@ const TIMER_START = Object.freeze({
   START_EVENT: 'startEvent',
 });
 
-/** The time limit of the task T09 in seconds (decision D8). */
+/** The time limit of the tasks T09 and T11 in seconds (decision D8). */
 const TIME_LIMIT_SECONDS = 30;
 
 const MILLISECONDS_PER_SECOND = 1000;
@@ -7927,7 +7927,7 @@ function formatResultsText(sessions, copiedAtMs) {
   const header = [
     'Poker APP prototype test results',
     `Copied at: ${formatDateTime(copiedAtMs)}`,
-    `Pass condition (decision D8): T09 example hand 1 in ${TIME_LIMIT_SECONDS} s or less.`,
+    `Pass condition (decision D8): T09 example hand 1 and T11 each in ${TIME_LIMIT_SECONDS} s or less.`,
     `Sessions: ${sessions.length}`,
   ];
   const blocks = sessions.map((session, index) => formatSessionText(session, index + 1));
@@ -7981,6 +7981,7 @@ return Object.freeze({ TASK_RESULT, buildTaskRow, medianTimedTaskMs, formatSecon
 __builtModules.set("js/session-plan.js", (() => {
 const { APP_EVENT } = __builtModules.get("js/app-events.js");
 const { deepFreeze } = __builtModules.get("js/data-utils.js");
+const { HAND_LIST_SEGMENT } = __builtModules.get("js/hand-list-model.js");
 const { TIMER_START, TIME_LIMIT_SECONDS } = __builtModules.get("js/measurement.js");
 const { createRoute } = __builtModules.get("js/navigation.js");
 const { SITUATION_ID } = __builtModules.get("js/situations.js");
@@ -7992,7 +7993,9 @@ const { SITUATION_ID } = __builtModules.get("js/situations.js");
  * sample situation, a start page, the start rule of the time, the start events
  * (for the start rule TIMER_START.START_EVENT), the end condition (the events
  * that end the task), the stop events, an optional time limit, an optional
- * expected result, and isInPaths (false: the task is only in "All tasks").
+ * expected result, isInPaths (false: the task is only in "All tasks"), and an
+ * optional startHandList: the page state of P09 at the start of the task, for
+ * example the segment that P09 showed last (Part 2, section 4.3, T10).
  * A later card adds a test task with one more entry in TEST_TASKS. If its page
  * reports a new event, the card also adds the event in app-events.js.
  *
@@ -8149,7 +8152,8 @@ const TEST_TASKS = deepFreeze([
     variant: 'One item in place: the result of Draft #26',
     instruction:
       `Hand 26 is a Draft: "${DRAFT_26_TEXT}". You lost this hand. ` +
-      'Tap "Hands", then hand 26. Tap "+ Result", then "Lost".',
+      'Tap "Hands". The page opens with "To complete", the segment that it showed last. ' +
+      'Tap hand 26 in "To complete". Tap "+ Result", then "Lost".',
     reference: null,
     keySequence: [],
     situationId: SITUATION_ID.IN_PROGRESS,
@@ -8162,6 +8166,8 @@ const TEST_TASKS = deepFreeze([
     timeLimitSeconds: null,
     expected: { type: APP_EVENT.RESULT_ADDED, handNumber: 26, outcome: 'lost' },
     isInPaths: false,
+    // Part 2, section 4.3: the player taps a hand in "To complete", and P09 keeps the last segment.
+    startHandList: { segment: HAND_LIST_SEGMENT.TO_COMPLETE },
   },
   {
     id: 'T10-shorthand',
@@ -9413,7 +9419,8 @@ function isMeasuring(state) {
 
 /**
  * Starts the current task: makes the data of its situation, sets its
- * conditions, shows its start page, and starts the measurement.
+ * conditions and the page state of P09 of the task, shows its start page,
+ * and starts the measurement.
  * @param {object} state - the state
  * @param {number} nowMs - the time when the start page shows
  * @returns {object} the new state
@@ -9430,7 +9437,7 @@ function beginCurrentTask(state, nowMs) {
     conditions: normalizeConditions({ ...defaultConditions(), ...task.conditions }),
     draft: null,
     handDetail: null,
-    handList: null,
+    handList: task.startHandList ? handListViewOf(task.startHandList) : null,
     chipsInput: null,
     chipNotice: null,
     test: { ...state.test, measurement: startMeasurement(task.timerStart, nowMs) },
