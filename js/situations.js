@@ -5,8 +5,9 @@
  *
  * The session data are a copy of the sample data (sample-data/index.js). The
  * session changes only its copy. Shape of the session data:
- * { account: { nickname } | null, tournament: object | null,
- *   pastTournaments: object[], summary: object | null }
+ * { account: { nickname } | null, tournament: object | null, pastTournaments: object[] }
+ * "tournament" is the tournament that the on-site pages use. "pastTournaments"
+ * are the other tournaments of the player (P02, P03; see tournaments.js).
  *
  * The tournament has the fields that the pages P06 and P07 use (level,
  * countdown, blinds, heroPosition, chips, records, counts, ...) and the fields
@@ -152,7 +153,7 @@ export function countRecords(records) {
 }
 
 function newPlayerData() {
-  return { account: null, tournament: null, pastTournaments: [], summary: null };
+  return { account: null, tournament: null, pastTournaments: [] };
 }
 
 function playerData(tournament) {
@@ -160,8 +161,31 @@ function playerData(tournament) {
   return {
     account: { nickname: part1.hero.nickname },
     tournament,
-    pastTournaments: deepCopy(part1.endedTournaments),
-    summary: deepCopy(part1.summary),
+    pastTournaments: [...part1.endedTournaments, ...part1.earlierTournaments].map(pastTournament),
+  };
+}
+
+/**
+ * An ended sample tournament of the list of P02. It has no records in the
+ * prototype, so it has "handsRecorded": 0. The ID has its date and its place in the list.
+ */
+function pastTournament(sample, index) {
+  const { startTime, buyInTime } = SAMPLE_DATA.part1.endedTournamentTimes;
+  return {
+    id: `past-${sample.date}-${index + 1}`,
+    name: sample.name,
+    date: sample.date,
+    game: SAMPLE_DATA.part1.tournament.game,
+    currency: sample.currency,
+    buyIns: [{ time: buyInTime, amount: sample.buyIn }],
+    startChips: null,
+    startTime,
+    entries: null,
+    status: TOURNAMENT_STATUS.ENDED,
+    result: sample.result,
+    prize: sample.prize,
+    endTime: null,
+    handsRecorded: 0,
   };
 }
 
@@ -258,6 +282,7 @@ function baseTournament(structure) {
   return {
     id: TOURNAMENT_ID,
     name: tournament.name,
+    date: tournament.date,
     game: tournament.game,
     currency: tournament.currency,
     buyIns: deepCopy(tournament.buyIns),
@@ -269,6 +294,7 @@ function baseTournament(structure) {
     status: TOURNAMENT_STATUS.IN_PROGRESS,
     result: null,
     prize: null,
+    endTime: null,
     playerCount: SAMPLE_DATA.part1.table.playersInRotation,
     lastResult: null,
     continuationHandNumber: null,

@@ -9,8 +9,17 @@
  */
 import { buildElement, getElement, setVisible } from './dom.js';
 
-/** The controls of the question (draft P10-G). */
-export const CHIP_NOTICE_CONTROL = Object.freeze({ RE_BUY: 're-buy', END: 'end-tournament', CLOSE: 'close' });
+/** The controls of the question (drafts P10-G and P03-E) and of the amount of a Re-buy (P03-I). */
+export const CHIP_NOTICE_CONTROL = Object.freeze({
+  RE_BUY: 're-buy',
+  END: 'end-tournament',
+  CLOSE: 'close',
+  AMOUNT_SKIP: 'amount-skip',
+  AMOUNT_SAVE: 'amount-save',
+});
+
+/** The ID of the box of the amount of a Re-buy (P03-I). */
+export const RE_BUY_AMOUNT_INPUT_ID = 'rebuy-amount';
 
 /**
  * Shows the strip in an element, or hides the element.
@@ -37,7 +46,66 @@ export function renderShellChipNotice(model, { isLiveMain }) {
   const layer = getElement('chip-dialog');
   const dialog = model ? model.dialog : null;
   setVisible(layer, dialog !== null);
-  layer.replaceChildren(...(dialog ? [buildDialog(dialog)] : []));
+  // The same dialog stays: a typed amount and the input focus stay (P03-I).
+  const key = dialog ? JSON.stringify(dialog) : '';
+  if (layer.dataset.dialogKey === key) {
+    return;
+  }
+  layer.dataset.dialogKey = key;
+  const typedAmount = readReBuyAmount();
+  layer.replaceChildren(...(dialog ? [dialog.kind === 'amount' ? buildAmountDialog(dialog) : buildDialog(dialog)] : []));
+  focusAmountInput(layer, typedAmount);
+}
+
+/**
+ * Reads the typed amount of a Re-buy (P03-I).
+ * @returns {string} the text of the box, or "" if the box does not show
+ */
+export function readReBuyAmount() {
+  const input = document.getElementById(RE_BUY_AMOUNT_INPUT_ID);
+  return input ? input.value : '';
+}
+
+/** The box of the amount of a Re-buy when the tournament had no Buy-in (draft P03-I). */
+function buildAmountDialog(dialog) {
+  const input = buildElement('input', {
+    className: 'text-input',
+    attributes: {
+      id: RE_BUY_AMOUNT_INPUT_ID,
+      type: 'text',
+      inputmode: 'decimal',
+      autocomplete: 'off',
+      placeholder: dialog.placeholder,
+      maxlength: '15',
+      'aria-label': dialog.label,
+    },
+  });
+  return buildElement('div', { className: 'detail-dialog chip-dialog form-dialog', attributes: { role: 'dialog', 'aria-label': dialog.title } }, [
+    buildElement('h2', { className: 'dialog-title form-dialog-title', text: dialog.title }),
+    buildElement('div', { className: 'form-field' }, [
+      buildElement('label', { className: 'form-label', text: dialog.label, attributes: { for: RE_BUY_AMOUNT_INPUT_ID } }),
+      input,
+    ]),
+    dialog.errorText ? buildElement('p', { className: 'input-error', text: dialog.errorText }) : null,
+    buildElement('div', { className: 'sheet-footer sheet-footer-two' }, [
+      buildElement('button', { className: 'button', text: dialog.skipText, attributes: { type: 'button' }, data: { chipNotice: CHIP_NOTICE_CONTROL.AMOUNT_SKIP } }),
+      buildElement('button', {
+        className: 'button button-accent',
+        text: dialog.saveText,
+        attributes: { type: 'button' },
+        data: { chipNotice: CHIP_NOTICE_CONTROL.AMOUNT_SAVE },
+      }),
+    ]),
+  ]);
+}
+
+/** The draft P03-I shows the number pad: the box has the input focus. A typed amount stays after a message. */
+function focusAmountInput(layer, typedAmount) {
+  const input = layer.querySelector(`#${RE_BUY_AMOUNT_INPUT_ID}`);
+  if (input) {
+    input.value = typedAmount;
+    input.focus({ preventScroll: true });
+  }
 }
 
 function buildDialog(dialog) {

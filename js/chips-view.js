@@ -12,12 +12,18 @@
  * - isReviewShown: the part below the input shows (curve, reconciliation, snapshots).
  * - edit: the edit panel of one snapshot (draft P10-D) and its typed value.
  *
- * Shape of the notice "chipNotice": { isDialogOpen }. The result strip shows
- * the last snapshot. isDialogOpen is true after a snapshot of 0 (M5-01-R15).
+ * Shape of the notice "chipNotice": { isDialogOpen, reason?, isAmountOpen?, hasAmountError? }.
+ * The result strip shows the last snapshot. isDialogOpen is true after a
+ * snapshot of 0 (M5-01-R15). The same question shows after a bust of Hero
+ * (Part 1, P03-E): then reason is "bust", and no result strip shows.
+ * isAmountOpen: the question shows the box of the amount of a Re-buy (P03-I).
  * All functions are pure.
  */
 import { isObject } from './data-utils.js';
 import { MAX_CHIPS_TEXT_LENGTH } from './chips.js';
+
+/** Why the question "You are out of chips" shows: a snapshot of 0 (P10-G) or a bust of Hero (P03-E). */
+export const CHIP_NOTICE_REASON = Object.freeze({ SNAPSHOT: 'snapshot', BUST: 'bust' });
 
 const EMPTY_INPUT = Object.freeze({
   text: '',
@@ -88,7 +94,12 @@ export function isValidChipsInput(value) {
  * @returns {boolean} true if the notice can be used
  */
 export function isValidChipNotice(value) {
-  return isObject(value) && typeof value.isDialogOpen === 'boolean';
+  if (!isObject(value) || typeof value.isDialogOpen !== 'boolean') {
+    return false;
+  }
+  const isReasonValid = value.reason === undefined || Object.values(CHIP_NOTICE_REASON).includes(value.reason);
+  const flags = [value.isAmountOpen, value.hasAmountError];
+  return isReasonValid && flags.every((flag) => flag === undefined || typeof flag === 'boolean');
 }
 
 function isChipsText(text) {
