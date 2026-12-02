@@ -95,6 +95,25 @@ export function levelAtTime(structure, startTime, time) {
   return current;
 }
 
+/**
+ * Gives the clock time at which a Level starts, in minutes after midnight.
+ * @param {object} structure - the structure
+ * @param {string} startTime - the start of the first Level
+ * @param {string} levelId - the Level
+ * @returns {number} the minutes
+ * @throws {RangeError} if the structure has no such Level
+ */
+export function levelStartMinutes(structure, startTime, levelId) {
+  let minutes = minutesOf(startTime);
+  for (const level of structure.levels) {
+    if (level.id === levelId) {
+      return minutes;
+    }
+    minutes += structure.levelMinutes + breakMinutesAfter(structure, level.id);
+  }
+  throw new RangeError(`The structure has no Level "${levelId}".`);
+}
+
 function breakMinutesAfter(structure, levelId) {
   const pause = structure.breaks.find((candidate) => candidate.afterLevelId === levelId);
   return pause ? pause.minutes : 0;

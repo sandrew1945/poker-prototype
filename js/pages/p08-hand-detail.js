@@ -16,9 +16,9 @@ import { CONDITION_ID, NETWORK } from '../conditions.js';
 import { amountConversionText } from '../hand-detail-labels.js';
 import { buildHandDetailModel } from '../hand-detail-model.js';
 import {
-  closePanel, confirmDelete, confirmHandOver, enterDifferentValue, openContextPanel, openDeleteDialog, openField,
-  openMissingItem, openNetInput, openPlayerResult, requestReview, retryParse, saveActionPanel, saveCardPanel,
-  saveContextPanel, saveNet, selectOutcome, selectReading, setContextPosition, setPanelActionType, setPanelAmountUnit,
+  addResult, closePanel, confirmDelete, confirmHandOver, enterDifferentValue, openContextPanel, openDeleteDialog,
+  openField, openMissingItem, openNetInput, openPlayerResult, requestReview, retryParse, saveActionPanel,
+  saveCardPanel, saveContextPanel, saveNet, selectReading, setContextPosition, setPanelActionType, setPanelAmountUnit,
   setPanelCardPart, stopCompleting, toggleRecordImportant,
 } from '../hand-detail-state.js';
 import { detailViewFor, OPEN_ITEM, PANEL_KIND, REVIEW_TARGET, SCROLL_TARGET } from '../hand-detail-view.js';
@@ -67,7 +67,7 @@ export const P08_PAGE = Object.freeze({
     onDataClick(section, 'control', context.safely((control) => handleControl(context, control)));
     onDataClick(section, 'field', onTap(openField));
     onDataClick(section, 'missing', onTap(openMissingItem));
-    onDataClick(section, 'outcome', onTap(selectOutcome));
+    onDataClick(section, 'outcome', context.safely((outcome) => tapOutcome(context, outcome)));
     onDataClick(section, 'reading', onTap((state, handNumber, index) => selectReading(state, handNumber, Number(index))));
     onDataClick(section, 'actionType', onTap((state, handNumber, type) =>
       setPanelActionType(state, handNumber, type, readValue(PANEL_INPUT_ID.AMOUNT))));
@@ -114,6 +114,13 @@ function tap(context, transition) {
   const nowMs = context.now();
   const state = registerTap(context.getState(), nowMs);
   context.commit(transition(state, handNumberOf(state)));
+}
+
+/** A value of "+ Result" saves at once and reports the event of the result (M4-10-A4). */
+function tapOutcome(context, outcome) {
+  const nowMs = context.now();
+  const state = registerTap(context.getState(), nowMs);
+  context.commit(addResult(state, handNumberOf(state), outcome, nowMs));
 }
 
 function handleControl(context, control) {

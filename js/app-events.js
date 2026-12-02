@@ -3,8 +3,7 @@
  * function reportEvent() of app-state.js. In the test mode, an event can start,
  * end, or stop the current test task (see session-plan.js).
  *
- * An event is { type, ...details }. A later card adds the events of its pages
- * here, for example "snapshotSaved".
+ * An event is { type, ...details }. A later card adds the events of its pages here.
  */
 
 export const APP_EVENT = Object.freeze({
@@ -18,6 +17,12 @@ export const APP_EVENT = Object.freeze({
   HAND_SAVED: 'handSaved',
   /** P07: the player left the page before the save. Details: text (the auto-saved text, or ""). */
   HAND_INPUT_LEFT: 'handInputLeft',
+  /** P08: the player selected a value of the missing item "+ Result" in place. Details: handNumber, outcome, text. */
+  RESULT_ADDED: 'resultAdded',
+  /** P10: the player saved a chip snapshot. Details: chips, text. */
+  SNAPSHOT_SAVED: 'snapshotSaved',
+  /** P10: the player left the page before "Save snapshot". Details: text (the typed value, or ""). */
+  CHIPS_INPUT_LEFT: 'chipsInputLeft',
 });
 
 /** Where the player opened a Draft (the detail "source" of DRAFT_OPENED). */

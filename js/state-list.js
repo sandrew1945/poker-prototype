@@ -11,25 +11,28 @@
  * remove one ({ path, removeAt }).
  * A state of P07 also has "draft": the input of the page (LISTED_DRAFT_KIND).
  * A state of P08 can have "detail": the panel or the dialog of the page
- * (state-list-hand-detail.js). A later card adds the states of its pages with
- * data only. All functions are pure.
+ * (state-list-hand-detail.js). A state of P09 or P10 can have "handList",
+ * "chipsInput", and "chipNotice" (state-list-hands-chips.js). A later card adds
+ * the states of its pages with data only. All functions are pure.
  *
- * Sources: the drafts SB-status-bar-v2-1 and -2 (Part 1), and the drafts
- * P06-live-main-v2-1 to -3, P07-hand-input-v2-1 to -4, and
- * P08-hand-detail-v2-1 to -6 (Part 2, section 4.4).
+ * Sources: the drafts SB-status-bar-v2-1 and -2 (Part 1), the drafts
+ * P06-live-main-v2-1 to -3, P07-hand-input-v2-1 to -4, P08-hand-detail-v2-1
+ * to -6, P09-hand-list-v2-1 and -2, and P10-chips-v2-1 to -3 (Part 2,
+ * section 4.4), and the draft M8-01-save-failed-v2-1 (Part 3, section 5.3).
  */
 import { deepCopy, deepFreeze, isObject } from './data-utils.js';
 import { createRoute } from './navigation.js';
 import { findAppPage, isAppPageId } from './page-map.js';
 import { CLOCK_STATUS, SITUATION_ID } from './situations.js';
 import { HAND_DETAIL_STATES } from './state-list-hand-detail.js';
+import { HAND_LIST_AND_CHIPS_STATES } from './state-list-hands-chips.js';
 import { RECORD_KIND } from './tournament.js';
 
 /** The kinds of the input of a listed state of P07. */
 export const LISTED_DRAFT_KIND = Object.freeze({ NEW: 'new', RECORD: 'record', PAST_HAND: 'pastHand' });
 
 /** Groups that are not App pages. A group of an App page uses the ID of the page, for example "P06". */
-const GROUP_TITLES = Object.freeze({ SB: 'Status bar' });
+const GROUP_TITLES = Object.freeze({ SB: 'Status bar', SF: 'M8-01 Save failed (no page of its own)' });
 
 const P06 = createRoute('P06');
 const P07 = createRoute('P07');
@@ -167,6 +170,7 @@ export const STATE_LIST = deepFreeze([
   }),
 
   ...HAND_DETAIL_STATES,
+  ...HAND_LIST_AND_CHIPS_STATES,
 ]);
 
 /**

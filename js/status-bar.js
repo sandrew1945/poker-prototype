@@ -11,7 +11,8 @@
  * The position zone shows "MP" for UTG+1, UTG+2, and UTG+3. The calibration
  * bar lists all positions with MP1 to MP3 (Part 1, section 4.3, P1-C17).
  */
-import { formatBigBlinds, formatChips } from './amount.js';
+import { formatChips } from './amount.js';
+import { depthText } from './chips-labels.js';
 import { displayPositionNames, shortPositionName } from './positions.js';
 import { CLOCK_STATUS } from './situations.js';
 import { findLevel } from './structure.js';
@@ -26,6 +27,7 @@ export const STATUS_BAR_TEXT = Object.freeze({
   NO_LEVEL: 'L–',
   NO_TIME: '--:--',
   UNKNOWN: '—',
+  NO_CHIPS: '--',
   BREAK: 'Break',
   TO_CALIBRATE_MARK: ' ?',
 });
@@ -94,12 +96,20 @@ function positionZone(tournament) {
     : { position: name, positionLabel: STATUS_BAR_TEXT.POSITION_LABEL, isPositionHighlighted: false };
 }
 
+/**
+ * The chip zone: the chips of the last snapshot and the BB depth now (M5-02-R5).
+ * With no snapshot, the chips show "--" (M5-02-R6, draft P10-F). Before the
+ * start, the zone shows "—" (draft SB-2).
+ */
 function chipsZone(tournament) {
-  if (tournament.chips === null || tournament.clock.status === CLOCK_STATUS.NOT_SYNCED) {
+  if (tournament.clock.status === CLOCK_STATUS.NOT_SYNCED) {
     return { chips: STATUS_BAR_TEXT.UNKNOWN, depth: STATUS_BAR_TEXT.UNKNOWN };
   }
-  const bigBlind = depthBigBlind(tournament);
-  return { chips: formatChips(tournament.chips), depth: `${formatBigBlinds(tournament.chips / bigBlind)}BB` };
+  if (tournament.chips === null) {
+    return { chips: STATUS_BAR_TEXT.NO_CHIPS, depth: STATUS_BAR_TEXT.UNKNOWN };
+  }
+  // The BB depth is a whole number, as the drafts show it: "21,300 · 53BB" (P10-C, M5-01-A2).
+  return { chips: formatChips(tournament.chips), depth: depthText(tournament.chips, depthBigBlind(tournament)) };
 }
 
 /** During a break, the BB depth uses the BB of the next Level (Part 3: "24,000 = 30BB" at the break after L6). */

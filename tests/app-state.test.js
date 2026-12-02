@@ -5,12 +5,15 @@ import { APP_EVENT, createAppEvent } from '../js/app-events.js';
 import {
   beginCurrentTask, countSystemKeyPress, createInitialAppState, currentPageRoute, endTestSessionEarly, goBack,
   isRouteAvailable, isValidAppState, leaveDraft, navigateTo, openContinuationDraft, openLastRecord, openListedState,
-  openNewDraft, openPastHandDraft, pressCardKey, pressDraftKey, readCondition, recoverAfterReload, registerTap,
+  openHandList, openNewDraft, openPastHandDraft, openRecordInput, pressCardKey, pressDraftKey, readCondition,
+  recoverAfterReload, registerTap,
   reportEvent, resetFreeSession, returnToApp, saveDraft, selectPastHandAnchor, sessionSnapshot, setCondition,
   startFreeSession, startTestSession, syncDraftText, tapOneTapButton, toggleCardKeys, toggleImportant,
   togglePastHandPicker,
 } from '../js/app-state.js';
+import { pressChipsKey, saveSnapshot } from '../js/chips-state.js';
 import { CONDITION_ID, NETWORK } from '../js/conditions.js';
+import { addResult, openMissingItem } from '../js/hand-detail-state.js';
 import { createRoute, HOME_ROUTE } from '../js/navigation.js';
 import { TASK_RESULT } from '../js/results.js';
 import { findTestTask, TEST_TASKS } from '../js/session-plan.js';
@@ -96,11 +99,54 @@ function doContinuationBarTask(state, clock) {
   return tap(completed, clock, saveDraft);
 }
 
+/** Does the task "T10 in place": "Hands", hand 26, "+ Result", "Lost" (M4-10-A4). */
+function doInPlaceTask(state, clock) {
+  const started = beginCurrentTask(state, clock.next());
+  const list = tap(started, clock, (current) => openHandList(current, null));
+  const detail = tap(list, clock, (current) => navigateTo(current, createRoute('P08', 26)));
+  const opened = tap(detail, clock, (current) => openMissingItem(current, 26, 'result'));
+  return tap(opened, clock, (current, nowMs) => addResult(current, 26, 'lost', nowMs));
+}
+
+/** Does the task "T10 with shorthand": "Hands", hand 26, "Complete", the keys, "Save" (M4-10-A5). */
+function doShorthandTask(state, clock) {
+  const started = beginCurrentTask(state, clock.next());
+  const list = tap(started, clock, (current) => openHandList(current, null));
+  const detail = tap(list, clock, (current) => navigateTo(current, createRoute('P08', 26)));
+  const opened = tap(detail, clock, (current) => openRecordInput(current, 26));
+  const typed = typeKeys(opened, clock, findTestTask('T10-shorthand').keySequence);
+  return tap(typed, clock, saveDraft);
+}
+
+/** Does the task "T10 past hand": "Hands", "Add a past hand", the keys, "Save" (M4-10-A12). */
+function doPastHandTask(state, clock) {
+  const started = beginCurrentTask(state, clock.next());
+  const list = tap(started, clock, (current) => openHandList(current, null));
+  const opened = tap(list, clock, openPastHandDraft);
+  const typed = typeKeys(opened, clock, findTestTask('T10-past-hand').keySequence);
+  return tap(typed, clock, saveDraft);
+}
+
+/** Does the task T11: "Chips", the keys of "21.3k", "Save snapshot" (M5-01-A2). */
+function doSnapshotTask(state, clock) {
+  const started = beginCurrentTask(state, clock.next());
+  const opened = tap(started, clock, (current) => navigateTo(current, createRoute('P10')));
+  const typed = findTestTask('T11-snapshot').keySequence.reduce(
+    (current, keyId) => pressChipsKey(current, keyId, clock.next()),
+    opened,
+  );
+  return tap(typed, clock, saveSnapshot);
+}
+
 const TASK_DOERS = Object.freeze({
   'T08-fold': doFoldTask,
   'T08-cards': doFoldCardsTask,
   'T10-last-records': doLastRecordsTask,
   'T10-continuation-bar': doContinuationBarTask,
+  'T10-in-place': doInPlaceTask,
+  'T10-shorthand': doShorthandTask,
+  'T10-past-hand': doPastHandTask,
+  'T11-snapshot': doSnapshotTask,
 });
 
 function doTask(state, clock, testTaskId) {
@@ -129,7 +175,7 @@ describe('a full test session with the set "All tasks"', () => {
   test('has one row for each test task, in order', () => {
     assert.deepEqual(rows.map((row) => row.testTaskId), [
       'T08-fold', 'T08-cards', 'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records',
-      'T10-continuation-bar',
+      'T10-continuation-bar', 'T10-in-place', 'T10-shorthand', 'T10-past-hand', 'T11-snapshot',
     ]);
   });
 
@@ -188,11 +234,43 @@ describe('a full test session with the set "All tasks"', () => {
     assert.equal(row.timeMs, 3 * 250);
   });
 
+  test('T10 in place gives 4/0/0 (Part 2, section 4.3) and the result of hand 26', () => {
+    const row = rowOf('T10-in-place');
+    assert.deepEqual(rowNumbers(row), [4, 0, 0]);
+    assert.equal(row.resultText, 'Hand 26: Lost');
+    assert.equal(row.matchesExpected, true);
+    assert.equal(row.isWithinLimit, null);
+  });
+
+  test('T10 with shorthand gives 5/1/12 and the full text of hand 26 (M4-10-A5)', () => {
+    const row = rowOf('T10-shorthand');
+    assert.deepEqual(rowNumbers(row), [5, 1, 12]);
+    assert.equal(row.resultText, 'AKo r2.5bb BB c / K72 x BB b1200 f');
+    assert.equal(row.matchesExpected, true);
+  });
+
+  test('T10 for a past hand gives 4/1/7 and the hand #28 (M4-10-A12)', () => {
+    const row = rowOf('T10-past-hand');
+    assert.deepEqual(rowNumbers(row), [4, 1, 7]);
+    assert.equal(row.resultText, 'QQ r1k BTN c');
+    assert.equal(row.matchesExpected, true);
+  });
+
+  test('T11 gives 3/1/5 and is compared with the limit of 30 seconds (M5-01-A2, D8)', () => {
+    const row = rowOf('T11-snapshot');
+    assert.deepEqual(rowNumbers(row), [3, 1, 5]);
+    assert.equal(row.resultText, '21,300');
+    assert.equal(row.matchesExpected, true);
+    // "Chips", then 5 key presses, then "Save snapshot": 6 steps of 250 ms.
+    assert.equal(row.timeMs, 6 * 250);
+    assert.equal(row.isWithinLimit, true);
+  });
+
   test('the session ends on the results page', () => {
     assert.equal(pageOf(state), 'results');
     assert.equal(state.test.measurement, null);
     assert.ok(state.test.finishedAtMs > START);
-    assert.equal(sessionSnapshot(state).rows.length, 7);
+    assert.equal(sessionSnapshot(state).rows.length, 11);
     assert.equal(sessionSnapshot(state).setName, 'All tasks');
   });
 });
