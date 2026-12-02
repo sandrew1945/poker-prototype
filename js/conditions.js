@@ -9,8 +9,10 @@
  */
 import { deepFreeze, isObject } from './data-utils.js';
 
-export const CONDITION_ID = Object.freeze({ NETWORK: 'network' });
+export const CONDITION_ID = Object.freeze({ NETWORK: 'network', STORAGE: 'storage' });
 export const NETWORK = Object.freeze({ ON: 'on', OFF: 'off' });
+/** The values of the condition "Phone storage" (card POKER-29; "Poker PRD Part 3", M8-01-R7). */
+export const STORAGE = Object.freeze({ AVAILABLE: 'available', FULL: 'full' });
 
 export const CONDITIONS = deepFreeze([
   {
@@ -22,6 +24,16 @@ export const CONDITIONS = deepFreeze([
       { id: NETWORK.OFF, label: 'Off' },
     ],
     defaultValue: NETWORK.ON,
+  },
+  {
+    id: CONDITION_ID.STORAGE,
+    name: 'Phone storage',
+    description: 'Simulates a phone with full storage: "Save" on P07 and "Save snapshot" on P10 fail (SF-1, SF-2).',
+    values: [
+      { id: STORAGE.AVAILABLE, label: 'Available' },
+      { id: STORAGE.FULL, label: 'Full' },
+    ],
+    defaultValue: STORAGE.AVAILABLE,
   },
 ]);
 

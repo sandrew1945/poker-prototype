@@ -54,6 +54,8 @@
       </button>
     </header>
     <div id="status-notices" class="status-notices" hidden></div>
+    <!-- The result strip after "Save snapshot" on a page that is not P06 (draft P10-C, M5-01-R6) -->
+    <div id="chip-result-strip" class="chip-result-strip is-shell" role="status" hidden></div>
 
     <!-- The pages. P06 and P07 have their sections here. The other pages make their sections in JavaScript. -->
     <main id="screens" class="screens">
@@ -106,6 +108,8 @@
             aria-pressed="false">+ Add cards</button>
           <button type="button" id="undo-button" class="button button-small" data-control="undo">Undo</button>
         </div>
+        <!-- The result strip after "Save snapshot" (draft P10-C) -->
+        <div id="chip-result-bar" class="chip-result-strip" role="status" hidden></div>
         <div id="card-keys" class="card-keys" aria-label="Card keys" hidden></div>
         <div class="live-lower">
           <div class="entry-row">
@@ -141,6 +145,8 @@
             autocapitalize="off" spellcheck="false" aria-label="Shorthand of the hand"
             placeholder="Write what you remember&#10;Example: AKo r2.5bb BB c"></textarea>
         </div>
+        <!-- The notice of a save that failed (SF-1, Part 3, M8-01-R7) -->
+        <div id="save-failed-notice" class="save-failed-notice" hidden></div>
         <div id="conversion-bar" class="conversion-bar"></div>
         <div id="system-keys-row" class="system-keys-row" hidden>
           <button type="button" class="button" data-control="poker-keys">Poker keys</button>
@@ -169,6 +175,9 @@
 
     <!-- The three first-level entries of the App: Tournaments (P02), Friends (P13), Account (P01) -->
     <nav id="tab-bar" class="tab-bar" aria-label="Main" hidden></nav>
+
+    <!-- The question after a snapshot of 0 (draft P10-G, M5-01-R15) -->
+    <div id="chip-dialog" class="detail-layer is-dialog chip-dialog-layer" hidden></div>
 
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   </div>

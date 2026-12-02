@@ -10,14 +10,16 @@ import {
 } from '../labels.js';
 import { canAddFoldCards, draftQueue, findRecord, lastChipSnapshot, recentRecords } from '../tournament.js';
 import { CLOCK_STATUS } from '../tournament-status.js';
+import { renderResultStrip } from './chip-notice-view.js';
 import { buildElement, getElement, setText, setVisible } from './dom.js';
 
 /**
  * Shows the page P06.
  * @param {object} tournament - the tournament
- * @param {{ isNetworkOn: boolean }} conditions - the simulated conditions that the page shows
+ * @param {{ isNetworkOn: boolean, chipStripLines?: string[] | null }} options - the simulated conditions that the
+ *   page shows, and the lines of the result strip of a snapshot (draft P10-C), or null
  */
-export function renderLiveScreen(tournament, { isNetworkOn }) {
+export function renderLiveScreen(tournament, { isNetworkOn, chipStripLines = null }) {
   setText(getElement('live-title'), tournament.name);
   setVisible(getElement('live-offline'), !isNetworkOn);
   renderContinuationBar(tournament);
@@ -25,7 +27,8 @@ export function renderLiveScreen(tournament, { isNetworkOn }) {
   setText(getElement('next-hand-title'), nextHandTitleText(tournament.nextHandNumber));
   setText(getElement('next-hand-context'), nextHandContextText(tournament));
   renderRecords(tournament);
-  renderResultBar(tournament, isNetworkOn);
+  renderResultBar(tournament, isNetworkOn, chipStripLines !== null);
+  renderResultStrip(getElement('chip-result-bar'), chipStripLines);
   renderCardKeys(tournament);
   setText(getElement('hands-button'), handsButtonText(tournament.counts.pending));
 }
@@ -105,10 +108,11 @@ function tagClassName(tag) {
   return tag === LIVE_TEXT.DRAFT ? 'tag tag-draft' : 'tag tag-parse';
 }
 
-function renderResultBar(tournament, isNetworkOn) {
+/** The result strip of the last record. The strip of a new snapshot shows in its place (draft P10-C). */
+function renderResultBar(tournament, isNetworkOn, isSnapshotStripShown) {
   const { lastResult } = tournament;
-  setVisible(getElement('record-result-bar'), lastResult !== null);
-  if (!lastResult) {
+  setVisible(getElement('record-result-bar'), lastResult !== null && !isSnapshotStripShown);
+  if (!lastResult || isSnapshotStripShown) {
     return;
   }
   setText(getElement('record-result-text'), resultBarText(lastResult, isNetworkOn));

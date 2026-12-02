@@ -10,14 +10,21 @@
  * - trail: the routes from which the player came, the current route last.
  * - draft: the input of the page P07, or null.
  * - handDetail: the panel and the dialog of the page P08, or null (hand-detail-view.js).
+ * - handList: the segment of the page P09, or null (hand-list-model.js).
+ * - chipsInput: the input of the page P10, or null (chips-view.js).
+ * - chipNotice: the result strip and the question after "Save snapshot", or null (chips-view.js).
  * - test: the test session, or null.
  *
  * Sources: "Poker PRD Part 2", M4-04, M4-09, M4-10, and section 4.3 (the
- * interruption rules), and the measurement rules of the card POKER-13.
+ * interruption rules), "Poker PRD Part 3", M8-01-R7 (a save that failed), and
+ * the measurement rules of the card POKER-13.
  */
 import { APP_EVENT, createAppEvent, DRAFT_SOURCE, oneTapResultText } from './app-events.js';
 import { applyCardKey, isCompleteHoleCards } from './card-keys.js';
-import { conditionValue, defaultConditions, normalizeConditions, withCondition } from './conditions.js';
+import { createChipsInput, enterChipsInput, isValidChipNotice, isValidChipsInput } from './chips-view.js';
+import {
+  CONDITION_ID, conditionValue, defaultConditions, normalizeConditions, STORAGE, withCondition,
+} from './conditions.js';
 import { isObject } from './data-utils.js';
 import {
   createEntry, findKey, isBlankText, pressKey, removeSelection, replaceEntryText, textForSave,
@@ -28,6 +35,8 @@ import {
   createRoute, currentRoute, HOME_ROUTE, isValidTrail, popRoute, pushRoute, RESULTS_ROUTE, routesEqual, TASK_ROUTE,
 } from './navigation.js';
 import { createDetailView, isValidDetailView } from './hand-detail-view.js';
+import { HAND_LIST_SEGMENT, handListViewOf, isValidHandListView } from './hand-list-model.js';
+import { findStandardRecord, missingItemsOf } from './hand-record.js';
 import { findAppPage, isAppPageId, PAGE_ID, TOOL_PAGE_ID } from './page-map.js';
 import { buildTaskRow, TASK_RESULT } from './results.js';
 import { findTestSet, findTestTask, matchesExpected, testTasksOfSet } from './session-plan.js';
@@ -38,8 +47,8 @@ import {
   saveNewHand, savePastHand, setCardKeysOpen, setFoldCards, undoLastOneTap, updateHand,
 } from './tournament.js';
 
-/** Version 4 (card POKER-28): the state of the page P08. A state of version 3 is not used. */
-export const STATE_VERSION = 4;
+/** Version 5 (card POKER-29): the states of the pages P09 and P10. A state of version 4 is not used. */
+export const STATE_VERSION = 5;
 
 export const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
@@ -48,6 +57,9 @@ export const SHORTHAND_FIELD_ID = 'shorthand';
 
 /** The ID of the typed field of the card keys of P06 (M4-04-R13). */
 export const FOLD_CARDS_FIELD_ID = 'foldCards';
+
+/** The IDs of the typed fields of P10: "Chips now" and the box of the edit panel (P10-D). */
+export const CHIPS_FIELD_ID = Object.freeze({ CHIPS_NOW: 'chipsNow', SNAPSHOT_EDIT: 'snapshotEdit' });
 
 const HAND_INPUT_ROUTE = createRoute(PAGE_ID.HAND_INPUT);
 const HAND_LIST_ROUTE = createRoute(PAGE_ID.HAND_LIST);
@@ -66,6 +78,9 @@ export function createInitialAppState() {
     trail: [HOME_ROUTE],
     draft: null,
     handDetail: null,
+    handList: null,
+    chipsInput: null,
+    chipNotice: null,
     test: null,
   };
 }
@@ -84,13 +99,47 @@ export function currentPageRoute(state) {
 /**
  * Opens a page. The current page goes into the trail. The card keys of P06
  * close, because the player tapped a different control (M4-04-R13). A panel
- * of P08 closes.
+ * of P08 closes. The result strip of a snapshot goes. P10 opens with the input
+ * (drafts P10-F and P10-I, note).
  * @param {object} state - the state
  * @param {object} route - the route of the page
  * @returns {object} the new state
  */
 export function navigateTo(state, route) {
-  return { ...withCardKeysClosed(state), handDetail: null, trail: pushRoute(state.trail, route) };
+  const opened = { ...withCardKeysClosed(state), handDetail: null, chipNotice: null, trail: pushRoute(state.trail, route) };
+  if (route.page === PAGE_ID.CHIPS) {
+    return { ...opened, chipsInput: enterChipsInput(opened.chipsInput) };
+  }
+  if (route.page === PAGE_ID.HAND_LIST) {
+    return { ...opened, handList: { ...handListViewOf(opened.handList), focusHandNumber: null } };
+  }
+  return opened;
+}
+
+/**
+ * Opens P09 ("Hands" on P06, or "Complete" on the card "To complete" of a
+ * break). The card opens the segment "To complete" (draft P06-C). "Hands"
+ * opens the segment that P09 showed last (Part 2, section 4.3, T10).
+ * @param {object} state - the state
+ * @param {string | null} segment - a HAND_LIST_SEGMENT value, or null for the last segment
+ * @returns {object} the new state
+ */
+export function openHandList(state, segment) {
+  const opened = navigateTo(state, HAND_LIST_ROUTE);
+  return segment ? { ...opened, handList: { ...handListViewOf(opened.handList), segment } } : opened;
+}
+
+/**
+ * Shows a segment of P09 ("All" or "To complete").
+ * @param {object} state - the state
+ * @param {string} segment - a HAND_LIST_SEGMENT value
+ * @returns {object} the new state; the same state if the segment is not known
+ */
+export function selectHandListSegment(state, segment) {
+  if (!Object.values(HAND_LIST_SEGMENT).includes(segment)) {
+    return state;
+  }
+  return { ...state, handList: { segment, focusHandNumber: null } };
 }
 
 /**
@@ -102,7 +151,7 @@ export function navigateTo(state, route) {
  * @returns {object} the new state
  */
 export function goBack(currentState) {
-  const state = { ...withCardKeysClosed(currentState), handDetail: null };
+  const state = { ...withCardKeysClosed(currentState), handDetail: null, chipNotice: null };
   const trail = popToAvailableRoute(state, state.trail);
   if (trail !== null) {
     return { ...state, trail };
@@ -142,6 +191,9 @@ export function isRouteAvailable(state, route) {
   }
   if (route.page === PAGE_ID.HAND_DETAIL) {
     return Boolean(state.data.tournament) && findRecord(state.data.tournament, Number(route.param)) !== null;
+  }
+  if (route.page === PAGE_ID.HAND_LIST || route.page === PAGE_ID.CHIPS) {
+    return Boolean(state.data.tournament);
   }
   return true;
 }
@@ -214,7 +266,8 @@ export function resetFreeSession(state) {
 
 /**
  * Opens a state of the tool "State list": its situation, its conditions, its
- * data changes, for P07 the input of the page, and for P08 the panel or the dialog.
+ * data changes, for P07 the input of the page, for P08 the panel or the dialog,
+ * for P09 the segment, for P10 the input, and the notice after "Save snapshot".
  * @param {object} listedState - the state of the list (see state-list.js)
  * @returns {object} the new state, at the page of the listed state
  */
@@ -224,6 +277,9 @@ export function openListedState(listedState) {
     ...free,
     data: applyChanges(free.data, listedState.changes),
     conditions: normalizeConditions({ ...free.conditions, ...listedState.conditions }),
+    handList: listedState.handList ? handListViewOf(listedState.handList) : null,
+    chipsInput: listedState.chipsInput ? createChipsInput(listedState.chipsInput) : null,
+    chipNotice: listedState.chipNotice ? { isDialogOpen: Boolean(listedState.chipNotice.isDialogOpen) } : null,
   };
   const withDraft = listedState.draft ? { ...changed, draft: createListedDraft(changed.data.tournament, listedState.draft) } : changed;
   const session = listedState.detail
@@ -236,7 +292,8 @@ export function openListedState(listedState) {
  * Makes the input of P07 for a listed state.
  * @param {object} tournament - the tournament of the listed state
  * @param {{ kind: string, time: string, text?: string, handNumber?: number, afterHandNumber?: number,
- *   isImportant?: boolean, usesSystemKeyboard?: boolean, isPickerOpen?: boolean }} spec - the input
+ *   isImportant?: boolean, usesSystemKeyboard?: boolean, isPickerOpen?: boolean, hasSaveFailed?: boolean }} spec
+ *   the input; hasSaveFailed shows the notice of a save that failed (SF-1)
  * @returns {object} the draft
  * @throws {RangeError} if the kind is not known or the record does not exist
  */
@@ -248,6 +305,7 @@ export function createListedDraft(tournament, spec) {
     ...createEntry(text),
     isImportant: Boolean(spec.isImportant),
     usesSystemKeyboard: Boolean(spec.usesSystemKeyboard),
+    hasSaveFailed: Boolean(spec.hasSaveFailed),
   };
 }
 
@@ -385,7 +443,8 @@ export function isMeasuring(state) {
 
 /**
  * Starts the current task: makes the data of its situation, sets its
- * conditions, shows its start page, and starts the measurement.
+ * conditions and the page state of P09 of the task, shows its start page,
+ * and starts the measurement.
  * @param {object} state - the state
  * @param {number} nowMs - the time when the start page shows
  * @returns {object} the new state
@@ -401,6 +460,10 @@ export function beginCurrentTask(state, nowMs) {
     data: createSessionData(task.situationId),
     conditions: normalizeConditions({ ...defaultConditions(), ...task.conditions }),
     draft: null,
+    handDetail: null,
+    handList: task.startHandList ? handListViewOf(task.startHandList) : null,
+    chipsInput: null,
+    chipNotice: null,
     test: { ...state.test, measurement: startMeasurement(task.timerStart, nowMs) },
   };
   return { ...started, trail: startTrail(started, task.startRoute) };
@@ -500,7 +563,8 @@ export function sessionSnapshot(state) {
 export function tapOneTapButton(state, kind, nowMs) {
   const tournament = recordOneTap(state.data.tournament, kind, clockTimeText(nowMs));
   const event = createAppEvent(APP_EVENT.ONE_TAP_RECORDED, { kind, text: oneTapResultText(kind) });
-  return reportEvent(withTournament(state, tournament), event, nowMs);
+  // The result strip of the new record takes the place of the strip of a snapshot.
+  return reportEvent({ ...withTournament(state, tournament), chipNotice: null }, event, nowMs);
 }
 
 /**
@@ -730,6 +794,8 @@ export function selectPastHandAnchor(state, handNumber) {
 /**
  * Saves the hand ("Save"), and reports the event. A new hand or a Draft shows
  * the page before P07 again (M4-09-R4); a past hand shows P09 (M4-10-R15).
+ * With the condition "Phone storage: Full", the save fails: P07 shows the
+ * notice SF-1, and the input and "Save" stay (M8-01-R7).
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state; the same state if the box is empty
@@ -739,9 +805,12 @@ export function saveDraft(state, nowMs) {
   if (!draft || isBlankText(draft.text)) {
     return state;
   }
+  if (isStorageFull(state)) {
+    return { ...state, draft: { ...draft, hasSaveFailed: true } };
+  }
   const text = textForSave(draft.text);
   const saved = withTournament({ ...state, draft: null }, storeDraft(state.data.tournament, draft, text, true));
-  const shown = draft.pastHand ? showHandListAfterPastHand(saved) : leaveHandInput(saved);
+  const shown = draft.pastHand ? showHandListAfterPastHand(saved, draft.handNumber) : leaveHandInput(saved);
   return reportEvent(shown, createAppEvent(APP_EVENT.HAND_SAVED, { handNumber: draft.handNumber, text }), nowMs);
 }
 
@@ -805,6 +874,9 @@ export function isValidAppState(value) {
   if (value.handDetail !== null && !isValidDetailView(value.handDetail)) {
     return false;
   }
+  if (!isValidPageViews(value)) {
+    return false;
+  }
   if (currentRoute(value.trail).page === PAGE_ID.HAND_INPUT && value.draft === null) {
     return false;
   }
@@ -812,6 +884,24 @@ export function isValidAppState(value) {
 }
 
 // ---- Helpers ---------------------------------------------------------------
+
+/** The page states of P09 and P10, and the notice after "Save snapshot". */
+function isValidPageViews(value) {
+  return (
+    (value.handList === null || isValidHandListView(value.handList)) &&
+    (value.chipsInput === null || isValidChipsInput(value.chipsInput)) &&
+    (value.chipNotice === null || isValidChipNotice(value.chipNotice))
+  );
+}
+
+/**
+ * Tells if the simulated phone storage is full (condition "Phone storage", M8-01-R7).
+ * @param {object} state - the state
+ * @returns {boolean} true if a save fails
+ */
+export function isStorageFull(state) {
+  return conditionValue(state.conditions, CONDITION_ID.STORAGE) === STORAGE.FULL;
+}
 
 function isValidDraft(draft) {
   if (!isObject(draft) || typeof draft.text !== 'string' || !isObject(draft.context) || !Array.isArray(draft.history)) {
@@ -911,9 +1001,24 @@ function storeDraft(tournament, draft, text, isSave) {
   }
   if (draft.pastHand) {
     const { afterHandNumber } = draft.pastHand;
-    return savePastHand(tournament, { text, isImportant, afterHandNumber, isDraft: !isSave, time: draft.context.time });
+    const marks = isSave ? pastHandMarks(text) : { isDraft: true, isToParse: false };
+    return savePastHand(tournament, { text, isImportant, afterHandNumber, ...marks, time: draft.context.time });
   }
   return saveNewHand(tournament, { text, isImportant, context: draft.context, isDraft: !isSave });
+}
+
+/**
+ * The marks of a past hand after "Save" (M4-10-R16, P2-Q22): it is a Draft when
+ * it has missing items. The prototype finds them in the standard record of the
+ * text. A text with no standard record waits for the parse: it is a Draft with
+ * the mark "To parse", as the drafts P09-D and P08-I show "Added later" and "Draft".
+ */
+function pastHandMarks(text) {
+  const standard = findStandardRecord(text);
+  if (!standard) {
+    return { isDraft: true, isToParse: true };
+  }
+  return { isDraft: missingItemsOf(standard, { text }).length > 0, isToParse: false };
 }
 
 /** P07 returns to the page before it. Without one, it returns to P06. */
@@ -921,10 +1026,14 @@ function leaveHandInput(state) {
   return currentRoute(state.trail).page === PAGE_ID.HAND_INPUT ? goBack(state) : state;
 }
 
-/** After the save of a past hand, the App shows P09 in the place of P07 (M4-10-R15). */
-function showHandListAfterPastHand(state) {
+/**
+ * After the save of a past hand, the App shows P09 in the place of P07 (M4-10-R15).
+ * The list shows the new row (draft P09-D).
+ */
+function showHandListAfterPastHand(state, handNumber) {
   const trail = currentRoute(state.trail).page === PAGE_ID.HAND_INPUT ? popRoute(state.trail) : state.trail;
-  return { ...state, trail: pushRoute(trail, HAND_LIST_ROUTE) };
+  const handList = { ...handListViewOf(state.handList), focusHandNumber: handNumber };
+  return { ...state, handList, trail: pushRoute(trail, HAND_LIST_ROUTE) };
 }
 
 function closeDraftWithAutoSave(state) {
@@ -949,7 +1058,7 @@ function finishTask(state, result, resultText, isExpected, endedAtMs) {
     rows: [...state.test.rows, row],
     finishedAtMs: isLastTask ? endedAtMs : null,
   };
-  return { ...state, trail: [isLastTask ? RESULTS_ROUTE : TASK_ROUTE], draft: null, test };
+  return { ...state, trail: [isLastTask ? RESULTS_ROUTE : TASK_ROUTE], draft: null, chipNotice: null, test };
 }
 
 function entryOf(draft) {

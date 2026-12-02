@@ -191,16 +191,17 @@ export function saveNewHand(tournament, { text, isImportant, context, isDraft })
  * not move. The Level and the blinds come from the selected record; the
  * position and the chips are not known.
  * @param {object} tournament - the tournament
- * @param {{ text: string, isImportant: boolean, afterHandNumber: number, isDraft: boolean, time: string }} hand
- *   the hand; time is the time of the input
+ * @param {{ text: string, isImportant: boolean, afterHandNumber: number, isDraft: boolean, isToParse?: boolean,
+ *   time: string }} hand - the hand; time is the time of the input; isToParse is true for a hand that
+ *   waits for the parse (default: not a Draft)
  * @returns {object} the new tournament
  * @throws {RangeError} if no record has the number afterHandNumber
  */
-export function savePastHand(tournament, { text, isImportant, afterHandNumber, isDraft, time }) {
+export function savePastHand(tournament, { text, isImportant, afterHandNumber, isDraft, isToParse = !isDraft, time }) {
   const index = findRecordIndex(tournament, afterHandNumber);
   const record = {
     ...createRecord(tournament, { kind: RECORD_KIND.HAND, text, isImportant, isDraft }),
-    isToParse: !isDraft,
+    isToParse,
     isPastHand: true,
     afterHandNumber,
     savedAt: time,

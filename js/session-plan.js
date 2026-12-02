@@ -6,7 +6,9 @@
  * sample situation, a start page, the start rule of the time, the start events
  * (for the start rule TIMER_START.START_EVENT), the end condition (the events
  * that end the task), the stop events, an optional time limit, an optional
- * expected result, and isInPaths (false: the task is only in "All tasks").
+ * expected result, isInPaths (false: the task is only in "All tasks"), and an
+ * optional startHandList: the page state of P09 at the start of the task, for
+ * example the segment that P09 showed last (Part 2, section 4.3, T10).
  * A later card adds a test task with one more entry in TEST_TASKS. If its page
  * reports a new event, the card also adds the event in app-events.js.
  *
@@ -15,17 +17,22 @@
  *
  * A test set is a list of PRD task IDs. Sources: section 9.2 of the main page
  * "Poker PRD" (the four paths), section 4.3 of "Poker PRD Part 2" (the paths 1
- * and 2 use T09 with example hand 1), the card POKER-13 (T08 and T09), and the
+ * and 2 use T09 with example hand 1), the card POKER-13 (T08 and T09), the
  * card POKER-27 (T08 with cards, and T10 from the last records and from the
- * continuation bar). All functions are pure.
+ * continuation bar), and the card POKER-29 (T10 in place, with shorthand, and
+ * for a past hand, and T11). All functions are pure.
  */
 import { APP_EVENT } from './app-events.js';
 import { deepFreeze } from './data-utils.js';
+import { HAND_LIST_SEGMENT } from './hand-list-model.js';
 import { TIMER_START, TIME_LIMIT_SECONDS } from './measurement.js';
 import { createRoute } from './navigation.js';
 import { SITUATION_ID } from './situations.js';
 
 const P06 = createRoute('P06');
+/** The chips of the example of T11: "21.3k" (M5-01-A2). */
+const T11_CHIPS = 21300;
+const PAST_HAND_TEXT = 'QQ r1k BTN c';
 const RECORD_EVENTS = [APP_EVENT.ONE_TAP_RECORDED, APP_EVENT.HAND_SAVED];
 const T09_NAME = 'Quick record of a hand and save';
 const T09_INSTRUCTION_END = 'Type the reference input with the poker keyboard, then save the hand.';
@@ -156,6 +163,93 @@ export const TEST_TASKS = deepFreeze([
     timeLimitSeconds: null,
     expected: { type: APP_EVENT.HAND_SAVED, handNumber: 28, text: 'AKo r2.5bb BB c' },
     isInPaths: false,
+  },
+  {
+    id: 'T10-in-place',
+    taskId: 'T10',
+    name: T10_NAME,
+    variant: 'One item in place: the result of Draft #26',
+    instruction:
+      `Hand 26 is a Draft: "${DRAFT_26_TEXT}". You lost this hand. ` +
+      'Tap "Hands". The page opens with "To complete", the segment that it showed last. ' +
+      'Tap hand 26 in "To complete". Tap "+ Result", then "Lost".',
+    reference: null,
+    keySequence: [],
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startRoute: P06,
+    conditions: {},
+    timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
+    endEvents: [APP_EVENT.RESULT_ADDED],
+    stopEvents: [APP_EVENT.HAND_INPUT_LEFT],
+    timeLimitSeconds: null,
+    expected: { type: APP_EVENT.RESULT_ADDED, handNumber: 26, outcome: 'lost' },
+    isInPaths: false,
+    // Part 2, section 4.3: the player taps a hand in "To complete", and P09 keeps the last segment.
+    startHandList: { segment: HAND_LIST_SEGMENT.TO_COMPLETE },
+  },
+  {
+    id: 'T10-shorthand',
+    taskId: 'T10',
+    name: T10_NAME,
+    variant: 'With shorthand: Draft #26 from "Hands"',
+    instruction:
+      `Hand 26 is a Draft: "${DRAFT_26_TEXT}". Flop K72: you check, BB bets 1,200, and you fold. ` +
+      'Tap "Hands", then hand 26, then "Complete". Type the reference input with the poker keyboard, then save the hand.',
+    reference: DRAFT_26_ADDED_TEXT,
+    keySequence: ['/', 'K', '7', '2', 'x', 'BB', 'b', '1', '2', '0', '0', 'f'],
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startRoute: P06,
+    conditions: {},
+    timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
+    endEvents: [APP_EVENT.HAND_SAVED],
+    stopEvents: [APP_EVENT.HAND_INPUT_LEFT],
+    timeLimitSeconds: null,
+    expected: { type: APP_EVENT.HAND_SAVED, handNumber: 26, text: `${DRAFT_26_TEXT} ${DRAFT_26_ADDED_TEXT}` },
+    isInPaths: false,
+  },
+  {
+    id: 'T10-past-hand',
+    taskId: 'T10',
+    name: T10_NAME,
+    variant: 'Add a past hand',
+    instruction:
+      'You did not record a hand: you raised to 1,000 with QQ, and BTN called. ' +
+      'Tap "Hands", then "Add a past hand". Type the reference input with the poker keyboard, then save the hand.',
+    reference: PAST_HAND_TEXT,
+    keySequence: ['Q', 'Q', 'r', '1', 'k', 'BTN', 'c'],
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startRoute: P06,
+    conditions: {},
+    timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
+    endEvents: [APP_EVENT.HAND_SAVED],
+    stopEvents: [APP_EVENT.HAND_INPUT_LEFT],
+    timeLimitSeconds: null,
+    expected: { type: APP_EVENT.HAND_SAVED, handNumber: 28, text: PAST_HAND_TEXT },
+    isInPaths: false,
+  },
+  {
+    id: 'T11-snapshot',
+    taskId: 'T11',
+    name: 'Record a chip snapshot',
+    variant: 'Snapshot 21.3k',
+    instruction:
+      'You counted your chips: 21,300. Tap "Chips" or the chip zone of the status bar. ' +
+      'Type the reference input with the number pad, then tap "Save snapshot".',
+    reference: '21.3k',
+    keySequence: ['2', '1', '.', '3', 'k'],
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startRoute: P06,
+    conditions: {},
+    timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
+    endEvents: [APP_EVENT.SNAPSHOT_SAVED],
+    stopEvents: [APP_EVENT.CHIPS_INPUT_LEFT],
+    timeLimitSeconds: TIME_LIMIT_SECONDS,
+    expected: { type: APP_EVENT.SNAPSHOT_SAVED, chips: T11_CHIPS },
+    isInPaths: true,
   },
 ]);
 

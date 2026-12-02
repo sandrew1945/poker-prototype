@@ -92,6 +92,7 @@ describe('results text', () => {
     };
     const text = formatResultsText([session], START + 120000);
     assert.match(text, /^Poker APP prototype test results/);
+    assert.match(text, /Pass condition \(decision D8\): T09 example hand 1 and T11 each in 30 s or less\./);
     assert.match(text, /Session 1: label "Player A", set "All tasks"/);
     assert.match(text, /Status: complete\./);
     assert.match(text, /Median time of T09 \(completed tasks\): 15\.0 s/);

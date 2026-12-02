@@ -3,8 +3,9 @@ import { describe, test } from 'node:test';
 
 import { APP_EVENT, createAppEvent } from '../js/app-events.js';
 import {
-  CONDITION_ID, conditionValue, defaultConditions, isNetworkOn, NETWORK, normalizeConditions, withCondition,
+  CONDITION_ID, conditionValue, defaultConditions, isNetworkOn, NETWORK, normalizeConditions, STORAGE, withCondition,
 } from '../js/conditions.js';
+import { isValidHandListView } from '../js/hand-list-model.js';
 import { TIMER_START } from '../js/measurement.js';
 import { isValidRoute } from '../js/navigation.js';
 import {
@@ -14,10 +15,11 @@ import { createSessionData, isKnownSituation } from '../js/situations.js';
 import { applyChanges, groupStates, STATE_LIST } from '../js/state-list.js';
 
 describe('the tool "State list"', () => {
-  test('has the six states of the status bar, the 18 states of P06 and P07, and the 17 states of P08', () => {
+  test('has the states of the status bar, P06, P07, P08, P09, P10, and the save-failed notice of M8-01', () => {
     const groups = groupStates();
     assert.deepEqual(groups.map((group) => group.title), [
-      'Status bar', 'P06 On-site main screen', 'P07 Hand input', 'P08 Hand detail',
+      'Status bar', 'P06 On-site main screen', 'P07 Hand input', 'P08 Hand detail', 'P09 Hand list and queue',
+      'P10 Chips', 'M8-01 Save failed (no page of its own)',
     ]);
     assert.deepEqual(groups[0].states.map((state) => state.stateId), ['SB-1', 'SB-2', 'SB-5', 'SB-6', 'SB-7', 'SB-8']);
     assert.deepEqual(groups[1].states.map((state) => state.stateId), [
@@ -30,6 +32,11 @@ describe('the tool "State list"', () => {
       'P08-A', 'P08-B', 'P08-C', 'P08-D', 'P08-E', 'P08-F', 'P08-G', 'P08-H', 'P08-I',
       'P08-J', 'P08-K', 'P08-L', 'P08-M', 'P08-N', 'P08-O', 'P08-P', 'P08-Q',
     ]);
+    assert.deepEqual(groups[4].states.map((state) => state.stateId), ['P09-A', 'P09-B', 'P09-C', 'P09-D', 'P09-E', 'P09-F']);
+    assert.deepEqual(groups[5].states.map((state) => state.stateId), [
+      'P10-A', 'P10-C', 'P10-B', 'P10-D', 'P10-E', 'P10-H', 'P10-F', 'P10-I', 'P10-G',
+    ]);
+    assert.deepEqual(groups[6].states.map((state) => state.stateId), ['SF-1', 'SF-2']);
   });
 
   test('each state is data with a known route, a known situation, and changes that apply', () => {
@@ -41,9 +48,9 @@ describe('the tool "State list"', () => {
   });
 
   test('a later card can add a state with data only', () => {
-    const extra = { stateId: 'P10-F', name: 'No snapshot', group: 'P10', route: { page: 'P10', param: null } };
+    const extra = { stateId: 'P11-A', name: 'Review', group: 'P11', route: { page: 'P11', param: null } };
     const groups = groupStates([...STATE_LIST, { ...extra, situationId: 'in-progress', conditions: {}, changes: [] }]);
-    assert.deepEqual(groups.map((group) => group.title).at(-1), 'P10 Chips');
+    assert.deepEqual(groups.map((group) => group.title).at(-1), 'P11 AI hand review');
   });
 
   test('the data changes apply to a copy', () => {
@@ -69,14 +76,22 @@ describe('the tool "State list"', () => {
 
 describe('the conditions', () => {
   test('the condition "Network" has the values on and off; the default is on', () => {
-    assert.deepEqual(defaultConditions(), { network: NETWORK.ON });
+    assert.deepEqual(defaultConditions(), { network: NETWORK.ON, storage: STORAGE.AVAILABLE });
     assert.equal(isNetworkOn(defaultConditions()), true);
     assert.equal(isNetworkOn(withCondition(defaultConditions(), CONDITION_ID.NETWORK, NETWORK.OFF)), false);
   });
 
+  test('the condition "Phone storage" has the values available and full; the default is available (M8-01-R7)', () => {
+    const full = withCondition(defaultConditions(), CONDITION_ID.STORAGE, STORAGE.FULL);
+    assert.equal(conditionValue(full, CONDITION_ID.STORAGE), STORAGE.FULL);
+    assert.equal(conditionValue(defaultConditions(), CONDITION_ID.STORAGE), STORAGE.AVAILABLE);
+    assert.throws(() => withCondition(defaultConditions(), CONDITION_ID.STORAGE, 'half'), RangeError);
+  });
+
   test('values that are not known are not used', () => {
-    assert.deepEqual(normalizeConditions({ network: 'slow', other: 'x' }), { network: NETWORK.ON });
-    assert.deepEqual(normalizeConditions(null), { network: NETWORK.ON });
+    const defaults = { network: NETWORK.ON, storage: STORAGE.AVAILABLE };
+    assert.deepEqual(normalizeConditions({ network: 'slow', other: 'x' }), defaults);
+    assert.deepEqual(normalizeConditions(null), defaults);
     assert.equal(conditionValue({ network: NETWORK.OFF }, CONDITION_ID.NETWORK), NETWORK.OFF);
     assert.throws(() => conditionValue({}, 'battery'), RangeError);
   });
@@ -95,6 +110,7 @@ describe('the test tasks and the test sets', () => {
       assert.ok(Object.values(TIMER_START).includes(task.timerStart), task.id);
       assert.ok(task.endEvents.length > 0, task.id);
       assert.ok([...task.endEvents, ...task.stopEvents].every((type) => Object.values(APP_EVENT).includes(type)), task.id);
+      assert.ok(task.startHandList === undefined || isValidHandListView({ focusHandNumber: null, ...task.startHandList }), task.id);
     }
     assert.equal(new Set(TEST_TASKS.map((task) => task.id)).size, TEST_TASKS.length);
   });
@@ -111,15 +127,21 @@ describe('the test tasks and the test sets', () => {
     assert.deepEqual(names, ['All tasks', 'Path 2', 'Path 3']);
     const all = testTasksOfSet(findTestSet('all'), [t04, ...TEST_TASKS, t02]);
     assert.deepEqual(all.map((task) => task.taskId), [
-      'T02', 'T04', 'T08', 'T08-cards', 'T09', 'T09', 'T09', 'T10', 'T10',
+      'T02', 'T04', 'T08', 'T08-cards', 'T09', 'T09', 'T09', 'T10', 'T10', 'T10', 'T10', 'T10', 'T11',
     ]);
   });
 
-  test('"All tasks" has the seven test tasks of P06 and P07, in the order of the PRD tasks', () => {
+  test('"All tasks" has the eleven test tasks of P06 to P10, in the order of the PRD tasks', () => {
     assert.deepEqual(testTasksOfSet(findTestSet('all')).map((task) => task.id), [
       'T08-fold', 'T08-cards', 'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records',
-      'T10-continuation-bar',
+      'T10-continuation-bar', 'T10-in-place', 'T10-shorthand', 'T10-past-hand', 'T11-snapshot',
     ]);
+  });
+
+  test('T11 has the time limit of 30 seconds (decision D8); the T10 tasks have no limit (P2-C22)', () => {
+    const limits = Object.fromEntries(TEST_TASKS.map((task) => [task.id, task.timeLimitSeconds]));
+    assert.equal(limits['T11-snapshot'], 30);
+    assert.deepEqual([limits['T10-in-place'], limits['T10-shorthand'], limits['T10-past-hand']], [null, null, null]);
   });
 
   test('"Path 2" has T08 and T09 with example hand 1 (Part 2, section 4.3)', () => {
@@ -141,5 +163,10 @@ describe('the test tasks and the test sets', () => {
     assert.equal(matchesExpected(t09, createAppEvent(APP_EVENT.HAND_SAVED, { text: t09.reference })), true);
     assert.equal(matchesExpected(t09, createAppEvent(APP_EVENT.HAND_SAVED, { text: 'AKo' })), false);
     assert.equal(matchesExpected({ ...t09, expected: null }, createAppEvent(APP_EVENT.HAND_SAVED, { text: 'AKo' })), null);
+    const t11 = TEST_TASKS.find((task) => task.id === 'T11-snapshot');
+    assert.equal(matchesExpected(t11, createAppEvent(APP_EVENT.SNAPSHOT_SAVED, { chips: 21300 })), true);
+    assert.equal(matchesExpected(t11, createAppEvent(APP_EVENT.SNAPSHOT_SAVED, { chips: 21000 })), false);
+    const inPlace = TEST_TASKS.find((task) => task.id === 'T10-in-place');
+    assert.equal(matchesExpected(inPlace, createAppEvent(APP_EVENT.RESULT_ADDED, { handNumber: 26, outcome: 'lost' })), true);
   });
 });

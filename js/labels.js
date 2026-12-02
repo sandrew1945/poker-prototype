@@ -19,6 +19,12 @@ export const LIVE_TEXT = Object.freeze({
   HANDS: 'Hands',
 });
 
+/** The notice of a save that failed on P07 (SF-1; "Poker PRD Part 3", M8-01-R7). */
+export const SAVE_FAILED_TEXT = Object.freeze({
+  TITLE: 'Not saved: the phone storage is full',
+  LINES: Object.freeze(['Your text is still here. Make space on the phone. Then tap Save again.']),
+});
+
 const FOLD_UNKNOWN_CARDS_TEXT = 'Fold (cards unknown)';
 const ONE_TAP_RESULT_TEXTS = Object.freeze({ [RECORD_KIND.FOLD]: 'Fold', [RECORD_KIND.SKIP]: 'Skip' });
 const PARSE_WAITS_TEXT = 'Parse waits for the network.';

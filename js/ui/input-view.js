@@ -6,9 +6,10 @@
  */
 import { conversionText } from '../amount.js';
 import { heroKeyId, isBlankText, keyboardRows } from '../keyboard.js';
-import { handContextText, inputTitleText, pastHandContextText, pickerRecordText } from '../labels.js';
+import { handContextText, inputTitleText, pastHandContextText, pickerRecordText, SAVE_FAILED_TEXT } from '../labels.js';
 import { findRecord } from '../tournament.js';
 import { buildElement, createElement, getElement, setText, setVisible } from './dom.js';
+import { buildNoticeBox } from './notice-view.js';
 
 const SMALL_LABEL_LENGTH = 3;
 const HERO_HINT = 'Hero';
@@ -28,6 +29,7 @@ export function renderInputScreen(draft, tournament) {
   renderContextBar(draft, tournament);
   const bigBlind = draft.context.blinds ? draft.context.blinds.bigBlind : null;
   setText(getElement('conversion-bar'), conversionText(draft.text, bigBlind));
+  renderSaveFailedNotice(Boolean(draft.hasSaveFailed));
   const isSaveAvailable = !isBlankText(draft.text);
   getElement('save-button').disabled = !isSaveAvailable;
   getElement('system-save-button').disabled = !isSaveAvailable;
@@ -37,6 +39,18 @@ export function renderInputScreen(draft, tournament) {
   setVisible(getElement('system-keys-row'), draft.usesSystemKeyboard);
   buildPokerKeys(tournament.playerCount, heroKeyId(draft.context.heroPosition, tournament.playerCount));
   renderPastHandPicker(draft, tournament);
+}
+
+/**
+ * Shows the notice of a save that failed (SF-1): the input stays, and "Save" stays available (M8-01-R7).
+ * @param {boolean} hasSaveFailed - true after a save that failed
+ */
+function renderSaveFailedNotice(hasSaveFailed) {
+  const notice = getElement('save-failed-notice');
+  setVisible(notice, hasSaveFailed);
+  notice.replaceChildren(
+    ...(hasSaveFailed ? [buildNoticeBox({ kind: 'error', title: SAVE_FAILED_TEXT.TITLE, lines: [...SAVE_FAILED_TEXT.LINES] })] : []),
+  );
 }
 
 /**

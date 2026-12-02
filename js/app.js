@@ -11,15 +11,18 @@ import {
   closeCardKeys, createInitialAppState, currentPageRoute, currentTask, goBack, isMeasuring, isRouteAvailable, MODE,
   navigateTo, recoverAfterReload, registerTap, sessionSnapshot,
 } from './app-state.js';
+import { closeOutOfChips, endTournamentFromQuestion, reBuy } from './chips-state.js';
+import { buildChipNoticeModel } from './chips-model.js';
 import {
   createRoute, formatRoute, HOME_ROUTE, parseRoute, planHistorySync, previousRoute, routesEqual,
 } from './navigation.js';
-import { isAppPageId, showsStatusBar, showsTabBar } from './page-map.js';
+import { isAppPageId, PAGE_ID, showsStatusBar, showsTabBar } from './page-map.js';
 import { allAppPages, appPageFor } from './pages/index.js';
 import { activeTournament, findSituation, sessionFacts } from './situations.js';
 import { buildStatusBar, NOTICE_ACTION } from './status-bar.js';
 import { isBrowserStorageAvailable, loadAppState, saveAppState, saveSession } from './storage.js';
 import { allToolPages, toolPageFor } from './tools/index.js';
+import { CHIP_NOTICE_CONTROL, renderShellChipNotice } from './ui/chip-notice-view.js';
 import { getElement, onDataClick, setVisible, showToast } from './ui/dom.js';
 import { renderStatusBar, renderTabBar, renderTestBanner, renderToolsStrip } from './ui/shell-view.js';
 import { startViewportSync } from './ui/viewport.js';
@@ -33,6 +36,13 @@ const STATUS_ZONE_ROUTES = Object.freeze({
   'status-clock': createRoute('P04'),
   'status-position': createRoute('P05'),
   'status-chips': createRoute('P10'),
+});
+
+/** The controls of the question after a snapshot of 0 (draft P10-G). */
+const CHIP_NOTICE_TRANSITIONS = Object.freeze({
+  [CHIP_NOTICE_CONTROL.RE_BUY]: reBuy,
+  [CHIP_NOTICE_CONTROL.END]: endTournamentFromQuestion,
+  [CHIP_NOTICE_CONTROL.CLOSE]: closeOutOfChips,
 });
 
 const NOTICE_ROUTES = Object.freeze({
@@ -239,6 +249,8 @@ function renderShell(route) {
   const statusBar = showsStatusBar(route.page, facts.isTournamentInProgress);
   renderStatusBar(statusBar ? buildStatusBar(activeTournament(appState.data)) : null);
   renderTabBar(showsTabBar(route.page, facts.hasAccount) ? route.page : null);
+  const tournament = isAppPage && appState.data ? appState.data.tournament : null;
+  renderShellChipNotice(buildChipNoticeModel(tournament, appState.chipNotice), { isLiveMain: route.page === PAGE_ID.LIVE_MAIN });
 }
 
 // ---- Shell controls --------------------------------------------------------
@@ -249,6 +261,17 @@ function bindShellControls() {
   onDataClick(getElement('tab-bar'), 'tab', safely((pageId) => openAppRoute(createRoute(pageId))));
   onDataClick(getElement('tools-strip'), 'shell', safely(() => commit(navigateTo(appState, HOME_ROUTE))));
   onDataClick(getElement('storage-notice'), 'shell', () => setVisible(getElement('storage-notice'), false));
+  onDataClick(getElement('chip-dialog'), 'chipNotice', safely(handleChipNoticeControl));
+}
+
+/** A tap on a control of the question after a snapshot of 0 is a user action (draft P10-G). */
+function handleChipNoticeControl(control) {
+  const transition = CHIP_NOTICE_TRANSITIONS[control];
+  if (!transition) {
+    return;
+  }
+  const nowMs = Date.now();
+  commit(transition(registerTap(appState, nowMs), nowMs));
 }
 
 /** A tap on a control of the shell on an App page is a user action. */

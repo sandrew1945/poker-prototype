@@ -12,7 +12,9 @@
  * "Poker PRD Part 3", M6-01-R20, R21.
  */
 import { readTypedAmount, readTypedNet, readTypedWholeNumber } from './amount.js';
-import { navigateTo, openRecordInput } from './app-state.js';
+import { APP_EVENT, createAppEvent } from './app-events.js';
+import { navigateTo, openRecordInput, reportEvent } from './app-state.js';
+import { outcomeChoiceText } from './hand-detail-labels.js';
 import { formatCard, hasRank } from './cards.js';
 import {
   AMOUNT_INPUT_UNIT, canSaveCard, createActionPanel, createCardPanel, createContextPanel, detailViewFor, OPEN_ITEM,
@@ -121,6 +123,24 @@ export function selectOutcome(state, handNumber, outcome) {
   }
   const changed = changeRecord(state, handNumber, (record) => completeIfNoMissingItems(withResult(record, outcome)));
   return withView(changed, { ...viewOf(changed, handNumber), openItem: null });
+}
+
+/**
+ * Saves a value of "+ Result" or of "Your result" in place (P08-C), and reports
+ * the event RESULT_ADDED. The event ends the test task "T10 in place" (M4-10-A4).
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the hand
+ * @param {string} outcome - an OUTCOME value
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state; the same state if the value is not known
+ */
+export function addResult(state, handNumber, outcome, nowMs) {
+  const changed = selectOutcome(state, handNumber, outcome);
+  if (changed === state) {
+    return state;
+  }
+  const text = `Hand ${handNumber}: ${outcomeChoiceText(outcome)}`;
+  return reportEvent(changed, createAppEvent(APP_EVENT.RESULT_ADDED, { handNumber, outcome, text }), nowMs);
 }
 
 /**

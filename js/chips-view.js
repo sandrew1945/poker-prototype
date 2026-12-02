@@ -1,0 +1,96 @@
+/**
+ * The state of the page P10 (Chips) in the state of the prototype, and the
+ * notice after "Save snapshot" (the result strip of P10-C and the question of
+ * P10-G). The browser keeps them, so they are not trusted: each has a check.
+ *
+ * Shape of the page state "chipsInput":
+ * { text, isNotSavedLastTime, hasSaveFailed, isReviewShown, edit: null | { index, text } }
+ * - text: the typed value of "Chips now". It stays when the player leaves P10
+ *   without a save (M5-01-R10).
+ * - isNotSavedLastTime: the note "Not saved last time" (draft P10-H).
+ * - hasSaveFailed: the notice of a save that failed (SF-2, M8-01-R7).
+ * - isReviewShown: the part below the input shows (curve, reconciliation, snapshots).
+ * - edit: the edit panel of one snapshot (draft P10-D) and its typed value.
+ *
+ * Shape of the notice "chipNotice": { isDialogOpen }. The result strip shows
+ * the last snapshot. isDialogOpen is true after a snapshot of 0 (M5-01-R15).
+ * All functions are pure.
+ */
+import { isObject } from './data-utils.js';
+import { MAX_CHIPS_TEXT_LENGTH } from './chips.js';
+
+const EMPTY_INPUT = Object.freeze({
+  text: '',
+  isNotSavedLastTime: false,
+  hasSaveFailed: false,
+  isReviewShown: false,
+  edit: null,
+});
+
+/**
+ * Gives the page state of P10, with a value for each field.
+ * @param {object | null} chipsInput - the page state, or null for a new one
+ * @returns {object} the page state
+ */
+export function chipsInputOf(chipsInput) {
+  return isObject(chipsInput) ? { ...EMPTY_INPUT, ...chipsInput } : { ...EMPTY_INPUT };
+}
+
+/**
+ * Makes the page state of a listed state of P10 (tool "State list").
+ * @param {object} spec - the fields to set, for example { text: "21.3k" }
+ * @returns {object} the page state
+ */
+export function createChipsInput(spec = {}) {
+  return chipsInputOf(spec);
+}
+
+/**
+ * The page state when the player opens P10: the input shows first, with the
+ * kept value (drafts P10-F and P10-I, note).
+ * @param {object | null} chipsInput - the page state
+ * @returns {object} the page state
+ */
+export function enterChipsInput(chipsInput) {
+  return { ...chipsInputOf(chipsInput), hasSaveFailed: false, isReviewShown: false, edit: null };
+}
+
+/**
+ * The page state when the player leaves P10 without a save. A typed value stays
+ * and shows the note "Not saved last time" at the next entry (M5-01-R10, A6).
+ * @param {object | null} chipsInput - the page state
+ * @returns {object} the page state
+ */
+export function leaveChipsInput(chipsInput) {
+  const current = chipsInputOf(chipsInput);
+  return { ...EMPTY_INPUT, text: current.text, isNotSavedLastTime: current.text !== '' };
+}
+
+/**
+ * Makes sure that a page state of P10 from the browser storage has the expected shape.
+ * @param {unknown} value - the value
+ * @returns {boolean} true if the page state can be used
+ */
+export function isValidChipsInput(value) {
+  if (!isObject(value) || !isChipsText(value.text)) {
+    return false;
+  }
+  const flags = [value.isNotSavedLastTime, value.hasSaveFailed, value.isReviewShown];
+  if (!flags.every((flag) => typeof flag === 'boolean')) {
+    return false;
+  }
+  return value.edit === null || (isObject(value.edit) && Number.isInteger(value.edit.index) && isChipsText(value.edit.text));
+}
+
+/**
+ * Makes sure that a notice from the browser storage has the expected shape.
+ * @param {unknown} value - the value
+ * @returns {boolean} true if the notice can be used
+ */
+export function isValidChipNotice(value) {
+  return isObject(value) && typeof value.isDialogOpen === 'boolean';
+}
+
+function isChipsText(text) {
+  return typeof text === 'string' && text.length <= MAX_CHIPS_TEXT_LENGTH;
+}

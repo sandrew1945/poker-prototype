@@ -82,3 +82,26 @@ export const LATE_TIME_ANCHORS = [
   { handNumber: 96, time: '23:01' },
   { handNumber: 102, time: '23:18' },
 ];
+
+/**
+ * What the parse of the App gives for sample texts that have no standard
+ * record (standard-records.js). The prototype has no parse (POKER-24, B6).
+ * The pages P09 and P10 (card POKER-29) use these facts:
+ *
+ * - missingItemTexts: the missing items of a Draft in the queue "To complete"
+ *   (draft P09-B: "Missing: actions after the all-in, result").
+ * - net and isNetUnsure: the known net result of a hand, for the ledger of
+ *   the reconciliation (M5-03). The values give the rows of the draft P10-B:
+ *   the hand #7 gives the ledger +1,900 of the interval 14:00 → 14:58, and the
+ *   hand #10 gives the ledger −2,400 of the interval 14:58 → 15:31. The result
+ *   of #10 is not sure: the board has three spades and BTN shows "JTs", so a
+ *   flush is possible (M4-12-R13). Thus the draft highlights that ledger
+ *   (M5-03-R7). P08 does not show these nets, because the prototype has no
+ *   standard record for these texts.
+ */
+export const SAMPLE_PARSE_FACTS = [
+  { text: 'QQ ai', missingItemTexts: ['actions after the all-in', 'result'] },
+  { text: 'A? r BB c / K72', missingItemTexts: ['hole cards', 'actions after the flop', 'result'] },
+  { text: 'KQs BTN r375 c / Q83 b400 BTN f', net: 1900 },
+  { text: 'AKo r500 BTN c / K♠7♠2♠ x BTN x / 5♦ x BTN x / 9♥ b2000 BTN c / BTN JTs', net: -2400, isNetUnsure: true },
+];

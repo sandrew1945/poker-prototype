@@ -6,12 +6,16 @@
  * A different record opens P08. "Chips" and "Record chips" open P10, "Hands"
  * opens P09, "Complete" opens the segment "To complete" of P09, and
  * "Stage review" opens P12. The status bar opens P04, P05, and P10 (shell).
+ * After "Save snapshot" on P10, the result strip of the snapshot shows in the
+ * place of the record result strip (draft P10-C).
  */
 import {
-  closeCardKeys, navigateTo, openContinuationDraft, openLastRecord, openNewDraft, pressCardKey, readCondition,
-  registerTap, tapOneTapButton, toggleCardKeys, undoOneTap,
+  closeCardKeys, navigateTo, openContinuationDraft, openHandList, openLastRecord, openNewDraft, pressCardKey,
+  readCondition, registerTap, tapOneTapButton, toggleCardKeys, undoOneTap,
 } from '../app-state.js';
+import { buildChipNoticeModel } from '../chips-model.js';
 import { CONDITION_ID, NETWORK } from '../conditions.js';
+import { HAND_LIST_SEGMENT } from '../hand-list-model.js';
 import { createRoute } from '../navigation.js';
 import { PAGE_ID } from '../page-map.js';
 import { activeTournament } from '../situations.js';
@@ -19,9 +23,6 @@ import { RECORD_KIND } from '../tournament.js';
 import { getElement, onDataClick } from '../ui/dom.js';
 import { onKeyPress } from '../ui/key-press.js';
 import { buildCardKeys, renderLiveScreen } from '../ui/live-view.js';
-
-/** The parameter of the route of P09 for its segment "To complete". The card for P09 reads it. */
-export const TO_COMPLETE_SEGMENT = 'to-complete';
 
 const ONE_TAP_CONTROLS = Object.freeze({
   fold: RECORD_KIND.FOLD,
@@ -31,9 +32,13 @@ const ONE_TAP_CONTROLS = Object.freeze({
 const ENTRY_ROUTES = Object.freeze({
   chips: createRoute(PAGE_ID.CHIPS),
   'record-chips': createRoute(PAGE_ID.CHIPS),
-  hands: createRoute(PAGE_ID.HAND_LIST),
-  complete: createRoute(PAGE_ID.HAND_LIST, TO_COMPLETE_SEGMENT),
   review: createRoute(PAGE_ID.STAGE_REVIEW),
+});
+
+/** "Hands" opens the last segment of P09; "Complete" on the card of a break opens "To complete". */
+const HAND_LIST_ENTRIES = Object.freeze({
+  hands: null,
+  complete: HAND_LIST_SEGMENT.TO_COMPLETE,
 });
 
 export const P06_PAGE = Object.freeze({
@@ -51,7 +56,9 @@ export const P06_PAGE = Object.freeze({
   render(context) {
     const state = context.getState();
     const isNetworkOn = readCondition(state, CONDITION_ID.NETWORK) === NETWORK.ON;
-    renderLiveScreen(activeTournament(state.data), { isNetworkOn });
+    const tournament = activeTournament(state.data);
+    const notice = buildChipNoticeModel(tournament, state.chipNotice);
+    renderLiveScreen(tournament, { isNetworkOn, chipStripLines: notice ? notice.lines : null });
   },
 });
 
@@ -73,6 +80,8 @@ function handleControl(context, control) {
     context.commit(openNewDraft(state, nowMs));
   } else if (control === 'continue') {
     context.commit(openContinuationDraft(state, nowMs));
+  } else if (control in HAND_LIST_ENTRIES) {
+    context.commit(openHandList(state, HAND_LIST_ENTRIES[control]));
   } else if (ENTRY_ROUTES[control]) {
     context.commit(navigateTo(state, ENTRY_ROUTES[control]));
   } else {
