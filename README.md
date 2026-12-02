@@ -232,7 +232,7 @@ Each control saves at once. Each tap is one user action.
 | "+ Hole cards" | The card panel for the card of Hero that is not known. |
 | "+ Actions after pre-flop", "Complete", "Edit text" | P07 with the text and the caret at the end. "Save" in P07 goes back to P08. A one-tap fold or skip opens P07 with an empty box (M4-10-R14). |
 | "Edit" of the context, or a tap on a highlighted Level | The panel of P08-O: Level, SB, BB, Ante, and the position. "Save" changes this hand only. |
-| "Edit" of the actual result | The box "Type your net result" and "Save". A side pot or a split pot shows this box at once ("Needs your check"). |
+| "Edit" of the actual result | The box "Type your net result" and "Save". A side pot or a split pot shows this box at once ("Needs your check"). The box opens the text keyboard of the phone, because the number pad of Safari on iOS has no minus sign. A loss has a minus sign, for example "-1000". |
 | "Edit" of "Your result" | The values "Won", "Lost", and "Split pot" in place. |
 | "Stop completing" | The hand leaves the queue "To complete". The content does not change. |
 | "Retry" (P08-H) | The failure goes. The page then shows what the sample data give for the text. |

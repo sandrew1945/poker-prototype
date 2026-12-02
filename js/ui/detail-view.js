@@ -15,6 +15,13 @@ import { buildElement } from './dom.js';
 export const NET_INPUT_ID = 'detail-net-input';
 
 /**
+ * The keyboard of the box "Type your net result". A net result can be
+ * negative (M4-12-R8). The number pads of Safari on iOS ("numeric",
+ * "decimal") have no minus sign, so the box uses the text keyboard.
+ */
+export const NET_INPUT_MODE = 'text';
+
+/**
  * Makes the fixed parts of the page one time: title bar, context, body, controls, and the layer of the panels.
  * @param {HTMLElement} section - the section of the page
  */
@@ -253,7 +260,7 @@ function buildNetInput(netInput) {
     attributes: {
       id: NET_INPUT_ID,
       type: 'text',
-      inputmode: 'numeric',
+      inputmode: NET_INPUT_MODE,
       autocomplete: 'off',
       placeholder: DETAIL_TEXT.TYPE_NET_RESULT,
       'aria-label': DETAIL_TEXT.TYPE_NET_RESULT,

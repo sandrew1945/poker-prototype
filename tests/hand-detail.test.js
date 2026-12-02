@@ -18,6 +18,7 @@ import { detailViewFor, OPEN_ITEM, PANEL_KIND, REVIEW_TARGET } from '../js/hand-
 import { createRoute } from '../js/navigation.js';
 import { findListedState } from '../js/state-list.js';
 import { findRecord, RECORD_KIND } from '../js/tournament.js';
+import { NET_INPUT_MODE } from '../js/ui/detail-view.js';
 
 const NOW = 1_700_000_000_000;
 
@@ -469,6 +470,13 @@ describe('P08: the controls (each saves at once)', () => {
     const settled = saveNet(openState('P08-J'), 15, '-9750');
     assert.equal(modelOf(settled).actualRow.needsCheck, null);
     assert.equal(text(modelOf(settled).actualRow.segments), 'Net −9,750 (−32.5BB)');
+  });
+
+  test('the box of the net result uses a keyboard with a minus sign (Safari on iOS)', () => {
+    // The number pads of Safari on iOS have no minus sign, so a loss cannot be typed with them.
+    const keyboardsWithNoMinusSign = ['numeric', 'decimal', 'tel', 'none'];
+    assert.equal(NET_INPUT_MODE, 'text');
+    assert.equal(keyboardsWithNoMinusSign.includes(NET_INPUT_MODE), false);
   });
 
   test('"Edit" of "Your result" shows the values; a result that agrees has no mark', () => {
