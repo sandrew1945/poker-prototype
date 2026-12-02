@@ -11,17 +11,18 @@
  * - draft: the input of the page P07, or null.
  * - test: the test session, or null.
  *
- * Sources: "Poker PRD Part 2", M4-04, M4-09, and section 4.3 (the interruption
- * rules), and the measurement rules of the card POKER-13.
+ * Sources: "Poker PRD Part 2", M4-04, M4-09, M4-10, and section 4.3 (the
+ * interruption rules), and the measurement rules of the card POKER-13.
  */
-import { APP_EVENT, createAppEvent, oneTapResultText } from './app-events.js';
+import { APP_EVENT, createAppEvent, DRAFT_SOURCE, oneTapResultText } from './app-events.js';
+import { applyCardKey, isCompleteHoleCards } from './card-keys.js';
 import { conditionValue, defaultConditions, normalizeConditions, withCondition } from './conditions.js';
 import { isObject } from './data-utils.js';
 import {
   createEntry, findKey, isBlankText, pressKey, removeSelection, replaceEntryText, textForSave,
 } from './keyboard.js';
 import { clockTimeText } from './labels.js';
-import { addKeyPress, addTap, startMeasurement } from './measurement.js';
+import { addKeyPress, addTap, startAtEvent, startMeasurement } from './measurement.js';
 import {
   createRoute, currentRoute, HOME_ROUTE, isValidTrail, popRoute, pushRoute, RESULTS_ROUTE, routesEqual, TASK_ROUTE,
 } from './navigation.js';
@@ -29,19 +30,25 @@ import { findAppPage, isAppPageId, PAGE_ID, TOOL_PAGE_ID } from './page-map.js';
 import { buildTaskRow, TASK_RESULT } from './results.js';
 import { findTestSet, findTestTask, matchesExpected, testTasksOfSet } from './session-plan.js';
 import { activeTournament, createSessionData, findSituation, isKnownSituation } from './situations.js';
-import { applyChanges } from './state-list.js';
+import { applyChanges, LISTED_DRAFT_KIND } from './state-list.js';
 import {
-  buildHandContext, clearContinuation, findRecord, recordOneTap, saveNewHand, undoLastOneTap, updateHand,
+  buildHandContext, clearContinuation, findRecord, foldRecordText, pastHandContext, RECORD_KIND, recordOneTap,
+  saveNewHand, savePastHand, setCardKeysOpen, setFoldCards, undoLastOneTap, updateHand,
 } from './tournament.js';
 
-export const STATE_VERSION = 2;
+/** Version 3 (card POKER-27): Drafts, the card keys, and past hands. A state of version 2 is not used. */
+export const STATE_VERSION = 3;
 
 export const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
 /** The ID of the only typed field of P07: the shorthand box. */
 export const SHORTHAND_FIELD_ID = 'shorthand';
 
+/** The ID of the typed field of the card keys of P06 (M4-04-R13). */
+export const FOLD_CARDS_FIELD_ID = 'foldCards';
+
 const HAND_INPUT_ROUTE = createRoute(PAGE_ID.HAND_INPUT);
+const HAND_LIST_ROUTE = createRoute(PAGE_ID.HAND_LIST);
 
 /**
  * Makes the state at the first start: the home page of the prototype.
@@ -72,23 +79,26 @@ export function currentPageRoute(state) {
 }
 
 /**
- * Opens a page. The current page goes into the trail.
+ * Opens a page. The current page goes into the trail. The card keys of P06
+ * close, because the player tapped a different control (M4-04-R13).
  * @param {object} state - the state
  * @param {object} route - the route of the page
  * @returns {object} the new state
  */
 export function navigateTo(state, route) {
-  return { ...state, trail: pushRoute(state.trail, route) };
+  return { ...withCardKeysClosed(state), trail: pushRoute(state.trail, route) };
 }
 
 /**
  * The back control: goes to the page from which the player came. If the
  * player came from no page, it opens the parent page of the page map. On a
  * first-level page of the free mode, it opens the home page of the prototype.
- * @param {object} state - the state
+ * The card keys of P06 close.
+ * @param {object} currentState - the state
  * @returns {object} the new state
  */
-export function goBack(state) {
+export function goBack(currentState) {
+  const state = withCardKeysClosed(currentState);
   const trail = popToAvailableRoute(state, state.trail);
   if (trail !== null) {
     return { ...state, trail };
@@ -196,18 +206,61 @@ export function resetFreeSession(state) {
 }
 
 /**
- * Opens a state of the tool "State list": its situation, its conditions, and its data changes.
+ * Opens a state of the tool "State list": its situation, its conditions, its
+ * data changes, and, for P07, the input of the page.
  * @param {object} listedState - the state of the list (see state-list.js)
  * @returns {object} the new state, at the page of the listed state
  */
 export function openListedState(listedState) {
   const free = startFreeSession(listedState.situationId);
-  const session = {
+  const changed = {
     ...free,
     data: applyChanges(free.data, listedState.changes),
     conditions: normalizeConditions({ ...free.conditions, ...listedState.conditions }),
   };
+  const session = listedState.draft ? { ...changed, draft: createListedDraft(changed.data.tournament, listedState.draft) } : changed;
   return { ...session, trail: startTrail(session, listedState.route) };
+}
+
+/**
+ * Makes the input of P07 for a listed state.
+ * @param {object} tournament - the tournament of the listed state
+ * @param {{ kind: string, time: string, text?: string, handNumber?: number, afterHandNumber?: number,
+ *   isImportant?: boolean, usesSystemKeyboard?: boolean, isPickerOpen?: boolean }} spec - the input
+ * @returns {object} the draft
+ * @throws {RangeError} if the kind is not known or the record does not exist
+ */
+export function createListedDraft(tournament, spec) {
+  const draft = listedDraftBase(tournament, spec);
+  const text = spec.text ?? draft.text;
+  return {
+    ...draft,
+    ...createEntry(text),
+    isImportant: Boolean(spec.isImportant),
+    usesSystemKeyboard: Boolean(spec.usesSystemKeyboard),
+  };
+}
+
+function listedDraftBase(tournament, spec) {
+  if (spec.kind === LISTED_DRAFT_KIND.NEW) {
+    return newHandDraft(tournament, spec.time);
+  }
+  if (spec.kind === LISTED_DRAFT_KIND.RECORD) {
+    return recordDraft(requireRecord(tournament, spec.handNumber));
+  }
+  if (spec.kind === LISTED_DRAFT_KIND.PAST_HAND) {
+    const after = spec.afterHandNumber ? requireRecord(tournament, spec.afterHandNumber) : tournament.records.at(-1);
+    return pastHandDraft(tournament, after, spec.time, Boolean(spec.isPickerOpen));
+  }
+  throw new RangeError(`Unknown kind of a listed draft "${spec.kind}".`);
+}
+
+function requireRecord(tournament, handNumber) {
+  const record = findRecord(tournament, handNumber);
+  if (!record) {
+    throw new RangeError(`No record has the number ${handNumber}.`);
+  }
+  return record;
 }
 
 /**
@@ -386,7 +439,8 @@ export function registerKeyPress(state, fieldId, nowMs) {
 
 /**
  * Reports an event of an App page. Each page uses this function. In the test
- * mode, an event in the end condition of the current task ends the task.
+ * mode, an event in the end condition of the current task ends the task. A
+ * task that waits for its start event uses only that event (TIMER_START.START_EVENT).
  * @param {object} state - the state
  * @param {object} event - the event (see app-events.js)
  * @param {number} nowMs - the time of the event
@@ -397,6 +451,11 @@ export function reportEvent(state, event, nowMs) {
     return state;
   }
   const task = currentTask(state);
+  const { measurement } = state.test;
+  if (measurement.isWaitingForStartEvent) {
+    const isStart = (task.startEvents ?? []).includes(event.type);
+    return isStart ? withMeasurement(state, startAtEvent(measurement, nowMs)) : state;
+  }
   if (task.endEvents.includes(event.type)) {
     return finishTask(state, TASK_RESULT.COMPLETED, event.text ?? '', matchesExpected(task, event), nowMs);
   }
@@ -422,9 +481,9 @@ export function sessionSnapshot(state) {
 // ---- P06: on-site main screen ----------------------------------------------
 
 /**
- * Records a fold, a skip, or a mark "played" (P06), and reports the event.
+ * Records a fold or a skip with one tap (P06), and reports the event.
  * @param {object} state - the state
- * @param {string} kind - RECORD_KIND.FOLD, SKIP, or PLAYED
+ * @param {string} kind - RECORD_KIND.FOLD or RECORD_KIND.SKIP
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
  */
@@ -435,7 +494,7 @@ export function tapOneTapButton(state, kind, nowMs) {
 }
 
 /**
- * Deletes the last one-tap record (「撤销」).
+ * Deletes the last one-tap record ("Undo").
  * @param {object} state - the state
  * @returns {object} the new state
  */
@@ -444,45 +503,106 @@ export function undoOneTap(state) {
 }
 
 /**
- * Opens P07 for a new hand (「记一手」). The context is the context at this tap (M4-08-R2).
+ * Opens or closes the card keys after a one-tap fold ("+ Add cards", P06-C18).
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+export function toggleCardKeys(state) {
+  const { tournament } = state.data;
+  return withTournament(state, setCardKeysOpen(tournament, tournament.cardKeysHandNumber === null));
+}
+
+/**
+ * Closes the card keys of P06. A tap on a different control of P06 uses it (M4-04-R13).
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+export function closeCardKeys(state) {
+  return withCardKeysClosed(state);
+}
+
+/**
+ * Applies one card key to the fold record and saves the hole cards at once
+ * (P06-C19, M4-04-R13). The key press counts in the typed field of the card
+ * keys. When the hole cards are complete, for example "72o", the page reports
+ * the event FOLD_CARDS_ADDED.
+ * @param {object} state - the state
+ * @param {string} keyId - the ID of the card key
+ * @param {number} nowMs - the time of the key press
+ * @returns {object} the new state; the same state if the card keys are not open
+ */
+export function pressCardKey(state, keyId, nowMs) {
+  const { tournament } = state.data;
+  const handNumber = tournament.cardKeysHandNumber;
+  const record = handNumber === null ? null : findRecord(tournament, handNumber);
+  if (!record) {
+    return state;
+  }
+  const holeCards = applyCardKey(record.holeCards ?? '', keyId);
+  const pressed = registerKeyPress(withTournament(state, setFoldCards(tournament, holeCards)), FOLD_CARDS_FIELD_ID, nowMs);
+  if (!isCompleteHoleCards(holeCards)) {
+    return pressed;
+  }
+  const event = createAppEvent(APP_EVENT.FOLD_CARDS_ADDED, { handNumber, text: foldRecordText(holeCards) });
+  return reportEvent(pressed, event, nowMs);
+}
+
+/**
+ * Opens P07 for a new hand ("Record hand"). The context is the context at this tap (M4-08-R2).
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
  */
 export function openNewDraft(state, nowMs) {
-  const { tournament } = state.data;
-  const draft = {
-    ...createEntry(),
-    handNumber: tournament.nextHandNumber,
-    context: buildHandContext(tournament, clockTimeText(nowMs)),
-    isImportant: false,
-    continuesHandNumber: null,
-    usesSystemKeyboard: false,
-  };
+  const draft = newHandDraft(state.data.tournament, clockTimeText(nowMs));
   return navigateTo({ ...state, draft }, HAND_INPUT_ROUTE);
 }
 
 /**
- * Opens P07 for the auto-saved hand of the continuation bar (「继续」). The text is still there.
+ * Opens P07 for the Draft of the continuation bar ("Continue"). The text is still there.
  * @param {object} state - the state
+ * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
  */
-export function openContinuationDraft(state) {
-  const { tournament } = state.data;
-  const handNumber = tournament.continuationHandNumber;
-  const record = handNumber === null ? null : findRecord(tournament, handNumber);
+export function openContinuationDraft(state, nowMs) {
+  const handNumber = state.data.tournament.continuationHandNumber;
+  return handNumber === null ? state : openRecordDraft(state, handNumber, DRAFT_SOURCE.CONTINUATION_BAR, nowMs);
+}
+
+/**
+ * A tap on a row of the last records (P06-C9, M4-04-R12): a Draft opens P07
+ * with its text and the caret at the end. A different record opens P08.
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the record
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+export function openLastRecord(state, handNumber, nowMs) {
+  const record = findRecord(state.data.tournament, handNumber);
   if (!record) {
     return state;
   }
-  const draft = {
-    ...createEntry(record.text),
-    handNumber,
-    context: record.context,
-    isImportant: record.isImportant,
-    continuesHandNumber: handNumber,
-    usesSystemKeyboard: false,
-  };
-  return navigateTo(withTournament({ ...state, draft }, clearContinuation(tournament)), HAND_INPUT_ROUTE);
+  if (isOpenableDraft(record)) {
+    return openRecordDraft(state, handNumber, DRAFT_SOURCE.LAST_RECORDS, nowMs);
+  }
+  return navigateTo(state, createRoute(PAGE_ID.HAND_DETAIL, handNumber));
+}
+
+/**
+ * Opens P07 for a past hand: a hand that has no record (M4-10-R15). The entry
+ * is on P09; the card for P09 adds it. The tool "State list" also opens it.
+ * @param {object} state - the state
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state; the same state if the tournament has no record
+ */
+export function openPastHandDraft(state, nowMs) {
+  const { tournament } = state.data;
+  const lastRecord = tournament.records.at(-1);
+  if (!lastRecord) {
+    return state;
+  }
+  const draft = pastHandDraft(tournament, lastRecord, clockTimeText(nowMs), false);
+  return navigateTo({ ...state, draft }, HAND_INPUT_ROUTE);
 }
 
 // ---- P07: hand input -------------------------------------------------------
@@ -529,7 +649,7 @@ export function syncDraftText(state, text, caret) {
 }
 
 /**
- * Sets or removes the mark 「重要」 of the hand (P07-C3).
+ * Sets or removes the mark "Important" of the hand (P07-C3).
  * @param {object} state - the state
  * @returns {object} the new state
  */
@@ -538,7 +658,8 @@ export function toggleImportant(state) {
 }
 
 /**
- * Changes between the poker keyboard and the system keyboard (「ABC」, M4-02-R6).
+ * Changes between the poker keyboard and the system keyboard ("ABC" and
+ * "Poker keys"; M4-02-R6, P2-Q32). The text stays.
  * @param {object} state - the state
  * @returns {object} the new state
  */
@@ -550,7 +671,38 @@ export function toggleSystemKeyboard(state) {
 }
 
 /**
- * Saves the hand (「保存」), shows the page before P07 again (M4-09-R4), and reports the event.
+ * Opens or closes the record list of a past hand: a tap on the context bar ("Change", P07-J).
+ * @param {object} state - the state
+ * @returns {object} the new state; the same state if the input is not a past hand
+ */
+export function togglePastHandPicker(state) {
+  const { draft } = state;
+  if (!draft || !draft.pastHand) {
+    return state;
+  }
+  return { ...state, draft: { ...draft, pastHand: { ...draft.pastHand, isPickerOpen: !draft.pastHand.isPickerOpen } } };
+}
+
+/**
+ * Puts the past hand after a different record (P07-J, M4-10-R15). One tap
+ * completes the selection. The Level and the blinds come from that record (M4-10-R16).
+ * @param {object} state - the state
+ * @param {number} handNumber - the number of the selected record
+ * @returns {object} the new state; the same state if the input is not a past hand
+ */
+export function selectPastHandAnchor(state, handNumber) {
+  const { draft } = state;
+  const record = draft && draft.pastHand ? findRecord(state.data.tournament, handNumber) : null;
+  if (!record) {
+    return state;
+  }
+  const pastHand = { afterHandNumber: handNumber, isPickerOpen: false };
+  return { ...state, draft: { ...draft, pastHand, context: pastHandContext(record, draft.context.time) } };
+}
+
+/**
+ * Saves the hand ("Save"), and reports the event. A new hand or a Draft shows
+ * the page before P07 again (M4-09-R4); a past hand shows P09 (M4-10-R15).
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state; the same state if the box is empty
@@ -561,18 +713,14 @@ export function saveDraft(state, nowMs) {
     return state;
   }
   const text = textForSave(draft.text);
-  const { tournament } = state.data;
-  const savedTournament =
-    draft.continuesHandNumber === null
-      ? saveNewHand(tournament, { text, isImportant: draft.isImportant, context: draft.context, isAutoSaved: false })
-      : updateHand(tournament, draft.continuesHandNumber, { text, isImportant: draft.isImportant, showsResult: true });
-  const saved = leaveHandInput(withTournament({ ...state, draft: null }, savedTournament));
-  return reportEvent(saved, createAppEvent(APP_EVENT.HAND_SAVED, { text }), nowMs);
+  const saved = withTournament({ ...state, draft: null }, storeDraft(state.data.tournament, draft, text, true));
+  const shown = draft.pastHand ? showHandListAfterPastHand(saved) : leaveHandInput(saved);
+  return reportEvent(shown, createAppEvent(APP_EVENT.HAND_SAVED, { handNumber: draft.handNumber, text }), nowMs);
 }
 
 /**
  * Leaves P07 with the back control. If the box is not empty, the App saves the
- * input as a pending hand and shows the continuation bar (M4-09-R8).
+ * input as a Draft. A new hand also shows the continuation bar (M4-09-R8, R10).
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
@@ -586,7 +734,7 @@ export function leaveDraft(state, nowMs) {
 
 /**
  * Applies the interruption rules after the page opens again (Part 2, section 4.3):
- * an input that is not empty becomes a pending hand. A current test task ends
+ * an input that is not empty becomes a Draft. A current test task ends
  * with the result "stopped" at the time of its last user action.
  * @param {object} state - the state that the browser kept
  * @returns {object} the new state
@@ -636,7 +784,10 @@ export function isValidAppState(value) {
 // ---- Helpers ---------------------------------------------------------------
 
 function isValidDraft(draft) {
-  return isObject(draft) && typeof draft.text === 'string' && isObject(draft.context) && Array.isArray(draft.history);
+  if (!isObject(draft) || typeof draft.text !== 'string' || !isObject(draft.context) || !Array.isArray(draft.history)) {
+    return false;
+  }
+  return draft.pastHand === null || (isObject(draft.pastHand) && Number.isInteger(draft.pastHand.afterHandNumber));
 }
 
 function isValidTest(test, data) {
@@ -657,9 +808,93 @@ function withMeasurement(state, measurement) {
   return { ...state, test: { ...state.test, measurement } };
 }
 
+function withCardKeysClosed(state) {
+  const tournament = state.data ? state.data.tournament : null;
+  if (!tournament || tournament.cardKeysHandNumber === null || tournament.cardKeysHandNumber === undefined) {
+    return state;
+  }
+  return withTournament(state, setCardKeysOpen(tournament, false));
+}
+
+/** Only a Draft of a saved hand opens P07 from P06. */
+function isOpenableDraft(record) {
+  return record.kind === RECORD_KIND.HAND && record.isDraft;
+}
+
+function newHandDraft(tournament, time) {
+  return {
+    ...createEntry(),
+    handNumber: tournament.nextHandNumber,
+    context: buildHandContext(tournament, time),
+    isImportant: false,
+    continuesHandNumber: null,
+    usesSystemKeyboard: false,
+    pastHand: null,
+  };
+}
+
+/** The input of a saved hand: its text, the caret at the end, and its own context (M4-10-R7). */
+function recordDraft(record) {
+  return {
+    ...createEntry(record.text),
+    handNumber: record.handNumber,
+    context: record.context,
+    isImportant: record.isImportant,
+    continuesHandNumber: record.handNumber,
+    usesSystemKeyboard: false,
+    pastHand: null,
+  };
+}
+
+function pastHandDraft(tournament, recordBefore, time, isPickerOpen) {
+  return {
+    ...createEntry(),
+    handNumber: tournament.nextHandNumber,
+    context: pastHandContext(recordBefore, time),
+    isImportant: false,
+    continuesHandNumber: null,
+    usesSystemKeyboard: false,
+    pastHand: { afterHandNumber: recordBefore.handNumber, isPickerOpen },
+  };
+}
+
+/**
+ * Opens P07 for a Draft and reports the event DRAFT_OPENED. The continuation
+ * bar of this Draft goes away (Part 2, section 4.3).
+ */
+function openRecordDraft(state, handNumber, source, nowMs) {
+  const { tournament } = state.data;
+  const record = findRecord(tournament, handNumber);
+  if (!record || !isOpenableDraft(record)) {
+    return state;
+  }
+  const shown = tournament.continuationHandNumber === handNumber ? clearContinuation(tournament) : tournament;
+  const opened = navigateTo(withTournament({ ...state, draft: recordDraft(record) }, shown), HAND_INPUT_ROUTE);
+  return reportEvent(opened, createAppEvent(APP_EVENT.DRAFT_OPENED, { handNumber, source }), nowMs);
+}
+
+/** Puts the input into the tournament: with "Save" (isSave) or as a Draft. */
+function storeDraft(tournament, draft, text, isSave) {
+  const { isImportant } = draft;
+  if (draft.continuesHandNumber !== null) {
+    return updateHand(tournament, draft.continuesHandNumber, { text, isImportant, isSave });
+  }
+  if (draft.pastHand) {
+    const { afterHandNumber } = draft.pastHand;
+    return savePastHand(tournament, { text, isImportant, afterHandNumber, isDraft: !isSave, time: draft.context.time });
+  }
+  return saveNewHand(tournament, { text, isImportant, context: draft.context, isDraft: !isSave });
+}
+
 /** P07 returns to the page before it. Without one, it returns to P06. */
 function leaveHandInput(state) {
   return currentRoute(state.trail).page === PAGE_ID.HAND_INPUT ? goBack(state) : state;
+}
+
+/** After the save of a past hand, the App shows P09 in the place of P07 (M4-10-R15). */
+function showHandListAfterPastHand(state) {
+  const trail = currentRoute(state.trail).page === PAGE_ID.HAND_INPUT ? popRoute(state.trail) : state.trail;
+  return { ...state, trail: pushRoute(trail, HAND_LIST_ROUTE) };
 }
 
 function closeDraftWithAutoSave(state) {
@@ -668,15 +903,8 @@ function closeDraftWithAutoSave(state) {
     return { state: leaveHandInput(state), text: '' };
   }
   const text = textForSave(draft.text);
-  const tournament = isBlankText(text) ? state.data.tournament : autoSaveDraft(state.data.tournament, draft, text);
+  const tournament = isBlankText(text) ? state.data.tournament : storeDraft(state.data.tournament, draft, text, false);
   return { state: leaveHandInput(withTournament({ ...state, draft: null }, tournament)), text };
-}
-
-function autoSaveDraft(tournament, draft, text) {
-  if (draft.continuesHandNumber !== null) {
-    return updateHand(tournament, draft.continuesHandNumber, { text, isImportant: draft.isImportant, showsResult: false });
-  }
-  return saveNewHand(tournament, { text, isImportant: draft.isImportant, context: draft.context, isAutoSaved: true });
 }
 
 function finishTask(state, result, resultText, isExpected, endedAtMs) {

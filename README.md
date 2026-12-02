@@ -14,9 +14,9 @@ The card POKER-25 made the base of the full prototype:
 - The sample data of the three PRD parts in one place, and five sample situations.
 - The status bar with the states SB-1, SB-2, SB-5, SB-6, SB-7, and SB-8 of the new drafts of Part 1.
 - The prototype tools: the home page, the state list, the conditions, and the results.
-- The general test mode. At this time it has the four test tasks of the card POKER-13.
+- The general test mode. The card POKER-27 added three test tasks to the four test tasks of the card POKER-13 (see "Test sets").
 
-The pages P06 and P07 operate as in the card POKER-13. Their text is still in Chinese. The card POKER-27 changes them to the revised PRD. Each other page shows its page ID, its name, and the text "This page is not in the prototype yet." The later cards add these pages.
+The card POKER-27 changed the pages P06 and P07 to the revised Part 2 and its new drafts (see "Pages P06 and P07"). Their text is in English. Each other page shows its page ID, its name, and the text "This page is not in the prototype yet." The later cards add these pages.
 
 The card POKER-26 made the start with no prerequisites (decision O1 of POKER-24, method 2):
 
@@ -80,15 +80,16 @@ Rules of the build:
 | `js/structure.js` | The Levels, the breaks, and the clock times |
 | `js/status-bar.js` | The content of the status bar and of the bars below it |
 | `js/conditions.js` | The simulated conditions, for example "Network" |
-| `js/state-list.js` | The states of the tool "State list" |
+| `js/state-list.js` | The states of the tool "State list": the status bar, P06, and P07 |
 | `js/session-plan.js` | The test tasks and the test sets |
 | `js/app-events.js` | The events that the pages report |
 | `js/measurement.js`, `js/results.js` | The measurement and the result rows |
-| `js/keyboard.js`, `js/tournament.js`, `js/positions.js`, `js/amount.js`, `js/labels.js` | The logic and the text of P06 and P07 |
+| `js/keyboard.js`, `js/card-keys.js`, `js/tournament.js`, `js/positions.js`, `js/amount.js`, `js/labels.js` | The logic and the text of P06 and P07: the poker keyboard, the card keys, the records, the positions, the amounts, and the English texts |
+| `js/tournament-status.js` | The status values of a tournament and of its clock |
 | `js/storage.js` | The browser storage. If the browser does not keep a value, the value stays in memory until the page closes. |
 | `js/pages/` | The App pages. One file for each page, and `index.js` with the list of the pages. |
 | `js/tools/` | The pages of the prototype tools |
-| `js/ui/` | The code that shows the parts of the pages |
+| `js/ui/` | The code that shows the parts of the pages. `key-press.js` gives the keys that act at the touch start. |
 | `tools/build.js` | The build command |
 | `tools/single-file-build.js` | The build: it joins the page, the styles, and the modules into one HTML file |
 | `package/poker-prototype.html` | The one HTML file. The build makes it. Do not change it by hand. |
@@ -101,7 +102,7 @@ Rules of the build:
 ### Add a page, a state, a test task, or a condition
 
 - Page: add a file in `js/pages/` and one line in `js/pages/index.js`. The page makes its section with `context.ensureSection()`.
-- State of the state list: add one entry in `STATE_LIST` of `js/state-list.js`.
+- State of the state list: add one entry in `STATE_LIST` of `js/state-list.js`. A state of P07 also has `draft`: the input of the page (`LISTED_DRAFT_KIND`).
 - Test task: add one entry in `TEST_TASKS` of `js/session-plan.js`. If the page reports a new event, add it in `js/app-events.js` and call `reportEvent()` from the page.
 - Condition: add one entry in `CONDITIONS` of `js/conditions.js`.
 
@@ -168,6 +169,35 @@ Do this test one time on a Windows 10 or Windows 11 computer, with a user that h
 13. Make sure that the window shows a message about the missing file, and stays open.
 14. Write the result of each step in a comment on the card POKER-26.
 
+## Pages P06 and P07
+
+The pages use the revised "Poker PRD Part 2" and its new drafts `P06-live-main-v2-1` to `-3` and `P07-hand-input-v2-1` to `-4`. The text of the pages comes from the tables of the texts below the drafts.
+
+### P06 On-site main screen
+
+- The upper half shows the next-hand card, the counts, and the last 3 records. A chip count shows the absolute value and the number of BB, for example "24,000 (60BB)".
+- A tap on a Draft in "Last records" opens P07 with its text. A tap on a different record opens the route of P08.
+- The continuation bar ("Continue") shows after the automatic save of a hand. It opens P07 with the text of the Draft.
+- The result strip shows the last record and "Undo". After a one-tap fold, it also shows "+ Add cards".
+- "+ Add cards" shows the card keys: the 13 ranks, "s", "o", and the delete key. Each key saves the cards at once, for example "72o f". The card keys close at a tap on a different control.
+- The lower half has "Chips", "Hands", and "Stage review". Then "Skip" at the left and the wide control "Fold". Then "Record hand" at the bottom.
+- During a break, the cards "To complete" ("Complete") and "Last snapshot" ("Record chips") show first.
+- With the condition "Network: Off", the page shows the line "No network. Records stay on this phone." A hand that the player saved shows the mark "To parse".
+
+### P07 Hand input
+
+- The title shows the hand number. The context bar shows the time, the Level, the blinds, the position, and the chips with the number of BB. A Draft has the mark "Draft".
+- The poker keyboard has the rows K1 to K6. The position keys use the names of Part 1, for example UTG, MP1, MP2, LJ, HJ, CO, BTN, SB, and BB at 9 players. The key of Hero has the mark "Hero".
+- "ABC" opens the system keyboard. Then a row with "Poker keys" and "Save" shows above it.
+- "Save" saves the hand. The back control with text in the box saves a Draft. The back control with an empty box saves no record.
+- A past hand has the title "Past hand" and the context bar "Past hand · after hand N". A tap on the context bar shows the list "Put this hand after". After "Save", the prototype shows P09. The entry is on P09; the card for P09 adds it. Until then, the tool "State list" opens it (P07-I and P07-J).
+
+### Records without a parse
+
+- The prototype has no AI parse. A hand that the player saved with "Save" has the mark "To parse". It is not a Draft.
+- A hand that the App saved automatically is a Draft. It counts as a hand "To complete".
+- The card for P08 adds the standard records of the sample hands.
+
 ## Prototype tools
 
 The prototype tools are not pages of the App. Each tool has the mark "Prototype tool", an amber color, and a dashed border.
@@ -210,20 +240,28 @@ A test set shows on the home page when the prototype has its test tasks.
 
 | Set | PRD tasks | Shows now |
 |---|---|---|
-| All tasks | Each test task of the prototype | Yes: 4 test tasks |
+| All tasks | Each test task of the prototype | Yes: 7 test tasks |
 | Path 1 | T01, T02, T05, T09 | No |
-| Path 2 | T08, T09 | Yes: 4 test tasks |
+| Path 2 | T08, T09 | Yes: T08 and T09 with example hand 1 |
 | Path 3 | T02, T04 | No |
 | Path 4 | T14, T15 | No |
 
-The four test tasks at this time:
+A path has only the test tasks of section 4.3 of Part 2: T09 with example hand 1. A test task with an ID of the prototype is only in "All tasks".
 
-| No. | Test task | Test hand |
-|---|---|---|
-| 1 | T08: record a fold or skip a hand | A fold with unknown hole cards |
-| 2 | T09: quick record of a hand and save | Example hand 1: `AKo r2.5bb BB c` |
-| 3 | T09 | Example hand 2: `AQs r BB c / Q72 BB x b1200 BB f` |
-| 4 | T09 | Example hand 3: `A♠K♦ r1k BTN c / K♥7♠2♦ b1200 BTN c / 5♣ b3k BTN c / 9♥ x BTN x / BTN K♣Q♣` |
+The seven test tasks at this time:
+
+| No. | Test task | Flow | User actions / typed fields / key presses | Time limit |
+|---|---|---|---|---|
+| 1 | T08: record a fold or skip a hand | Tap "Fold". The hole cards are not known. | 1 / 0 / 0 | None |
+| 2 | T08-cards (ID of the prototype): record a fold and add the hole cards | Tap "Fold", tap "+ Add cards", press 7, 2, o (M4-04-A9). | 3 / 1 / 3 | None |
+| 3 | T09: quick record of a hand and save | "Record hand", example hand 1 `AKo r2.5bb BB c`, "Save". | 3 / 1 / 10 | 30 seconds |
+| 4 | T09 | Example hand 2: `AQs r BB c / Q72 BB x b1200 BB f` | 3 / 1 / 19 | 30 seconds (data only) |
+| 5 | T09 | Example hand 3: `A♠K♦ r1k BTN c / K♥7♠2♦ b1200 BTN c / 5♣ b3k BTN c / 9♥ x BTN x / BTN K♣Q♣` | 3 / 1 / 43 | 30 seconds (data only) |
+| 6 | T10: complete a hand, from the last records | Tap the Draft #26, type `/ K72 x BB b1200 f`, "Save" (M4-10-A10). | 3 / 1 / 12 | None |
+| 7 | T10: complete a hand, from the continuation bar | Preparation: "Record hand", type `AKo r2.5bb`, back control. Measured part: "Continue", type `BB c`, "Save". | 3 / 1 / 2 (measured part) | None |
+
+- The numbers of task 2 are the fold (1 / 0 / 0) and the option of section 4.3 of Part 2 (2 / 1 / 3).
+- The preparation of task 7 is not measured. The time and the counts start at the tap on "Continue".
 
 Each test task starts with a new copy of the data of its sample situation.
 
@@ -246,8 +284,8 @@ Do one practice session before the measured session:
 
 ### Measurement
 
-- The time of a task starts when the start page shows (T08), or at the first user action (T09).
-- The time stops at the end of the task: a record on P06, or "保存" (Save) on P07.
+- The time of a task starts when the start page shows (T08 and T08-cards), at the first user action (T09, and T10 from the last records), or at the tap on "Continue" (T10 from the continuation bar).
+- The time stops at the end of the task: a record on P06, the complete hole cards of the card keys (T08-cards), or "Save" on P07.
 - One user action is one tap, or one typed field (Part 1, section 1.2).
 - One key press is one press of a key in a typed field. This includes the shortcut keys and the delete key.
 - If the player leaves P07 before the save, the task gets the result "stopped". The prototype keeps the input as Part 2 says.

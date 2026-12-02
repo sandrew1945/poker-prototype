@@ -1,26 +1,32 @@
 /**
  * The events that the App pages report. A page reports an event with the one
- * function reportEvent() of app-state.js. In the test mode, an event can end
- * the current test task (see session-plan.js).
+ * function reportEvent() of app-state.js. In the test mode, an event can start,
+ * end, or stop the current test task (see session-plan.js).
  *
  * An event is { type, ...details }. A later card adds the events of its pages
  * here, for example "snapshotSaved".
  */
 
 export const APP_EVENT = Object.freeze({
-  /** P06: a one-tap record (Fold, Skip, or the old mark "played"). Details: kind, text. */
+  /** P06: a one-tap record ("Fold" or "Skip"). Details: kind, text. */
   ONE_TAP_RECORDED: 'oneTapRecorded',
-  /** P07: the player saved the hand. Details: text. */
+  /** P06: the card keys made the hole cards of a fold complete, for example "72o". Details: handNumber, text. */
+  FOLD_CARDS_ADDED: 'foldCardsAdded',
+  /** P06: the player opened a Draft from the continuation bar or from the last records. Details: handNumber, source. */
+  DRAFT_OPENED: 'draftOpened',
+  /** P07: the player saved the hand. Details: handNumber, text. */
   HAND_SAVED: 'handSaved',
   /** P07: the player left the page before the save. Details: text (the auto-saved text, or ""). */
   HAND_INPUT_LEFT: 'handInputLeft',
 });
 
+/** Where the player opened a Draft (the detail "source" of DRAFT_OPENED). */
+export const DRAFT_SOURCE = Object.freeze({ CONTINUATION_BAR: 'continuationBar', LAST_RECORDS: 'lastRecords' });
+
 /** The text of a one-tap record in the test results. */
 const ONE_TAP_RESULT_TEXTS = Object.freeze({
   fold: 'Fold (hole cards unknown)',
   skip: 'Skip',
-  played: 'Played (mark only)',
 });
 
 /**

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import {
-  createEntry, DELETE_KEY_ID, findKey, isBlankText, keyboardRows, pressKey, removeSelection,
-  replaceEntryText, SPACE_KEY_ID, textForSave,
+  createEntry, DELETE_KEY_ID, findKey, heroKeyId, isBlankText, keyboardRows, pressKey, removeSelection,
+  replaceEntryText, SPACE_KEY, SPACE_KEY_ID, textForSave,
 } from '../js/keyboard.js';
 import { TEST_TASKS } from '../js/session-plan.js';
 
@@ -29,10 +29,10 @@ describe('poker keyboard layout (P07-K1 to P07-K5)', () => {
     }
   });
 
-  test('gives the keys of Part 2, section 4.2', () => {
+  test('gives the keys of Part 2, section 4.2, with the position names of Part 1 (P07-K1, P2-X3)', () => {
     const labels = keyboardRows(PLAYER_COUNT).map((row) => row.keys.map((key) => key.label));
     assert.deepEqual(labels, [
-      ['UTG', 'UTG+1', 'UTG+2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB'],
+      ['UTG', 'MP1', 'MP2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB'],
       ['f', 'x', 'c', 'b', 'r', 'ai', '/', 'win', 'lose'],
       ['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6'],
       ['5', '4', '3', '2', '1', '0', '.', 'k', 'bb'],
@@ -40,9 +40,36 @@ describe('poker keyboard layout (P07-K1 to P07-K5)', () => {
     ]);
   });
 
-  test('shows the positions of the current number of players (M4-02-A3)', () => {
-    const positions = keyboardRows(8)[0].keys.map((key) => key.label);
-    assert.deepEqual(positions, ['UTG', 'UTG+1', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB']);
+  test('gives the English hints of the draft P07-A', () => {
+    const hints = keyboardRows(PLAYER_COUNT).slice(1).map((row) => row.keys.map((key) => key.hint));
+    assert.deepEqual(hints, [
+      ['fold', 'check', 'call', 'bet', 'raise to', 'all-in', 'street', '', ''],
+      ['', '', '', '', '', '', '', '', ''],
+      ['', '', '', '', '', '', '', '×1000', 'BB'],
+      ['', '', '', '', 'suited', 'offsuit', 'unknown', 'raise by', 'delete'],
+    ]);
+    assert.equal(SPACE_KEY.label, 'space');
+  });
+
+  test('shows the positions of the current number of players (M4-02-A3; drafts P07-E and P07-F)', () => {
+    assert.deepEqual(keyboardRows(8)[0].keys.map((key) => key.label), ['UTG', 'MP', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB']);
+    assert.deepEqual(
+      keyboardRows(10)[0].keys.map((key) => key.label),
+      ['UTG', 'MP1', 'MP2', 'MP3', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB'],
+    );
+  });
+
+  test('marks the key of Hero by the position of the hand (M4-02-R4)', () => {
+    assert.equal(heroKeyId('CO', 9), 'CO');
+    assert.equal(heroKeyId('UTG+1', 9), 'MP1');
+    assert.equal(heroKeyId('UTG+1', 8), 'MP');
+    assert.equal(heroKeyId('MP2', 9), 'MP2');
+    assert.equal(heroKeyId(null, 9), null);
+  });
+
+  test('a position key adds its name and a space (section 4.2)', () => {
+    assert.equal(typeKeys(['K', 'Q', 's', 'r', 'MP1', 'c']).entry.text, 'KQs r MP1 c');
+    assert.equal(pressKey(createEntry('QQ r1k'), findKey('MP3', 10)).text, 'QQ r1k MP3 ');
   });
 
   test('rejects an unknown key', () => {
@@ -88,6 +115,15 @@ describe('example hands of the task T09 (Part 2, section 4.3)', () => {
     });
   }
 
+  test('the T10 tasks complete a Draft with the keys of the card POKER-27', () => {
+    const lastRecords = TEST_TASKS.find((task) => task.id === 'T10-last-records');
+    const fromDraft = typeKeys(lastRecords.keySequence, createEntry('AKo r2.5bb BB c')).entry;
+    assert.equal(fromDraft.text, 'AKo r2.5bb BB c / K72 x BB b1200 f');
+    assert.equal(lastRecords.keySequence.length, 12);
+    const continuation = TEST_TASKS.find((task) => task.id === 'T10-continuation-bar');
+    assert.equal(typeKeys(continuation.keySequence, createEntry('AKo r2.5bb')).entry.text, 'AKo r2.5bb BB c');
+  });
+
   test('a fuzzy hole-card category takes 3 key presses (M4-05-A1)', () => {
     assert.equal(typeKeys(['A', 'K', 'o']).entry.text, 'AKo');
   });
@@ -99,7 +135,7 @@ describe('example hands of the task T09 (Part 2, section 4.3)', () => {
 
 describe('delete key (M4-02-R5)', () => {
   test('removes a position key and its automatic spaces (M4-02-A4)', () => {
-    const { entry } = typeKeys(['A', 'K', 'o', 'UTG+1', DELETE_KEY_ID]);
+    const { entry } = typeKeys(['A', 'K', 'o', 'MP1', DELETE_KEY_ID]);
     assert.equal(entry.text, 'AKo');
   });
 
@@ -109,9 +145,9 @@ describe('delete key (M4-02-R5)', () => {
   });
 
   test('removes one character of text from the system keyboard', () => {
-    const typed = replaceEntryText(createEntry('AKo'), 'AKo 对手很紧', 8);
+    const typed = replaceEntryText(createEntry('AKo'), 'AKo tight', 9);
     const entry = pressKey(typed, findKey(DELETE_KEY_ID, PLAYER_COUNT));
-    assert.equal(entry.text, 'AKo 对手很');
+    assert.equal(entry.text, 'AKo tigh');
   });
 
   test('does nothing at the start of the box', () => {

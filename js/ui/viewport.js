@@ -1,7 +1,7 @@
 /**
  * Keeps the app in the visible part of the screen. When the system keyboard
- * opens (「ABC」), the visible part becomes smaller. Then the app becomes
- * smaller too, so 「保存」 stays above the system keyboard.
+ * opens ("ABC" on P07), the visible part becomes smaller. Then the app becomes
+ * smaller too, so the row with "Poker keys" and "Save" stays above the system keyboard.
  */
 
 /**

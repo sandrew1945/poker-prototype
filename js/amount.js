@@ -8,7 +8,8 @@
 
 export const AMOUNT_UNIT = Object.freeze({ CHIPS: 'chips', BIG_BLINDS: 'bigBlinds' });
 
-export const EMPTY_CONVERSION_TEXT = '金额换算：输入金额后，这里显示筹码额和 BB 倍数';
+/** The text of the conversion bar with no amount (draft P07-A). */
+export const EMPTY_CONVERSION_TEXT = 'Chips and BB of the last amount show here';
 
 const UNKNOWN_VALUE = '—';
 const THOUSAND = 1000;
@@ -47,7 +48,7 @@ export function findLatestAmount(text) {
  * @returns {{ chips: number | null, bigBlinds: number | null }} null for a value that is not known
  */
 export function convertAmount(amount, bigBlind) {
-  const isBigBlindKnown = Number.isFinite(bigBlind) && bigBlind > 0;
+  const isBigBlindKnown = isKnownBigBlind(bigBlind);
   if (amount.unit === AMOUNT_UNIT.BIG_BLINDS) {
     return { chips: isBigBlindKnown ? Math.round(amount.number * bigBlind) : null, bigBlinds: amount.number };
   }
@@ -55,8 +56,9 @@ export function convertAmount(amount, bigBlind) {
 }
 
 /**
- * Gives the text of the conversion bar for the last amount of the shorthand text.
- * Example: "b1200 = 1,200 筹码 = 3BB（当时 BB 400）".
+ * Gives the text of the conversion bar for the last amount of the shorthand text
+ * (P07-C6; drafts P07-B, P07-C, P07-G, and P07-H).
+ * Examples: "b1200 = 1,200 chips = 3BB (BB 400)" and "b4000 = 4,000 chips = — BB (BB unknown)".
  * @param {string} text - the shorthand text
  * @param {number | null} bigBlind - the BB of the hand; null if it is not known
  * @returns {string} the text of the conversion bar
@@ -67,12 +69,24 @@ export function conversionText(text, bigBlind) {
     return EMPTY_CONVERSION_TEXT;
   }
   const { chips, bigBlinds } = convertAmount(amount, bigBlind);
-  const chipsText = `${chips === null ? UNKNOWN_VALUE : formatChips(chips)} 筹码`;
+  const chipsText = `${chips === null ? UNKNOWN_VALUE : formatChips(chips)} chips`;
   const bigBlindsText = bigBlinds === null ? `${UNKNOWN_VALUE} BB` : `${formatBigBlinds(bigBlinds)}BB`;
   const values =
     amount.unit === AMOUNT_UNIT.BIG_BLINDS ? `${bigBlindsText} = ${chipsText}` : `${chipsText} = ${bigBlindsText}`;
-  const bigBlindNote = Number.isFinite(bigBlind) ? `（当时 BB ${formatChips(bigBlind)}）` : '';
-  return `${amount.token} = ${values}${bigBlindNote}`;
+  const bigBlindNote = isKnownBigBlind(bigBlind) ? `(BB ${formatChips(bigBlind)})` : '(BB unknown)';
+  return `${amount.token} = ${values} ${bigBlindNote}`;
+}
+
+/**
+ * Formats a chip count as an absolute value and as a number of BB (M5-02-R11),
+ * for example "24,000 (60BB)". With an unknown BB: "24,000 (—)" (M5-02-A9).
+ * @param {number} chips - the number of chips
+ * @param {number | null} bigBlind - the BB; null if it is not known
+ * @returns {string} the text
+ */
+export function formatChipsWithBigBlinds(chips, bigBlind) {
+  const bigBlindsText = isKnownBigBlind(bigBlind) ? `${formatBigBlinds(chips / bigBlind)}BB` : UNKNOWN_VALUE;
+  return `${formatChips(chips)} (${bigBlindsText})`;
 }
 
 /**
@@ -91,4 +105,8 @@ export function formatChips(chips) {
  */
 export function formatBigBlinds(bigBlinds) {
   return String(Number(bigBlinds.toFixed(2)));
+}
+
+function isKnownBigBlind(bigBlind) {
+  return Number.isFinite(bigBlind) && bigBlind > 0;
 }

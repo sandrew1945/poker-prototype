@@ -2,9 +2,10 @@
  * The poker keyboard of the page P07: the keys and the text rules.
  *
  * Source: "Poker PRD Part 2", section 4.2 (the text of each key and the space
- * rules) and M4-02 (the delete key). All functions are pure.
+ * rules), M4-02 (the delete key), and the drafts P07-hand-input-v2-1 to -3 (the
+ * English hints and the position names). All functions are pure.
  */
-import { positionsFor } from './positions.js';
+import { displayPositionNames, positionsFor } from './positions.js';
 
 /** The kind of a key gives its space rule (Part 2, section 4.2). */
 export const KEY_KIND = Object.freeze({
@@ -32,15 +33,15 @@ function continuationKey(text, hint = '') {
 
 /** Row K2: the action keys. */
 const ACTION_KEYS = Object.freeze([
-  wordStartKey('f', '弃牌'),
-  wordStartKey('x', '过牌'),
-  wordStartKey('c', '跟注'),
-  wordStartKey('b', '下注'),
-  wordStartKey('r', '加注到'),
-  wordStartKey('ai', '全下'),
-  wordStartKey('/', '下一街', true),
-  wordStartKey('win', '赢'),
-  wordStartKey('lose', '输'),
+  wordStartKey('f', 'fold'),
+  wordStartKey('x', 'check'),
+  wordStartKey('c', 'call'),
+  wordStartKey('b', 'bet'),
+  wordStartKey('r', 'raise to'),
+  wordStartKey('ai', 'all-in'),
+  wordStartKey('/', 'street', true),
+  wordStartKey('win'),
+  wordStartKey('lose'),
 ]);
 
 /** Row K3: the rank keys. */
@@ -50,10 +51,10 @@ const RANK_KEYS = Object.freeze(['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6'].ma
 const NUMBER_KEYS = Object.freeze([
   ...['5', '4', '3', '2', '1', '0', '.'].map((digit) => continuationKey(digit)),
   continuationKey('k', '×1000'),
-  continuationKey('bb', 'BB倍数'),
+  continuationKey('bb', 'BB'),
 ]);
 
-const DELETE_KEY = makeKey({ id: DELETE_KEY_ID, label: '⌫', hint: '删除', text: '', kind: KEY_KIND.DELETE });
+const DELETE_KEY = makeKey({ id: DELETE_KEY_ID, label: '⌫', hint: 'delete', text: '', kind: KEY_KIND.DELETE });
 
 /** Row K5: the suit keys, the category keys, and the delete key. */
 const SUIT_KEYS = Object.freeze([
@@ -61,23 +62,42 @@ const SUIT_KEYS = Object.freeze([
   continuationKey('♥'),
   continuationKey('♦'),
   continuationKey('♣'),
-  continuationKey('s', '同花'),
-  continuationKey('o', '杂色'),
-  continuationKey('?', '未知牌'),
-  continuationKey('+', '加注额'),
+  continuationKey('s', 'suited'),
+  continuationKey('o', 'offsuit'),
+  continuationKey('?', 'unknown'),
+  continuationKey('+', 'raise by'),
   DELETE_KEY,
 ]);
 
 /** Row K6: the space key. The other two controls of row K6 are not keys. */
-export const SPACE_KEY = makeKey({ id: SPACE_KEY_ID, label: '空格', text: ' ', kind: KEY_KIND.CONTINUATION });
+export const SPACE_KEY = makeKey({ id: SPACE_KEY_ID, label: 'space', text: ' ', kind: KEY_KIND.CONTINUATION });
 
 /**
- * Gives the position keys (row K1) for a number of players.
+ * Gives the position keys (row K1) for a number of players. The names are
+ * those of Part 1: UTG, MP1, MP2, LJ, HJ, CO, BTN, SB, BB at 9 players (P2-X3).
  * @param {number} playerCount - the number of players in the rotation
  * @returns {object[]} one word-start key with a trailing space for each position
  */
 export function positionKeys(playerCount) {
-  return positionsFor(playerCount).map((position) => wordStartKey(position, '', true));
+  return displayPositionNames(playerCount).map((name) => wordStartKey(name, '', true));
+}
+
+/**
+ * Gives the ID of the position key of Hero (M4-02-R4).
+ * @param {string | null} heroPosition - Hero's position, for example "CO" or "UTG+1"; null if not known
+ * @param {number} playerCount - the number of players in the rotation
+ * @returns {string | null} the ID of the key, for example "MP1"; null if the position is not known
+ */
+export function heroKeyId(heroPosition, playerCount) {
+  if (heroPosition === null) {
+    return null;
+  }
+  const names = displayPositionNames(playerCount);
+  const index = positionsFor(playerCount).indexOf(heroPosition);
+  if (index >= 0) {
+    return names[index];
+  }
+  return names.includes(heroPosition) ? heroPosition : null;
 }
 
 /**
