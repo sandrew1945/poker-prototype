@@ -55,6 +55,8 @@ export const REQUIRED_FIELD_TEXT = Object.freeze({
 });
 
 const TIME_FIELDS = Object.freeze([RESULT_FIELD.TIME_LEFT, RESULT_FIELD.NEXT_BREAK]);
+/** The fields of the result that must be more than 0, as in the manual input and the edit of a Level (M2-05-R5). */
+const POSITIVE_FIELDS = Object.freeze([RESULT_FIELD.LEVEL, RESULT_FIELD.SMALL_BLIND, RESULT_FIELD.BIG_BLIND]);
 const MAX_CHIPS = 999_999_999;
 const MAX_TIME_MINUTES = 999;
 const SECONDS_PER_MINUTE = 60;
@@ -119,11 +121,10 @@ export function readResultField(field, text) {
     return value === null ? { value: null, error: SYNC_CHECK_TEXT.TIME } : { value, error: null };
   }
   if (field === RESULT_FIELD.NEXT_BLINDS) {
-    const value = readBlindsText(trimmed);
-    return value === null ? { value: null, error: SYNC_CHECK_TEXT.BLINDS } : { value, error: null };
+    return readNextBlinds(trimmed);
   }
   const value = readWholeNumber(trimmed);
-  const isValid = value !== null && (field !== RESULT_FIELD.LEVEL || value >= 1);
+  const isValid = value !== null && (!POSITIVE_FIELDS.includes(field) || value >= 1);
   return isValid ? { value, error: null } : { value: null, error: SYNC_CHECK_TEXT.WHOLE_NUMBER };
 }
 
@@ -175,6 +176,21 @@ export function missingRequiredField(values) {
     return RESULT_FIELD.SMALL_BLIND;
   }
   return values.bigBlind === null ? RESULT_FIELD.BIG_BLIND : null;
+}
+
+/**
+ * Gives the reason why the result cannot be confirmed: a missing SB or BB (M2-02-R5), or a BB that is
+ * less than the SB. A confirmed result changes the Level of the structure (M2-02-R7), so it obeys the
+ * rule of the manual input and of the edit of a Level (M2-05-R5).
+ * @param {object} values - the values of the result
+ * @returns {{ field: string, text: string } | null} the field and the message, or null if the result can be confirmed
+ */
+export function resultConfirmError(values) {
+  const missing = missingRequiredField(values);
+  if (missing !== null) {
+    return { field: missing, text: REQUIRED_FIELD_TEXT[missing] };
+  }
+  return values.bigBlind < values.smallBlind ? { field: RESULT_FIELD.BIG_BLIND, text: SYNC_CHECK_TEXT.BIG_BLIND_LESS } : null;
 }
 
 /**
@@ -388,6 +404,18 @@ function readBlindsText(text) {
   }
   const [smallBlind, bigBlind, ante = bigBlind] = parts;
   return { smallBlind, bigBlind, ante };
+}
+
+/** The next blinds go into the next Level of the structure (M2-02-R8), so they obey the rules of a Level (M2-05-R5). */
+function readNextBlinds(text) {
+  const value = readBlindsText(text);
+  if (value === null || value.smallBlind === 0 || value.bigBlind === 0) {
+    return { value: null, error: SYNC_CHECK_TEXT.BLINDS };
+  }
+  if (value.bigBlind < value.smallBlind) {
+    return { value: null, error: SYNC_CHECK_TEXT.BIG_BLIND_LESS };
+  }
+  return { value, error: null };
 }
 
 function numberText(value) {

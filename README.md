@@ -409,6 +409,7 @@ The page uses the revised "Poker PRD Part 1" and its new drafts `P04-clock-sync-
 - "Clock sync" shows the scan and the manual input as two options (P04-A). The camera area is a gray block. The prototype does not ask for the camera permission.
 - The shutter key shows "Reading the clock…" (P04-F) for a short time, then the result (P04-B). "Enter manually" shows the manual input at once.
 - The result shows all its fields. A tap on a field changes it in place (P04-J). An Ante that is not on the photo comes from the structure ("From structure"). With an unknown BB, "Confirm and start timer" is not available until the player types the BB (P04-K).
+- The result obeys the rules of a Level (M2-05-R5). The SB and the BB must be more than 0. If the BB is less than the SB, the BB has the mark "Check" (M2-01-R5). The page then shows "BB must not be less than SB.", and "Confirm and start timer" is not available until the player corrects the value. The next blinds obey the same rules.
 - "Confirm and start timer" saves the values, starts the countdown from the time of the photo, and goes back to the page before P04. Other values of a Level of the structure change that Level from this time (M2-02-R7).
 - The manual input: "–" and "+" select the Level. A Level of the structure fills in its blinds and its full duration. For a Level that is not in the structure, the player types the SB: the BB shows 2 × SB, and the Ante shows the BB, with a dashed box (P04-L). The current Level shows the time left at the opening of the page; if the player keeps the Level and this time, the countdown continues.
 - "Next level" saves at once and goes back to the page before. That page shows the undo bar "Now in L6" with "Undo" for 10 seconds (SB-7). After the last Level, "Next level" opens the manual input of the next Level (P04-L).
@@ -421,6 +422,7 @@ The page uses the revised "Poker PRD Part 1" and its new drafts `P04-clock-sync-
 - "Use a past structure" shows the list of P04-T. A tap copies the structure of that tournament, and the source changes to "Past tournament". The past tournament does not change.
 - With the condition "Network: Off", the scan of the clock (P04-G) and the scan of a structure sheet (P04-S) are not available. The manual input and the other controls operate.
 - The condition "Clock scan" gives the result of a scan: "Result", "Result with unknown BB", "Scan failed" (P04-H), or "No camera access" (P04-I).
+- After a failed scan, the manual input gets the values that the App found: L5, 200/400/400, and an empty time left (M2-01-R8, P04-H). The player can scan again, or change the values and confirm.
 
 ### Sample data of P04
 

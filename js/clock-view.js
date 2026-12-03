@@ -21,7 +21,7 @@
  * shell. A reading with no readyAtMs stays on its page (listed states P04-F and P04-R).
  * All functions are pure.
  */
-import { SCAN_OUTCOME, scanResult } from './clock-sync.js';
+import { manualFormFor, SCAN_OUTCOME, scanResult } from './clock-sync.js';
 import { isObject } from './data-utils.js';
 import { mergeSheetRows, sheetImageRows, SHEET_ROW_KIND } from './structure-sheet.js';
 
@@ -86,6 +86,7 @@ export function withClockViewClosed(view) {
 /**
  * Finishes the simulated readings that are due, and starts the times of a listed state.
  * - The scan of the clock gives its result (P04-B, P04-K) or the failure (P04-H) of its outcome.
+ *   After a failure, the manual input gets the values that the App found (M2-01-R8).
  * - The scan of a structure sheet adds the rows of its image to the result (P04-E).
  * @param {object} view - the page state of P04
  * @param {object | null} tournament - the tournament in progress
@@ -95,7 +96,10 @@ export function withClockViewClosed(view) {
 export function advanceClockView(view, tournament, nowMs) {
   const clockScan = advanceClockScan(view.clockScan, tournament, nowMs);
   const sheet = advanceSheet(view.sheet, nowMs);
-  return clockScan === view.clockScan && sheet === view.sheet ? view : { ...view, clockScan, sheet };
+  if (clockScan === view.clockScan && sheet === view.sheet) {
+    return view;
+  }
+  return { ...view, clockScan, sheet, ...manualAfterFailedScan(view.clockScan, clockScan, tournament, nowMs) };
 }
 
 /**
@@ -138,6 +142,18 @@ function advanceClockScan(scan, tournament, nowMs) {
     next = { ...next, phase, readyAtMs: null, values, marks };
   }
   return next;
+}
+
+/**
+ * The manual input of draft P04-H: when a reading ends with a failure, the boxes get the values that the
+ * App found, and the time left that it did not find is empty (M2-01-R8). The typed texts do not stay.
+ */
+function manualAfterFailedScan(before, after, tournament, nowMs) {
+  const hasFailedNow = Boolean(after) && after.phase === SCAN_PHASE.FAILED && before.phase !== SCAN_PHASE.FAILED;
+  if (!hasFailedNow) {
+    return {};
+  }
+  return { manual: manualFormFor(tournament, null, nowMs, after.values), manualError: null, focusField: null };
 }
 
 function advanceSheet(sheet, nowMs) {

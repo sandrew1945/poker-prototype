@@ -20,7 +20,7 @@ import { goBack, readCondition, reportEvent } from './app-state.js';
 import { blindsText } from './change-log.js';
 import { applyClockSync, goToNextItem, SYNC_METHOD, undoNextItem } from './clock.js';
 import {
-  checkManualForm, manualFormFor, missingRequiredField, readResultField, resultFieldInputText, scanSync,
+  checkManualForm, manualFormFor, readResultField, resultConfirmError, resultFieldInputText, scanSync,
 } from './clock-sync.js';
 import { CLOCK_READING_MS, CLOCK_SCREEN, CLOCK_SEGMENT, clockViewOf, SCAN_PHASE } from './clock-view.js';
 import { CLOCK_SCAN, CONDITION_ID, isNetworkOn } from './conditions.js';
@@ -164,11 +164,13 @@ export function editResultField(state, field, editingText) {
 }
 
 /**
- * "Confirm and start timer" on the result (M2-02-R2, R5, R6). SB and BB are necessary.
+ * "Confirm and start timer" on the result (M2-02-R2, R5, R6). SB and BB are necessary, and the BB must
+ * not be less than the SB (M2-05-R5).
  * @param {object} state - the state
  * @param {string} editingText - the text of the box of the field in the edit, or ""
  * @param {number} nowMs - the time of the tap
- * @returns {object} the new state: the page before P04 with the new clock; the same page if a value is missing
+ * @returns {object} the new state: the page before P04 with the new clock; the same page with the message
+ *   if a value is missing or not correct
  */
 export function confirmScan(state, editingText, nowMs) {
   const { clockScan } = clockViewOf(state.clockView);
@@ -177,7 +179,7 @@ export function confirmScan(state, editingText, nowMs) {
     return state;
   }
   const { scan, error } = commitResultEdit(clockScan, editingText);
-  if (error || missingRequiredField(scan.values) !== null) {
+  if (error || resultConfirmError(scan.values) !== null) {
     return withClockView(state, { clockScan: scan });
   }
   const photoAtMs = Number.isFinite(scan.photoAtMs) ? scan.photoAtMs : nowMs;

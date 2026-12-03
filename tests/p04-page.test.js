@@ -12,7 +12,8 @@ import {
   selectClockSegment, stepManualLevel, tapNextLevel, undoLevelChange,
 } from '../js/clock-page-state.js';
 import {
-  checkManualForm, manualFormFor, readResultField, readTimeText, resultFieldText, SCAN_OUTCOME, scanResult, suggestedTexts,
+  checkManualForm, manualFormFor, readResultField, readTimeText, resultConfirmError, resultFieldText, SCAN_OUTCOME, scanResult,
+  suggestedTexts,
 } from '../js/clock-sync.js';
 import { CLOCK_READING_MS, CLOCK_SCREEN, clockViewOf, SCAN_PHASE, SHEET_READING_MS } from '../js/clock-view.js';
 import { CLOCK_SCAN, CONDITION_ID, NETWORK } from '../js/conditions.js';
@@ -77,6 +78,22 @@ describe('the simulated scan of the clock (M2-01, M2-02)', () => {
     assert.deepEqual(readResultField('nextBlinds', '300/600'), { value: { smallBlind: 300, bigBlind: 600, ante: 600 }, error: null });
     assert.equal(readResultField('timeLeftMs', '12:75').error, 'Type the time as mm:ss, for example 12:34.');
     assert.equal(readResultField('levelNumber', '0').error, 'Type a whole number.');
+  });
+
+  test('a typed SB or BB must be more than 0; the next blinds obey the rules of a Level (M2-05-R5)', () => {
+    assert.equal(readResultField('smallBlind', '0').error, 'Type a whole number.');
+    assert.equal(readResultField('bigBlind', '0').error, 'Type a whole number.');
+    assert.deepEqual(readResultField('ante', '0'), { value: 0, error: null });
+    assert.equal(readResultField('nextBlinds', '600/300').error, 'BB must not be less than SB.');
+    assert.equal(readResultField('nextBlinds', '0/0').error, 'Type the blinds as SB/BB/Ante, for example 300/600/600.');
+  });
+
+  test('the result cannot be confirmed with a missing SB or BB, or with a BB that is less than the SB', () => {
+    const { values } = scanResult(SCAN_OUTCOME.RESULT, SAMPLE_DATA.part1.structure);
+    assert.equal(resultConfirmError(values), null);
+    assert.deepEqual(resultConfirmError({ ...values, bigBlind: null }), { field: 'bigBlind', text: 'Enter the BB. Then confirm.' });
+    assert.deepEqual(resultConfirmError({ ...values, smallBlind: 500 }), { field: 'bigBlind', text: 'BB must not be less than SB.' });
+    assert.equal(resultConfirmError({ ...values, smallBlind: 400 }), null);
   });
 
   test('a time left can be typed as "12:34", "12.34", "1234", or "12"', () => {
@@ -163,6 +180,51 @@ describe('the segment "Clock sync" of P04', () => {
     assert.equal(clockModel(failed).scanArea.title, 'The scan failed');
     // The manual input operates in each of these states (M2-03-R1).
     assert.ok(clockModel(offline).manual && clockModel(noCamera).manual && clockModel(failed).manual);
+  });
+
+  test('after a failed scan, the manual input has the values that the App found and no time left (M2-01-R8; P04-H)', () => {
+    const manualTexts = (model) => {
+      const { levelText, timeText, prefilledTimeText, smallBlindText, bigBlindText, anteText } = model.manual;
+      return { levelText, timeText, prefilledTimeText, smallBlindText, bigBlindText, anteText };
+    };
+    const expected = { levelText: 'L5', timeText: '', prefilledTimeText: null, smallBlindText: '200', bigBlindText: '400', anteText: '400' };
+    for (const situationId of [SITUATION_ID.BEFORE_START, SITUATION_ID.IN_PROGRESS]) {
+      const failing = setCondition(onClockPage(situationId), CONDITION_ID.CLOCK_SCAN, CLOCK_SCAN.FAILED);
+      const reading = pressShutter(failing, NOW + SECOND);
+      const failed = tickAppState(reading, NOW + SECOND + CLOCK_READING_MS);
+      assert.equal(clockModel(failed).scanArea.title, 'The scan failed', situationId);
+      assert.deepEqual(manualTexts(clockModel(failed)), expected, situationId);
+    }
+    // The flow gives the content of the listed state P04-H.
+    const listed = tickAppState(openListedState(findListedState('P04-H')), NOW);
+    assert.deepEqual(manualTexts(clockModel(listed)), expected);
+  });
+
+  test('"Confirm and start timer" after a failed scan saves the values that the App found, with no time left', () => {
+    const failing = setCondition(onClockPage(SITUATION_ID.BEFORE_START), CONDITION_ID.CLOCK_SCAN, CLOCK_SCAN.FAILED);
+    const failed = tickAppState(pressShutter(failing, NOW), NOW + CLOCK_READING_MS);
+    const later = tickAppState(failed, NOW + 10 * SECOND);
+    assert.equal(clockModel(later).manual.smallBlindText, '200');
+    const confirmed = confirmManual(later, {}, NOW + 10 * SECOND);
+    assert.equal(pageOf(confirmed), 'P06');
+    assert.equal(statusTime(confirmed, NOW + 10 * SECOND), 'L5 · --:-- · 200/400/400');
+  });
+
+  test('the result with a BB that is less than the SB shows the message and is not confirmed (M2-05-R5)', () => {
+    const result = tickAppState(pressShutter(onClockPage(), NOW), NOW + CLOCK_READING_MS);
+    const editing = editResultField(result, 'smallBlind', '');
+    const kept = confirmScan(editing, '500', NOW + 2 * SECOND);
+    assert.equal(pageOf(kept), 'P04');
+    const model = clockModel(kept);
+    assert.deepEqual([model.confirmErrorText, model.isConfirmAvailable], ['BB must not be less than SB.', false]);
+    assert.equal(model.rows.find((row) => row.field === 'bigBlind').mark, 'check');
+    const levelL5 = activeTournament(kept.data).structure.levels.find((level) => level.id === 'L5');
+    assert.deepEqual([levelL5.smallBlind, levelL5.bigBlind], [200, 400]);
+    // The player corrects the BB. Then the result can be confirmed.
+    const corrected = editResultField(kept, 'bigBlind', '');
+    const confirmed = confirmScan(corrected, '1000', NOW + 3 * SECOND);
+    assert.equal(pageOf(confirmed), 'P06');
+    assert.match(statusTime(confirmed, NOW + 3 * SECOND), /^L5 · .* · 500\/1,000\/400$/);
   });
 
   test('the keys "–" and "+", and the confirmation of a Level of the structure (T03)', () => {
@@ -272,7 +334,7 @@ describe('the 20 states of P04 in the tool "State list"', () => {
     assert.equal(contentOf('P04-F').scanArea.readingText, 'Reading the clock…');
     assert.equal(contentOf('P04-B').isConfirmAvailable, true);
     assert.equal(contentOf('P04-J').rows.find((row) => row.isEditing).editingText, '250');
-    assert.deepEqual([contentOf('P04-K').missingText, contentOf('P04-K').isConfirmAvailable], ['Enter the BB. Then confirm.', false]);
+    assert.deepEqual([contentOf('P04-K').confirmErrorText, contentOf('P04-K').isConfirmAvailable], ['Enter the BB. Then confirm.', false]);
     assert.deepEqual([contentOf('P04-L').manual.levelText, contentOf('P04-L').manual.bigBlindText, contentOf('P04-L').manual.anteText], ['L11', '2000', '2000']);
     assert.equal(contentOf('P04-G').scanArea.title, 'No network');
     assert.deepEqual([contentOf('P04-H').scanArea.title, contentOf('P04-H').manual.timeText], ['The scan failed', '']);

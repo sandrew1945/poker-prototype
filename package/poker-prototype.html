@@ -7822,6 +7822,8 @@ const REQUIRED_FIELD_TEXT = Object.freeze({
 });
 
 const TIME_FIELDS = Object.freeze([RESULT_FIELD.TIME_LEFT, RESULT_FIELD.NEXT_BREAK]);
+/** The fields of the result that must be more than 0, as in the manual input and the edit of a Level (M2-05-R5). */
+const POSITIVE_FIELDS = Object.freeze([RESULT_FIELD.LEVEL, RESULT_FIELD.SMALL_BLIND, RESULT_FIELD.BIG_BLIND]);
 const MAX_CHIPS = 999_999_999;
 const MAX_TIME_MINUTES = 999;
 const SECONDS_PER_MINUTE = 60;
@@ -7886,11 +7888,10 @@ function readResultField(field, text) {
     return value === null ? { value: null, error: SYNC_CHECK_TEXT.TIME } : { value, error: null };
   }
   if (field === RESULT_FIELD.NEXT_BLINDS) {
-    const value = readBlindsText(trimmed);
-    return value === null ? { value: null, error: SYNC_CHECK_TEXT.BLINDS } : { value, error: null };
+    return readNextBlinds(trimmed);
   }
   const value = readWholeNumber(trimmed);
-  const isValid = value !== null && (field !== RESULT_FIELD.LEVEL || value >= 1);
+  const isValid = value !== null && (!POSITIVE_FIELDS.includes(field) || value >= 1);
   return isValid ? { value, error: null } : { value: null, error: SYNC_CHECK_TEXT.WHOLE_NUMBER };
 }
 
@@ -7942,6 +7943,21 @@ function missingRequiredField(values) {
     return RESULT_FIELD.SMALL_BLIND;
   }
   return values.bigBlind === null ? RESULT_FIELD.BIG_BLIND : null;
+}
+
+/**
+ * Gives the reason why the result cannot be confirmed: a missing SB or BB (M2-02-R5), or a BB that is
+ * less than the SB. A confirmed result changes the Level of the structure (M2-02-R7), so it obeys the
+ * rule of the manual input and of the edit of a Level (M2-05-R5).
+ * @param {object} values - the values of the result
+ * @returns {{ field: string, text: string } | null} the field and the message, or null if the result can be confirmed
+ */
+function resultConfirmError(values) {
+  const missing = missingRequiredField(values);
+  if (missing !== null) {
+    return { field: missing, text: REQUIRED_FIELD_TEXT[missing] };
+  }
+  return values.bigBlind < values.smallBlind ? { field: RESULT_FIELD.BIG_BLIND, text: SYNC_CHECK_TEXT.BIG_BLIND_LESS } : null;
 }
 
 /**
@@ -8157,10 +8173,22 @@ function readBlindsText(text) {
   return { smallBlind, bigBlind, ante };
 }
 
+/** The next blinds go into the next Level of the structure (M2-02-R8), so they obey the rules of a Level (M2-05-R5). */
+function readNextBlinds(text) {
+  const value = readBlindsText(text);
+  if (value === null || value.smallBlind === 0 || value.bigBlind === 0) {
+    return { value: null, error: SYNC_CHECK_TEXT.BLINDS };
+  }
+  if (value.bigBlind < value.smallBlind) {
+    return { value: null, error: SYNC_CHECK_TEXT.BIG_BLIND_LESS };
+  }
+  return { value, error: null };
+}
+
 function numberText(value) {
   return value === null || value === undefined ? '' : String(value);
 }
-return Object.freeze({ SCAN_OUTCOME, RESULT_FIELD, RESULT_FIELDS, FIELD_MARK, SYNC_CHECK_TEXT, REQUIRED_FIELD_TEXT, scanResult, readResultField, resultFieldText, resultFieldInputText, missingRequiredField, scanSync, manualFormFor, suggestedTexts, checkManualForm, readTimeText });
+return Object.freeze({ SCAN_OUTCOME, RESULT_FIELD, RESULT_FIELDS, FIELD_MARK, SYNC_CHECK_TEXT, REQUIRED_FIELD_TEXT, scanResult, readResultField, resultFieldText, resultFieldInputText, missingRequiredField, resultConfirmError, scanSync, manualFormFor, suggestedTexts, checkManualForm, readTimeText });
 })());
 
 // ---- js/structure-sheet.js
@@ -8349,7 +8377,7 @@ return Object.freeze({ SHEET_ROW_KIND, SHEET_FIELD, SHEET_TEXT, sheetImageRows, 
 
 // ---- js/clock-view.js
 __builtModules.set("js/clock-view.js", (() => {
-const { SCAN_OUTCOME, scanResult } = __builtModules.get("js/clock-sync.js");
+const { manualFormFor, SCAN_OUTCOME, scanResult } = __builtModules.get("js/clock-sync.js");
 const { isObject } = __builtModules.get("js/data-utils.js");
 const { mergeSheetRows, sheetImageRows, SHEET_ROW_KIND } = __builtModules.get("js/structure-sheet.js");
 /**
@@ -8437,6 +8465,7 @@ function withClockViewClosed(view) {
 /**
  * Finishes the simulated readings that are due, and starts the times of a listed state.
  * - The scan of the clock gives its result (P04-B, P04-K) or the failure (P04-H) of its outcome.
+ *   After a failure, the manual input gets the values that the App found (M2-01-R8).
  * - The scan of a structure sheet adds the rows of its image to the result (P04-E).
  * @param {object} view - the page state of P04
  * @param {object | null} tournament - the tournament in progress
@@ -8446,7 +8475,10 @@ function withClockViewClosed(view) {
 function advanceClockView(view, tournament, nowMs) {
   const clockScan = advanceClockScan(view.clockScan, tournament, nowMs);
   const sheet = advanceSheet(view.sheet, nowMs);
-  return clockScan === view.clockScan && sheet === view.sheet ? view : { ...view, clockScan, sheet };
+  if (clockScan === view.clockScan && sheet === view.sheet) {
+    return view;
+  }
+  return { ...view, clockScan, sheet, ...manualAfterFailedScan(view.clockScan, clockScan, tournament, nowMs) };
 }
 
 /**
@@ -8489,6 +8521,18 @@ function advanceClockScan(scan, tournament, nowMs) {
     next = { ...next, phase, readyAtMs: null, values, marks };
   }
   return next;
+}
+
+/**
+ * The manual input of draft P04-H: when a reading ends with a failure, the boxes get the values that the
+ * App found, and the time left that it did not find is empty (M2-01-R8). The typed texts do not stay.
+ */
+function manualAfterFailedScan(before, after, tournament, nowMs) {
+  const hasFailedNow = Boolean(after) && after.phase === SCAN_PHASE.FAILED && before.phase !== SCAN_PHASE.FAILED;
+  if (!hasFailedNow) {
+    return {};
+  }
+  return { manual: manualFormFor(tournament, null, nowMs, after.values), manualError: null, focusField: null };
 }
 
 function advanceSheet(sheet, nowMs) {
@@ -15986,7 +16030,7 @@ const { APP_EVENT, createAppEvent } = __builtModules.get("js/app-events.js");
 const { goBack, readCondition, reportEvent } = __builtModules.get("js/app-state.js");
 const { blindsText } = __builtModules.get("js/change-log.js");
 const { applyClockSync, goToNextItem, SYNC_METHOD, undoNextItem } = __builtModules.get("js/clock.js");
-const { checkManualForm, manualFormFor, missingRequiredField, readResultField, resultFieldInputText, scanSync } = __builtModules.get("js/clock-sync.js");
+const { checkManualForm, manualFormFor, readResultField, resultConfirmError, resultFieldInputText, scanSync } = __builtModules.get("js/clock-sync.js");
 const { CLOCK_READING_MS, CLOCK_SCREEN, CLOCK_SEGMENT, clockViewOf, SCAN_PHASE } = __builtModules.get("js/clock-view.js");
 const { CLOCK_SCAN, CONDITION_ID, isNetworkOn } = __builtModules.get("js/conditions.js");
 const { activeTournament } = __builtModules.get("js/situations.js");
@@ -16146,11 +16190,13 @@ function editResultField(state, field, editingText) {
 }
 
 /**
- * "Confirm and start timer" on the result (M2-02-R2, R5, R6). SB and BB are necessary.
+ * "Confirm and start timer" on the result (M2-02-R2, R5, R6). SB and BB are necessary, and the BB must
+ * not be less than the SB (M2-05-R5).
  * @param {object} state - the state
  * @param {string} editingText - the text of the box of the field in the edit, or ""
  * @param {number} nowMs - the time of the tap
- * @returns {object} the new state: the page before P04 with the new clock; the same page if a value is missing
+ * @returns {object} the new state: the page before P04 with the new clock; the same page with the message
+ *   if a value is missing or not correct
  */
 function confirmScan(state, editingText, nowMs) {
   const { clockScan } = clockViewOf(state.clockView);
@@ -16159,7 +16205,7 @@ function confirmScan(state, editingText, nowMs) {
     return state;
   }
   const { scan, error } = commitResultEdit(clockScan, editingText);
-  if (error || missingRequiredField(scan.values) !== null) {
+  if (error || resultConfirmError(scan.values) !== null) {
     return withClockView(state, { clockScan: scan });
   }
   const photoAtMs = Number.isFinite(scan.photoAtMs) ? scan.photoAtMs : nowMs;
@@ -18923,7 +18969,7 @@ __builtModules.set("js/clock-page-model.js", (() => {
 const { blindsText } = __builtModules.get("js/change-log.js");
 const { nextItemOf } = __builtModules.get("js/clock.js");
 const { CLOCK_TEXT, photoTakenText, REQUIRED_TAGS, RESULT_LABELS, STRUCTURE_TEXT } = __builtModules.get("js/clock-labels.js");
-const { manualFormFor, missingRequiredField, REQUIRED_FIELD_TEXT, RESULT_FIELD, RESULT_FIELDS, resultFieldText, suggestedTexts } = __builtModules.get("js/clock-sync.js");
+const { FIELD_MARK, manualFormFor, missingRequiredField, RESULT_FIELD, RESULT_FIELDS, resultConfirmError, resultFieldText, suggestedTexts } = __builtModules.get("js/clock-sync.js");
 const { CLOCK_SEGMENT, SCAN_PHASE } = __builtModules.get("js/clock-view.js");
 const { CLOCK_SCAN, CONDITION_ID, conditionValue, isNetworkOn } = __builtModules.get("js/conditions.js");
 const { levelIdOf, levelNumberOf } = __builtModules.get("js/structure.js");
@@ -19061,13 +19107,16 @@ function nextLevelModel(tournament) {
 
 function resultModel(scan, openedAtMs) {
   const missing = missingRequiredField(scan.values);
+  const confirmError = resultConfirmError(scan.values);
+  // A BB that is less than the SB is a value to examine: the mark "Check" (M2-01-R5).
+  const wrongField = confirmError && missing === null ? confirmError.field : null;
   const rows = RESULT_FIELDS.map((field) => {
     const value = scan.values[field];
     return {
       field,
       label: RESULT_LABELS[field],
       text: resultFieldText(field, value),
-      mark: scan.marks[field] ?? null,
+      mark: field === wrongField ? FIELD_MARK.CHECK : (scan.marks[field] ?? null),
       requiredTag: field === missing ? REQUIRED_TAGS[field] : null,
       isFull: FULL_ROW_FIELDS.includes(field),
       isEditing: scan.editingField === field,
@@ -19084,8 +19133,8 @@ function resultModel(scan, openedAtMs) {
     rows,
     texts: { check: CLOCK_TEXT.CHECK, fromStructure: CLOCK_TEXT.FROM_STRUCTURE, unknown: CLOCK_TEXT.UNKNOWN },
     fieldError: scan.fieldError,
-    missingText: missing ? REQUIRED_FIELD_TEXT[missing] : null,
-    isConfirmAvailable: missing === null,
+    confirmErrorText: confirmError ? confirmError.text : null,
+    isConfirmAvailable: confirmError === null,
     confirmText: CLOCK_TEXT.CONFIRM,
     retakeText: CLOCK_TEXT.RETAKE,
     enterManuallyText: CLOCK_TEXT.ENTER_MANUALLY,
@@ -20039,7 +20088,7 @@ function buildClockResult(model) {
       buildElement('div', { className: 'p04-result-rows' }, fullRows.map((row) => buildResultRow(row, model.texts))),
       buildElement('div', { className: 'p04-result-grid' }, halfRows.map((row) => buildResultRow(row, model.texts))),
       model.fieldError ? buildFieldMessage(model.fieldError) : null,
-      model.missingText ? buildFieldMessage(model.missingText) : null,
+      model.confirmErrorText ? buildFieldMessage(model.confirmErrorText) : null,
       buildBlockButton(model.confirmText, 'confirm-scan', { isMain: true, isDisabled: !model.isConfirmAvailable }),
       buildElement('div', { className: 'p04-two-buttons' }, [
         buildButton(model.retakeText, { className: 'button', data: { control: 'retake' } }),

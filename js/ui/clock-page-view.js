@@ -64,7 +64,7 @@ export function buildClockResult(model) {
       buildElement('div', { className: 'p04-result-rows' }, fullRows.map((row) => buildResultRow(row, model.texts))),
       buildElement('div', { className: 'p04-result-grid' }, halfRows.map((row) => buildResultRow(row, model.texts))),
       model.fieldError ? buildFieldMessage(model.fieldError) : null,
-      model.missingText ? buildFieldMessage(model.missingText) : null,
+      model.confirmErrorText ? buildFieldMessage(model.confirmErrorText) : null,
       buildBlockButton(model.confirmText, 'confirm-scan', { isMain: true, isDisabled: !model.isConfirmAvailable }),
       buildElement('div', { className: 'p04-two-buttons' }, [
         buildButton(model.retakeText, { className: 'button', data: { control: 'retake' } }),

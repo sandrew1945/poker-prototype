@@ -9,7 +9,8 @@ import { blindsText } from './change-log.js';
 import { nextItemOf } from './clock.js';
 import { CLOCK_TEXT, photoTakenText, REQUIRED_TAGS, RESULT_LABELS, STRUCTURE_TEXT } from './clock-labels.js';
 import {
-  manualFormFor, missingRequiredField, REQUIRED_FIELD_TEXT, RESULT_FIELD, RESULT_FIELDS, resultFieldText, suggestedTexts,
+  FIELD_MARK, manualFormFor, missingRequiredField, RESULT_FIELD, RESULT_FIELDS, resultConfirmError, resultFieldText,
+  suggestedTexts,
 } from './clock-sync.js';
 import { CLOCK_SEGMENT, SCAN_PHASE } from './clock-view.js';
 import { CLOCK_SCAN, CONDITION_ID, conditionValue, isNetworkOn } from './conditions.js';
@@ -141,13 +142,16 @@ function nextLevelModel(tournament) {
 
 function resultModel(scan, openedAtMs) {
   const missing = missingRequiredField(scan.values);
+  const confirmError = resultConfirmError(scan.values);
+  // A BB that is less than the SB is a value to examine: the mark "Check" (M2-01-R5).
+  const wrongField = confirmError && missing === null ? confirmError.field : null;
   const rows = RESULT_FIELDS.map((field) => {
     const value = scan.values[field];
     return {
       field,
       label: RESULT_LABELS[field],
       text: resultFieldText(field, value),
-      mark: scan.marks[field] ?? null,
+      mark: field === wrongField ? FIELD_MARK.CHECK : (scan.marks[field] ?? null),
       requiredTag: field === missing ? REQUIRED_TAGS[field] : null,
       isFull: FULL_ROW_FIELDS.includes(field),
       isEditing: scan.editingField === field,
@@ -164,8 +168,8 @@ function resultModel(scan, openedAtMs) {
     rows,
     texts: { check: CLOCK_TEXT.CHECK, fromStructure: CLOCK_TEXT.FROM_STRUCTURE, unknown: CLOCK_TEXT.UNKNOWN },
     fieldError: scan.fieldError,
-    missingText: missing ? REQUIRED_FIELD_TEXT[missing] : null,
-    isConfirmAvailable: missing === null,
+    confirmErrorText: confirmError ? confirmError.text : null,
+    isConfirmAvailable: confirmError === null,
     confirmText: CLOCK_TEXT.CONFIRM,
     retakeText: CLOCK_TEXT.RETAKE,
     enterManuallyText: CLOCK_TEXT.ENTER_MANUALLY,
