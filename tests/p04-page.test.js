@@ -6,7 +6,7 @@ import {
   tickAppState,
 } from '../js/app-state.js';
 import { anchorClock } from '../js/clock.js';
-import { buildClockModel, CLOCK_PAGE_KIND, SCAN_AREA_KIND } from '../js/clock-page-model.js';
+import { buildClockModel, CLOCK_PAGE_KIND, resultConfirmModel, SCAN_AREA_KIND } from '../js/clock-page-model.js';
 import {
   confirmManual, confirmScan, editResultField, enterManuallyFromScan, leaveClockPage, pressShutter, retakeClockScan,
   selectClockSegment, stepManualLevel, tapNextLevel, undoLevelChange,
@@ -225,6 +225,53 @@ describe('the segment "Clock sync" of P04', () => {
     const confirmed = confirmScan(corrected, '1000', NOW + 3 * SECOND);
     assert.equal(pageOf(confirmed), 'P06');
     assert.match(statusTime(confirmed, NOW + 3 * SECOND), /^L5 · .* · 500\/1,000\/400$/);
+  });
+
+  test('P04-K: the typed BB counts at once, and one tap on "Confirm and start timer" confirms (M2-02-R2)', () => {
+    const listed = tickAppState(openListedState(findListedState('P04-K')), NOW);
+    const editing = editResultField(registerTap(listed, NOW), 'bigBlind', '');
+    const scan = clockViewOf(editing.clockView).clockScan;
+    const keyWhileTyping = (text) => {
+      const { confirmErrorText, isConfirmAvailable } = resultConfirmModel(scan, text);
+      return [confirmErrorText, isConfirmAvailable];
+    };
+    // The box of the BB is open and empty: the key is not available.
+    assert.deepEqual([clockModel(editing).confirmErrorText, clockModel(editing).isConfirmAvailable], ['Enter the BB. Then confirm.', false]);
+    assert.deepEqual(keyWhileTyping(''), ['Enter the BB. Then confirm.', false]);
+    assert.deepEqual(keyWhileTyping('4'), ['BB must not be less than SB.', false]);
+    assert.deepEqual(keyWhileTyping('400'), [null, true]);
+    // The tap on the key confirms with the typed BB: 2 taps and 1 typed field from P04-K.
+    const confirmed = confirmScan(registerTap(editing, NOW + 2 * SECOND), '400', NOW + 2 * SECOND);
+    assert.equal(pageOf(confirmed), 'P06');
+    assert.match(statusTime(confirmed, NOW + 2 * SECOND), /^L5 · .* · 200\/400\/400$/);
+  });
+
+  test('the correction of a BB that is less than the SB counts at once for "Confirm and start timer" (M2-05-R5)', () => {
+    const result = tickAppState(pressShutter(onClockPage(), NOW), NOW + CLOCK_READING_MS);
+    const kept = confirmScan(editResultField(result, 'smallBlind', ''), '500', NOW + 2 * SECOND);
+    const correcting = editResultField(kept, 'bigBlind', '');
+    const scan = clockViewOf(correcting.clockView).clockScan;
+    assert.equal(scan.editingText, '400');
+    assert.deepEqual(resultConfirmModel(scan, '400'), { confirmErrorText: 'BB must not be less than SB.', isConfirmAvailable: false });
+    assert.deepEqual(resultConfirmModel(scan, '1000'), { confirmErrorText: null, isConfirmAvailable: true });
+    // A correct SB also removes the cause.
+    const smallBlindOpen = clockViewOf(editResultField(kept, 'smallBlind', '').clockView).clockScan;
+    assert.deepEqual(resultConfirmModel(smallBlindOpen, '300'), { confirmErrorText: null, isConfirmAvailable: true });
+  });
+
+  test('a typed text that is not a correct value keeps the key available: the tap shows its message', () => {
+    const listed = tickAppState(openListedState(findListedState('P04-K')), NOW);
+    const editing = editResultField(listed, 'bigBlind', '');
+    const scan = clockViewOf(editing.clockView).clockScan;
+    assert.deepEqual(resultConfirmModel(scan, '0'), { confirmErrorText: null, isConfirmAvailable: true });
+    const kept = confirmScan(editing, '0', NOW + SECOND);
+    assert.equal(pageOf(kept), 'P04');
+    const model = clockModel(kept);
+    assert.equal(model.fieldError, 'Type a whole number.');
+    assert.equal(model.rows.find((row) => row.field === 'bigBlind').editingText, '0');
+    // With no open field, the values of the result give the state of the key.
+    const closed = { ...scan, editingField: null, editingText: '' };
+    assert.deepEqual(resultConfirmModel(closed, '400'), { confirmErrorText: 'Enter the BB. Then confirm.', isConfirmAvailable: false });
   });
 
   test('the keys "–" and "+", and the confirmation of a Level of the structure (T03)', () => {

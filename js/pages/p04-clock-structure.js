@@ -18,7 +18,7 @@ import {
   clockTournament, confirmManual, confirmScan, editResultField, enterManuallyFromScan, leaveClockPage, pressShutter,
   retakeClockScan, selectClockSegment, stepManualLevel, tapNextLevel,
 } from '../clock-page-state.js';
-import { buildClockModel, CLOCK_PAGE_KIND } from '../clock-page-model.js';
+import { buildClockModel, CLOCK_PAGE_KIND, resultConfirmModel } from '../clock-page-model.js';
 import { CLOCK_PANEL, CLOCK_SCREEN, CLOCK_SEGMENT, clockViewOf, SCAN_PHASE, SCROLL_TARGET } from '../clock-view.js';
 import { PAGE_ID } from '../page-map.js';
 import { buildStructureModel, STRUCTURE_PAGE_KIND } from '../structure-page-model.js';
@@ -30,7 +30,7 @@ import {
   takeSheetImage, useSheetStructure,
 } from '../structure-page-state.js';
 import {
-  buildClockMain, buildClockResult, CLOCK_INPUT_ID, readManualTexts, updateSuggestions,
+  buildClockMain, buildClockResult, CLOCK_INPUT_ID, readManualTexts, updateResultConfirm, updateSuggestions,
 } from '../ui/clock-page-view.js';
 import { onDataClick } from '../ui/dom.js';
 import { focusInput, readInput, renderWhenChanged } from '../ui/part1-view.js';
@@ -237,8 +237,9 @@ function closeOnDarkPage(context, event) {
 }
 
 /**
- * A key press in a box counts in the typed field of the box. The suggested values and the messages of
- * the edit of a Level change in place: the page does not show a new content.
+ * A key press in a box counts in the typed field of the box. The suggested values, the key "Confirm and
+ * start timer" of the result, and the messages of the edit of a Level change in place: the page does not
+ * show a new content.
  */
 function onInput(context, section, target) {
   if (!COUNTED_INPUT_IDS.includes(target.id)) {
@@ -247,6 +248,9 @@ function onInput(context, section, target) {
   if (MANUAL_INPUT_IDS.includes(target.id)) {
     updateSuggestions(section, target.id);
   }
+  if (target.id === CLOCK_INPUT_ID.RESULT) {
+    refreshResultConfirm(context, section, target.value);
+  }
   if (LEVEL_INPUT_IDS.includes(target.id)) {
     refreshLevelMessages(section);
   }
@@ -254,5 +258,13 @@ function onInput(context, section, target) {
   const next = registerKeyPress(state, target.id, context.now());
   if (next !== state) {
     context.commit(next);
+  }
+}
+
+/** The typed text of the open field of the result counts at once for "Confirm and start timer" (draft P04-K). */
+function refreshResultConfirm(context, section, typedText) {
+  const { clockScan } = clockViewOf(context.getState().clockView);
+  if (clockScan && clockScan.phase === SCAN_PHASE.RESULT) {
+    updateResultConfirm(section, resultConfirmModel(clockScan, typedText));
   }
 }

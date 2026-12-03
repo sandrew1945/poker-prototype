@@ -18969,7 +18969,7 @@ __builtModules.set("js/clock-page-model.js", (() => {
 const { blindsText } = __builtModules.get("js/change-log.js");
 const { nextItemOf } = __builtModules.get("js/clock.js");
 const { CLOCK_TEXT, photoTakenText, REQUIRED_TAGS, RESULT_LABELS, STRUCTURE_TEXT } = __builtModules.get("js/clock-labels.js");
-const { FIELD_MARK, manualFormFor, missingRequiredField, RESULT_FIELD, RESULT_FIELDS, resultConfirmError, resultFieldText, suggestedTexts } = __builtModules.get("js/clock-sync.js");
+const { FIELD_MARK, manualFormFor, missingRequiredField, readResultField, RESULT_FIELD, RESULT_FIELDS, resultConfirmError, resultFieldText, suggestedTexts } = __builtModules.get("js/clock-sync.js");
 const { CLOCK_SEGMENT, SCAN_PHASE } = __builtModules.get("js/clock-view.js");
 const { CLOCK_SCAN, CONDITION_ID, conditionValue, isNetworkOn } = __builtModules.get("js/conditions.js");
 const { levelIdOf, levelNumberOf } = __builtModules.get("js/structure.js");
@@ -19033,6 +19033,20 @@ function buildClockModel({ tournament, view, conditions, openedAtMs }) {
     nextLevel: isReading ? null : nextLevelModel(tournament),
     enterManuallyText: CLOCK_TEXT.ENTER_MANUALLY,
   };
+}
+
+/**
+ * Gives the state of "Confirm and start timer" on the result (M2-02-R2, R5; draft P04-K). The text in the
+ * box of the open field counts at once: after the player types the missing or the correct value, one tap
+ * on the key confirms. A typed text that is not a correct value does not stop the key, because the tap
+ * then shows the message of that value (confirmScan() in clock-page-state.js).
+ * @param {object} scan - the scan of the clock in the phase "result" (clock-view.js)
+ * @param {string} editingText - the text in the box of the open field, or "" if no field is open
+ * @returns {{ confirmErrorText: string | null, isConfirmAvailable: boolean }} the message, and true if the key is available
+ */
+function resultConfirmModel(scan, editingText) {
+  const confirmError = typedConfirmError(scan, editingText);
+  return { confirmErrorText: confirmError ? confirmError.text : null, isConfirmAvailable: confirmError === null };
 }
 
 // ---- Helpers -------------------------------------------------------------------
@@ -19133,14 +19147,22 @@ function resultModel(scan, openedAtMs) {
     rows,
     texts: { check: CLOCK_TEXT.CHECK, fromStructure: CLOCK_TEXT.FROM_STRUCTURE, unknown: CLOCK_TEXT.UNKNOWN },
     fieldError: scan.fieldError,
-    confirmErrorText: confirmError ? confirmError.text : null,
-    isConfirmAvailable: confirmError === null,
+    ...resultConfirmModel(scan, scan.editingText),
     confirmText: CLOCK_TEXT.CONFIRM,
     retakeText: CLOCK_TEXT.RETAKE,
     enterManuallyText: CLOCK_TEXT.ENTER_MANUALLY,
   };
 }
-return Object.freeze({ CLOCK_PAGE_KIND, SCAN_AREA_KIND, segmentsModel, buildClockModel });
+
+/** The reason why the result cannot be confirmed, with the typed text of the open field as its value. */
+function typedConfirmError(scan, editingText) {
+  if (!scan.editingField) {
+    return resultConfirmError(scan.values);
+  }
+  const { value, error } = readResultField(scan.editingField, editingText);
+  return error ? null : resultConfirmError({ ...scan.values, [scan.editingField]: value });
+}
+return Object.freeze({ CLOCK_PAGE_KIND, SCAN_AREA_KIND, segmentsModel, buildClockModel, resultConfirmModel });
 })());
 
 // ---- js/structure-page-model.js
@@ -20030,9 +20052,10 @@ const { buildBlockButton, buildFieldMessage, buildTitleBar, readInput } = __buil
  * Shows the segment "Clock sync" of the page P04 from its model
  * (clock-page-model.js): the scan area (camera, reading, or notice), the
  * manual input, "Next level", and the result of a scan. It also reads the
- * typed texts and updates the suggested values while the player types
- * (M2-03-R4), with no new content: the input focus and the keyboard of the
- * phone stay. Text goes into the page only as text.
+ * typed texts and updates the suggested values (M2-03-R4) and the key
+ * "Confirm and start timer" of the result (draft P04-K) while the player
+ * types, with no new content: the input focus and the keyboard of the phone
+ * stay. Text goes into the page only as text.
  */
 
 /** The IDs of the boxes of the segment "Clock sync". */
@@ -20045,6 +20068,8 @@ const CLOCK_INPUT_ID = Object.freeze({
 });
 
 const MANUAL_BOX_IDS = Object.freeze({ smallBlind: CLOCK_INPUT_ID.SMALL_BLIND, bigBlind: CLOCK_INPUT_ID.BIG_BLIND, ante: CLOCK_INPUT_ID.ANTE });
+/** The holder of the message above "Confirm and start timer" on the result. It stays for the update in place. */
+const CONFIRM_MESSAGE_CLASS = 'p04-confirm-message';
 /** The number of gray rows below the reading (draft P04-F). */
 const READING_PLACEHOLDER_ROWS = 5;
 
@@ -20088,7 +20113,7 @@ function buildClockResult(model) {
       buildElement('div', { className: 'p04-result-rows' }, fullRows.map((row) => buildResultRow(row, model.texts))),
       buildElement('div', { className: 'p04-result-grid' }, halfRows.map((row) => buildResultRow(row, model.texts))),
       model.fieldError ? buildFieldMessage(model.fieldError) : null,
-      model.confirmErrorText ? buildFieldMessage(model.confirmErrorText) : null,
+      buildElement('div', { className: CONFIRM_MESSAGE_CLASS }, confirmMessageChildren(model.confirmErrorText)),
       buildBlockButton(model.confirmText, 'confirm-scan', { isMain: true, isDisabled: !model.isConfirmAvailable }),
       buildElement('div', { className: 'p04-two-buttons' }, [
         buildButton(model.retakeText, { className: 'button', data: { control: 'retake' } }),
@@ -20181,7 +20206,29 @@ function updateSuggestions(section, inputId) {
   }
 }
 
+/**
+ * Updates "Confirm and start timer" of the result and its message while the player types in the box of
+ * a field (draft P04-K), with no new content: the input focus and the keyboard of the phone stay.
+ * @param {HTMLElement} section - the section of P04
+ * @param {{ confirmErrorText: string | null, isConfirmAvailable: boolean }} confirm - the state of the key
+ *   (resultConfirmModel() in clock-page-model.js)
+ */
+function updateResultConfirm(section, { confirmErrorText, isConfirmAvailable }) {
+  const holder = section.querySelector(`.${CONFIRM_MESSAGE_CLASS}`);
+  if (holder instanceof HTMLElement) {
+    holder.replaceChildren(...confirmMessageChildren(confirmErrorText));
+  }
+  const confirm = section.querySelector('[data-control="confirm-scan"]');
+  if (confirm instanceof HTMLButtonElement) {
+    confirm.disabled = !isConfirmAvailable;
+  }
+}
+
 // ---- Helpers -------------------------------------------------------------------
+
+function confirmMessageChildren(text) {
+  return text ? [buildFieldMessage(text)] : [];
+}
 
 function buildScanArea(area) {
   if (area.kind === SCAN_AREA_KIND.READING) {
@@ -20391,7 +20438,7 @@ function setBoxValue(inputId, text, isSuggested) {
     box.value = text;
   }
 }
-return Object.freeze({ CLOCK_INPUT_ID, buildClockMain, buildClockResult, buildSegments, buildP04Notice, readManualTexts, updateSuggestions });
+return Object.freeze({ CLOCK_INPUT_ID, buildClockMain, buildClockResult, buildSegments, buildP04Notice, readManualTexts, updateSuggestions, updateResultConfirm });
 })());
 
 // ---- js/ui/structure-page-view.js
@@ -20840,12 +20887,12 @@ return Object.freeze({ STRUCTURE_INPUT_ID, buildStructurePage, readLevelTexts, r
 __builtModules.set("js/pages/p04-clock-structure.js", (() => {
 const { registerKeyPress, registerTap } = __builtModules.get("js/app-state.js");
 const { clockTournament, confirmManual, confirmScan, editResultField, enterManuallyFromScan, leaveClockPage, pressShutter, retakeClockScan, selectClockSegment, stepManualLevel, tapNextLevel } = __builtModules.get("js/clock-page-state.js");
-const { buildClockModel, CLOCK_PAGE_KIND } = __builtModules.get("js/clock-page-model.js");
+const { buildClockModel, CLOCK_PAGE_KIND, resultConfirmModel } = __builtModules.get("js/clock-page-model.js");
 const { CLOCK_PANEL, CLOCK_SCREEN, CLOCK_SEGMENT, clockViewOf, SCAN_PHASE, SCROLL_TARGET } = __builtModules.get("js/clock-view.js");
 const { PAGE_ID } = __builtModules.get("js/page-map.js");
 const { buildStructureModel, STRUCTURE_PAGE_KIND } = __builtModules.get("js/structure-page-model.js");
 const { addSheetImage, addSheetRowAt, applySameDuration, backToStructure, changeStructureLevel, closeClockPanel, copyPastStructure, deleteBreakOfPanel, deleteSheetRowAt, discardSheet, editSheetCell, openAddBreak, openAddLevel, openBreakEdit, openChangeLog, openLevelEdit, openMilestoneEdit, openPastList, openRegistrationList, openSameDuration, openSheetCapture, recordMilestoneNow, saveBreakEdit, saveLevelEdit, saveMilestoneTime, saveNewBreak, selectRegistrationItem, takeSheetImage, useSheetStructure } = __builtModules.get("js/structure-page-state.js");
-const { buildClockMain, buildClockResult, CLOCK_INPUT_ID, readManualTexts, updateSuggestions } = __builtModules.get("js/ui/clock-page-view.js");
+const { buildClockMain, buildClockResult, CLOCK_INPUT_ID, readManualTexts, updateResultConfirm, updateSuggestions } = __builtModules.get("js/ui/clock-page-view.js");
 const { onDataClick } = __builtModules.get("js/ui/dom.js");
 const { focusInput, readInput, renderWhenChanged } = __builtModules.get("js/ui/part1-view.js");
 const { buildStructurePage, readLevelTexts, refreshLevelMessages, STRUCTURE_INPUT_ID } = __builtModules.get("js/ui/structure-page-view.js");
@@ -21064,8 +21111,9 @@ function closeOnDarkPage(context, event) {
 }
 
 /**
- * A key press in a box counts in the typed field of the box. The suggested values and the messages of
- * the edit of a Level change in place: the page does not show a new content.
+ * A key press in a box counts in the typed field of the box. The suggested values, the key "Confirm and
+ * start timer" of the result, and the messages of the edit of a Level change in place: the page does not
+ * show a new content.
  */
 function onInput(context, section, target) {
   if (!COUNTED_INPUT_IDS.includes(target.id)) {
@@ -21074,6 +21122,9 @@ function onInput(context, section, target) {
   if (MANUAL_INPUT_IDS.includes(target.id)) {
     updateSuggestions(section, target.id);
   }
+  if (target.id === CLOCK_INPUT_ID.RESULT) {
+    refreshResultConfirm(context, section, target.value);
+  }
   if (LEVEL_INPUT_IDS.includes(target.id)) {
     refreshLevelMessages(section);
   }
@@ -21081,6 +21132,14 @@ function onInput(context, section, target) {
   const next = registerKeyPress(state, target.id, context.now());
   if (next !== state) {
     context.commit(next);
+  }
+}
+
+/** The typed text of the open field of the result counts at once for "Confirm and start timer" (draft P04-K). */
+function refreshResultConfirm(context, section, typedText) {
+  const { clockScan } = clockViewOf(context.getState().clockView);
+  if (clockScan && clockScan.phase === SCAN_PHASE.RESULT) {
+    updateResultConfirm(section, resultConfirmModel(clockScan, typedText));
   }
 }
 return Object.freeze({ P04_PAGE });

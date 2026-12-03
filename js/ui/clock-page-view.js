@@ -2,9 +2,10 @@
  * Shows the segment "Clock sync" of the page P04 from its model
  * (clock-page-model.js): the scan area (camera, reading, or notice), the
  * manual input, "Next level", and the result of a scan. It also reads the
- * typed texts and updates the suggested values while the player types
- * (M2-03-R4), with no new content: the input focus and the keyboard of the
- * phone stay. Text goes into the page only as text.
+ * typed texts and updates the suggested values (M2-03-R4) and the key
+ * "Confirm and start timer" of the result (draft P04-K) while the player
+ * types, with no new content: the input focus and the keyboard of the phone
+ * stay. Text goes into the page only as text.
  */
 import { SCAN_AREA_KIND } from '../clock-page-model.js';
 import { suggestedTexts } from '../clock-sync.js';
@@ -21,6 +22,8 @@ export const CLOCK_INPUT_ID = Object.freeze({
 });
 
 const MANUAL_BOX_IDS = Object.freeze({ smallBlind: CLOCK_INPUT_ID.SMALL_BLIND, bigBlind: CLOCK_INPUT_ID.BIG_BLIND, ante: CLOCK_INPUT_ID.ANTE });
+/** The holder of the message above "Confirm and start timer" on the result. It stays for the update in place. */
+const CONFIRM_MESSAGE_CLASS = 'p04-confirm-message';
 /** The number of gray rows below the reading (draft P04-F). */
 const READING_PLACEHOLDER_ROWS = 5;
 
@@ -64,7 +67,7 @@ export function buildClockResult(model) {
       buildElement('div', { className: 'p04-result-rows' }, fullRows.map((row) => buildResultRow(row, model.texts))),
       buildElement('div', { className: 'p04-result-grid' }, halfRows.map((row) => buildResultRow(row, model.texts))),
       model.fieldError ? buildFieldMessage(model.fieldError) : null,
-      model.confirmErrorText ? buildFieldMessage(model.confirmErrorText) : null,
+      buildElement('div', { className: CONFIRM_MESSAGE_CLASS }, confirmMessageChildren(model.confirmErrorText)),
       buildBlockButton(model.confirmText, 'confirm-scan', { isMain: true, isDisabled: !model.isConfirmAvailable }),
       buildElement('div', { className: 'p04-two-buttons' }, [
         buildButton(model.retakeText, { className: 'button', data: { control: 'retake' } }),
@@ -157,7 +160,29 @@ export function updateSuggestions(section, inputId) {
   }
 }
 
+/**
+ * Updates "Confirm and start timer" of the result and its message while the player types in the box of
+ * a field (draft P04-K), with no new content: the input focus and the keyboard of the phone stay.
+ * @param {HTMLElement} section - the section of P04
+ * @param {{ confirmErrorText: string | null, isConfirmAvailable: boolean }} confirm - the state of the key
+ *   (resultConfirmModel() in clock-page-model.js)
+ */
+export function updateResultConfirm(section, { confirmErrorText, isConfirmAvailable }) {
+  const holder = section.querySelector(`.${CONFIRM_MESSAGE_CLASS}`);
+  if (holder instanceof HTMLElement) {
+    holder.replaceChildren(...confirmMessageChildren(confirmErrorText));
+  }
+  const confirm = section.querySelector('[data-control="confirm-scan"]');
+  if (confirm instanceof HTMLButtonElement) {
+    confirm.disabled = !isConfirmAvailable;
+  }
+}
+
 // ---- Helpers -------------------------------------------------------------------
+
+function confirmMessageChildren(text) {
+  return text ? [buildFieldMessage(text)] : [];
+}
 
 function buildScanArea(area) {
   if (area.kind === SCAN_AREA_KIND.READING) {

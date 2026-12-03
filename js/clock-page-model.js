@@ -9,8 +9,8 @@ import { blindsText } from './change-log.js';
 import { nextItemOf } from './clock.js';
 import { CLOCK_TEXT, photoTakenText, REQUIRED_TAGS, RESULT_LABELS, STRUCTURE_TEXT } from './clock-labels.js';
 import {
-  FIELD_MARK, manualFormFor, missingRequiredField, RESULT_FIELD, RESULT_FIELDS, resultConfirmError, resultFieldText,
-  suggestedTexts,
+  FIELD_MARK, manualFormFor, missingRequiredField, readResultField, RESULT_FIELD, RESULT_FIELDS, resultConfirmError,
+  resultFieldText, suggestedTexts,
 } from './clock-sync.js';
 import { CLOCK_SEGMENT, SCAN_PHASE } from './clock-view.js';
 import { CLOCK_SCAN, CONDITION_ID, conditionValue, isNetworkOn } from './conditions.js';
@@ -68,6 +68,20 @@ export function buildClockModel({ tournament, view, conditions, openedAtMs }) {
     nextLevel: isReading ? null : nextLevelModel(tournament),
     enterManuallyText: CLOCK_TEXT.ENTER_MANUALLY,
   };
+}
+
+/**
+ * Gives the state of "Confirm and start timer" on the result (M2-02-R2, R5; draft P04-K). The text in the
+ * box of the open field counts at once: after the player types the missing or the correct value, one tap
+ * on the key confirms. A typed text that is not a correct value does not stop the key, because the tap
+ * then shows the message of that value (confirmScan() in clock-page-state.js).
+ * @param {object} scan - the scan of the clock in the phase "result" (clock-view.js)
+ * @param {string} editingText - the text in the box of the open field, or "" if no field is open
+ * @returns {{ confirmErrorText: string | null, isConfirmAvailable: boolean }} the message, and true if the key is available
+ */
+export function resultConfirmModel(scan, editingText) {
+  const confirmError = typedConfirmError(scan, editingText);
+  return { confirmErrorText: confirmError ? confirmError.text : null, isConfirmAvailable: confirmError === null };
 }
 
 // ---- Helpers -------------------------------------------------------------------
@@ -168,10 +182,18 @@ function resultModel(scan, openedAtMs) {
     rows,
     texts: { check: CLOCK_TEXT.CHECK, fromStructure: CLOCK_TEXT.FROM_STRUCTURE, unknown: CLOCK_TEXT.UNKNOWN },
     fieldError: scan.fieldError,
-    confirmErrorText: confirmError ? confirmError.text : null,
-    isConfirmAvailable: confirmError === null,
+    ...resultConfirmModel(scan, scan.editingText),
     confirmText: CLOCK_TEXT.CONFIRM,
     retakeText: CLOCK_TEXT.RETAKE,
     enterManuallyText: CLOCK_TEXT.ENTER_MANUALLY,
   };
+}
+
+/** The reason why the result cannot be confirmed, with the typed text of the open field as its value. */
+function typedConfirmError(scan, editingText) {
+  if (!scan.editingField) {
+    return resultConfirmError(scan.values);
+  }
+  const { value, error } = readResultField(scan.editingField, editingText);
+  return error ? null : resultConfirmError({ ...scan.values, [scan.editingField]: value });
 }
