@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { formatTimeLeft, timeLeftMs } from '../js/clock.js';
 import { SAMPLE_DATA } from '../js/sample-data/index.js';
 import {
   activeTournament, CLOCK_STATUS, countRecords, createSessionData, findSituation, sessionFacts, SITUATION_ID, SITUATIONS,
@@ -53,7 +54,7 @@ describe('the five sample situations', () => {
   test('"In progress": L5, 12:34, 200/400/400, CO, 24,000, records #1 to #27', () => {
     const tournament = activeTournament(createSessionData(SITUATION_ID.IN_PROGRESS));
     assert.deepEqual(
-      [tournament.level, tournament.countdown, tournament.blinds, tournament.heroPosition, tournament.chips],
+      [tournament.level, formatTimeLeft(timeLeftMs(tournament.clock, 0)), tournament.blinds, tournament.heroPosition, tournament.chips],
       ['L5', '12:34', { smallBlind: 200, bigBlind: 400, ante: 400 }, 'CO', 24000],
     );
     assert.deepEqual(tournament.records.map((record) => record.handNumber), Array.from({ length: 27 }, (_, index) => index + 1));

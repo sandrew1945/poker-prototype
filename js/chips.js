@@ -14,7 +14,7 @@
  * to -3. All functions are pure.
  */
 import { knownNetOf } from './record-facts.js';
-import { findLevel, levelStartMinutes, minutesOf } from './structure.js';
+import { findLevel, levelMinutesOf, levelStartMinutes, minutesOf } from './structure.js';
 import { upcomingLevel } from './tournament.js';
 
 /** The keys of the number pad that are not digits (M5-01-R4). */
@@ -314,7 +314,7 @@ function levelFraction(tournament, snapshot, level) {
     return 0;
   }
   const start = levelStartMinutes(tournament.structure, tournament.startTime, level.id);
-  const fraction = (minutes - start) / tournament.structure.levelMinutes;
+  const fraction = (minutes - start) / levelMinutesOf(tournament.structure, level);
   return Math.min(Math.max(fraction, 0), MAX_LEVEL_FRACTION);
 }
 

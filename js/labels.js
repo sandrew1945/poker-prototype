@@ -6,7 +6,7 @@
 import { formatChipsWithBigBlinds } from './amount.js';
 import { shortPositionName } from './positions.js';
 import { formatBlinds } from './status-bar.js';
-import { findLevel } from './structure.js';
+import { clockTimeText, findLevel } from './structure.js';
 import { RECORD_KIND, upcomingLevel } from './tournament.js';
 
 export const LIVE_TEXT = Object.freeze({
@@ -38,15 +38,8 @@ const UNKNOWN = Object.freeze({
   CHIPS: 'Chips unknown',
 });
 
-/**
- * Formats a clock time, for example "14:41".
- * @param {number} timeMs - the time stamp
- * @returns {string} the local hours and minutes
- */
-export function clockTimeText(timeMs) {
-  const date = new Date(timeMs);
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-}
+/** The clock time of a time stamp, for example "14:41". It is in structure.js with the other clock times. */
+export { clockTimeText };
 
 /**
  * The parts of a context: Level, blinds, position, and chips. An unknown value

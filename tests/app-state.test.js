@@ -8,10 +8,13 @@ import {
   openHandList, openNewDraft, openPastHandDraft, openRecordInput, pressCardKey, pressDraftKey, readCondition,
   recoverAfterReload, registerKeyPress, registerTap,
   reportEvent, resetFreeSession, returnToApp, saveDraft, selectPastHandAnchor, sessionSnapshot, setCondition,
-  startFreeSession, startTestSession, syncDraftText, tapOneTapButton, toggleCardKeys, toggleImportant,
+  startFreeSession, startTestSession, syncDraftText, tapOneTapButton, tickAppState, toggleCardKeys, toggleImportant,
   togglePastHandPicker,
 } from '../js/app-state.js';
 import { pressChipsKey, saveSnapshot } from '../js/chips-state.js';
+import { confirmManual, confirmScan, pressShutter, selectClockSegment, stepManualLevel, tapNextLevel } from '../js/clock-page-state.js';
+import { CLOCK_READING_MS, CLOCK_SCREEN, SHEET_READING_MS } from '../js/clock-view.js';
+import { openSheetCapture, takeSheetImage, useSheetStructure } from '../js/structure-page-state.js';
 import { CONDITION_ID, NETWORK } from '../js/conditions.js';
 import { addResult, openMissingItem } from '../js/hand-detail-state.js';
 import { buildHandListModel, HAND_LIST_SEGMENT } from '../js/hand-list-model.js';
@@ -158,6 +161,66 @@ function doNewTournamentTask(state, clock, typed = {}) {
   return tap(pressed, clock, (current, nowMs) => startTournament(current, form, nowMs));
 }
 
+/** Opens P04 with a tap on the clock zone of the status bar, as the shell does. */
+function openClockPage(state, clock) {
+  return tap(state, clock, (current) => navigateTo(current, createRoute('P04')));
+}
+
+/** Types a text in a box of P04: one key press for each character. */
+function typeInBox(state, clock, boxId, text) {
+  return [...text].reduce((current) => registerKeyPress(current, boxId, clock.next()), state);
+}
+
+/** The texts of the boxes of the manual input after the SB of a Level that is not in the structure (M2-03-R4). */
+function typedSmallBlindTexts(smallBlind) {
+  const bigBlind = String(smallBlind * 2);
+  return { timeText: '', smallBlindText: String(smallBlind), bigBlindText: bigBlind, anteText: bigBlind, isBigBlindSuggested: true, isAnteSuggested: true };
+}
+
+/** Does the task T02: the clock zone, the shutter key, then "Confirm and start timer" on the result. */
+function doClockScanTask(state, clock) {
+  const opened = openClockPage(beginCurrentTask(state, clock.next()), clock);
+  const read = tickAppState(tap(opened, clock, pressShutter), clock.now() + CLOCK_READING_MS);
+  return tap(read, clock, (current, nowMs) => confirmScan(current, '', nowMs));
+}
+
+/** Does the task T03 for a Level of the structure: the clock zone, "+", then "Confirm and start timer". */
+function doLevelOfStructureTask(state, clock) {
+  const opened = openClockPage(beginCurrentTask(state, clock.next()), clock);
+  const stepped = tap(opened, clock, (current, nowMs) => stepManualLevel(current, 1, nowMs));
+  return tap(stepped, clock, (current, nowMs) => confirmManual(current, {}, nowMs));
+}
+
+/** Does the task T03 for a Level that is not in the structure: the clock zone, the SB 1200, then the confirmation. */
+function doLevelNotInStructureTask(state, clock) {
+  const opened = openClockPage(beginCurrentTask(state, clock.next()), clock);
+  const typed = typeInBox(opened, clock, 'p04-small-blind', '1200');
+  return tap(typed, clock, (current, nowMs) => confirmManual(current, typedSmallBlindTexts(1200), nowMs));
+}
+
+/** Does the task T04 with "Next level": the clock zone, then "Next level". */
+function doNextLevelTask(state, clock) {
+  const opened = openClockPage(beginCurrentTask(state, clock.next()), clock);
+  return tap(opened, clock, tapNextLevel);
+}
+
+/** Does the task T04 after the end of the structure: the clock zone, "Next level", the SB 1000, then the confirmation. */
+function doAfterEndTask(state, clock) {
+  const opened = openClockPage(beginCurrentTask(state, clock.next()), clock);
+  const manual = tap(opened, clock, tapNextLevel);
+  const typed = typeInBox(manual, clock, 'p04-small-blind', '1000');
+  return tap(typed, clock, (current, nowMs) => confirmManual(current, typedSmallBlindTexts(1000), nowMs));
+}
+
+/** Does the task of the structure sheet: the clock zone, "Structure", "Scan sheet", the shutter key, "Use this structure". */
+function doStructureSheetTask(state, clock) {
+  const opened = openClockPage(beginCurrentTask(state, clock.next()), clock);
+  const structure = tap(opened, clock, (current, nowMs) => selectClockSegment(current, 'structure', null, nowMs));
+  const camera = tap(structure, clock, (current) => openSheetCapture(current, CLOCK_SCREEN.SHEET_CAMERA));
+  const read = tickAppState(tap(camera, clock, takeSheetImage), clock.now() + SHEET_READING_MS);
+  return tap(read, clock, (current, nowMs) => useSheetStructure(current, '', nowMs));
+}
+
 const TASK_DOERS = Object.freeze({
   'T01-default': (state, clock) => doNewTournamentTask(state, clock),
   'T01-buy-in-chips': (state, clock) => doNewTournamentTask(state, clock, { 'buy-in': '500', 'start-chips': '20000' }),
@@ -169,6 +232,12 @@ const TASK_DOERS = Object.freeze({
   'T10-shorthand': doShorthandTask,
   'T10-past-hand': doPastHandTask,
   'T11-snapshot': doSnapshotTask,
+  'T02-scan': doClockScanTask,
+  'T03-structure': doLevelOfStructureTask,
+  'T03-not-in-structure': doLevelNotInStructureTask,
+  'T04-next-level': doNextLevelTask,
+  'T04-after-end': doAfterEndTask,
+  'M2-10-sheet': doStructureSheetTask,
 });
 
 function doTask(state, clock, testTaskId) {
@@ -196,8 +265,29 @@ describe('a full test session with the set "All tasks"', () => {
 
   test('has one row for each test task, in order', () => {
     assert.deepEqual(rows.map((row) => row.testTaskId), [
-      'T01-default', 'T01-buy-in-chips', 'T08-fold', 'T08-cards', 'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records',
+      'T01-default', 'T01-buy-in-chips', 'T02-scan', 'M2-10-sheet', 'T03-structure', 'T03-not-in-structure', 'T04-next-level',
+      'T04-after-end', 'T08-fold', 'T08-cards', 'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records',
       'T10-continuation-bar', 'T10-in-place', 'T10-shorthand', 'T10-past-hand', 'T11-snapshot',
+    ]);
+  });
+
+  test('the tasks of P04 give the numbers of Part 1, sections 7.2 and 3.10, and agree with the expected result', () => {
+    const ids = ['T02-scan', 'T03-structure', 'T03-not-in-structure', 'T04-next-level', 'T04-after-end', 'M2-10-sheet'];
+    assert.deepEqual(ids.map((id) => [id, ...rowNumbers(rowOf(id))]), [
+      ['T02-scan', 3, 0, 0],
+      ['T03-structure', 3, 0, 0],
+      ['T03-not-in-structure', 3, 1, 4],
+      ['T04-next-level', 2, 0, 0],
+      ['T04-after-end', 4, 1, 4],
+      ['M2-10-sheet', 5, 0, 0],
+    ]);
+    for (const id of ids) {
+      assert.equal(rowOf(id).matchesExpected, true, id);
+      assert.equal(rowOf(id).result, TASK_RESULT.COMPLETED, id);
+      assert.equal(rowOf(id).isWithinLimit, null, id);
+    }
+    assert.deepEqual(ids.map((id) => rowOf(id).resultText), [
+      'L5 · 200/400/400', 'L2 · 75/150/150', 'L11 · 1,200/2,400/2,400', 'L6 · 300/600/600', 'L11 · 1,000/2,000/2,000', 'Structure sheet',
     ]);
   });
 
@@ -308,7 +398,7 @@ describe('a full test session with the set "All tasks"', () => {
     assert.equal(pageOf(state), 'results');
     assert.equal(state.test.measurement, null);
     assert.ok(state.test.finishedAtMs > START);
-    assert.equal(sessionSnapshot(state).rows.length, 13);
+    assert.equal(sessionSnapshot(state).rows.length, 19);
     assert.equal(sessionSnapshot(state).setName, 'All tasks');
   });
 });
@@ -323,7 +413,7 @@ describe('the set "Path 2" (T08, T09 with example hand 1)', () => {
   });
 
   test('a set that does not exist cannot start', () => {
-    assert.throws(() => newSession(createClock(), 'path-3'), RangeError);
+    assert.throws(() => newSession(createClock(), 'path-4'), RangeError);
     assert.throws(() => newSession(createClock(), 'unknown'), RangeError);
   });
 });

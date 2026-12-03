@@ -3,7 +3,8 @@
  *
  * A test task is data: the ID of the test task, the task ID of the PRD (T01 to
  * T17) or an ID of the prototype, a name, the instruction for the player, a
- * sample situation, a start page, the start rule of the time, the start events
+ * sample situation, optional startChanges (data changes of the situation, as
+ * in the tool "State list"), a start page, the start rule of the time, the start events
  * (for the start rule TIMER_START.START_EVENT), the end condition (the events
  * that end the task), the stop events, an optional time limit, an optional
  * expected result, isInPaths (false: the task is only in "All tasks"), and an
@@ -13,15 +14,19 @@
  * reports a new event, the card also adds the event in app-events.js.
  *
  * A test task that is not a task of the PRD has an ID of the prototype that
- * starts with the PRD task that it extends, for example "T08-cards".
+ * starts with the PRD task that it extends, for example "T08-cards". The
+ * structure sheet has no PRD task (Part 1, P1-Q22): its ID starts with its
+ * function ID, "M2-10-sheet".
  *
  * A test set is a list of PRD task IDs. Sources: section 9.2 of the main page
  * "Poker PRD" (the four paths), section 4.3 of "Poker PRD Part 2" (the paths 1
  * and 2 use T09 with example hand 1), the card POKER-13 (T08 and T09), the
  * card POKER-27 (T08 with cards, and T10 from the last records and from the
  * continuation bar), the card POKER-29 (T10 in place, with shorthand, and
- * for a past hand, and T11), and the card POKER-30 (T01 with the default values,
- * and with a Buy-in and starting chips; "Poker PRD Part 1", section 7.2).
+ * for a past hand, and T11), the card POKER-30 (T01 with the default values,
+ * and with a Buy-in and starting chips; "Poker PRD Part 1", section 7.2), and
+ * the card POKER-31 (T02, T03, T04, and the structure sheet; Part 1, sections
+ * 7.2 and 3.10).
  * All functions are pure.
  */
 import { APP_EVENT } from './app-events.js';
@@ -29,7 +34,7 @@ import { deepFreeze } from './data-utils.js';
 import { HAND_LIST_SEGMENT } from './hand-list-model.js';
 import { TIMER_START, TIME_LIMIT_SECONDS } from './measurement.js';
 import { createRoute } from './navigation.js';
-import { SITUATION_ID } from './situations.js';
+import { CLOCK_STATUS, SITUATION_ID } from './situations.js';
 
 const P02 = createRoute('P02');
 const P06 = createRoute('P06');
@@ -57,6 +62,25 @@ const DRAFT_26_ADDED_TEXT = '/ K72 x BB b1200 f';
 const T01_BUY_IN = 500;
 const T01_START_CHIPS = 20000;
 const T01_NAME = 'Make a tournament and open the on-site main screen';
+
+/** The events that end a task of P04: a confirmed clock sync, or "Next level". A wrong one gives "not as expected". */
+const CLOCK_EVENTS = [APP_EVENT.CLOCK_SYNCED, APP_EVENT.LEVEL_ADVANCED];
+const T03_NAME = 'Enter or calibrate the current Level';
+const T04_NAME = 'Change the Level';
+const MS_PER_MINUTE = 60 * 1000;
+/** The start of T03 for a Level that is not in the structure: the structure ended, and the App runs L11 (drafts P04-L, SB-8). */
+const L11_STRUCTURE_ENDED = Object.freeze([
+  { path: 'tournament.level', value: 'L11' },
+  { path: 'tournament.blinds', value: { smallBlind: 1000, bigBlind: 2000, ante: 2000 } },
+  { path: 'tournament.clock.status', value: CLOCK_STATUS.STRUCTURE_ENDED },
+  { path: 'tournament.clock.remainingMs', value: null },
+]);
+/** The start of T04 after the end of the structure: the App runs L10, the last Level, with 20 minutes left. */
+const L10_LAST_LEVEL = Object.freeze([
+  { path: 'tournament.level', value: 'L10' },
+  { path: 'tournament.blinds', value: { smallBlind: 800, bigBlind: 1600, ante: 1600 } },
+  { path: 'tournament.clock.remainingMs', value: 20 * MS_PER_MINUTE },
+]);
 
 export const TEST_TASKS = deepFreeze([
   {
@@ -277,6 +301,79 @@ export const TEST_TASKS = deepFreeze([
       isInPaths: false,
     },
   ),
+  clockTask({
+    id: 'T02-scan',
+    taskId: 'T02',
+    name: 'Sync the clock with a photo',
+    variant: 'Scan of the tournament clock',
+    instruction:
+      'The tournament clock shows L5 with 12:34 left and the blinds 200/400. Tap the clock zone of the status bar ' +
+      'or "Scan clock". Tap the shutter key. Look at the result, then tap "Confirm and start timer".',
+    situationId: SITUATION_ID.BEFORE_START,
+    expected: { type: APP_EVENT.CLOCK_SYNCED, method: 'scan', level: 'L5' },
+    isInPaths: true,
+  }),
+  clockTask({
+    id: 'T03-structure',
+    taskId: 'T03',
+    name: T03_NAME,
+    variant: 'Level of the structure',
+    instruction:
+      'The tournament is in Level 2 now. Tap the clock zone of the status bar or "Enter manually". ' +
+      'Tap "+" to select L2. Then tap "Confirm and start timer".',
+    situationId: SITUATION_ID.BEFORE_START,
+    expected: { type: APP_EVENT.CLOCK_SYNCED, method: 'manual', level: 'L2', smallBlind: 75, bigBlind: 150, ante: 150 },
+  }),
+  clockTask({
+    id: 'T03-not-in-structure',
+    taskId: 'T03',
+    name: T03_NAME,
+    variant: 'Level not in the structure',
+    instruction:
+      'The structure ended. The App shows L11 with 1,000/2,000/2,000, but the tournament clock shows L11 with the ' +
+      'blinds 1,200/2,400 and the Ante 2,400. Tap the clock zone of the status bar. Type the SB 1200. ' +
+      'Then tap "Confirm and start timer".',
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startChanges: L11_STRUCTURE_ENDED,
+    keySequence: ['1', '2', '0', '0'],
+    expected: { type: APP_EVENT.CLOCK_SYNCED, method: 'manual', level: 'L11', smallBlind: 1200, bigBlind: 2400, ante: 2400 },
+  }),
+  clockTask({
+    id: 'T04-next-level',
+    taskId: 'T04',
+    name: T04_NAME,
+    variant: 'With "Next level"',
+    instruction: 'The tournament clock changed to L6, but the App still shows L5. Tap the clock zone of the status bar. Then tap "Next level".',
+    situationId: SITUATION_ID.IN_PROGRESS,
+    expected: { type: APP_EVENT.LEVEL_ADVANCED, level: 'L6' },
+    isInPaths: true,
+  }),
+  clockTask({
+    id: 'T04-after-end',
+    taskId: 'T04',
+    name: T04_NAME,
+    variant: 'After the end of the structure',
+    instruction:
+      'The App shows L10, the last Level of its structure. The tournament clock changed to L11 with the blinds ' +
+      '1,000/2,000 and the Ante 2,000. Tap the clock zone of the status bar and "Next level". Type the SB 1000. ' +
+      'Then tap "Confirm and start timer".',
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startChanges: L10_LAST_LEVEL,
+    keySequence: ['1', '0', '0', '0'],
+    expected: { type: APP_EVENT.CLOCK_SYNCED, method: 'manual', level: 'L11', smallBlind: 1000, bigBlind: 2000, ante: 2000 },
+  }),
+  clockTask({
+    id: 'M2-10-sheet',
+    taskId: 'M2-10-sheet',
+    name: 'Use a structure sheet',
+    variant: 'Scan of a structure sheet',
+    instruction:
+      'You have the official structure sheet of the tournament. Tap the clock zone of the status bar, then "Structure", ' +
+      'then "Scan sheet". Tap the shutter key. Look at the result, then tap "Use this structure".',
+    situationId: SITUATION_ID.BEFORE_START,
+    endEvents: [APP_EVENT.STRUCTURE_REPLACED],
+    expected: { type: APP_EVENT.STRUCTURE_REPLACED, source: 'sheet' },
+  }),
 ]);
 
 /** The test sets. A set without taskIds has all test tasks. */
@@ -311,6 +408,33 @@ function t01Task(variantId, variant, steps, { reference, keySequence, expected, 
     startEvents: [],
     endEvents: [APP_EVENT.TOURNAMENT_STARTED],
     stopEvents: [APP_EVENT.NEW_TOURNAMENT_LEFT],
+    timeLimitSeconds: null,
+    expected,
+    isInPaths,
+  };
+}
+
+/**
+ * A test task of P04 (Part 1, sections 7.2 and 3.10). It starts on P06 at the first user action, has no
+ * time limit, and stops when the player leaves P04 with the back control.
+ */
+function clockTask({ id, taskId, name, variant, instruction, situationId, startChanges = [], keySequence = [], endEvents = CLOCK_EVENTS, expected, isInPaths = false }) {
+  return {
+    id,
+    taskId,
+    name,
+    variant,
+    instruction,
+    reference: null,
+    keySequence,
+    situationId,
+    startChanges,
+    startRoute: P06,
+    conditions: {},
+    timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
+    endEvents,
+    stopEvents: [APP_EVENT.CLOCK_PAGE_LEFT],
     timeLimitSeconds: null,
     expected,
     isInPaths,
@@ -425,7 +549,11 @@ function isPathTaskOf(task, taskId) {
   return task.taskId === taskId && task.isInPaths !== false;
 }
 
-/** The number of the PRD task, also for an ID of the prototype: "T08-cards" gives 8. */
+/**
+ * The number of the PRD task, also for an ID of the prototype: "T08-cards" gives 8. A function ID of
+ * the prototype gives the number of its module: "M2-10-sheet" gives 2, so it comes with T02 in the
+ * order of TEST_TASKS.
+ */
 function taskNumber(taskId) {
-  return Number.parseInt(taskId.slice(1), 10);
+  return Number(/\d+/.exec(taskId)[0]);
 }

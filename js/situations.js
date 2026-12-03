@@ -10,9 +10,14 @@
  * are the other tournaments of the player (P02, P03; see tournaments.js).
  *
  * The tournament has the fields that the pages P06 and P07 use (level,
- * countdown, blinds, heroPosition, chips, records, counts, ...) and the fields
- * of the status bar (clock, table). All functions are pure.
+ * blinds, heroPosition, chips, records, counts, ...), the fields of the status
+ * bar (clock, table; see clock.js), and the fields of the page P04
+ * (structureSource, isStructureChanged, changeLog, milestones, clockStats).
+ * The clock of a situation starts when the App shows it first (clock.js,
+ * anchorClock). All functions are pure.
  */
+import { notSyncedClock, sampleClock } from './clock.js';
+import { readTimeText } from './clock-sync.js';
 import { deepCopy, deepFreeze } from './data-utils.js';
 import { createRoute } from './navigation.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
@@ -67,8 +72,6 @@ export const SITUATIONS = deepFreeze([
 
 const TOURNAMENT_ID = 'tournament-2026-11-28';
 const BREAK_TIME_LEFT = '09:58';
-const NOT_STARTED_COUNTDOWN = '30:00';
-const NO_COUNTDOWN = '--:--';
 /** Hero's positions in the order of the hands at a table of 9 players: the Button moves one seat each hand. */
 const POSITION_CYCLE = Object.freeze(['CO', 'HJ', 'LJ', 'MP2', 'MP1', 'UTG', 'BB', 'SB', 'BTN']);
 
@@ -172,6 +175,7 @@ function playerData(tournament) {
 function pastTournament(sample, index) {
   const { startTime, buyInTime } = SAMPLE_DATA.part1.endedTournamentTimes;
   return {
+    ...pastStructureFields(sample.name),
     id: `past-${sample.date}-${index + 1}`,
     name: sample.name,
     date: sample.date,
@@ -189,6 +193,19 @@ function pastTournament(sample, index) {
   };
 }
 
+/** The structure of a past tournament for "Use a past structure" (draft P04-T), if the sample data give one. */
+function pastStructureFields(name) {
+  const sample = SAMPLE_DATA.part1.pastStructures[name];
+  if (!sample) {
+    return {};
+  }
+  return {
+    structure: deepCopy(sample.structure),
+    structureSource: { kind: sample.sourceKind, copiedFromName: null, copiedFromDate: null },
+    isStructureChanged: sample.isChanged,
+  };
+}
+
 function beforeStartData() {
   const { part1 } = SAMPLE_DATA;
   const structure = deepCopy(part1.structure);
@@ -196,11 +213,12 @@ function beforeStartData() {
   return playerData({
     ...baseTournament(structure),
     buyIns: deepCopy(part1.tournament.buyIns.slice(0, 1)),
-    clock: { status: CLOCK_STATUS.NOT_SYNCED, nextLevelId: null, undoLevelId: null },
+    clock: notSyncedClock(),
     table: { ...tableData(), isSet: false },
     level: firstLevel.id,
-    countdown: NOT_STARTED_COUNTDOWN,
     blinds: blindsOf(firstLevel),
+    changeLog: deepCopy(part1.changeLog.slice(0, 1)),
+    milestones: null,
     heroPosition: null,
     chips: null,
     chipSnapshots: [],
@@ -219,9 +237,8 @@ function breakData() {
   const lastLevel = findLevel(tournament.structure, SAMPLE_DATA.part1.structure.breaks[0].afterLevelId);
   return playerData({
     ...tournament,
-    clock: { status: CLOCK_STATUS.BREAK, nextLevelId: nextLevel(tournament.structure, lastLevel.id).id, undoLevelId: null },
+    clock: sampleClock(CLOCK_STATUS.BREAK, readTimeText(BREAK_TIME_LEFT), nextLevel(tournament.structure, lastLevel.id).id),
     level: lastLevel.id,
-    countdown: BREAK_TIME_LEFT,
     blinds: blindsOf(lastLevel),
   });
 }
@@ -242,9 +259,8 @@ function endedData() {
     result: part1.afterTheEnd.result,
     prize: part1.afterTheEnd.prize,
     endTime: part3.endedTournament.endTime,
-    clock: { status: CLOCK_STATUS.STRUCTURE_ENDED, nextLevelId: null, undoLevelId: null },
+    clock: { ...notSyncedClock(), status: CLOCK_STATUS.STRUCTURE_ENDED },
     level: lastLevel.id,
-    countdown: NO_COUNTDOWN,
     blinds: blindsOf(lastLevel),
     heroPosition: null,
     chips: 0,
@@ -263,10 +279,9 @@ function inProgressTournament() {
   const level = findLevel(structure, part1.stateNow.levelId);
   return {
     ...baseTournament(structure),
-    clock: { status: CLOCK_STATUS.RUNNING, nextLevelId: null, undoLevelId: null },
+    clock: sampleClock(CLOCK_STATUS.RUNNING, readTimeText(part1.stateNow.timeLeft)),
     table: tableData(),
     level: level.id,
-    countdown: part1.stateNow.timeLeft,
     blinds: blindsOf(level),
     heroPosition: part1.table.heroPosition,
     chips: part1.heroChips,
@@ -299,6 +314,11 @@ function baseTournament(structure) {
     lastResult: null,
     continuationHandNumber: null,
     cardKeysHandNumber: null,
+    structureSource: { kind: 'default', copiedFromName: null, copiedFromDate: null },
+    isStructureChanged: false,
+    changeLog: deepCopy(SAMPLE_DATA.part1.changeLog),
+    milestones: deepCopy(SAMPLE_DATA.part1.milestones),
+    clockStats: null,
   };
 }
 

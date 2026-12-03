@@ -80,7 +80,7 @@ function newSnapshotChanges(chips) {
 /** A new tournament with the starting chips and no record, at the start of L1 (draft P09-C). */
 const EMPTY_LIST_CHANGES = Object.freeze([
   { path: 'tournament.clock.status', value: CLOCK_STATUS.RUNNING },
-  { path: 'tournament.countdown', value: '28:40' },
+  { path: 'tournament.clock.remainingMs', value: (28 * 60 + 40) * 1000 },
   { path: 'tournament.table.isSet', value: true },
   { path: 'tournament.heroPosition', value: 'CO' },
   { path: 'tournament.chips', value: STARTING_CHIPS.chips },

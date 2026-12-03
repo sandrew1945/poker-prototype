@@ -1,13 +1,20 @@
 /**
  * The tournament structure: the Levels, the breaks, and the clock times.
  *
- * A structure is { levelMinutes, levels: [{ id, smallBlind, bigBlind, ante }],
- * breaks: [{ afterLevelId, minutes }] }. A clock time is a text "HH:MM".
- * All functions are pure.
+ * A structure is { levelMinutes, levels: [{ id, smallBlind, bigBlind, ante, minutes? }],
+ * breaks: [{ afterLevelId, minutes }] }. "levelMinutes" is the duration of a
+ * Level that has no "minutes" of its own (card POKER-31: the player can change
+ * the duration of one Level, M2-05). The ID of a Level has its number, for
+ * example "L5". A clock time is a text "HH:MM". All functions are pure.
  */
 
 const MINUTES_PER_HOUR = 60;
 const CLOCK_TIME_PATTERN = /^(\d{1,2}):(\d{2})$/;
+const LEVEL_ID_PATTERN = /^L(\d+)$/;
+const BREAK_KEY_PREFIX = 'break:';
+
+/** The two kinds of an item of a structure. */
+export const ITEM_KIND = Object.freeze({ LEVEL: 'level', BREAK: 'break' });
 
 /**
  * Converts a clock time to minutes after midnight.
@@ -33,6 +40,81 @@ export function clockTimeOf(minutes) {
   const hours = Math.floor(rounded / MINUTES_PER_HOUR);
   const rest = rounded % MINUTES_PER_HOUR;
   return `${String(hours).padStart(2, '0')}:${String(rest).padStart(2, '0')}`;
+}
+
+/**
+ * Formats the local clock time of a time stamp, for example "14:41".
+ * @param {number} timeMs - the time stamp
+ * @returns {string} the local hours and minutes
+ */
+export function clockTimeText(timeMs) {
+  const date = new Date(timeMs);
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+/**
+ * Gives the number of a Level ID.
+ * @param {string} levelId - for example "L5"
+ * @returns {number} for example 5; NaN if the text is not a Level ID
+ */
+export function levelNumberOf(levelId) {
+  const match = LEVEL_ID_PATTERN.exec(String(levelId));
+  return match ? Number(match[1]) : Number.NaN;
+}
+
+/**
+ * Gives the Level ID of a number.
+ * @param {number} levelNumber - for example 5
+ * @returns {string} for example "L5"
+ */
+export function levelIdOf(levelNumber) {
+  return `L${levelNumber}`;
+}
+
+/**
+ * Gives the duration of a Level.
+ * @param {object} structure - the structure
+ * @param {object} level - a Level of the structure
+ * @returns {number} the minutes
+ */
+export function levelMinutesOf(structure, level) {
+  return Number.isFinite(level.minutes) ? level.minutes : structure.levelMinutes;
+}
+
+/**
+ * Gives the break after a Level.
+ * @param {object} structure - the structure
+ * @param {string} levelId - the Level
+ * @returns {{ afterLevelId: string, minutes: number } | null} the break, or null if no break follows the Level
+ */
+export function breakAfter(structure, levelId) {
+  return structure.breaks.find((candidate) => candidate.afterLevelId === levelId) ?? null;
+}
+
+/**
+ * Gives the items of a structure in their order: each Level, and each break after its Level.
+ * @param {object} structure - the structure
+ * @returns {{ kind: string, key: string, levelId: string, minutes: number, level: object | null }[]} the items;
+ *   levelId is the Level of a Level item, or the Level before a break
+ */
+export function structureItems(structure) {
+  return structure.levels.flatMap((level) => {
+    const items = [{ kind: ITEM_KIND.LEVEL, key: level.id, levelId: level.id, minutes: levelMinutesOf(structure, level), level }];
+    const pause = breakAfter(structure, level.id);
+    if (pause) {
+      items.push({ kind: ITEM_KIND.BREAK, key: breakKeyOf(level.id), levelId: level.id, minutes: pause.minutes, level: null });
+    }
+    return items;
+  });
+}
+
+/**
+ * Gives the key of the break after a Level, for example "break:L6".
+ * @param {string} levelId - the Level before the break
+ * @returns {string} the key
+ */
+export function breakKeyOf(levelId) {
+  return `${BREAK_KEY_PREFIX}${levelId}`;
 }
 
 /**
@@ -65,6 +147,28 @@ export function nextLevel(structure, levelId) {
 }
 
 /**
+ * Gives the first Level of a structure that has a higher number. The Level of
+ * the number does not have to be in the structure, for example L11 after a
+ * manual input (M2-08-R13).
+ * @param {object} structure - the structure
+ * @param {number} levelNumber - the number, for example 5
+ * @returns {object | null} the Level, or null if the structure has no Level after this number
+ */
+export function levelAfterNumber(structure, levelNumber) {
+  return structure.levels.find((level) => levelNumberOf(level.id) > levelNumber) ?? null;
+}
+
+/**
+ * Tells if a structure has a Level.
+ * @param {object} structure - the structure
+ * @param {string} levelId - the Level
+ * @returns {boolean} true if the structure has the Level
+ */
+export function hasLevel(structure, levelId) {
+  return structure.levels.some((level) => level.id === levelId);
+}
+
+/**
  * Gives the blinds of a Level.
  * @param {object} level - the Level
  * @returns {{ smallBlind: number, bigBlind: number, ante: number }} the blinds
@@ -90,7 +194,7 @@ export function levelAtTime(structure, startTime, time) {
       break;
     }
     current = level;
-    levelStart += structure.levelMinutes + breakMinutesAfter(structure, level.id);
+    levelStart += levelMinutesOf(structure, level) + breakMinutesAfter(structure, level.id);
   }
   return current;
 }
@@ -109,12 +213,12 @@ export function levelStartMinutes(structure, startTime, levelId) {
     if (level.id === levelId) {
       return minutes;
     }
-    minutes += structure.levelMinutes + breakMinutesAfter(structure, level.id);
+    minutes += levelMinutesOf(structure, level) + breakMinutesAfter(structure, level.id);
   }
   throw new RangeError(`The structure has no Level "${levelId}".`);
 }
 
 function breakMinutesAfter(structure, levelId) {
-  const pause = structure.breaks.find((candidate) => candidate.afterLevelId === levelId);
+  const pause = breakAfter(structure, levelId);
   return pause ? pause.minutes : 0;
 }
