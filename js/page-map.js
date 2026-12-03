@@ -40,6 +40,7 @@ export const PAGE_ID = Object.freeze({
   ACCOUNT: 'P01',
   TOURNAMENTS: 'P02',
   TOURNAMENT_INFO: 'P03',
+  CLOCK: 'P04',
   TABLE: 'P05',
   LIVE_MAIN: 'P06',
   HAND_INPUT: 'P07',

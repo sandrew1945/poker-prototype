@@ -9,12 +9,17 @@
  */
 import { deepFreeze, isObject } from './data-utils.js';
 
-export const CONDITION_ID = Object.freeze({ NETWORK: 'network', STORAGE: 'storage', SIGN_IN: 'signIn' });
+export const CONDITION_ID = Object.freeze({ NETWORK: 'network', STORAGE: 'storage', SIGN_IN: 'signIn', CLOCK_SCAN: 'clockScan' });
 export const NETWORK = Object.freeze({ ON: 'on', OFF: 'off' });
 /** The values of the condition "Phone storage" (card POKER-29; "Poker PRD Part 3", M8-01-R7). */
 export const STORAGE = Object.freeze({ AVAILABLE: 'available', FULL: 'full' });
 /** The values of the condition "Sign-in" (card POKER-30; "Poker PRD Part 1", M10-02-R6, draft P01-C). */
 export const SIGN_IN = Object.freeze({ SUCCEEDS: 'succeeds', FAILS: 'fails' });
+/**
+ * The values of the condition "Clock scan" (card POKER-31; "Poker PRD Part 1", M2-01, drafts P04-B,
+ * P04-K, P04-H, and P04-I). The prototype has no camera: the condition gives the result of the scan.
+ */
+export const CLOCK_SCAN = Object.freeze({ RESULT: 'result', UNKNOWN_BB: 'unknownBb', FAILED: 'failed', NO_CAMERA: 'noCamera' });
 
 export const CONDITIONS = deepFreeze([
   {
@@ -46,6 +51,20 @@ export const CONDITIONS = deepFreeze([
       { id: SIGN_IN.FAILS, label: 'Fails' },
     ],
     defaultValue: SIGN_IN.SUCCEEDS,
+  },
+  {
+    id: CONDITION_ID.CLOCK_SCAN,
+    name: 'Clock scan',
+    description:
+      'Simulates the scan of the tournament clock on P04: the sample result (P04-B), the result with an unknown BB ' +
+      '(P04-K), a scan that failed (P04-H), or no camera access (P04-I).',
+    values: [
+      { id: CLOCK_SCAN.RESULT, label: 'Result' },
+      { id: CLOCK_SCAN.UNKNOWN_BB, label: 'Result with unknown BB' },
+      { id: CLOCK_SCAN.FAILED, label: 'Scan failed' },
+      { id: CLOCK_SCAN.NO_CAMERA, label: 'No camera access' },
+    ],
+    defaultValue: CLOCK_SCAN.RESULT,
   },
 ]);
 

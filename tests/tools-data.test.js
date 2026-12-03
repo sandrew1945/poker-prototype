@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 
 import { APP_EVENT, createAppEvent } from '../js/app-events.js';
 import {
-  CONDITION_ID, conditionValue, defaultConditions, isNetworkOn, NETWORK, normalizeConditions, SIGN_IN, STORAGE,
+  CLOCK_SCAN, CONDITION_ID, conditionValue, defaultConditions, isNetworkOn, NETWORK, normalizeConditions, SIGN_IN, STORAGE,
   withCondition,
 } from '../js/conditions.js';
 import { isValidHandListView } from '../js/hand-list-model.js';
@@ -16,13 +16,13 @@ import { createSessionData, isKnownSituation } from '../js/situations.js';
 import { applyChanges, groupStates, STATE_LIST } from '../js/state-list.js';
 
 describe('the tool "State list"', () => {
-  test('has the states of P01, P02, P03, the status bar, P06, P07, P08, P09, P10, and the save-failed notice of M8-01', () => {
-    const groups = groupStates().slice(3);
+  test('has the states of P01 to P04, the status bar, P06, P07, P08, P09, P10, and the save-failed notice of M8-01', () => {
+    const groups = groupStates().slice(4);
     assert.deepEqual(groups.map((group) => group.title), [
       'Status bar', 'P06 On-site main screen', 'P07 Hand input', 'P08 Hand detail', 'P09 Hand list and queue',
       'P10 Chips', 'M8-01 Save failed (no page of its own)',
     ]);
-    assert.deepEqual(groups[0].states.map((state) => state.stateId), ['SB-1', 'SB-2', 'SB-5', 'SB-6', 'SB-7', 'SB-8']);
+    assert.deepEqual(groups[0].states.map((state) => state.stateId), ['SB-1', 'SB-2', 'SB-5', 'SB-6', 'SB-7', 'SB-8', 'L5-5s']);
     assert.deepEqual(groups[1].states.map((state) => state.stateId), [
       'P06-A', 'P06-E', 'P06-B', 'P06-C', 'P06-D', 'P06-F', 'P06-G', 'P06-H',
     ]);
@@ -47,6 +47,15 @@ describe('the tool "State list"', () => {
     assert.deepEqual(p02.states.map((state) => state.stateId), ['P02-A', 'P02-B', 'P02-C', 'P02-D', 'P02-E', 'P02-F']);
     assert.deepEqual(p03.states.map((state) => state.stateId), [
       'P03-A', 'P03-B', 'P03-C', 'P03-H', 'P03-D', 'P03-F', 'P03-E', 'P03-I', 'P03-G',
+    ]);
+  });
+
+  test('has the 20 states of the new drafts of P04 (Part 1, section 7.3)', () => {
+    const p04 = groupStates()[3];
+    assert.equal(p04.title, 'P04 Clock and structure');
+    assert.deepEqual(p04.states.map((state) => state.stateId), [
+      'P04-A', 'P04-F', 'P04-B', 'P04-J', 'P04-K', 'P04-L', 'P04-G', 'P04-H', 'P04-I',
+      'P04-C', 'P04-M', 'P04-D', 'P04-Q', 'P04-N', 'P04-O', 'P04-P', 'P04-R', 'P04-E', 'P04-S', 'P04-T',
     ]);
   });
 
@@ -87,7 +96,12 @@ describe('the tool "State list"', () => {
 
 describe('the conditions', () => {
   test('the condition "Network" has the values on and off; the default is on', () => {
-    assert.deepEqual(defaultConditions(), { network: NETWORK.ON, storage: STORAGE.AVAILABLE, signIn: SIGN_IN.SUCCEEDS });
+    assert.deepEqual(defaultConditions(), {
+      network: NETWORK.ON,
+      storage: STORAGE.AVAILABLE,
+      signIn: SIGN_IN.SUCCEEDS,
+      clockScan: CLOCK_SCAN.RESULT,
+    });
     assert.equal(isNetworkOn(defaultConditions()), true);
     assert.equal(isNetworkOn(withCondition(defaultConditions(), CONDITION_ID.NETWORK, NETWORK.OFF)), false);
   });
@@ -100,7 +114,7 @@ describe('the conditions', () => {
   });
 
   test('values that are not known are not used', () => {
-    const defaults = { network: NETWORK.ON, storage: STORAGE.AVAILABLE, signIn: SIGN_IN.SUCCEEDS };
+    const defaults = { network: NETWORK.ON, storage: STORAGE.AVAILABLE, signIn: SIGN_IN.SUCCEEDS, clockScan: CLOCK_SCAN.RESULT };
     assert.deepEqual(normalizeConditions({ network: 'slow', other: 'x' }), defaults);
     assert.deepEqual(normalizeConditions(null), defaults);
     assert.equal(conditionValue({ network: NETWORK.OFF }, CONDITION_ID.NETWORK), NETWORK.OFF);
@@ -111,7 +125,7 @@ describe('the conditions', () => {
 describe('the test tasks and the test sets', () => {
   test('each test task is complete data', () => {
     for (const task of TEST_TASKS) {
-      assert.match(task.taskId, /^T(0[1-9]|1[0-7])(-[a-z]+)?$/, task.id);
+      assert.match(task.taskId, /^(T(0[1-9]|1[0-7])(-[a-z]+)?|M2-10-sheet)$/, task.id);
       assert.equal(typeof task.isInPaths, 'boolean', task.id);
       assert.ok([...task.startEvents].every((type) => Object.values(APP_EVENT).includes(type)), task.id);
       assert.equal(task.startEvents.length > 0, task.timerStart === TIMER_START.START_EVENT, task.id);
@@ -126,27 +140,41 @@ describe('the test tasks and the test sets', () => {
     assert.equal(new Set(TEST_TASKS.map((task) => task.id)).size, TEST_TASKS.length);
   });
 
-  test('only the sets "All tasks" and "Path 2" show, because the prototype has no test task for T02, T04, T05, T14, and T15', () => {
-    assert.deepEqual(availableTestSets().map((set) => set.name), ['All tasks', 'Path 2']);
+  test('the sets "All tasks", "Path 2", and "Path 3" show; Path 1 and Path 4 wait for T05, T14, and T15', () => {
+    assert.deepEqual(availableTestSets().map((set) => set.name), ['All tasks', 'Path 2', 'Path 3']);
     assert.deepEqual(TEST_SETS.map((set) => set.name), ['All tasks', 'Path 1', 'Path 2', 'Path 3', 'Path 4']);
   });
 
   test('a path shows when a later card adds a test task for each of its tasks', () => {
-    const t02 = { ...TEST_TASKS[0], id: 'T02-scan', taskId: 'T02' };
-    const t04 = { ...TEST_TASKS[0], id: 'T04-auto', taskId: 'T04' };
-    const names = availableTestSets([...TEST_TASKS, t02, t04]).map((set) => set.name);
-    assert.deepEqual(names, ['All tasks', 'Path 2', 'Path 3']);
-    const all = testTasksOfSet(findTestSet('all'), [t04, ...TEST_TASKS, t02]);
+    const t05 = { ...TEST_TASKS[0], id: 'T05-table', taskId: 'T05' };
+    const names = availableTestSets([...TEST_TASKS, t05]).map((set) => set.name);
+    assert.deepEqual(names, ['All tasks', 'Path 1', 'Path 2', 'Path 3']);
+    const all = testTasksOfSet(findTestSet('all'), [t05, ...TEST_TASKS]);
     assert.deepEqual(all.map((task) => task.taskId), [
-      'T01', 'T01', 'T02', 'T04', 'T08', 'T08-cards', 'T09', 'T09', 'T09', 'T10', 'T10', 'T10', 'T10', 'T10', 'T11',
+      'T01', 'T01', 'T02', 'M2-10-sheet', 'T03', 'T03', 'T04', 'T04', 'T05', 'T08', 'T08-cards', 'T09', 'T09', 'T09',
+      'T10', 'T10', 'T10', 'T10', 'T10', 'T11',
     ]);
   });
 
-  test('"All tasks" has the 13 test tasks of P03 and P06 to P10, in the order of the PRD tasks', () => {
+  test('"All tasks" has the 19 test tasks of P03, P04, and P06 to P10, in the order of the PRD tasks', () => {
     assert.deepEqual(testTasksOfSet(findTestSet('all')).map((task) => task.id), [
-      'T01-default', 'T01-buy-in-chips', 'T08-fold', 'T08-cards', 'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records',
+      'T01-default', 'T01-buy-in-chips', 'T02-scan', 'M2-10-sheet', 'T03-structure', 'T03-not-in-structure', 'T04-next-level',
+      'T04-after-end', 'T08-fold', 'T08-cards', 'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records',
       'T10-continuation-bar', 'T10-in-place', 'T10-shorthand', 'T10-past-hand', 'T11-snapshot',
     ]);
+  });
+
+  test('"Path 3" has T02 and T04 with "Next level" (main page, section 9.2; Part 1, section 7.2)', () => {
+    assert.deepEqual(testTasksOfSet(findTestSet('path-3')).map((task) => task.id), ['T02-scan', 'T04-next-level']);
+  });
+
+  test('the tasks of P04 start on P06, have no time limit, and stop when the player leaves P04', () => {
+    for (const task of TEST_TASKS.filter((candidate) => /^(T0[234]|M2-10)/.test(candidate.taskId))) {
+      assert.equal(task.startRoute.page, 'P06', task.id);
+      assert.equal(task.timeLimitSeconds, null, task.id);
+      assert.deepEqual(task.stopEvents, [APP_EVENT.CLOCK_PAGE_LEFT], task.id);
+      assert.doesNotThrow(() => applyChanges(createSessionData(task.situationId), task.startChanges), task.id);
+    }
   });
 
   test('T11 has the time limit of 30 seconds (decision D8); the T10 tasks have no limit (P2-C22)', () => {
@@ -160,9 +188,8 @@ describe('the test tasks and the test sets', () => {
   });
 
   test('a task of the prototype is only in "All tasks"', () => {
-    const t02 = { ...TEST_TASKS[0], id: 'T02-scan', taskId: 'T02' };
     const t05 = { ...TEST_TASKS[0], id: 'T05-table', taskId: 'T05' };
-    const path1 = testTasksOfSet(findTestSet('path-1'), [...TEST_TASKS, t02, t05]);
+    const path1 = testTasksOfSet(findTestSet('path-1'), [...TEST_TASKS, t05]);
     // T01 with a Buy-in and starting chips is only in "All tasks"; Path 1 has T01 with the default values.
     assert.deepEqual(path1.map((task) => task.id), ['T01-default', 'T02-scan', 'T05-table', 'T09-example-1']);
   });

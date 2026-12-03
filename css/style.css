@@ -3130,3 +3130,777 @@ button.card:active {
 .value-row.is-link .value-row-label {
   color: var(--color-text);
 }
+
+/* P04 Clock and structure (drafts P04-clock-sync-v2-1 to -3 and P04-structure-v2-1 to -4 of "Poker PRD Part 1").
+   The body scrolls. The most frequent controls are in the lower half: the values, "Confirm and start timer", and "Next level". */
+
+.p04-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 16px 16px;
+}
+
+.p04-segments {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 3px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+}
+
+.p04-segment {
+  min-height: 36px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 15px;
+}
+
+.p04-segment[aria-pressed="true"] {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: bold;
+}
+
+.p04-label {
+  margin: 14px 0 6px;
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.p04-note {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+/* The simulated camera: a gray block with the corner marks and the shutter key. The prototype does not use the camera. */
+
+.p04-camera,
+.p04-capture-view {
+  position: relative;
+  height: 136px;
+  border: 1px solid var(--color-faint);
+  border-radius: var(--radius);
+  background: var(--color-bar);
+}
+
+.p04-camera-corner {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-color: var(--color-text);
+  border-style: solid;
+  border-width: 0;
+}
+
+.p04-camera-corner.is-top-left { top: 10px; left: 10px; border-top-width: 2px; border-left-width: 2px; }
+.p04-camera-corner.is-top-right { top: 10px; right: 10px; border-top-width: 2px; border-right-width: 2px; }
+.p04-camera-corner.is-bottom-left { bottom: 10px; left: 10px; border-bottom-width: 2px; border-left-width: 2px; }
+.p04-camera-corner.is-bottom-right { bottom: 10px; right: 10px; border-bottom-width: 2px; border-right-width: 2px; }
+
+.p04-camera-hint {
+  padding-top: 20px;
+  color: var(--color-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.p04-shutter {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  width: 52px;
+  height: 52px;
+  margin-left: -26px;
+  border: 3px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-text);
+}
+
+.p04-shutter:active {
+  transform: scale(0.94);
+}
+
+/* The notices of P04-G, P04-H, P04-I, and P04-S: in the place of the camera, with no instruction in a phone frame. */
+
+.p04-notice {
+  padding: 12px;
+  border: 1px solid var(--color-faint);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+  font-size: 13px;
+}
+
+.p04-scan-area .p04-notice {
+  min-height: 136px;
+  margin-top: 14px;
+}
+
+.p04-notice-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.p04-notice-line {
+  margin-top: 2px;
+  color: var(--color-muted);
+}
+
+.p04-retake {
+  margin-top: 10px;
+  min-width: 96px;
+}
+
+/* The reading (P04-F) and the photo of the result (P04-B) */
+
+.p04-reading,
+.p04-photo-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.p04-photo,
+.p04-sheet-image {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 64px;
+  border: 1px solid var(--color-faint);
+  border-radius: 4px;
+  background: var(--color-panel);
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.p04-reading-text,
+.p04-photo-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.p04-reading-title {
+  font-weight: bold;
+}
+
+.p04-photo-time {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.p04-progress {
+  height: 6px;
+  margin: 8px 0 4px;
+  border-radius: 3px;
+  background: var(--color-panel);
+  overflow: hidden;
+}
+
+.p04-progress-bar {
+  width: 60%;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--color-accent);
+  animation: p04-progress 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes p04-progress {
+  from { width: 25%; }
+  to { width: 85%; }
+}
+
+.p04-placeholder-row {
+  height: 32px;
+  margin-top: 10px;
+  border-radius: var(--radius);
+  background: var(--color-panel);
+}
+
+.p04-reading-rows .button-block {
+  margin-top: 18px;
+}
+
+/* The manual input (P04-A, P04-L) */
+
+.p04-manual-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.p04-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.p04-field .form-label {
+  margin: 0 0 5px;
+}
+
+.p04-level-stepper {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  gap: 4px;
+}
+
+.p04-step {
+  min-height: 44px;
+  padding: 0;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.p04-level-value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.p04-blinds-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.p04-box-wrap {
+  position: relative;
+  display: flex;
+}
+
+.p04-box-wrap .text-input {
+  width: 100%;
+}
+
+/* A suggested or preset value: a dashed accent border, a light fill, and a small tag (M2-03-R4). */
+.text-input.is-suggested {
+  border: 1px dashed var(--color-accent);
+  background: var(--color-accent-light);
+}
+
+.p04-suggested-tag {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  color: var(--color-accent);
+  font-size: 11px;
+  font-weight: bold;
+  pointer-events: none;
+}
+
+.p04-suggested-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.p04-suggested-note[hidden] {
+  display: none;
+}
+
+.p04-suggested-mark {
+  width: 14px;
+  height: 10px;
+  border: 1px dashed var(--color-accent);
+  border-radius: 3px;
+  background: var(--color-accent-light);
+}
+
+.p04-next-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 10px;
+  padding: 0 14px;
+  border: 2px solid var(--color-text);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: left;
+}
+
+.p04-next-level:disabled {
+  opacity: 0.4;
+}
+
+.p04-next-label {
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.p04-next-detail {
+  margin-left: auto;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+/* The result (P04-B, P04-J, P04-K): all fields on one screen (M2-02-R1). */
+
+.p04-result-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.p04-result-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.p04-result-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 14px;
+  text-align: left;
+}
+
+.p04-result-row.is-editing,
+.p04-result-row.is-required {
+  border: 2px solid var(--color-accent);
+}
+
+.p04-result-row.is-unknown:not(.is-required) {
+  border-style: dashed;
+  border-color: var(--color-faint);
+}
+
+.p04-result-label {
+  flex-shrink: 0;
+  min-width: 84px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.p04-result-grid .p04-result-label {
+  min-width: 0;
+  font-size: 12px;
+}
+
+.p04-result-value {
+  flex: 1;
+  font-weight: bold;
+}
+
+.p04-result-grid .p04-result-value {
+  text-align: right;
+}
+
+.p04-result-value.is-unknown {
+  color: var(--color-faint);
+  font-weight: normal;
+}
+
+.p04-result-row.is-required .p04-result-value.is-unknown {
+  color: var(--color-accent);
+  font-weight: bold;
+}
+
+.p04-result-row .text-input {
+  min-height: 30px;
+  padding: 0 6px;
+}
+
+.p04-from-structure {
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
+/* "Check" (a solid tag) and "Unknown" (a dashed box) are different (M2-02-R4). */
+.p04-tag {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.p04-tag.is-check {
+  border: 1px solid var(--color-accent);
+  background: var(--color-accent-light);
+  color: var(--color-accent);
+}
+
+.p04-tag.is-unknown {
+  border: 1px dashed var(--color-accent);
+  color: var(--color-accent);
+}
+
+.p04-two-buttons,
+.p04-three-buttons {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.p04-two-buttons {
+  grid-template-columns: 1fr 1fr;
+}
+
+.p04-three-buttons {
+  grid-template-columns: 1fr 1fr 1.4fr;
+}
+
+.p04-three-buttons .button {
+  padding: 0 4px;
+}
+
+/* The structure (P04-C, P04-M, P04-S) */
+
+.p04-source {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.p04-source-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.p04-source-label {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.p04-source-name {
+  font-weight: bold;
+}
+
+.p04-body > .p04-notice {
+  margin-top: 10px;
+}
+
+.p04-table {
+  margin-top: 12px;
+}
+
+.p04-table-row,
+.p04-sheet-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr 0.7fr;
+  align-items: center;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 6px;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 14px;
+  text-align: right;
+}
+
+.p04-sheet-row {
+  grid-template-columns: 1fr 1fr 1fr 1fr 0.7fr 0.5fr;
+}
+
+.p04-table-row.is-head,
+.p04-sheet-row.is-head {
+  border-bottom: 1px solid var(--color-text);
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.p04-table-row.is-break,
+.p04-sheet-row.is-break {
+  background: var(--color-panel);
+}
+
+.p04-table-row.is-over {
+  color: var(--color-faint);
+}
+
+.p04-table-row.is-now {
+  background: var(--color-accent-light);
+}
+
+.p04-table-row:not(.is-over):not(.is-head):not(.is-break) .p04-cell-level {
+  font-weight: bold;
+}
+
+.p04-cell {
+  min-width: 0;
+}
+
+.p04-cell-level {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+}
+
+.p04-milestone {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.p04-milestone-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.p04-milestone-time {
+  font-weight: bold;
+}
+
+.p04-milestone .button {
+  min-width: 64px;
+}
+
+.p04-row-text {
+  flex: 1;
+  color: var(--color-text);
+}
+
+.p04-row-detail {
+  color: var(--color-text);
+}
+
+.p04-select {
+  width: 100%;
+}
+
+.text-input.has-error {
+  border: 2px solid var(--color-accent);
+}
+
+/* The change log (P04-N) and the past structures (P04-T) */
+
+.p04-log-entry {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.p04-log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.p04-log-time {
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.p04-log-text {
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.p04-past-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+}
+
+.p04-past-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.p04-past-name {
+  font-weight: bold;
+}
+
+/* The simulated camera and photo library of the phone: prototype tools, not pages of the App. */
+
+.p04-capture {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 2px dashed var(--color-tool);
+  background: var(--color-tool-page);
+}
+
+.p04-capture-title {
+  margin: 0;
+  color: var(--color-tool);
+  font-weight: bold;
+}
+
+.p04-capture-view {
+  flex: 1;
+  min-height: 200px;
+}
+
+.p04-capture .p04-shutter {
+  position: static;
+  align-self: center;
+  margin: 0;
+}
+
+.p04-capture-image {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 80px;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  text-align: left;
+}
+
+/* The structure sheet (P04-R, P04-E) */
+
+.p04-sheet-reading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 28px;
+  text-align: center;
+}
+
+.p04-sheet-reading .p04-sheet-image {
+  width: 120px;
+  height: 160px;
+  margin-bottom: 18px;
+}
+
+.p04-sheet-reading .p04-progress {
+  width: 75%;
+}
+
+.p04-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.p04-sheet-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 46px;
+  border: 1px solid var(--color-faint);
+  border-radius: 4px;
+  background: var(--color-panel);
+  font-size: 12px;
+}
+
+.p04-sheet-summary {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.p04-sheet-count {
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.p04-sheet-tags {
+  display: flex;
+  gap: 4px;
+}
+
+.p04-cell-value {
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.p04-cell-value.is-check {
+  border-color: var(--color-accent);
+  background: var(--color-accent-light);
+  font-weight: bold;
+}
+
+.p04-cell-value.is-unknown {
+  border: 1px dashed var(--color-accent);
+  color: var(--color-accent);
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.p04-cell-input {
+  width: 100%;
+  min-height: 28px;
+  padding: 0 4px;
+  font-size: 14px;
+  text-align: right;
+}
+
+.p04-row-delete {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 18px;
+}
+
+.p04-add-row {
+  margin-top: 10px;
+  min-width: 104px;
+}

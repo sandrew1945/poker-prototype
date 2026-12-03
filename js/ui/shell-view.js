@@ -28,9 +28,18 @@ export function renderStatusBar(model) {
   getElement('status-zone-position').classList.toggle('is-highlighted', model.isPositionHighlighted);
 }
 
+/**
+ * Shows the bars below the status bar. The bars stay the same elements while their content does not
+ * change, so a tap on a control of a bar is not lost when the countdown changes.
+ */
 function renderNotices(notices) {
   const container = getElement('status-notices');
   setVisible(container, notices.length > 0);
+  const key = JSON.stringify(notices);
+  if (container.dataset.noticesKey === key) {
+    return;
+  }
+  container.dataset.noticesKey = key;
   container.replaceChildren(...notices.map(buildNotice));
 }
 

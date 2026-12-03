@@ -20,6 +20,27 @@ const LEVELS_L1_TO_L10 = [
 ];
 
 /**
+ * A Level row of the result of a structure sheet (draft P04-E). Each Level has 30 minutes.
+ * "checks" lists the fields with the mark "Check". A null value is "Unknown".
+ */
+function sheetLevel(level, { ante = level.ante, checks = [] } = {}) {
+  return { kind: 'level', levelNumber: Number(level.id.slice(1)), smallBlind: level.smallBlind, bigBlind: level.bigBlind, ante, minutes: 30, checks };
+}
+
+const SHEET_BREAK = { kind: 'break', minutes: 15, checks: [] };
+const LEVEL_L11 = { id: 'L11', smallBlind: 1000, bigBlind: 2000, ante: 2000 };
+const LEVEL_L12 = { id: 'L12', smallBlind: 1200, bigBlind: 2400, ante: 2400 };
+
+/** A structure of the sample past tournaments (card POKER-31): the sample Levels with other durations and breaks. */
+function pastStructure(minutes, breakAfterLevelIds) {
+  return {
+    levelMinutes: minutes,
+    levels: LEVELS_L1_TO_L10.map((level) => ({ ...level, minutes })),
+    breaks: breakAfterLevelIds.map((afterLevelId) => ({ afterLevelId, minutes: 15 })),
+  };
+}
+
+/**
  * An ended tournament of the sample data: one Buy-in, no record in the
  * prototype. The time of the Buy-in and the start time are examples.
  */
@@ -47,6 +68,66 @@ export const PART1 = {
     levelMinutes: 30,
     levels: LEVELS_L1_TO_L10,
     breaks: [{ afterLevelId: 'L6', minutes: 15 }],
+  },
+  /**
+   * The change log of the sample tournament before the start and in progress (card POKER-31). The drafts
+   * P04-M and P04-N give "3 changes" and the texts. The times agree with the clock of the sample situation.
+   */
+  changeLog: [
+    { time: '14:00', text: 'Default structure used', mark: null },
+    { time: '15:20', text: 'L3 confirmed by a clock sync', mark: null },
+    { time: '16:04', text: 'L5 confirmed by a clock sync', mark: null },
+  ],
+  /**
+   * The milestones of the sample tournament in progress (draft P04-C): the registration closes at the end of
+   * L4. The App saved the time automatically. L4 ends at 16:00 in the sample structure (the draft shows 15:32).
+   */
+  milestones: {
+    registrationClosesAfter: 'L4',
+    registrationClosedAt: '16:00',
+    isRegistrationAuto: true,
+    inTheMoneyAt: null,
+    inTheMoneyLevelId: null,
+    isInTheMoneyEstimated: false,
+  },
+  /** The result of the simulated scan of the tournament clock (draft P04-B). The photo has no Ante. */
+  clockScan: {
+    levelNumber: 5,
+    timeLeft: '12:34',
+    smallBlind: 200,
+    bigBlind: 400,
+    nextBlinds: { smallBlind: 300, bigBlind: 600, ante: 600 },
+    averageStack: 31200,
+    playersLeft: 148,
+    entries: 412,
+    placesPaid: 54,
+    nextBreak: '42:34',
+  },
+  /**
+   * The rows of the two sample images of a structure sheet (draft P04-E). Image 1 has L1 to L10 and one
+   * break: the BB of L8 has the mark "Check", and the Ante of L10 is "Unknown". Image 2 ("+ Add image") has
+   * L9 to L12: the result keeps one row for L9 and L10 (M2-10-R4).
+   */
+  structureSheetImages: [
+    [
+      ...LEVELS_L1_TO_L10.slice(0, 6).map((level) => sheetLevel(level)),
+      SHEET_BREAK,
+      sheetLevel(LEVELS_L1_TO_L10[6]),
+      sheetLevel(LEVELS_L1_TO_L10[7], { checks: ['bigBlind'] }),
+      sheetLevel(LEVELS_L1_TO_L10[8]),
+      sheetLevel(LEVELS_L1_TO_L10[9], { ante: null }),
+    ],
+    [sheetLevel(LEVELS_L1_TO_L10[8]), sheetLevel(LEVELS_L1_TO_L10[9]), sheetLevel(LEVEL_L11), sheetLevel(LEVEL_L12)],
+  ],
+  /**
+   * The structures of three ended sample tournaments for "Use a past structure" (draft P04-T). The drafts
+   * give no values: "Main Event Day 1" has the sample Levels (draft P04-S), "2026-11-09 MTT NLH" has 20 minutes
+   * for each Level (a changed structure), and "Deep Stack" has 40 minutes and two breaks.
+   */
+  pastStructures: {
+    'Main Event Day 1': { sourceKind: 'sheet', isChanged: false, structure: pastStructure(30, ['L6']) },
+    '2026-11-09 MTT NLH': { sourceKind: 'default', isChanged: true, structure: pastStructure(20, ['L6']) },
+    'Deep Stack': { sourceKind: 'sheet', isChanged: false, structure: pastStructure(40, ['L4', 'L8']) },
   },
   /** The tournament state "now" of the drafts. Part 2 gives the next hand as hand 28 (see situations.js). */
   stateNow: {

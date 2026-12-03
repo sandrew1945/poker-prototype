@@ -14,7 +14,7 @@ The card POKER-25 made the base of the full prototype:
 - The sample data of the three PRD parts in one place, and five sample situations.
 - The status bar with the states SB-1, SB-2, SB-5, SB-6, SB-7, and SB-8 of the new drafts of Part 1.
 - The prototype tools: the home page, the state list, the conditions, and the results.
-- The general test mode. The card POKER-27 added three test tasks to the four test tasks of the card POKER-13. The card POKER-29 added four test tasks: three tasks T10 and the task T11. The card POKER-30 added two test tasks T01 (see "Test sets").
+- The general test mode. The card POKER-27 added three test tasks to the four test tasks of the card POKER-13. The card POKER-29 added four test tasks: three tasks T10 and the task T11. The card POKER-30 added two test tasks T01. The card POKER-31 added six test tasks of P04 (see "Test sets").
 
 The card POKER-27 changed the pages P06 and P07 to the revised Part 2 and its new drafts (see "Pages P06 and P07"). Their text is in English.
 
@@ -23,6 +23,8 @@ The card POKER-28 added the page P08 (see "Page P08").
 The card POKER-29 added the pages P09 and P10, and the notice of a save that failed (see "Pages P09 and P10").
 
 The card POKER-30 added the pages P01, P02, and P03 (see "Pages P01, P02, and P03").
+
+The card POKER-31 added the page P04 and the local clock of the tournament (see "Page P04"). The scan of the clock and the scan of a structure sheet are simulated.
 
 Each other page shows its page ID, its name, and the text "This page is not in the prototype yet." The later cards add these pages.
 
@@ -85,10 +87,18 @@ Rules of the build:
 | `js/page-map.js` | The page map: the names of P01 to P19, the parent pages, the status bar, the tab bar, and the page relations |
 | `js/sample-data/` | The sample data of the three PRD parts. `records.js` has the records that the drafts do not give. `standard-records.js` has the standard records of the sample hands (P08). |
 | `js/situations.js` | The five sample situations and the session copy of the sample data |
-| `js/structure.js` | The Levels, the breaks, and the clock times |
+| `js/structure.js` | The Levels, the breaks, the duration of each Level, and the clock times |
+| `js/clock.js` | The local clock: the countdown, the automatic change of the Level, "Next level" and its undo, and the result of a clock sync |
+| `js/milestones.js`, `js/change-log.js` | The milestones (the close of the registration, "In the money") and the change log of the structure |
+| `js/clock-sync.js` | The simulated scan of the clock, the fields of the result, and the rules of the manual input |
+| `js/structure-edit.js`, `js/structure-sheet.js` | The changes of the structure, the replacement with a structure sheet or a past structure, and the rows of a structure sheet |
+| `js/clock-view.js` | The page state of P04 and the simulated readings |
+| `js/clock-page-state.js`, `js/structure-page-state.js` | The transitions of the controls of P04: the segment "Clock sync" (and "Undo" of the status bar) and the segment "Structure" |
+| `js/clock-page-model.js`, `js/structure-page-model.js`, `js/clock-labels.js` | The content of P04 and its English texts |
+| `js/state-list-clock.js` | The 20 states of P04 and the entry "L5 with 5 seconds left" for the tool "State list" |
 | `js/status-bar.js` | The content of the status bar and of the bars below it |
 | `js/conditions.js` | The simulated conditions, for example "Network" |
-| `js/state-list.js` | The states of the tool "State list": the status bar, P06, and P07. It also adds the states of `js/state-list-tournaments.js` (P01, P02, P03), of `js/state-list-hand-detail.js` (P08), and of `js/state-list-hands-chips.js` (P09, P10, and the save-failed notice). |
+| `js/state-list.js` | The states of the tool "State list": the status bar, P06, and P07. It also adds the states of `js/state-list-tournaments.js` (P01, P02, P03), of `js/state-list-clock.js` (P04), of `js/state-list-hand-detail.js` (P08), and of `js/state-list-hands-chips.js` (P09, P10, and the save-failed notice). |
 | `js/session-plan.js` | The test tasks and the test sets |
 | `js/app-events.js` | The events that the pages report |
 | `js/measurement.js`, `js/results.js` | The measurement and the result rows |
@@ -113,7 +123,7 @@ Rules of the build:
 | `js/storage.js` | The browser storage. If the browser does not keep a value, the value stays in memory until the page closes. |
 | `js/pages/` | The App pages. One file for each page, and `index.js` with the list of the pages. |
 | `js/tools/` | The pages of the prototype tools |
-| `js/ui/` | The code that shows the parts of the pages. `key-press.js` gives the keys that act at the touch start. `notice-view.js` gives the notice with the mark "!". `part1-view.js` gives the parts that P01, P02, and P03 share. |
+| `js/ui/` | The code that shows the parts of the pages. `key-press.js` gives the keys that act at the touch start. `notice-view.js` gives the notice with the mark "!". `part1-view.js` gives the parts that P01, P02, and P03 share. `clock-page-view.js` and `structure-page-view.js` show P04. |
 | `tools/build.js` | The build command |
 | `tools/single-file-build.js` | The build: it joins the page, the styles, and the modules into one HTML file |
 | `package/poker-prototype.html` | The one HTML file. The build makes it. Do not change it by hand. |
@@ -126,8 +136,8 @@ Rules of the build:
 ### Add a page, a state, a test task, or a condition
 
 - Page: add a file in `js/pages/` and one line in `js/pages/index.js`. The page makes its section with `context.ensureSection()`. A page can hide the status bar or the tab bar in a state with `shellBars()`, for example P03 of an ended tournament.
-- State of the state list: add one entry in `STATE_LIST` of `js/state-list.js`. A state of P01, P02, or P03 can have `accountView`, `tournamentListView`, or `tournamentInfoView` (`js/part1-views.js`). A state of P07 also has `draft`: the input of the page (`LISTED_DRAFT_KIND`). A state of P08 can have `detail`: the panel or the dialog (`js/hand-detail-view.js`). A state of P09 can have `handList` (the segment), and a state of P10 can have `chipsInput` (the input) and `chipNotice` (the notice after "Save snapshot"). A data change can set a field (`{ path, value }`), add an item to a list (`{ path, insertAt, value }`), or remove one (`{ path, removeAt }`).
-- Test task: add one entry in `TEST_TASKS` of `js/session-plan.js`. If the page reports a new event, add it in `js/app-events.js` and call `reportEvent()` from the page. A test task can have `startHandList`: the segment that P09 showed last at the start of the task.
+- State of the state list: add one entry in `STATE_LIST` of `js/state-list.js`. A state of P01, P02, or P03 can have `accountView`, `tournamentListView`, or `tournamentInfoView` (`js/part1-views.js`). A state of P07 also has `draft`: the input of the page (`LISTED_DRAFT_KIND`). A state of P08 can have `detail`: the panel or the dialog (`js/hand-detail-view.js`). A state of P09 can have `handList` (the segment), and a state of P10 can have `chipsInput` (the input) and `chipNotice` (the notice after "Save snapshot"). A state of P04 can have `clockView` (`js/clock-view.js`). A data change can set a field (`{ path, value }`), add an item to a list (`{ path, insertAt, value }`), or remove one (`{ path, removeAt }`).
+- Test task: add one entry in `TEST_TASKS` of `js/session-plan.js`. If the page reports a new event, add it in `js/app-events.js` and call `reportEvent()` from the page. A test task can have `startHandList`: the segment that P09 showed last at the start of the task. It can also have `startChanges`: data changes of its sample situation, with the form of the tool "State list".
 - Condition: add one entry in `CONDITIONS` of `js/conditions.js`.
 
 After each change, run the build command and commit the new `package/poker-prototype.html` (see "Build").
@@ -375,9 +385,59 @@ The pages use the revised "Poker PRD Part 1" and its new drafts `P01-account-v2-
 
 ### Limits of P01, P02, and P03
 
-- The prototype has no clock sync, so a new tournament has no "Entries".
+- A new tournament has no "Entries" until a scan of the clock gives them (P04).
 - The date fields use the date control of the browser. The browser shows the date in its own format.
 - The routes of P05, P16, P18, and P19 show "This page is not in the prototype yet." until the cards for these pages make them.
+
+## Page P04
+
+The page uses the revised "Poker PRD Part 1" and its new drafts `P04-clock-sync-v2-1` to `-3`, `P04-structure-v2-1` to `-4`, and `SB-status-bar-v2-2`. The text of the page comes from the tables of the texts below the drafts.
+
+### Local clock
+
+- The tournament keeps the end time of the current Level or break. The countdown of the status bar comes from it, so a reload of the page does not stop the clock (M2-07-R3).
+- A sample situation and a listed state start their countdown when the page shows them first.
+- At 0, the App goes to the next Level or break of the structure with no question and no reminder (M2-08-R1, R8). After a reload, it goes directly to the item of the present time (R9).
+- After the last Level, the Level and its blinds stay, the countdown shows "--:--", and the clock zone shows "Structure ended" (SB-8, R13). The App does not guess the next blinds.
+- A time left that is not known shows "--:--", and the App does not change the Level (M2-03-R7).
+- A hand keeps the Level and the blinds of the time of its record. A change of the clock or of the structure does not change the records.
+- The registration closes automatically at the end of the item of "Registration closes", if the player did not record it (M2-08-R16).
+
+### P04 Clock and structure
+
+- Entries: the clock zone of the status bar, and "Scan clock" and "Enter manually" of the bar before the start (SB-2). Both keys open P04-A.
+- "Clock sync" shows the scan and the manual input as two options (P04-A). The camera area is a gray block. The prototype does not ask for the camera permission.
+- The shutter key shows "Reading the clock…" (P04-F) for a short time, then the result (P04-B). "Enter manually" shows the manual input at once.
+- The result shows all its fields. A tap on a field changes it in place (P04-J). An Ante that is not on the photo comes from the structure ("From structure"). With an unknown BB, "Confirm and start timer" is not available until the player types the BB (P04-K).
+- The result obeys the rules of a Level (M2-05-R5). The SB and the BB must be more than 0. If the BB is less than the SB, the BB has the mark "Check" (M2-01-R5). The page then shows "BB must not be less than SB.", and "Confirm and start timer" is not available until the player types a correct value. The next blinds obey the same rules.
+- "Confirm and start timer" and its message change while the player types in the box of a field. After the player types the missing BB or a correct value, one tap on the key confirms (M2-02-R2). A typed text that is not a correct value does not stop the key. The tap then shows the message of that value.
+- "Confirm and start timer" saves the values, starts the countdown from the time of the photo, and goes back to the page before P04. Other values of a Level of the structure change that Level from this time (M2-02-R7).
+- The manual input: "–" and "+" select the Level. A Level of the structure fills in its blinds and its full duration. For a Level that is not in the structure, the player types the SB: the BB shows 2 × SB, and the Ante shows the BB, with a dashed box (P04-L). The current Level shows the time left at the opening of the page; if the player keeps the Level and this time, the countdown continues.
+- "Next level" saves at once and goes back to the page before. That page shows the undo bar "Now in L6" with "Undo" for 10 seconds (SB-7). After the last Level, "Next level" opens the manual input of the next Level (P04-L).
+- "Structure" shows the source of the structure, the Levels and the breaks, the milestones, and the change log (P04-C, P04-M). A Level that is over is gray. The current Level has the mark "Now". A tap on the row of a later Level opens its edit (P04-D). A tap on a later break opens its duration and "Delete this break".
+- The edit of a Level shows the message of a value that is not correct, and "Save" is not available (P04-Q). "Skip this level", "Delete this level", and "Delete this level and all later levels" have no confirmation (P1-Q32).
+- "+ Level" adds a Level after the last Level. "+ Break" adds a break (P04-O). "Same duration" changes all later Levels (P04-P). Each change adds an entry to the change log (P04-N).
+- "Registration closes" opens a list of the Levels and the breaks. "Registration closed" and "In the money" save the time of the tap. "Edit" changes the time.
+- "Scan sheet" and "Choose image" open a simulated camera or photo library (a prototype tool). The App then shows "Reading the structure sheet…" (P04-R) and the result (P04-E). The player can change a value, add a row, delete a row, and add an image. "Use this structure" changes the source to "Structure sheet".
+- The scan of a structure sheet stays when the player leaves P04. The segment "Structure" shows it again.
+- "Use a past structure" shows the list of P04-T. A tap copies the structure of that tournament, and the source changes to "Past tournament". The past tournament does not change.
+- With the condition "Network: Off", the scan of the clock (P04-G) and the scan of a structure sheet (P04-S) are not available. The manual input and the other controls operate.
+- The condition "Clock scan" gives the result of a scan: "Result", "Result with unknown BB", "Scan failed" (P04-H), or "No camera access" (P04-I).
+- After a failed scan, the manual input gets the values that the App found: L5, 200/400/400, and an empty time left (M2-01-R8, P04-H). The player can scan again, or change the values and confirm.
+
+### Sample data of P04
+
+- The scan result is the sample state of Part 1: L5, 12:34, 200/400, next blinds 300/600/600, average stack 31,200, 148 players left, 412 entries, 54 places paid, next break 42:34.
+- In the situation "In progress", "now" is 16:17:26 of the sample day: L5 with 12:34 left, from the start at 14:00. The change log has 3 entries, and the registration closed at the end of L4 (16:00). The draft shows 15:32.
+- The structure sheet has two sample images: L1 to L10 with the break after L6, and L9 to L12.
+- Three ended tournaments have a structure for "Use a past structure": "Main Event Day 1" (structure sheet), "2026-11-09 MTT NLH" (changed structure), and "Deep Stack" (structure sheet).
+
+### Limits of P04
+
+- The prototype has no camera and no recognition service. Each scan gives the sample result of the drafts.
+- The scan of a structure sheet always succeeds. The prototype has no state for a failed scan of a sheet (M2-10-R10).
+- The App does not save the start and the end of each Level and break for the stage review (M2-08-R15). The card for P12 uses them.
+- The time of the clock comes from the clock of the phone. The sample records keep the times of the drafts.
 
 ## Prototype tools
 
@@ -388,7 +448,7 @@ The prototype tools are not pages of the App. Each tool has the mark "Prototype 
 | Home page | Select a sample situation for the free mode, or a test set for the test mode. Open the other tools. |
 | Strip "Tools" | In the free mode, the strip at the top of each App page has the control "Tools". It opens the home page. |
 | State list | A tap on a state opens its page in that state, with a new copy of the sample data. |
-| Conditions | Set a simulated condition of the free mode: "Network" ("On" or "Off"), "Phone storage" ("Available" or "Full"), and "Sign-in" ("Succeeds" or "Fails"). |
+| Conditions | Set a simulated condition of the free mode: "Network" ("On" or "Off"), "Phone storage" ("Available" or "Full"), "Sign-in" ("Succeeds" or "Fails"), and "Clock scan" ("Result", "Result with unknown BB", "Scan failed", or "No camera access"). |
 | Results | The results of the test sessions. |
 
 ### Sample situations
@@ -397,7 +457,7 @@ The prototype tools are not pages of the App. Each tool has the mark "Prototype 
 |---|---|---|
 | New player | No account and no tournament | P01 |
 | Before the start | Account "Jay", new tournament "2026-11-28 MTT NLH", clock not synced, table not set, no record | P06 |
-| In progress (default) | L5, 12:34, 200/400/400, CO, 24,000 (60BB), records #1 to #27 | P06 |
+| In progress (default) | L5, 12:34, 200/400/400, CO, 24,000 (60BB), records #1 to #27. The clock runs from the time the situation shows. | P06 |
 | Break | The break after L6 | P06 |
 | Ended | The tournament is ended, records #1 to #102, result "Final table". No tournament is in progress. | P02 |
 
@@ -421,38 +481,44 @@ A test set shows on the home page when the prototype has its test tasks.
 
 | Set | PRD tasks | Shows now |
 |---|---|---|
-| All tasks | Each test task of the prototype | Yes: 13 test tasks |
+| All tasks | Each test task of the prototype | Yes: 19 test tasks |
 | Path 1 | T01, T02, T05, T09 | No |
 | Path 2 | T08, T09 | Yes: T08 and T09 with example hand 1 |
-| Path 3 | T02, T04 | No |
+| Path 3 | T02, T04 | Yes: T02 and T04 with "Next level" |
 | Path 4 | T14, T15 | No |
 
-A path has only the test tasks of section 4.3 of Part 2: T09 with example hand 1. Path 1 has T01 with the default values. A test task with an ID of the prototype, and the task T01 with a Buy-in and starting chips, are only in "All tasks".
+A path has only the test tasks of section 4.3 of Part 2: T09 with example hand 1. Path 1 has T01 with the default values. Path 3 has T02 and T04 with "Next level". A test task with an ID of the prototype, the task T01 with a Buy-in and starting chips, the two T03 tasks, and T04 after the end of the structure are only in "All tasks".
 
-The 13 test tasks at this time:
+The 19 test tasks at this time:
 
 | No. | Test task | Flow | User actions / typed fields / key presses | Time limit |
 |---|---|---|---|---|
 | 1 | T01: make a tournament and open the on-site main screen | On P02 of the situation "Ended": "+ New tournament", "Start tournament". | 2 / 0 / 0 | None |
 | 2 | T01, with a Buy-in and starting chips | "+ New tournament", type the Buy-in 500, type the starting chips 20000, "Start tournament". | 4 / 2 / 8 | None |
-| 3 | T08: record a fold or skip a hand | Tap "Fold". The hole cards are not known. | 1 / 0 / 0 | None |
-| 4 | T08-cards (ID of the prototype): record a fold and add the hole cards | Tap "Fold", tap "+ Add cards", press 7, 2, o (M4-04-A9). | 3 / 1 / 3 | None |
-| 5 | T09: quick record of a hand and save | "Record hand", example hand 1 `AKo r2.5bb BB c`, "Save". | 3 / 1 / 10 | 30 seconds |
-| 6 | T09 | Example hand 2: `AQs r BB c / Q72 BB x b1200 BB f` | 3 / 1 / 19 | 30 seconds (data only) |
-| 7 | T09 | Example hand 3: `A♠K♦ r1k BTN c / K♥7♠2♦ b1200 BTN c / 5♣ b3k BTN c / 9♥ x BTN x / BTN K♣Q♣` | 3 / 1 / 43 | 30 seconds (data only) |
-| 8 | T10: complete a hand, from the last records | Tap the Draft #26, type `/ K72 x BB b1200 f`, "Save" (M4-10-A10). | 3 / 1 / 12 | None |
-| 9 | T10: complete a hand, from the continuation bar | Preparation: "Record hand", type `AKo r2.5bb`, back control. Measured part: "Continue", type `BB c`, "Save". | 3 / 1 / 2 (measured part) | None |
-| 10 | T10: complete one item in place | "Hands", the Draft #26 in "To complete", "+ Result", "Lost" (M4-10-A4). | 4 / 0 / 0 | None |
-| 11 | T10: complete a hand with shorthand | "Hands", the Draft #26, "Complete", type `/ K72 x BB b1200 f`, "Save" (M4-10-A5). | 5 / 1 / 12 | None |
-| 12 | T10: add a past hand | "Hands", "Add a past hand", type `QQ r1k BTN c`, "Save" (M4-10-A12). | 4 / 1 / 7 | None |
-| 13 | T11: record a chip snapshot | "Chips" or the chip zone of the status bar, type `21.3k`, "Save snapshot" (M5-01-A2). | 3 / 1 / 5 | 30 seconds |
+| 3 | T02: sync the clock with a photo | In the situation "Before the start": the clock zone or "Scan clock", the shutter key, "Confirm and start timer". | 3 / 0 / 0 | None |
+| 4 | M2-10-sheet (ID of the prototype): use a structure sheet | Before the start: the clock zone, "Structure", "Scan sheet", the shutter key, "Use this structure". | 5 / 0 / 0 | None |
+| 5 | T03: a Level of the structure | Before the start: the clock zone or "Enter manually", "+" to L2, "Confirm and start timer". | 3 / 0 / 0 | None |
+| 6 | T03: a Level that is not in the structure | The structure ended at L11: the clock zone, type the SB 1200, "Confirm and start timer". | 3 / 1 / 4 | None |
+| 7 | T04: change the Level with "Next level" | In progress (L5): the clock zone, "Next level". | 2 / 0 / 0 | None |
+| 8 | T04: after the end of the structure | In progress at L10, the last Level: the clock zone, "Next level", type the SB 1000, "Confirm and start timer". | 4 / 1 / 4 | None |
+| 9 | T08: record a fold or skip a hand | Tap "Fold". The hole cards are not known. | 1 / 0 / 0 | None |
+| 10 | T08-cards (ID of the prototype): record a fold and add the hole cards | Tap "Fold", tap "+ Add cards", press 7, 2, o (M4-04-A9). | 3 / 1 / 3 | None |
+| 11 | T09: quick record of a hand and save | "Record hand", example hand 1 `AKo r2.5bb BB c`, "Save". | 3 / 1 / 10 | 30 seconds |
+| 12 | T09 | Example hand 2: `AQs r BB c / Q72 BB x b1200 BB f` | 3 / 1 / 19 | 30 seconds (data only) |
+| 13 | T09 | Example hand 3: `A♠K♦ r1k BTN c / K♥7♠2♦ b1200 BTN c / 5♣ b3k BTN c / 9♥ x BTN x / BTN K♣Q♣` | 3 / 1 / 43 | 30 seconds (data only) |
+| 14 | T10: complete a hand, from the last records | Tap the Draft #26, type `/ K72 x BB b1200 f`, "Save" (M4-10-A10). | 3 / 1 / 12 | None |
+| 15 | T10: complete a hand, from the continuation bar | Preparation: "Record hand", type `AKo r2.5bb`, back control. Measured part: "Continue", type `BB c`, "Save". | 3 / 1 / 2 (measured part) | None |
+| 16 | T10: complete one item in place | "Hands", the Draft #26 in "To complete", "+ Result", "Lost" (M4-10-A4). | 4 / 0 / 0 | None |
+| 17 | T10: complete a hand with shorthand | "Hands", the Draft #26, "Complete", type `/ K72 x BB b1200 f`, "Save" (M4-10-A5). | 5 / 1 / 12 | None |
+| 18 | T10: add a past hand | "Hands", "Add a past hand", type `QQ r1k BTN c`, "Save" (M4-10-A12). | 4 / 1 / 7 | None |
+| 19 | T11: record a chip snapshot | "Chips" or the chip zone of the status bar, type `21.3k`, "Save snapshot" (M5-01-A2). | 3 / 1 / 5 | 30 seconds |
 
-- Tasks 1 and 2 have the numbers of section 7.2 of Part 1. A tap in a box to type is not a user action: the typed field is the user action. Part 1 gives no number of key presses.
-
-- The numbers of task 2 are the fold (1 / 0 / 0) and the option of section 4.3 of Part 2 (2 / 1 / 3).
-- The preparation of task 7 is not measured. The time and the counts start at the tap on "Continue".
-- Task 8: at the start of the task, "To complete" is the segment that P09 showed last. Thus "Hands" opens "To complete", and the player taps the Draft #26 in the queue. Part 2 (section 4.3) gives 1 more tap when the player changes the segment.
-- Tasks 8, 9, and 10 have the numbers of section 4.3 of Part 2.
+- The tasks T01 to T04 and M2-10-sheet have the numbers of sections 7.2 and 3.10 of Part 1. A tap in a box to type is not a user action: the typed field is the user action. Part 1 gives no number of key presses.
+- The automatic change of the Level (T04) has 0 user actions and no test task. The entry "L5 with 5 seconds left" of the tool "State list" shows it.
+- The numbers of T08-cards are the fold (1 / 0 / 0) and the option of section 4.3 of Part 2 (2 / 1 / 3).
+- The preparation of T10 from the continuation bar is not measured. The time and the counts start at the tap on "Continue".
+- T10 in place: at the start of the task, "To complete" is the segment that P09 showed last. Thus "Hands" opens "To complete", and the player taps the Draft #26 in the queue. Part 2 (section 4.3) gives 1 more tap when the player changes the segment.
+- The tasks T10 from the last records, from the continuation bar, and in place have the numbers of section 4.3 of Part 2.
 
 Each test task starts with a new copy of the data of its sample situation.
 
@@ -475,8 +541,9 @@ Do one practice session before the measured session:
 
 ### Measurement
 
-- The time of a task starts when the start page shows (T08 and T08-cards), at the first user action (T01, T09, T11, and each T10 task that starts on P06 with a tap), or at the tap on "Continue" (T10 from the continuation bar).
-- The time stops at the end of the task: "Start tournament" on P03-A (T01), a record on P06, the complete hole cards of the card keys (T08-cards), "Save" on P07, a value of "+ Result" on P08 (T10 in place), or "Save snapshot" on P10 (T11).
+- The time of a task starts when the start page shows (T08 and T08-cards), at the first user action (T01 to T04, M2-10-sheet, T09, T11, and each T10 task that starts on P06 with a tap), or at the tap on "Continue" (T10 from the continuation bar).
+- The time stops at the end of the task: "Start tournament" on P03-A (T01), "Confirm and start timer" or "Next level" on P04 (T02 to T04), "Use this structure" (M2-10-sheet), a record on P06, the complete hole cards of the card keys (T08-cards), "Save" on P07, a value of "+ Result" on P08 (T10 in place), or "Save snapshot" on P10 (T11).
+- If the player leaves P04 with the back control before the end, a task of P04 gets the result "stopped".
 - If the player leaves P03-A before "Start tournament", the task T01 gets the result "stopped".
 - If the player leaves P10 before "Save snapshot", the task T11 gets the result "stopped".
 - One user action is one tap, or one typed field (Part 1, section 1.2).
@@ -491,7 +558,7 @@ Do one practice session before the measured session:
   - The task T11.
 - The results compare the time of each of these tasks with the limit.
 - For example hands 2 and 3, the results show the time and the comparison with the limit. These results are data for the Human. They are not a pass condition.
-- The T10 tasks have no time limit (P2-C22).
+- The T10 tasks have no time limit (P2-C22). The tasks T02 to T04 and M2-10-sheet have no time limit (Part 1, section 7.2).
 
 ### Copy the results
 

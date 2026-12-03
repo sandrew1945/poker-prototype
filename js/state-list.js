@@ -14,7 +14,8 @@
  * (state-list-hand-detail.js). A state of P09 or P10 can have "handList",
  * "chipsInput", and "chipNotice" (state-list-hands-chips.js). A state of P01,
  * P02, or P03 can have "accountView", "tournamentListView",
- * "tournamentInfoView", and "chipNotice" (state-list-tournaments.js). A later
+ * "tournamentInfoView", and "chipNotice" (state-list-tournaments.js). A state
+ * of P04 can have "clockView" (state-list-clock.js). A later
  * card adds the states of its pages with data only. All functions are pure.
  *
  * Sources: the drafts P01-account-v2-1 and -2, P02-tournament-list-v2-1 and
@@ -23,10 +24,13 @@
  * to -6, P09-hand-list-v2-1 and -2, and P10-chips-v2-1 to -3 (Part 2,
  * section 4.4), and the draft M8-01-save-failed-v2-1 (Part 3, section 5.3).
  */
+import { MS_PER_MINUTE } from './clock.js';
 import { deepCopy, deepFreeze, isObject } from './data-utils.js';
 import { createRoute } from './navigation.js';
 import { findAppPage, isAppPageId } from './page-map.js';
+import { SAMPLE_DATA } from './sample-data/index.js';
 import { CLOCK_STATUS, SITUATION_ID } from './situations.js';
+import { AUTOMATIC_CHANGE_STATE, CLOCK_PAGE_STATES, STRUCTURE_ENDED_CHANGES } from './state-list-clock.js';
 import { HAND_DETAIL_STATES } from './state-list-hand-detail.js';
 import { HAND_LIST_AND_CHIPS_STATES } from './state-list-hands-chips.js';
 import { TOURNAMENT_PAGE_STATES } from './state-list-tournaments.js';
@@ -44,17 +48,31 @@ const P07 = createRoute('P07');
 /** The time of the input of hand 28 in the drafts of Part 2. */
 const HAND_28_TIME = '16:17';
 const L5_BLINDS = Object.freeze({ smallBlind: 200, bigBlind: 400, ante: 400 });
+/**
+ * After "Next level" at L5 · 12:34: L6 with its full duration and the undo bar (SB-7). In the state list,
+ * the undo bar shows for one minute, so the Human can compare it with its draft. In the App, it shows for UNDO_BAR_MS.
+ */
+const UNDO_BAR_LISTED_MS = 60 * 1000;
 const UNDO_LEVEL_CHANGES = Object.freeze([
   { path: 'tournament.level', value: 'L6' },
-  { path: 'tournament.countdown', value: '30:00' },
   { path: 'tournament.blinds', value: { smallBlind: 300, bigBlind: 600, ante: 600 } },
-  { path: 'tournament.clock.undoLevelId', value: 'L5' },
-]);
-const STRUCTURE_ENDED_CHANGES = Object.freeze([
-  { path: 'tournament.level', value: 'L10' },
-  { path: 'tournament.countdown', value: '--:--' },
-  { path: 'tournament.blinds', value: { smallBlind: 800, bigBlind: 1600, ante: 1600 } },
-  { path: 'tournament.clock.status', value: CLOCK_STATUS.STRUCTURE_ENDED },
+  { path: 'tournament.clock.remainingMs', value: 30 * MS_PER_MINUTE },
+  {
+    path: 'tournament.clock.undo',
+    value: {
+      previous: {
+        level: 'L5',
+        blinds: L5_BLINDS,
+        status: CLOCK_STATUS.RUNNING,
+        nextLevelId: null,
+        endsAtMs: null,
+        remainingMs: 754 * 1000,
+        milestones: SAMPLE_DATA.part1.milestones,
+      },
+      untilMs: null,
+      showMs: UNDO_BAR_LISTED_MS,
+    },
+  },
 ]);
 /** The result strip of the one-tap fold of hand 27 (draft P06-A). */
 const FOLD_27_RESULT = Object.freeze({ handNumber: 27, kind: RECORD_KIND.FOLD, text: '', canUndo: true, isUpdate: false });
@@ -106,6 +124,7 @@ function p07State(stateId, name, draft, { changes = [] } = {}) {
 
 export const STATE_LIST = deepFreeze([
   ...TOURNAMENT_PAGE_STATES,
+  ...CLOCK_PAGE_STATES,
 
   statusBarState('SB-1', 'Normal', SITUATION_ID.IN_PROGRESS),
   statusBarState('SB-2', 'Before the start', SITUATION_ID.BEFORE_START),
@@ -115,6 +134,7 @@ export const STATE_LIST = deepFreeze([
   statusBarState('SB-6', 'Break', SITUATION_ID.BREAK),
   statusBarState('SB-7', 'Undo bar after "Next level"', SITUATION_ID.IN_PROGRESS, UNDO_LEVEL_CHANGES),
   statusBarState('SB-8', 'Structure ended', SITUATION_ID.IN_PROGRESS, STRUCTURE_ENDED_CHANGES),
+  AUTOMATIC_CHANGE_STATE,
 
   p06State('P06-A', 'Usual state, after a one-tap fold', {
     changes: [{ path: 'tournament.lastResult', value: FOLD_27_RESULT }],

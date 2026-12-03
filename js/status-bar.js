@@ -13,6 +13,7 @@
  */
 import { formatChips } from './amount.js';
 import { depthText } from './chips-labels.js';
+import { formatTimeLeft, isUndoBarShown, timeLeftMs } from './clock.js';
 import { displayPositionNames, shortPositionName } from './positions.js';
 import { CLOCK_STATUS } from './situations.js';
 import { findLevel } from './structure.js';
@@ -45,15 +46,16 @@ export const NOTICE_ACTION = Object.freeze({
 /**
  * Gives the content of the status bar for a tournament in progress.
  * @param {object} tournament - the tournament in progress
+ * @param {number | null} [nowMs] - the present time for the countdown (M2-07-R4); null for a clock that did not start
  * @returns {object} the texts of the three zones, the highlight, and the bars below
  *   (notices: [{ id, text, actions: [{ action, label, isMain, value? }] }])
  */
-export function buildStatusBar(tournament) {
+export function buildStatusBar(tournament, nowMs = null) {
   return {
-    ...clockZone(tournament),
+    ...clockZone(tournament, nowMs),
     ...positionZone(tournament),
     ...chipsZone(tournament),
-    notices: buildNotices(tournament),
+    notices: buildNotices(tournament, nowMs),
   };
 }
 
@@ -66,19 +68,31 @@ export function formatBlinds(blinds) {
   return [blinds.smallBlind, blinds.bigBlind, blinds.ante].map(formatChips).join('/');
 }
 
-function clockZone(tournament) {
+/**
+ * The clock zone (M2-07-R4, R5; M2-08-R8, R13). During a break, it shows the
+ * blinds of the Level after the break. A time left that is not known shows "--:--".
+ */
+function clockZone(tournament, nowMs) {
   const { clock } = tournament;
+  const time = formatTimeLeft(timeLeftMs(clock, nowMs));
   if (clock.status === CLOCK_STATUS.NOT_SYNCED) {
     return zone(STATUS_BAR_TEXT.NO_LEVEL, STATUS_BAR_TEXT.NO_TIME, STATUS_BAR_TEXT.CLOCK_LABEL, STATUS_BAR_TEXT.NOT_SYNCED, STATUS_BAR_TEXT.BLINDS_LABEL);
   }
   if (clock.status === CLOCK_STATUS.BREAK) {
-    const next = findLevel(tournament.structure, clock.nextLevelId);
-    return zone(STATUS_BAR_TEXT.BREAK, tournament.countdown, STATUS_BAR_TEXT.BREAK_CLOCK_LABEL, formatBlinds(next), `Next: ${next.id}`);
+    const next = breakNextLevel(tournament);
+    const nextLabel = `Next: ${next ? next.id : STATUS_BAR_TEXT.UNKNOWN}`;
+    return zone(STATUS_BAR_TEXT.BREAK, time, STATUS_BAR_TEXT.BREAK_CLOCK_LABEL, formatBlinds(next ?? tournament.blinds), nextLabel);
   }
   if (clock.status === CLOCK_STATUS.STRUCTURE_ENDED) {
     return zone(tournament.level, STATUS_BAR_TEXT.NO_TIME, STATUS_BAR_TEXT.STRUCTURE_ENDED_LABEL, formatBlinds(tournament.blinds), STATUS_BAR_TEXT.BLINDS_LABEL);
   }
-  return zone(tournament.level, tournament.countdown, STATUS_BAR_TEXT.CLOCK_LABEL, formatBlinds(tournament.blinds), STATUS_BAR_TEXT.BLINDS_LABEL);
+  return zone(tournament.level, time, STATUS_BAR_TEXT.CLOCK_LABEL, formatBlinds(tournament.blinds), STATUS_BAR_TEXT.BLINDS_LABEL);
+}
+
+/** The Level after a break, or null if the structure ends with the break. */
+function breakNextLevel(tournament) {
+  const { nextLevelId } = tournament.clock;
+  return nextLevelId ? findLevel(tournament.structure, nextLevelId) : null;
 }
 
 function zone(level, time, clockLabel, blinds, blindsLabel) {
@@ -114,13 +128,11 @@ function chipsZone(tournament) {
 
 /** During a break, the BB depth uses the BB of the next Level (Part 3: "24,000 = 30BB" at the break after L6). */
 function depthBigBlind(tournament) {
-  if (tournament.clock.status === CLOCK_STATUS.BREAK) {
-    return findLevel(tournament.structure, tournament.clock.nextLevelId).bigBlind;
-  }
-  return tournament.blinds.bigBlind;
+  const next = tournament.clock.status === CLOCK_STATUS.BREAK ? breakNextLevel(tournament) : null;
+  return next ? next.bigBlind : tournament.blinds.bigBlind;
 }
 
-function buildNotices(tournament) {
+function buildNotices(tournament, nowMs) {
   const notices = [];
   const setupNotice = buildSetupNotice(tournament);
   if (setupNotice) {
@@ -136,7 +148,8 @@ function buildNotices(tournament) {
       actions: [{ action: NOTICE_ACTION.STAGE_REVIEW, label: 'Stage review', isMain: true }],
     });
   }
-  if (tournament.clock.undoLevelId) {
+  // The undo bar after "Next level" shows for a short time, with no sound (M2-08-R12; SB-7).
+  if (isUndoBarShown(tournament.clock, nowMs)) {
     notices.push({
       id: 'undoLevel',
       text: `Now in ${tournament.level}`,

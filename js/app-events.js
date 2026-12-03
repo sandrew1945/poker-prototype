@@ -30,6 +30,17 @@ export const APP_EVENT = Object.freeze({
   TOURNAMENT_STARTED: 'tournamentStarted',
   /** P03-A: the player left the new tournament before "Start tournament". Details: text (""). */
   NEW_TOURNAMENT_LEFT: 'newTournamentLeft',
+  /**
+   * P04: "Confirm and start timer" after a scan or a manual input (T02, T03, T04).
+   * Details: method ("scan" or "manual"), level, smallBlind, bigBlind, ante, text.
+   */
+  CLOCK_SYNCED: 'clockSynced',
+  /** P04: "Next level" started the next Level or break (T04). Details: level, text. */
+  LEVEL_ADVANCED: 'levelAdvanced',
+  /** P04: "Use this structure" or a past structure replaced the structure. Details: source ("sheet" or "past"), text. */
+  STRUCTURE_REPLACED: 'structureReplaced',
+  /** P04: the player left the page with the back control. Details: text (""). */
+  CLOCK_PAGE_LEFT: 'clockPageLeft',
 });
 
 /** Where the player opened a Draft (the detail "source" of DRAFT_OPENED). */

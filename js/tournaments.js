@@ -11,10 +11,11 @@
  * All functions are pure.
  */
 import { readTypedAmount, readTypedWholeNumber } from './amount.js';
+import { notSyncedClock } from './clock.js';
 import { deepCopy } from './data-utils.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { blindsOf } from './structure.js';
-import { CLOCK_STATUS, TOURNAMENT_STATUS } from './tournament-status.js';
+import { TOURNAMENT_STATUS } from './tournament-status.js';
 
 /** The results of a tournament (M1-03-R7). The value is also the English text of the drafts. */
 export const TOURNAMENT_RESULT = Object.freeze({
@@ -44,7 +45,8 @@ export const MAX_NAME_LENGTH = 60;
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MAX_AMOUNT = 999_999_999;
 const DEFAULT_SEAT_COUNT = 9;
-const NOT_STARTED_COUNTDOWN = '30:00';
+/** The first entry of the change log of a new tournament (M2-04-R1: the default structure). */
+const DEFAULT_STRUCTURE_LOG_TEXT = 'Default structure used';
 
 // ---- The list of the tournaments --------------------------------------------
 
@@ -283,6 +285,7 @@ export function createTournament({ id, name, date, currency, buyIn, startChips, 
     result: null,
     prize: null,
     endTime: null,
+    changeLog: [{ time: startTime, text: DEFAULT_STRUCTURE_LOG_TEXT, mark: null }],
   };
   return withStartChips(created, startChips);
 }
@@ -418,10 +421,9 @@ function notStartedFields(structure) {
   const firstLevel = structure.levels[0];
   return {
     structure,
-    clock: { status: CLOCK_STATUS.NOT_SYNCED, nextLevelId: null, undoLevelId: null },
+    clock: notSyncedClock(),
     table: { isSet: false, isPositionToCalibrate: false, seatCount: DEFAULT_SEAT_COUNT, heroSeat: null, buttonSeat: null, sitOutSeats: [] },
     level: firstLevel.id,
-    countdown: NOT_STARTED_COUNTDOWN,
     blinds: blindsOf(firstLevel),
     heroPosition: null,
     chips: null,
@@ -433,6 +435,11 @@ function notStartedFields(structure) {
     lastResult: null,
     continuationHandNumber: null,
     cardKeysHandNumber: null,
+    structureSource: { kind: 'default', copiedFromName: null, copiedFromDate: null },
+    isStructureChanged: false,
+    changeLog: [],
+    milestones: null,
+    clockStats: null,
   };
 }
 

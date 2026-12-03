@@ -9,9 +9,10 @@
  */
 import {
   closeCardKeys, createInitialAppState, currentPageRoute, currentTask, goBack, isMeasuring, isRouteAvailable, MODE,
-  navigateTo, recoverAfterReload, registerKeyPress, registerTap, sessionSnapshot,
+  navigateTo, recoverAfterReload, registerKeyPress, registerTap, sessionSnapshot, tickAppState,
 } from './app-state.js';
 import { closeOutOfChips, endTournamentFromQuestion, reBuy } from './chips-state.js';
+import { undoLevelChange } from './clock-page-state.js';
 import { saveReBuyAmount, skipReBuyAmount } from './tournament-info-state.js';
 import { buildChipNoticeModel } from './chips-model.js';
 import {
@@ -57,6 +58,12 @@ const CHIP_NOTICE_TRANSITIONS = Object.freeze({
 /** The ID of the typed field of the amount of a Re-buy in the measurement (P03-I). */
 const RE_BUY_AMOUNT_FIELD_ID = 'reBuyAmount';
 
+/**
+ * How often the shell keeps the clock current: the countdown of the status bar (M2-07-R4: each second),
+ * the automatic change of the Level (M2-08-R1), and the simulated readings of P04.
+ */
+const CLOCK_TICK_MS = 500;
+
 const NOTICE_ROUTES = Object.freeze({
   [NOTICE_ACTION.SCAN_CLOCK]: createRoute('P04'),
   [NOTICE_ACTION.ENTER_MANUALLY]: createRoute('P04'),
@@ -93,10 +100,25 @@ function start() {
   window.addEventListener('popstate', safely(onPopState));
   // A browser can block the storage for a file:// address. The data then stay until the page closes.
   setVisible(getElement('storage-notice'), !isBrowserStorageAvailable());
-  appState = loadStartState();
+  appState = tickAppState(loadStartState(), Date.now());
   saveAppState(appState);
   replaceHistoryEntry();
   render(null);
+  window.setInterval(safely(tickClock), CLOCK_TICK_MS);
+}
+
+/**
+ * Keeps the clock current. A change of the state (for example the next Level) shows the page again;
+ * else only the countdown of the status bar changes.
+ */
+function tickClock() {
+  const next = tickAppState(appState, Date.now());
+  if (next === appState) {
+    // Only the countdown changes. The other parts of the shell stay the same elements, so a tap is not lost.
+    renderStatusBar(statusBarModel(currentPageRoute(appState)));
+    return;
+  }
+  commit(next, { isHistorySynced: true });
 }
 
 /** Reads the kept state, applies the interruption rules, and opens the route of the address. */
@@ -123,7 +145,7 @@ function loadStartState() {
  */
 function commit(nextState, { isHistorySynced = false } = {}) {
   const previous = appState;
-  appState = nextState;
+  appState = tickAppState(nextState, Date.now());
   saveAppState(appState);
   const session = sessionSnapshot(appState);
   if (session) {
@@ -258,14 +280,23 @@ function renderShell(route) {
   );
   const showsToolsStrip = isAppPage && appState.mode === MODE.FREE;
   renderToolsStrip(showsToolsStrip ? findSituation(appState.situationId).name : null);
-  // A page can hide a bar in a state, for example P03 of an ended tournament (no status bar).
-  const page = pageFor(route.page);
-  const bars = page.shellBars ? page.shellBars(appState, route) : { statusBar: true, tabBar: true };
-  const statusBar = showsStatusBar(route.page, facts.isTournamentInProgress) && bars.statusBar;
-  renderStatusBar(statusBar ? buildStatusBar(activeTournament(appState.data)) : null);
-  renderTabBar(showsTabBar(route.page, facts.hasAccount) && bars.tabBar ? route.page : null);
+  renderStatusBar(statusBarModel(route));
+  renderTabBar(showsTabBar(route.page, facts.hasAccount) && shellBarsOf(route).tabBar ? route.page : null);
   const tournament = isAppPage && appState.data ? appState.data.tournament : null;
   renderShellChipNotice(buildChipNoticeModel(tournament, appState.chipNotice), { isLiveMain: route.page === PAGE_ID.LIVE_MAIN });
+}
+
+/** A page can hide a bar in a state, for example P03 of an ended tournament (no status bar). */
+function shellBarsOf(route) {
+  const page = pageFor(route.page);
+  return page.shellBars ? page.shellBars(appState, route) : { statusBar: true, tabBar: true };
+}
+
+/** The content of the status bar with the countdown now, or null if the page does not show the status bar. */
+function statusBarModel(route) {
+  const facts = sessionFacts(appState.data);
+  const isShown = showsStatusBar(route.page, facts.isTournamentInProgress) && shellBarsOf(route).statusBar;
+  return isShown ? buildStatusBar(activeTournament(appState.data), Date.now()) : null;
 }
 
 // ---- Shell controls --------------------------------------------------------
@@ -315,7 +346,13 @@ function handleNoticeAction(action) {
     openAppRoute(NOTICE_ROUTES[action]);
     return;
   }
-  // "Undo" of SB-7 and the position keys of SB-5: the cards for P04 and P05 connect them.
+  if (action === NOTICE_ACTION.UNDO_LEVEL) {
+    // "Undo" of the undo bar after "Next level" (SB-7, M2-08-R12).
+    const nowMs = Date.now();
+    commit(undoLevelChange(closeCardKeys(registerTap(appState, nowMs)), nowMs));
+    return;
+  }
+  // The position keys of SB-5: the card for P05 connects them.
   // A tap on a different control closes the card keys of P06 (M4-04-R13).
   commit(closeCardKeys(registerTap(appState, Date.now())));
   showToast(MESSAGES.notInPrototype);
