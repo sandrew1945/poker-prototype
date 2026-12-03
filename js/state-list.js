@@ -12,10 +12,13 @@
  * A state of P07 also has "draft": the input of the page (LISTED_DRAFT_KIND).
  * A state of P08 can have "detail": the panel or the dialog of the page
  * (state-list-hand-detail.js). A state of P09 or P10 can have "handList",
- * "chipsInput", and "chipNotice" (state-list-hands-chips.js). A later card adds
- * the states of its pages with data only. All functions are pure.
+ * "chipsInput", and "chipNotice" (state-list-hands-chips.js). A state of P01,
+ * P02, or P03 can have "accountView", "tournamentListView",
+ * "tournamentInfoView", and "chipNotice" (state-list-tournaments.js). A later
+ * card adds the states of its pages with data only. All functions are pure.
  *
- * Sources: the drafts SB-status-bar-v2-1 and -2 (Part 1), the drafts
+ * Sources: the drafts P01-account-v2-1 and -2, P02-tournament-list-v2-1 and
+ * -2, P03-tournament-info-v2-1 to -3, SB-status-bar-v2-1 and -2 (Part 1), the drafts
  * P06-live-main-v2-1 to -3, P07-hand-input-v2-1 to -4, P08-hand-detail-v2-1
  * to -6, P09-hand-list-v2-1 and -2, and P10-chips-v2-1 to -3 (Part 2,
  * section 4.4), and the draft M8-01-save-failed-v2-1 (Part 3, section 5.3).
@@ -26,6 +29,7 @@ import { findAppPage, isAppPageId } from './page-map.js';
 import { CLOCK_STATUS, SITUATION_ID } from './situations.js';
 import { HAND_DETAIL_STATES } from './state-list-hand-detail.js';
 import { HAND_LIST_AND_CHIPS_STATES } from './state-list-hands-chips.js';
+import { TOURNAMENT_PAGE_STATES } from './state-list-tournaments.js';
 import { RECORD_KIND } from './tournament.js';
 
 /** The kinds of the input of a listed state of P07. */
@@ -101,6 +105,8 @@ function p07State(stateId, name, draft, { changes = [] } = {}) {
 }
 
 export const STATE_LIST = deepFreeze([
+  ...TOURNAMENT_PAGE_STATES,
+
   statusBarState('SB-1', 'Normal', SITUATION_ID.IN_PROGRESS),
   statusBarState('SB-2', 'Before the start', SITUATION_ID.BEFORE_START),
   statusBarState('SB-5', 'Position to calibrate', SITUATION_ID.IN_PROGRESS, [

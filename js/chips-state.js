@@ -11,13 +11,11 @@
  */
 import { formatChips } from './amount.js';
 import { APP_EVENT, createAppEvent } from './app-events.js';
-import { CHIPS_FIELD_ID, goBack, isStorageFull, navigateTo, registerKeyPress, reportEvent } from './app-state.js';
+import { CHIPS_FIELD_ID, goBack, isStorageFull, registerKeyPress, reportEvent } from './app-state.js';
 import { addSnapshot, applyChipsKey, changeSnapshot, readChipsText, reBuyAmount, removeSnapshot } from './chips.js';
 import { chipsInputOf, leaveChipsInput } from './chips-view.js';
 import { clockTimeText } from './labels.js';
-import { createRoute } from './navigation.js';
-
-const TOURNAMENT_INFORMATION_ROUTE = createRoute('P03');
+import { openEndOfTournament } from './tournament-info-state.js';
 
 // ---- Input of a snapshot (P10-A, P10-E, P10-H, SF-2) -----------------------
 
@@ -168,7 +166,8 @@ export function closeOutOfChips(state) {
 
 /**
  * "Re-buy": adds a Buy-in with the amount of the last Buy-in (Part 1,
- * M1-01-R10, R11, M1-02-R6). The question closes.
+ * M1-01-R10, R11, M1-02-R6). The question closes. If the tournament has no
+ * Buy-in, the question shows the box of the amount (P03-I).
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
@@ -177,19 +176,22 @@ export function reBuy(state, nowMs) {
   const tournament = state.data ? state.data.tournament : null;
   const buyIn = tournament ? reBuyAmount(tournament) : null;
   if (!buyIn) {
-    return closeOutOfChips(state);
+    return tournament && state.chipNotice
+      ? { ...state, chipNotice: { ...state.chipNotice, isAmountOpen: true, hasAmountError: false } }
+      : closeOutOfChips(state);
   }
   const buyIns = [...tournament.buyIns, { time: clockTimeText(nowMs), amount: buyIn.amount }];
   return closeOutOfChips(withTournament(state, { ...tournament, buyIns }));
 }
 
 /**
- * "End tournament": opens the route of P03 (Part 1, M1-01-R12).
+ * "End tournament": opens P03 with the panel of the prize and the result
+ * (P03-F; Part 1, M1-01-R12, M1-03-R2).
  * @param {object} state - the state
  * @returns {object} the new state
  */
 export function endTournamentFromQuestion(state) {
-  return navigateTo(state, TOURNAMENT_INFORMATION_ROUTE);
+  return openEndOfTournament(state);
 }
 
 function snapshotAt(state, index) {

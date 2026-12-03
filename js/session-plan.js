@@ -19,8 +19,10 @@
  * "Poker PRD" (the four paths), section 4.3 of "Poker PRD Part 2" (the paths 1
  * and 2 use T09 with example hand 1), the card POKER-13 (T08 and T09), the
  * card POKER-27 (T08 with cards, and T10 from the last records and from the
- * continuation bar), and the card POKER-29 (T10 in place, with shorthand, and
- * for a past hand, and T11). All functions are pure.
+ * continuation bar), the card POKER-29 (T10 in place, with shorthand, and
+ * for a past hand, and T11), and the card POKER-30 (T01 with the default values,
+ * and with a Buy-in and starting chips; "Poker PRD Part 1", section 7.2).
+ * All functions are pure.
  */
 import { APP_EVENT } from './app-events.js';
 import { deepFreeze } from './data-utils.js';
@@ -29,6 +31,7 @@ import { TIMER_START, TIME_LIMIT_SECONDS } from './measurement.js';
 import { createRoute } from './navigation.js';
 import { SITUATION_ID } from './situations.js';
 
+const P02 = createRoute('P02');
 const P06 = createRoute('P06');
 /** The chips of the example of T11: "21.3k" (M5-01-A2). */
 const T11_CHIPS = 21300;
@@ -49,6 +52,11 @@ const TIMING_NOTES = Object.freeze({
 /** The Draft #26 of the sample data and its completion (Part 2, M4-10-A5 and M4-10-A10). */
 const DRAFT_26_TEXT = 'AKo r2.5bb BB c';
 const DRAFT_26_ADDED_TEXT = '/ K72 x BB b1200 f';
+
+/** T01 with a Buy-in and starting chips (M1-02-A1, M1-01-A13). */
+const T01_BUY_IN = 500;
+const T01_START_CHIPS = 20000;
+const T01_NAME = 'Make a tournament and open the on-site main screen';
 
 export const TEST_TASKS = deepFreeze([
   {
@@ -251,6 +259,24 @@ export const TEST_TASKS = deepFreeze([
     expected: { type: APP_EVENT.SNAPSHOT_SAVED, chips: T11_CHIPS },
     isInPaths: true,
   },
+  t01Task('default', 'Default values', 'Make a new tournament with the default values: tap "+ New tournament", then "Start tournament".', {
+    reference: null,
+    keySequence: [],
+    expected: { type: APP_EVENT.TOURNAMENT_STARTED, buyIn: null, startChips: null },
+    isInPaths: true,
+  }),
+  t01Task(
+    'buy-in-chips',
+    'With a Buy-in and starting chips',
+    'Make a new tournament: tap "+ New tournament". Type the Buy-in 500 and the starting chips 20000. ' +
+      'Then tap "Start tournament".',
+    {
+      reference: 'Buy-in 500 · Starting chips 20000',
+      keySequence: ['5', '0', '0', '2', '0', '0', '0', '0'],
+      expected: { type: APP_EVENT.TOURNAMENT_STARTED, buyIn: T01_BUY_IN, startChips: T01_START_CHIPS },
+      isInPaths: false,
+    },
+  ),
 ]);
 
 /** The test sets. A set without taskIds has all test tasks. */
@@ -263,6 +289,33 @@ export const TEST_SETS = deepFreeze([
 ]);
 
 export const DEFAULT_TEST_SET_ID = 'all';
+
+/**
+ * A test task T01: from the list of the tournaments (P02) to the on-site main screen (P06) of the new
+ * tournament (Part 1, section 7.2). It starts in the situation "Ended": no tournament is in progress.
+ * T01 has no time limit.
+ */
+function t01Task(variantId, variant, steps, { reference, keySequence, expected, isInPaths }) {
+  return {
+    id: `T01-${variantId}`,
+    taskId: 'T01',
+    name: T01_NAME,
+    variant,
+    instruction: `You are at the venue before the start of a tournament. ${steps}`,
+    reference,
+    keySequence,
+    situationId: SITUATION_ID.ENDED,
+    startRoute: P02,
+    conditions: {},
+    timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
+    endEvents: [APP_EVENT.TOURNAMENT_STARTED],
+    stopEvents: [APP_EVENT.NEW_TOURNAMENT_LEFT],
+    timeLimitSeconds: null,
+    expected,
+    isInPaths,
+  };
+}
 
 function t09Task(exampleId, variant, situation, reference, keySequence, isInPaths) {
   return {

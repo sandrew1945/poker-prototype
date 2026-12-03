@@ -12,7 +12,8 @@ import {
   CHIPS_TEXT, changeFromLastText, editTitleText, intervalTexts, lastSnapshotText, reBuyText, resultStripLines,
   snapshotRowText, typedChipsText, typedDepthText,
 } from './chips-labels.js';
-import { chipsInputOf } from './chips-view.js';
+import { CHIP_NOTICE_REASON, chipsInputOf } from './chips-view.js';
+import { INFO_TEXT, withCurrencyText } from './part1-labels.js';
 
 /** The kinds of a notice below "Chips now". */
 export const CHIPS_NOTICE = Object.freeze({ ERROR: 'error', INFO: 'info' });
@@ -125,31 +126,58 @@ export function buildEdit(tournament, edit) {
 /**
  * The notice after "Save snapshot" on the page before P10: the result strip of
  * the last snapshot (draft P10-C, M5-01-R6) and, after a snapshot of 0, the
- * question "Re-buy" or "End tournament" (draft P10-G, M5-01-R15).
+ * question "Re-buy" or "End tournament" (draft P10-G, M5-01-R15). The same
+ * question shows after a bust of Hero, with no result strip (Part 1, P03-E).
+ * When the tournament has no Buy-in, "Re-buy" shows the box of the amount (P03-I).
  * @param {object} tournament - the tournament
- * @param {{ isDialogOpen: boolean } | null} chipNotice - the notice of the state, or null
- * @returns {{ lines: string[], dialog: object | null } | null} the model, or null when no notice shows
+ * @param {{ isDialogOpen: boolean, reason?: string, isAmountOpen?: boolean, hasAmountError?: boolean } | null} chipNotice
+ *   the notice of the state, or null
+ * @returns {{ lines: string[] | null, dialog: object | null } | null} the model, or null when no notice shows
  */
 export function buildChipNoticeModel(tournament, chipNotice) {
   const snapshots = tournament && Array.isArray(tournament.chipSnapshots) ? tournament.chipSnapshots : [];
   const last = snapshots.at(-1);
-  if (!chipNotice || !last) {
+  const isBust = Boolean(chipNotice) && chipNotice.reason === CHIP_NOTICE_REASON.BUST;
+  if (!chipNotice || !tournament || (!last && !isBust)) {
     return null;
   }
-  const interval = reconcile(tournament).find((candidate) => candidate.toIndex === snapshots.length - 1) ?? null;
-  const lines = resultStripLines({ chips: last.chips, bigBlind: snapshotBigBlind(last, tournament.structure), interval });
-  const dialog = chipNotice.isDialogOpen
-    ? {
-        title: CHIPS_TEXT.OUT_OF_CHIPS,
-        question: CHIPS_TEXT.OUT_OF_CHIPS_QUESTION,
-        reBuyText: CHIPS_TEXT.RE_BUY,
-        reBuyDetail: reBuyText(reBuyAmount(tournament)),
-        endText: CHIPS_TEXT.END_TOURNAMENT,
-        keepText: CHIPS_TEXT.KEEP_SNAPSHOT_ONLY,
-        closeText: CHIPS_TEXT.CLOSE,
-      }
-    : null;
+  const lines = isBust ? null : snapshotLines(tournament, snapshots, last);
+  if (!chipNotice.isDialogOpen) {
+    return { lines, dialog: null };
+  }
+  const dialog = chipNotice.isAmountOpen ? buildReBuyAmountDialog(tournament, chipNotice) : buildQuestion(tournament, isBust);
   return { lines, dialog };
+}
+
+function snapshotLines(tournament, snapshots, last) {
+  const interval = reconcile(tournament).find((candidate) => candidate.toIndex === snapshots.length - 1) ?? null;
+  return resultStripLines({ chips: last.chips, bigBlind: snapshotBigBlind(last, tournament.structure), interval });
+}
+
+function buildQuestion(tournament, isBust) {
+  return {
+    kind: 'question',
+    title: CHIPS_TEXT.OUT_OF_CHIPS,
+    question: CHIPS_TEXT.OUT_OF_CHIPS_QUESTION,
+    reBuyText: CHIPS_TEXT.RE_BUY,
+    reBuyDetail: reBuyText(reBuyAmount(tournament)),
+    endText: CHIPS_TEXT.END_TOURNAMENT,
+    keepText: isBust ? CHIPS_TEXT.UNDO_BUST : CHIPS_TEXT.KEEP_SNAPSHOT_ONLY,
+    closeText: CHIPS_TEXT.CLOSE,
+  };
+}
+
+/** The amount of a Re-buy when the tournament has no Buy-in (draft P03-I, M1-02-R6). */
+function buildReBuyAmountDialog(tournament, chipNotice) {
+  return {
+    kind: 'amount',
+    title: INFO_TEXT.RE_BUY,
+    label: withCurrencyText(INFO_TEXT.AMOUNT, tournament.currency),
+    placeholder: INFO_TEXT.AMOUNT,
+    errorText: chipNotice.hasAmountError ? INFO_TEXT.AMOUNT_NOT_VALID : null,
+    skipText: INFO_TEXT.SKIP,
+    saveText: INFO_TEXT.SAVE,
+  };
 }
 
 /** The notices below "Chips now": the error (P10-E), the kept value (P10-H), or the failed save (SF-2). */

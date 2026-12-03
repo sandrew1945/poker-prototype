@@ -9,9 +9,10 @@
  */
 import {
   closeCardKeys, createInitialAppState, currentPageRoute, currentTask, goBack, isMeasuring, isRouteAvailable, MODE,
-  navigateTo, recoverAfterReload, registerTap, sessionSnapshot,
+  navigateTo, recoverAfterReload, registerKeyPress, registerTap, sessionSnapshot,
 } from './app-state.js';
 import { closeOutOfChips, endTournamentFromQuestion, reBuy } from './chips-state.js';
+import { saveReBuyAmount, skipReBuyAmount } from './tournament-info-state.js';
 import { buildChipNoticeModel } from './chips-model.js';
 import {
   createRoute, formatRoute, HOME_ROUTE, parseRoute, planHistorySync, previousRoute, routesEqual,
@@ -22,7 +23,9 @@ import { activeTournament, findSituation, sessionFacts } from './situations.js';
 import { buildStatusBar, NOTICE_ACTION } from './status-bar.js';
 import { isBrowserStorageAvailable, loadAppState, saveAppState, saveSession } from './storage.js';
 import { allToolPages, toolPageFor } from './tools/index.js';
-import { CHIP_NOTICE_CONTROL, renderShellChipNotice } from './ui/chip-notice-view.js';
+import {
+  CHIP_NOTICE_CONTROL, RE_BUY_AMOUNT_INPUT_ID, readReBuyAmount, renderShellChipNotice,
+} from './ui/chip-notice-view.js';
 import { getElement, onDataClick, setVisible, showToast } from './ui/dom.js';
 import { renderStatusBar, renderTabBar, renderTestBanner, renderToolsStrip } from './ui/shell-view.js';
 import { startViewportSync } from './ui/viewport.js';
@@ -38,12 +41,21 @@ const STATUS_ZONE_ROUTES = Object.freeze({
   'status-chips': createRoute('P10'),
 });
 
-/** The controls of the question after a snapshot of 0 (draft P10-G). */
+/**
+ * The controls of the question after a snapshot of 0 or a bust (drafts P10-G
+ * and P03-E), and of the amount of a Re-buy (P03-I). Each gets the state after
+ * the tap, the time of the tap, and the typed amount.
+ */
 const CHIP_NOTICE_TRANSITIONS = Object.freeze({
   [CHIP_NOTICE_CONTROL.RE_BUY]: reBuy,
   [CHIP_NOTICE_CONTROL.END]: endTournamentFromQuestion,
   [CHIP_NOTICE_CONTROL.CLOSE]: closeOutOfChips,
+  [CHIP_NOTICE_CONTROL.AMOUNT_SAVE]: (state, nowMs, amountText) => saveReBuyAmount(state, amountText, nowMs),
+  [CHIP_NOTICE_CONTROL.AMOUNT_SKIP]: skipReBuyAmount,
 });
+
+/** The ID of the typed field of the amount of a Re-buy in the measurement (P03-I). */
+const RE_BUY_AMOUNT_FIELD_ID = 'reBuyAmount';
 
 const NOTICE_ROUTES = Object.freeze({
   [NOTICE_ACTION.SCAN_CLOCK]: createRoute('P04'),
@@ -246,9 +258,12 @@ function renderShell(route) {
   );
   const showsToolsStrip = isAppPage && appState.mode === MODE.FREE;
   renderToolsStrip(showsToolsStrip ? findSituation(appState.situationId).name : null);
-  const statusBar = showsStatusBar(route.page, facts.isTournamentInProgress);
+  // A page can hide a bar in a state, for example P03 of an ended tournament (no status bar).
+  const page = pageFor(route.page);
+  const bars = page.shellBars ? page.shellBars(appState, route) : { statusBar: true, tabBar: true };
+  const statusBar = showsStatusBar(route.page, facts.isTournamentInProgress) && bars.statusBar;
   renderStatusBar(statusBar ? buildStatusBar(activeTournament(appState.data)) : null);
-  renderTabBar(showsTabBar(route.page, facts.hasAccount) ? route.page : null);
+  renderTabBar(showsTabBar(route.page, facts.hasAccount) && bars.tabBar ? route.page : null);
   const tournament = isAppPage && appState.data ? appState.data.tournament : null;
   renderShellChipNotice(buildChipNoticeModel(tournament, appState.chipNotice), { isLiveMain: route.page === PAGE_ID.LIVE_MAIN });
 }
@@ -262,6 +277,18 @@ function bindShellControls() {
   onDataClick(getElement('tools-strip'), 'shell', safely(() => commit(navigateTo(appState, HOME_ROUTE))));
   onDataClick(getElement('storage-notice'), 'shell', () => setVisible(getElement('storage-notice'), false));
   onDataClick(getElement('chip-dialog'), 'chipNotice', safely(handleChipNoticeControl));
+  getElement('chip-dialog').addEventListener('input', safely(countReBuyAmountKey));
+}
+
+/** A key press in the box of the amount of a Re-buy counts in the measurement (P03-I). */
+function countReBuyAmountKey(event) {
+  if (event.target.id !== RE_BUY_AMOUNT_INPUT_ID) {
+    return;
+  }
+  const next = registerKeyPress(appState, RE_BUY_AMOUNT_FIELD_ID, Date.now());
+  if (next !== appState) {
+    commit(next);
+  }
 }
 
 /** A tap on a control of the question after a snapshot of 0 is a user action (draft P10-G). */
@@ -271,7 +298,7 @@ function handleChipNoticeControl(control) {
     return;
   }
   const nowMs = Date.now();
-  commit(transition(registerTap(appState, nowMs), nowMs));
+  commit(transition(registerTap(appState, nowMs), nowMs, readReBuyAmount()));
 }
 
 /** A tap on a control of the shell on an App page is a user action. */

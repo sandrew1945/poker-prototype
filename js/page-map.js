@@ -39,6 +39,8 @@ export const TOOL_PAGE_ID = Object.freeze({
 export const PAGE_ID = Object.freeze({
   ACCOUNT: 'P01',
   TOURNAMENTS: 'P02',
+  TOURNAMENT_INFO: 'P03',
+  TABLE: 'P05',
   LIVE_MAIN: 'P06',
   HAND_INPUT: 'P07',
   HAND_DETAIL: 'P08',
@@ -46,6 +48,9 @@ export const PAGE_ID = Object.freeze({
   CHIPS: 'P10',
   STAGE_REVIEW: 'P12',
   FRIENDS: 'P13',
+  EXPORT: 'P16',
+  TOURNAMENT_REVIEW: 'P18',
+  RESULT_CARD: 'P19',
 });
 
 const SAMPLE_HAND = '19';

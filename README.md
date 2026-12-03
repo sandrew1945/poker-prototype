@@ -14,13 +14,15 @@ The card POKER-25 made the base of the full prototype:
 - The sample data of the three PRD parts in one place, and five sample situations.
 - The status bar with the states SB-1, SB-2, SB-5, SB-6, SB-7, and SB-8 of the new drafts of Part 1.
 - The prototype tools: the home page, the state list, the conditions, and the results.
-- The general test mode. The card POKER-27 added three test tasks to the four test tasks of the card POKER-13. The card POKER-29 added four test tasks: three tasks T10 and the task T11 (see "Test sets").
+- The general test mode. The card POKER-27 added three test tasks to the four test tasks of the card POKER-13. The card POKER-29 added four test tasks: three tasks T10 and the task T11. The card POKER-30 added two test tasks T01 (see "Test sets").
 
 The card POKER-27 changed the pages P06 and P07 to the revised Part 2 and its new drafts (see "Pages P06 and P07"). Their text is in English.
 
 The card POKER-28 added the page P08 (see "Page P08").
 
 The card POKER-29 added the pages P09 and P10, and the notice of a save that failed (see "Pages P09 and P10").
+
+The card POKER-30 added the pages P01, P02, and P03 (see "Pages P01, P02, and P03").
 
 Each other page shows its page ID, its name, and the text "This page is not in the prototype yet." The later cards add these pages.
 
@@ -86,7 +88,7 @@ Rules of the build:
 | `js/structure.js` | The Levels, the breaks, and the clock times |
 | `js/status-bar.js` | The content of the status bar and of the bars below it |
 | `js/conditions.js` | The simulated conditions, for example "Network" |
-| `js/state-list.js` | The states of the tool "State list": the status bar, P06, and P07. It also adds the states of `js/state-list-hand-detail.js` (P08) and of `js/state-list-hands-chips.js` (P09, P10, and the save-failed notice). |
+| `js/state-list.js` | The states of the tool "State list": the status bar, P06, and P07. It also adds the states of `js/state-list-tournaments.js` (P01, P02, P03), of `js/state-list-hand-detail.js` (P08), and of `js/state-list-hands-chips.js` (P09, P10, and the save-failed notice). |
 | `js/session-plan.js` | The test tasks and the test sets |
 | `js/app-events.js` | The events that the pages report |
 | `js/measurement.js`, `js/results.js` | The measurement and the result rows |
@@ -101,10 +103,17 @@ Rules of the build:
 | `js/chips.js` | The logic of P10: the typed value, the snapshots, the BB depth, the reconciliation, and the chip curve |
 | `js/chips-labels.js`, `js/chips-model.js` | The English texts of P10 and the content of P10, of its result strip, and of the question after a snapshot of 0 |
 | `js/chips-view.js`, `js/chips-state.js` | The page state of P10 and of its notice, and the transitions of the controls of P10 |
+| `js/account.js`, `js/account-model.js`, `js/account-state.js` | P01: the nickname rule, the content of the page, and the transitions of its controls |
+| `js/tournaments.js` | The tournaments of the player: new tournament, end, open again, delete, Buy-ins, prize, and the typed values of P03 |
+| `js/summary.js` | The summary of P02 (M1-04): the counted tournaments, ITM%, FT%, Winner%, the amounts of each currency, and the period |
+| `js/tournament-list-model.js`, `js/tournament-list-state.js` | P02: the content of the page and the transitions of its controls |
+| `js/tournament-info-model.js`, `js/tournament-info-state.js` | P03: the content of the page and the transitions of its controls, and the amount of a Re-buy (P03-I) |
+| `js/part1-views.js`, `js/part1-labels.js` | The page states of P01, P02, and P03, and their English texts and formats |
+| `js/state-list-tournaments.js` | The 21 states of P01, P02, and P03 for the tool "State list" |
 | `js/storage.js` | The browser storage. If the browser does not keep a value, the value stays in memory until the page closes. |
 | `js/pages/` | The App pages. One file for each page, and `index.js` with the list of the pages. |
 | `js/tools/` | The pages of the prototype tools |
-| `js/ui/` | The code that shows the parts of the pages. `key-press.js` gives the keys that act at the touch start. `notice-view.js` gives the notice with the mark "!". |
+| `js/ui/` | The code that shows the parts of the pages. `key-press.js` gives the keys that act at the touch start. `notice-view.js` gives the notice with the mark "!". `part1-view.js` gives the parts that P01, P02, and P03 share. |
 | `tools/build.js` | The build command |
 | `tools/single-file-build.js` | The build: it joins the page, the styles, and the modules into one HTML file |
 | `package/poker-prototype.html` | The one HTML file. The build makes it. Do not change it by hand. |
@@ -116,8 +125,8 @@ Rules of the build:
 
 ### Add a page, a state, a test task, or a condition
 
-- Page: add a file in `js/pages/` and one line in `js/pages/index.js`. The page makes its section with `context.ensureSection()`.
-- State of the state list: add one entry in `STATE_LIST` of `js/state-list.js`. A state of P07 also has `draft`: the input of the page (`LISTED_DRAFT_KIND`). A state of P08 can have `detail`: the panel or the dialog (`js/hand-detail-view.js`). A state of P09 can have `handList` (the segment), and a state of P10 can have `chipsInput` (the input) and `chipNotice` (the notice after "Save snapshot"). A data change can set a field (`{ path, value }`), add an item to a list (`{ path, insertAt, value }`), or remove one (`{ path, removeAt }`).
+- Page: add a file in `js/pages/` and one line in `js/pages/index.js`. The page makes its section with `context.ensureSection()`. A page can hide the status bar or the tab bar in a state with `shellBars()`, for example P03 of an ended tournament.
+- State of the state list: add one entry in `STATE_LIST` of `js/state-list.js`. A state of P01, P02, or P03 can have `accountView`, `tournamentListView`, or `tournamentInfoView` (`js/part1-views.js`). A state of P07 also has `draft`: the input of the page (`LISTED_DRAFT_KIND`). A state of P08 can have `detail`: the panel or the dialog (`js/hand-detail-view.js`). A state of P09 can have `handList` (the segment), and a state of P10 can have `chipsInput` (the input) and `chipNotice` (the notice after "Save snapshot"). A data change can set a field (`{ path, value }`), add an item to a list (`{ path, insertAt, value }`), or remove one (`{ path, removeAt }`).
 - Test task: add one entry in `TEST_TASKS` of `js/session-plan.js`. If the page reports a new event, add it in `js/app-events.js` and call `reportEvent()` from the page. A test task can have `startHandList`: the segment that P09 showed last at the start of the task.
 - Condition: add one entry in `CONDITIONS` of `js/conditions.js`.
 
@@ -318,6 +327,58 @@ The pages use the revised "Poker PRD Part 2" and its new drafts `P09-hand-list-v
 - P08 does not show the net results of the hands #7 and #10, because the prototype has no standard record for their texts.
 - A save that failed applies only to "Save" on P07 and to "Save snapshot" on P10. The other saves, for example the back control of P07, do not fail.
 
+## Pages P01, P02, and P03
+
+The pages use the revised "Poker PRD Part 1" and its new drafts `P01-account-v2-1` and `-2`, `P02-tournament-list-v2-1` and `-2`, and `P03-tournament-info-v2-1` to `-3`. The text of the pages comes from the tables of the texts below the drafts. The route of P03 has the ID of the tournament, for example `#/P03/tournament-2026-11-28`. The route `#/P03/new` is the new tournament (P03-A).
+
+### P01 Account
+
+- Without an account, P01 shows "Sign up" or "Sign in" (P01-A, P01-C). The box "Sign-in method" has no control, because the sign-in method has no decision.
+- The prototype has no account server. The account is only the nickname, and it stays in the browser. P01 asks for no personal data.
+- A nickname has 2 to 16 characters: letters and digits (the hint of the drafts). The nicknames of the sample friends of Part 3 are taken, for example "Leo88". The page then shows "This nickname is taken. Use a different one." (P01-E).
+- After the sign-up or the sign-in, the App shows P02 (M10-01-R3). The sign-in gives the sample account "Jay".
+- With the condition "Network: Off", "Sign up" and "Sign in" are not available (P01-F). With the condition "Sign-in: Fails", "Sign in" shows "Sign-in failed" (P01-C).
+- With an account, P01 is the profile (P01-B): the third entry of the tab bar. "Edit" opens the edit of the nickname (P01-D). After a message, "Save" is not available until the text changes (P01-E). Without a network, the nickname does not change.
+- "Privacy notice" shows a short message of the prototype, because the PRD gives no text for it.
+- P01 has no "Sign out" and no "Delete account". They have no decision.
+
+### P02 Tournament list
+
+- The card "In progress" shows the name, the game, the Level, the blinds, and the recorded hands. "Continue" opens P06. A tap on the card opens P03 of the tournament.
+- The summary counts the ended tournaments with a recorded prize (M1-04). It shows the tournaments, the cashes, ITM%, FT%, Winner%, and one group of amounts for each currency. It does not add amounts of different currencies. It shows the number of ended tournaments that it does not count.
+- The selector of the period opens P02-C: "All tournaments" or "Date range" with "From" and "To". "Apply" changes only the summary. The list does not change. Dates that are not valid show a message.
+- "Ended" lists the ended tournaments, the newest first. A row shows the Buy-in, the prize, and the net result with the currency. A row opens P03.
+- "+ New tournament" opens P03-A. With a tournament in progress, it shows the question P02-F first. "End it and start a new one" shows the panel of the end (P03-F) of that tournament, then P03-A (P1-Q31). "Cancel" changes nothing.
+- With no tournament, P02 shows "No tournaments" (P02-B). With no ended tournament, P02 shows no summary.
+
+### P03 Tournament information
+
+- P03-A: the name ("2026-12-02 MTT NLH" for a tournament of today), the date of today, the game "NLH MTT", the currency of the newest tournament, the optional Buy-in, and the optional starting chips. "Start tournament" saves the tournament and shows P06. The back control of P06 then opens P02. The new tournament has the default structure. Its clock is not synced and its table is not set (SB-2).
+- The starting chips make the first chip snapshot "Starting chips" (M5-01-R14). A Buy-in that is negative or not a number shows a message, and the App makes no tournament.
+- P03-B and P03-C: the basic record, the Buy-ins, the prize, and the financial summary. "Entries" shows only when the tournament has a value. P03 of the tournament in progress shows the status bar. P03-A, the edit, and an ended tournament do not show it.
+- "Edit" and the row "Starting chips" open the edit (P03-H): name, date, starting chips, and currency. The list of the currencies has USD, EUR, and CNY. A change of the currency does not convert the amounts.
+- A row of a Buy-in opens the panel P03-D: "Delete this Buy-in" (no confirmation) and "Save". "+ Add a Buy-in" opens the same panel with no delete key. A new Buy-in has the time of the save.
+- "End tournament" opens P03-F: the prize, the result ("No final table" is the default), "Skip", and "End tournament". An empty prize is "not recorded", the same as "Skip". The rows "Prize" and "Result" open the same fields later, with "Save". During the tournament, the panel has only the prize.
+- An ended tournament has "Tournament review" (route of P18), "Result card" (route of P19), "Open again", "Export" (route of P16), and the link "Delete tournament".
+- "Open again" sets the tournament in progress. Its data do not change. If a different tournament is in progress, the App shows "Only one tournament can be in progress." and nothing changes.
+- "Delete tournament" shows the confirmation P03-G with the number of recorded hands. "Delete" removes the tournament and shows P02 with the new list and the new summary.
+- The question "You are out of chips" after a bust (P03-E) is the question of P10-G. Its close control says "Close this window to undo the bust." When the tournament has no Buy-in, "Re-buy" asks for the amount (P03-I): "Skip" closes the question, and "Save" adds the Buy-in. "End tournament" opens P03-F. In this card, P03-E and P03-I open only from the tool "State list". The card for P05 connects them to "Bust" on the Hero seat.
+
+### Sample data of P01, P02, and P03
+
+- Each situation with an account has 14 ended sample tournaments. The 6 tournaments of the drafts are in November. The draft gives no date for "Side Event": the prototype uses 2026-11-14.
+- 8 more tournaments are in September and October (`earlierTournaments` in `js/sample-data/part1.js`). With them, the summary of all tournaments gives the numbers of the draft P02-A in the situation "In progress": 13 counted, 1 not counted, 3 cashes, ITM% 23%, FT% 8%, and Winner% 0%.
+- The period 2026-11-01 to 2026-11-30 gives the numbers of the draft P02-D: 5 counted, 2 cashes, 40%, 20%, and 0%.
+- In the situation "Ended", the tournament "2026-11-28 MTT NLH" is also ended with a prize of USD 2,400. Thus the summary counts 14 tournaments.
+- The states P02-D and P02-E remove the tournament in progress, because the drafts show no card "In progress".
+- An ended sample tournament has no records in the prototype: "Hands recorded" is 0. After "Open again", it has no records.
+
+### Limits of P01, P02, and P03
+
+- The prototype has no clock sync, so a new tournament has no "Entries".
+- The date fields use the date control of the browser. The browser shows the date in its own format.
+- The routes of P05, P16, P18, and P19 show "This page is not in the prototype yet." until the cards for these pages make them.
+
 ## Prototype tools
 
 The prototype tools are not pages of the App. Each tool has the mark "Prototype tool", an amber color, and a dashed border.
@@ -327,7 +388,7 @@ The prototype tools are not pages of the App. Each tool has the mark "Prototype 
 | Home page | Select a sample situation for the free mode, or a test set for the test mode. Open the other tools. |
 | Strip "Tools" | In the free mode, the strip at the top of each App page has the control "Tools". It opens the home page. |
 | State list | A tap on a state opens its page in that state, with a new copy of the sample data. |
-| Conditions | Set a simulated condition of the free mode: "Network" ("On" or "Off") and "Phone storage" ("Available" or "Full"). |
+| Conditions | Set a simulated condition of the free mode: "Network" ("On" or "Off"), "Phone storage" ("Available" or "Full"), and "Sign-in" ("Succeeds" or "Fails"). |
 | Results | The results of the test sessions. |
 
 ### Sample situations
@@ -338,7 +399,7 @@ The prototype tools are not pages of the App. Each tool has the mark "Prototype 
 | Before the start | Account "Jay", new tournament "2026-11-28 MTT NLH", clock not synced, table not set, no record | P06 |
 | In progress (default) | L5, 12:34, 200/400/400, CO, 24,000 (60BB), records #1 to #27 | P06 |
 | Break | The break after L6 | P06 |
-| Ended | The tournament is ended, records #1 to #102, result "Final table" | P02 |
+| Ended | The tournament is ended, records #1 to #102, result "Final table". No tournament is in progress. | P02 |
 
 ### Free mode
 
@@ -360,29 +421,33 @@ A test set shows on the home page when the prototype has its test tasks.
 
 | Set | PRD tasks | Shows now |
 |---|---|---|
-| All tasks | Each test task of the prototype | Yes: 11 test tasks |
+| All tasks | Each test task of the prototype | Yes: 13 test tasks |
 | Path 1 | T01, T02, T05, T09 | No |
 | Path 2 | T08, T09 | Yes: T08 and T09 with example hand 1 |
 | Path 3 | T02, T04 | No |
 | Path 4 | T14, T15 | No |
 
-A path has only the test tasks of section 4.3 of Part 2: T09 with example hand 1. A test task with an ID of the prototype is only in "All tasks".
+A path has only the test tasks of section 4.3 of Part 2: T09 with example hand 1. Path 1 has T01 with the default values. A test task with an ID of the prototype, and the task T01 with a Buy-in and starting chips, are only in "All tasks".
 
-The eleven test tasks at this time:
+The 13 test tasks at this time:
 
 | No. | Test task | Flow | User actions / typed fields / key presses | Time limit |
 |---|---|---|---|---|
-| 1 | T08: record a fold or skip a hand | Tap "Fold". The hole cards are not known. | 1 / 0 / 0 | None |
-| 2 | T08-cards (ID of the prototype): record a fold and add the hole cards | Tap "Fold", tap "+ Add cards", press 7, 2, o (M4-04-A9). | 3 / 1 / 3 | None |
-| 3 | T09: quick record of a hand and save | "Record hand", example hand 1 `AKo r2.5bb BB c`, "Save". | 3 / 1 / 10 | 30 seconds |
-| 4 | T09 | Example hand 2: `AQs r BB c / Q72 BB x b1200 BB f` | 3 / 1 / 19 | 30 seconds (data only) |
-| 5 | T09 | Example hand 3: `A♠K♦ r1k BTN c / K♥7♠2♦ b1200 BTN c / 5♣ b3k BTN c / 9♥ x BTN x / BTN K♣Q♣` | 3 / 1 / 43 | 30 seconds (data only) |
-| 6 | T10: complete a hand, from the last records | Tap the Draft #26, type `/ K72 x BB b1200 f`, "Save" (M4-10-A10). | 3 / 1 / 12 | None |
-| 7 | T10: complete a hand, from the continuation bar | Preparation: "Record hand", type `AKo r2.5bb`, back control. Measured part: "Continue", type `BB c`, "Save". | 3 / 1 / 2 (measured part) | None |
-| 8 | T10: complete one item in place | "Hands", the Draft #26 in "To complete", "+ Result", "Lost" (M4-10-A4). | 4 / 0 / 0 | None |
-| 9 | T10: complete a hand with shorthand | "Hands", the Draft #26, "Complete", type `/ K72 x BB b1200 f`, "Save" (M4-10-A5). | 5 / 1 / 12 | None |
-| 10 | T10: add a past hand | "Hands", "Add a past hand", type `QQ r1k BTN c`, "Save" (M4-10-A12). | 4 / 1 / 7 | None |
-| 11 | T11: record a chip snapshot | "Chips" or the chip zone of the status bar, type `21.3k`, "Save snapshot" (M5-01-A2). | 3 / 1 / 5 | 30 seconds |
+| 1 | T01: make a tournament and open the on-site main screen | On P02 of the situation "Ended": "+ New tournament", "Start tournament". | 2 / 0 / 0 | None |
+| 2 | T01, with a Buy-in and starting chips | "+ New tournament", type the Buy-in 500, type the starting chips 20000, "Start tournament". | 4 / 2 / 8 | None |
+| 3 | T08: record a fold or skip a hand | Tap "Fold". The hole cards are not known. | 1 / 0 / 0 | None |
+| 4 | T08-cards (ID of the prototype): record a fold and add the hole cards | Tap "Fold", tap "+ Add cards", press 7, 2, o (M4-04-A9). | 3 / 1 / 3 | None |
+| 5 | T09: quick record of a hand and save | "Record hand", example hand 1 `AKo r2.5bb BB c`, "Save". | 3 / 1 / 10 | 30 seconds |
+| 6 | T09 | Example hand 2: `AQs r BB c / Q72 BB x b1200 BB f` | 3 / 1 / 19 | 30 seconds (data only) |
+| 7 | T09 | Example hand 3: `A♠K♦ r1k BTN c / K♥7♠2♦ b1200 BTN c / 5♣ b3k BTN c / 9♥ x BTN x / BTN K♣Q♣` | 3 / 1 / 43 | 30 seconds (data only) |
+| 8 | T10: complete a hand, from the last records | Tap the Draft #26, type `/ K72 x BB b1200 f`, "Save" (M4-10-A10). | 3 / 1 / 12 | None |
+| 9 | T10: complete a hand, from the continuation bar | Preparation: "Record hand", type `AKo r2.5bb`, back control. Measured part: "Continue", type `BB c`, "Save". | 3 / 1 / 2 (measured part) | None |
+| 10 | T10: complete one item in place | "Hands", the Draft #26 in "To complete", "+ Result", "Lost" (M4-10-A4). | 4 / 0 / 0 | None |
+| 11 | T10: complete a hand with shorthand | "Hands", the Draft #26, "Complete", type `/ K72 x BB b1200 f`, "Save" (M4-10-A5). | 5 / 1 / 12 | None |
+| 12 | T10: add a past hand | "Hands", "Add a past hand", type `QQ r1k BTN c`, "Save" (M4-10-A12). | 4 / 1 / 7 | None |
+| 13 | T11: record a chip snapshot | "Chips" or the chip zone of the status bar, type `21.3k`, "Save snapshot" (M5-01-A2). | 3 / 1 / 5 | 30 seconds |
+
+- Tasks 1 and 2 have the numbers of section 7.2 of Part 1. A tap in a box to type is not a user action: the typed field is the user action. Part 1 gives no number of key presses.
 
 - The numbers of task 2 are the fold (1 / 0 / 0) and the option of section 4.3 of Part 2 (2 / 1 / 3).
 - The preparation of task 7 is not measured. The time and the counts start at the tap on "Continue".
@@ -410,8 +475,9 @@ Do one practice session before the measured session:
 
 ### Measurement
 
-- The time of a task starts when the start page shows (T08 and T08-cards), at the first user action (T09, T11, and each T10 task that starts on P06 with a tap), or at the tap on "Continue" (T10 from the continuation bar).
-- The time stops at the end of the task: a record on P06, the complete hole cards of the card keys (T08-cards), "Save" on P07, a value of "+ Result" on P08 (T10 in place), or "Save snapshot" on P10 (T11).
+- The time of a task starts when the start page shows (T08 and T08-cards), at the first user action (T01, T09, T11, and each T10 task that starts on P06 with a tap), or at the tap on "Continue" (T10 from the continuation bar).
+- The time stops at the end of the task: "Start tournament" on P03-A (T01), a record on P06, the complete hole cards of the card keys (T08-cards), "Save" on P07, a value of "+ Result" on P08 (T10 in place), or "Save snapshot" on P10 (T11).
+- If the player leaves P03-A before "Start tournament", the task T01 gets the result "stopped".
 - If the player leaves P10 before "Save snapshot", the task T11 gets the result "stopped".
 - One user action is one tap, or one typed field (Part 1, section 1.2).
 - One key press is one press of a key in a typed field. This includes the shortcut keys and the delete key.

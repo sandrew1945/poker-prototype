@@ -4,9 +4,14 @@
  *
  * To add a page, a later card adds its file and one line in PAGES. A page is
  * { id, sectionId, bind(context), render(context, { route, isEntering }),
- * leave?(context), back?(state, nowMs) }. A page that has no section in
- * index.html makes its section with context.ensureSection() in bind().
+ * leave?(context), back?(state, nowMs), shellBars?(state, route) }. A page that
+ * has no section in index.html makes its section with context.ensureSection()
+ * in bind(). shellBars gives { statusBar, tabBar }: false hides a bar that the
+ * page map shows, for example P03 of an ended tournament.
  */
+import { P01_PAGE } from './p01-account.js';
+import { P02_PAGE } from './p02-tournament-list.js';
+import { P03_PAGE } from './p03-tournament-info.js';
 import { P06_PAGE } from './p06-live-main.js';
 import { P07_PAGE } from './p07-hand-input.js';
 import { P08_PAGE } from './p08-hand-detail.js';
@@ -14,7 +19,7 @@ import { P09_PAGE } from './p09-hand-list.js';
 import { P10_PAGE } from './p10-chips.js';
 import { PLACEHOLDER_PAGE } from './placeholder-page.js';
 
-const PAGES = Object.freeze([P06_PAGE, P07_PAGE, P08_PAGE, P09_PAGE, P10_PAGE]);
+const PAGES = Object.freeze([P01_PAGE, P02_PAGE, P03_PAGE, P06_PAGE, P07_PAGE, P08_PAGE, P09_PAGE, P10_PAGE]);
 
 /**
  * Gives the page of an App page ID.

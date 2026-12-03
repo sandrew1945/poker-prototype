@@ -2514,3 +2514,619 @@ button.card:active {
 .chips-key-side {
   background: var(--color-line);
 }
+
+/* P01 Account, P02 Tournament list, and P03 Tournament information (drafts of "Poker PRD Part 1", section 7.3).
+   The body scrolls; a control at the bottom (P02) stays. A panel or a dialog covers the full App, as the drafts show. */
+
+.part1-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.part1-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 16px 16px;
+}
+
+.part1-footer {
+  padding: 8px 16px 10px;
+}
+
+.part1-footer .button-block {
+  margin-top: 0;
+}
+
+.part1-layer {
+  z-index: 6;
+}
+
+.part1-section {
+  margin-top: 8px;
+}
+
+.part1-section-label {
+  margin: 14px 0 6px;
+  color: var(--color-muted);
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.dialog-strong {
+  font-weight: bold;
+}
+
+/* Fields */
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-top: 12px;
+}
+
+.form-label {
+  display: block;
+  margin: 12px 0 5px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.form-field .form-label {
+  margin-top: 0;
+}
+
+.form-field .text-input {
+  flex: none;
+  width: 100%;
+}
+
+.text-input.is-read-only {
+  background: var(--color-panel);
+  color: var(--color-muted);
+}
+
+.form-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.form-hint {
+  margin: 6px 0 0;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.form-message {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+.form-message-mark {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-primary);
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.form-notice {
+  margin: 10px 0 0;
+}
+
+.part1-page > .form-notice {
+  margin: 0;
+}
+
+.form-notice .page-notice {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-accent-light);
+}
+
+.part1-page > .form-notice .page-notice {
+  border-width: 0 0 1px;
+  border-radius: 0;
+}
+
+.select-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 16px;
+  text-align: left;
+}
+
+.select-box.is-open {
+  border: 2px solid var(--color-accent);
+}
+
+.select-arrow {
+  color: var(--color-muted);
+}
+
+.select-list {
+  margin-top: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-surface);
+  font-size: 15px;
+  text-align: left;
+}
+
+.select-option:last-child {
+  border-bottom: 0;
+}
+
+.select-option.is-selected {
+  font-weight: bold;
+}
+
+.select-check {
+  color: var(--color-accent);
+}
+
+/* Rows with a label and a value. A row with a control has the arrow. */
+
+.value-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.value-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 15px;
+  text-align: left;
+}
+
+.value-row-label {
+  color: var(--color-muted);
+}
+
+.value-row-value {
+  margin-left: auto;
+  font-weight: bold;
+  text-align: right;
+}
+
+.row-arrow {
+  flex-shrink: 0;
+  color: var(--color-faint);
+  font-size: 20px;
+  line-height: 1;
+}
+
+/* P01 */
+
+.account-app-name {
+  margin: 18px 0 14px;
+  font-size: 26px;
+  text-align: center;
+}
+
+.account-segments {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+}
+
+.account-segment {
+  min-height: 38px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 15px;
+}
+
+.account-segment[aria-pressed="true"] {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: bold;
+}
+
+.sign-in-method {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 12px;
+  border: 1px dashed var(--color-faint);
+  border-radius: var(--radius);
+}
+
+.sign-in-method-bar {
+  height: 18px;
+  border-radius: 4px;
+  background: var(--color-panel);
+}
+
+.account-body .value-row {
+  margin-top: 10px;
+}
+
+.account-switch {
+  display: block;
+  margin: 12px auto 0;
+  font-size: 14px;
+}
+
+.nickname-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+}
+
+.nickname-label {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.nickname-value {
+  font-size: 24px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.nickname-card .button {
+  min-width: 80px;
+}
+
+/* P02 */
+
+.progress-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.progress-card-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+}
+
+.progress-card-name {
+  font-size: 16px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.progress-card-detail {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.progress-card-continue {
+  min-width: 96px;
+  min-height: 44px;
+}
+
+.summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.period-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 17px;
+  background: var(--color-surface);
+  font-size: 13px;
+}
+
+.period-chip.is-set {
+  border-color: var(--color-accent);
+  background: var(--color-accent-light);
+}
+
+.summary-box {
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.summary-counts,
+.summary-cells {
+  display: grid;
+  text-align: center;
+}
+
+.summary-counts {
+  grid-template-columns: repeat(5, 1fr);
+  padding: 10px 2px;
+}
+
+.summary-cells {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.summary-count,
+.summary-cell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.summary-count-value {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.summary-cell-value {
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.summary-count-label,
+.summary-cell-label {
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
+.summary-currency {
+  padding: 8px 8px;
+  border-top: 1px solid var(--color-line);
+}
+
+.summary-currency-head {
+  margin: 0 0 4px 4px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.summary-empty {
+  margin: 0;
+  padding: 10px;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.summary-note {
+  margin: 0;
+  padding: 0 10px 10px;
+}
+
+.summary-pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid var(--color-accent);
+  border-radius: 12px;
+  background: var(--color-accent-light);
+  color: var(--color-accent);
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.ended-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+}
+
+.ended-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ended-row-name {
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.ended-row-detail {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.ended-row-net {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.list-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.list-empty-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.period-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 15px;
+  text-align: left;
+}
+
+.period-option[aria-pressed="true"] {
+  font-weight: bold;
+}
+
+.period-option[aria-pressed="true"] .picker-radio {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 3px var(--color-surface);
+  background: var(--color-accent);
+}
+
+.period-range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* P03 */
+
+.buy-ins-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.add-buy-in {
+  border-radius: 16px;
+  padding: 0 12px;
+}
+
+.financial-box {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 10px 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  text-align: center;
+}
+
+.financial-cell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.financial-value {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.financial-label {
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
+.info-actions {
+  margin-top: 14px;
+}
+
+.info-pair {
+  margin-top: 10px;
+}
+
+.info-pair .button {
+  min-height: 46px;
+}
+
+.info-delete-link {
+  display: block;
+  margin: 12px auto 0;
+  font-size: 14px;
+}
+
+.result-options .chip {
+  flex: 1;
+  padding: 0 8px;
+}
+
+.form-dialog {
+  text-align: left;
+}
+
+.form-dialog-title {
+  text-align: center;
+}
+
+.form-dialog .form-field {
+  margin-top: 6px;
+}
+
+/* A main control that is not available is gray, as the drafts P01-E and P01-F show. */
+.part1-page .button-accent:disabled,
+.form-dialog .button-accent:disabled {
+  border-color: var(--color-line);
+  background: var(--color-panel);
+  color: var(--color-faint);
+  opacity: 1;
+}
+
+.value-row.is-link .value-row-label {
+  color: var(--color-text);
+}

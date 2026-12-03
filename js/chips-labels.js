@@ -49,6 +49,7 @@ export const CHIPS_TEXT = Object.freeze({
   RE_BUY: 'Re-buy',
   END_TOURNAMENT: 'End tournament',
   KEEP_SNAPSHOT_ONLY: 'Close this window to keep the snapshot only.',
+  UNDO_BUST: 'Close this window to undo the bust.',
 });
 
 const SEPARATOR = ' · ';

@@ -6,7 +6,7 @@ import {
   beginCurrentTask, countSystemKeyPress, createInitialAppState, currentPageRoute, endTestSessionEarly, goBack,
   isRouteAvailable, isValidAppState, leaveDraft, navigateTo, openContinuationDraft, openLastRecord, openListedState,
   openHandList, openNewDraft, openPastHandDraft, openRecordInput, pressCardKey, pressDraftKey, readCondition,
-  recoverAfterReload, registerTap,
+  recoverAfterReload, registerKeyPress, registerTap,
   reportEvent, resetFreeSession, returnToApp, saveDraft, selectPastHandAnchor, sessionSnapshot, setCondition,
   startFreeSession, startTestSession, syncDraftText, tapOneTapButton, toggleCardKeys, toggleImportant,
   togglePastHandPicker,
@@ -21,6 +21,10 @@ import { findTestTask, TEST_TASKS } from '../js/session-plan.js';
 import { SITUATION_ID } from '../js/situations.js';
 import { findListedState, STATE_LIST } from '../js/state-list.js';
 import { findRecord, RECORD_KIND } from '../js/tournament.js';
+import { startTournament } from '../js/tournament-info-state.js';
+import { defaultNewForm } from '../js/tournament-info-model.js';
+import { tapNewTournament } from '../js/tournament-list-state.js';
+import { dateOfTime } from '../js/tournaments.js';
 
 const START = 1_700_000_000_000;
 const P06 = createRoute('P06');
@@ -139,7 +143,24 @@ function doSnapshotTask(state, clock) {
   return tap(typed, clock, saveSnapshot);
 }
 
+/**
+ * Does a task T01: "+ New tournament", the typed fields of the form (one key press for each
+ * character, as the boxes of P03-A count them), then "Start tournament".
+ */
+function doNewTournamentTask(state, clock, typed = {}) {
+  const started = beginCurrentTask(state, clock.next());
+  const opened = tap(started, clock, tapNewTournament);
+  const pressed = Object.entries(typed).reduce(
+    (current, [fieldId, text]) => [...text].reduce((inner) => registerKeyPress(inner, `p03-${fieldId}`, clock.next()), current),
+    opened,
+  );
+  const form = { ...defaultNewForm(pressed.data, dateOfTime(clock.now())), buyIn: typed['buy-in'] ?? '', startChips: typed['start-chips'] ?? '' };
+  return tap(pressed, clock, (current, nowMs) => startTournament(current, form, nowMs));
+}
+
 const TASK_DOERS = Object.freeze({
+  'T01-default': (state, clock) => doNewTournamentTask(state, clock),
+  'T01-buy-in-chips': (state, clock) => doNewTournamentTask(state, clock, { 'buy-in': '500', 'start-chips': '20000' }),
   'T08-fold': doFoldTask,
   'T08-cards': doFoldCardsTask,
   'T10-last-records': doLastRecordsTask,
@@ -175,9 +196,25 @@ describe('a full test session with the set "All tasks"', () => {
 
   test('has one row for each test task, in order', () => {
     assert.deepEqual(rows.map((row) => row.testTaskId), [
-      'T08-fold', 'T08-cards', 'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records',
+      'T01-default', 'T01-buy-in-chips', 'T08-fold', 'T08-cards', 'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records',
       'T10-continuation-bar', 'T10-in-place', 'T10-shorthand', 'T10-past-hand', 'T11-snapshot',
     ]);
+  });
+
+  test('T01 with the default values gives 2 user actions and 0 typed fields (Part 1, section 7.2)', () => {
+    const row = rowOf('T01-default');
+    assert.deepEqual(rowNumbers(row), [2, 0, 0]);
+    assert.equal(row.matchesExpected, true);
+    assert.equal(row.result, TASK_RESULT.COMPLETED);
+    assert.equal(row.isWithinLimit, null);
+    assert.match(row.resultText, /^\d{4}-\d{2}-\d{2} MTT NLH$/);
+  });
+
+  test('T01 with a Buy-in and starting chips gives 4 user actions and 2 typed fields', () => {
+    const row = rowOf('T01-buy-in-chips');
+    assert.deepEqual(rowNumbers(row), [4, 2, 8]);
+    assert.equal(row.matchesExpected, true);
+    assert.match(row.resultText, / · Buy-in USD 500 · Starting chips 20,000$/);
   });
 
   test('T08 has 1 user action, 0 typed fields, and 0 key presses', () => {
@@ -271,7 +308,7 @@ describe('a full test session with the set "All tasks"', () => {
     assert.equal(pageOf(state), 'results');
     assert.equal(state.test.measurement, null);
     assert.ok(state.test.finishedAtMs > START);
-    assert.equal(sessionSnapshot(state).rows.length, 11);
+    assert.equal(sessionSnapshot(state).rows.length, 13);
     assert.equal(sessionSnapshot(state).setName, 'All tasks');
   });
 });
@@ -312,7 +349,7 @@ describe('the start of a test task', () => {
   test('"T10 in place" starts with "To complete" as the last segment of P09 (Part 2, section 4.3)', () => {
     const clock = createClock();
     const session = newSession(clock, 'all');
-    // The first task of "All tasks" (T08) has no page state of P09.
+    // The first task of "All tasks" (T01) has no page state of P09.
     assert.equal(beginCurrentTask(session, clock.next()).handList, null);
     const inPlaceSession = { ...session, test: { ...session.test, taskIds: ['T10-in-place'] } };
     const list = tap(beginCurrentTask(inPlaceSession, clock.next()), clock, (current) => openHandList(current, null));
@@ -679,7 +716,8 @@ describe('P06: "+ Add cards" and the card keys (M4-04-R13)', () => {
   test('a card key is a key press of one typed field; the tap on "+ Add cards" is a user action', () => {
     const clock = createClock();
     const session = newSession(clock, 'all');
-    const afterFold = doFoldTask(session, clock);
+    const foldSession = { ...session, test: { ...session.test, taskIds: ['T08-fold', 'T08-cards'] } };
+    const afterFold = doFoldTask(foldSession, clock);
     const state = doFoldCardsTask(afterFold, clock);
     assert.deepEqual(rowNumbers(state.test.rows[1]), [3, 1, 3]);
   });
@@ -734,7 +772,7 @@ describe('the start event of the task T10 from the continuation bar', () => {
   test('the preparation is not measured, and leaving P07 in the preparation does not stop the task', () => {
     const clock = createClock();
     let state = newSession(clock, 'all');
-    for (const testTaskId of state.test.taskIds.slice(0, 6)) {
+    for (const testTaskId of state.test.taskIds.slice(0, state.test.taskIds.indexOf('T10-continuation-bar'))) {
       state = doTask(state, clock, testTaskId);
     }
     state = beginCurrentTask(state, clock.next());

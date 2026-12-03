@@ -23,6 +23,13 @@ export const APP_EVENT = Object.freeze({
   SNAPSHOT_SAVED: 'snapshotSaved',
   /** P10: the player left the page before "Save snapshot". Details: text (the typed value, or ""). */
   CHIPS_INPUT_LEFT: 'chipsInputLeft',
+  /**
+   * P03-A: "Start tournament" made the tournament, and P06 shows it (T01).
+   * Details: tournamentId, buyIn (null if not typed), startChips (null if not typed), text.
+   */
+  TOURNAMENT_STARTED: 'tournamentStarted',
+  /** P03-A: the player left the new tournament before "Start tournament". Details: text (""). */
+  NEW_TOURNAMENT_LEFT: 'newTournamentLeft',
 });
 
 /** Where the player opened a Draft (the detail "source" of DRAFT_OPENED). */

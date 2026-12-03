@@ -9,10 +9,12 @@
  */
 import { deepFreeze, isObject } from './data-utils.js';
 
-export const CONDITION_ID = Object.freeze({ NETWORK: 'network', STORAGE: 'storage' });
+export const CONDITION_ID = Object.freeze({ NETWORK: 'network', STORAGE: 'storage', SIGN_IN: 'signIn' });
 export const NETWORK = Object.freeze({ ON: 'on', OFF: 'off' });
 /** The values of the condition "Phone storage" (card POKER-29; "Poker PRD Part 3", M8-01-R7). */
 export const STORAGE = Object.freeze({ AVAILABLE: 'available', FULL: 'full' });
+/** The values of the condition "Sign-in" (card POKER-30; "Poker PRD Part 1", M10-02-R6, draft P01-C). */
+export const SIGN_IN = Object.freeze({ SUCCEEDS: 'succeeds', FAILS: 'fails' });
 
 export const CONDITIONS = deepFreeze([
   {
@@ -34,6 +36,16 @@ export const CONDITIONS = deepFreeze([
       { id: STORAGE.FULL, label: 'Full' },
     ],
     defaultValue: STORAGE.AVAILABLE,
+  },
+  {
+    id: CONDITION_ID.SIGN_IN,
+    name: 'Sign-in',
+    description: 'Simulates the result of "Sign in" on P01. With "Fails", P01 shows "Sign-in failed" (P01-C).',
+    values: [
+      { id: SIGN_IN.SUCCEEDS, label: 'Succeeds' },
+      { id: SIGN_IN.FAILS, label: 'Fails' },
+    ],
+    defaultValue: SIGN_IN.SUCCEEDS,
   },
 ]);
 

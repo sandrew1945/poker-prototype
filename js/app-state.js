@@ -13,6 +13,7 @@
  * - handList: the segment of the page P09, or null (hand-list-model.js).
  * - chipsInput: the input of the page P10, or null (chips-view.js).
  * - chipNotice: the result strip and the question after "Save snapshot", or null (chips-view.js).
+ * - accountView, tournamentListView, tournamentInfoView: the page states of P01, P02, and P03, or null (part1-views.js).
  * - test: the test session, or null.
  *
  * Sources: "Poker PRD Part 2", M4-04, M4-09, M4-10, and section 4.3 (the
@@ -38,6 +39,7 @@ import { createDetailView, isValidDetailView } from './hand-detail-view.js';
 import { HAND_LIST_SEGMENT, handListViewOf, isValidHandListView } from './hand-list-model.js';
 import { findStandardRecord, missingItemsOf } from './hand-record.js';
 import { findAppPage, isAppPageId, PAGE_ID, TOOL_PAGE_ID } from './page-map.js';
+import { isValidPartOneViews, listedPartOneViews, withPartOneViewsClosed } from './part1-views.js';
 import { buildTaskRow, TASK_RESULT } from './results.js';
 import { findTestSet, findTestTask, matchesExpected, testTasksOfSet } from './session-plan.js';
 import { activeTournament, createSessionData, findSituation, isKnownSituation } from './situations.js';
@@ -46,9 +48,10 @@ import {
   buildHandContext, clearContinuation, findRecord, foldRecordText, pastHandContext, RECORD_KIND, recordOneTap,
   saveNewHand, savePastHand, setCardKeysOpen, setFoldCards, undoLastOneTap, updateHand,
 } from './tournament.js';
+import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
 
-/** Version 5 (card POKER-29): the states of the pages P09 and P10. A state of version 4 is not used. */
-export const STATE_VERSION = 5;
+/** Version 6 (card POKER-30): the page states of P01, P02, and P03. A state of version 5 is not used. */
+export const STATE_VERSION = 6;
 
 export const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
@@ -81,6 +84,9 @@ export function createInitialAppState() {
     handList: null,
     chipsInput: null,
     chipNotice: null,
+    accountView: null,
+    tournamentListView: null,
+    tournamentInfoView: null,
     test: null,
   };
 }
@@ -100,13 +106,14 @@ export function currentPageRoute(state) {
  * Opens a page. The current page goes into the trail. The card keys of P06
  * close, because the player tapped a different control (M4-04-R13). A panel
  * of P08 closes. The result strip of a snapshot goes. P10 opens with the input
- * (drafts P10-F and P10-I, note).
+ * (drafts P10-F and P10-I, note). The panels and the dialogs of P01 to P03 close.
  * @param {object} state - the state
  * @param {object} route - the route of the page
  * @returns {object} the new state
  */
 export function navigateTo(state, route) {
-  const opened = { ...withCardKeysClosed(state), handDetail: null, chipNotice: null, trail: pushRoute(state.trail, route) };
+  const closed = withPartOneViewsClosed(withCardKeysClosed(state));
+  const opened = { ...closed, handDetail: null, chipNotice: null, trail: pushRoute(state.trail, route) };
   if (route.page === PAGE_ID.CHIPS) {
     return { ...opened, chipsInput: enterChipsInput(opened.chipsInput) };
   }
@@ -146,12 +153,12 @@ export function selectHandListSegment(state, segment) {
  * The back control: goes to the page from which the player came. If the
  * player came from no page, it opens the parent page of the page map. On a
  * first-level page of the free mode, it opens the home page of the prototype.
- * The card keys of P06 close.
+ * The card keys of P06 close, and the panels and the dialogs of P01 to P03 close.
  * @param {object} currentState - the state
  * @returns {object} the new state
  */
 export function goBack(currentState) {
-  const state = { ...withCardKeysClosed(currentState), handDetail: null, chipNotice: null };
+  const state = { ...withPartOneViewsClosed(withCardKeysClosed(currentState)), handDetail: null, chipNotice: null };
   const trail = popToAvailableRoute(state, state.trail);
   if (trail !== null) {
     return { ...state, trail };
@@ -194,6 +201,9 @@ export function isRouteAvailable(state, route) {
   }
   if (route.page === PAGE_ID.HAND_LIST || route.page === PAGE_ID.CHIPS) {
     return Boolean(state.data.tournament);
+  }
+  if (route.page === PAGE_ID.TOURNAMENT_INFO) {
+    return route.param === NEW_TOURNAMENT_PARAM || findTournament(state.data, route.param) !== null;
   }
   return true;
 }
@@ -267,7 +277,8 @@ export function resetFreeSession(state) {
 /**
  * Opens a state of the tool "State list": its situation, its conditions, its
  * data changes, for P07 the input of the page, for P08 the panel or the dialog,
- * for P09 the segment, for P10 the input, and the notice after "Save snapshot".
+ * for P09 the segment, for P10 the input, the notice after "Save snapshot"
+ * (also the question after a bust, P03-E), and the page states of P01 to P03.
  * @param {object} listedState - the state of the list (see state-list.js)
  * @returns {object} the new state, at the page of the listed state
  */
@@ -279,7 +290,8 @@ export function openListedState(listedState) {
     conditions: normalizeConditions({ ...free.conditions, ...listedState.conditions }),
     handList: listedState.handList ? handListViewOf(listedState.handList) : null,
     chipsInput: listedState.chipsInput ? createChipsInput(listedState.chipsInput) : null,
-    chipNotice: listedState.chipNotice ? { isDialogOpen: Boolean(listedState.chipNotice.isDialogOpen) } : null,
+    chipNotice: listedState.chipNotice ? { ...listedState.chipNotice, isDialogOpen: Boolean(listedState.chipNotice.isDialogOpen) } : null,
+    ...listedPartOneViews(listedState),
   };
   const withDraft = listedState.draft ? { ...changed, draft: createListedDraft(changed.data.tournament, listedState.draft) } : changed;
   const session = listedState.detail
@@ -464,6 +476,9 @@ export function beginCurrentTask(state, nowMs) {
     handList: task.startHandList ? handListViewOf(task.startHandList) : null,
     chipsInput: null,
     chipNotice: null,
+    accountView: null,
+    tournamentListView: null,
+    tournamentInfoView: null,
     test: { ...state.test, measurement: startMeasurement(task.timerStart, nowMs) },
   };
   return { ...started, trail: startTrail(started, task.startRoute) };
@@ -885,12 +900,13 @@ export function isValidAppState(value) {
 
 // ---- Helpers ---------------------------------------------------------------
 
-/** The page states of P09 and P10, and the notice after "Save snapshot". */
+/** The page states of P01 to P03, P09, and P10, and the notice after "Save snapshot". */
 function isValidPageViews(value) {
   return (
     (value.handList === null || isValidHandListView(value.handList)) &&
     (value.chipsInput === null || isValidChipsInput(value.chipsInput)) &&
-    (value.chipNotice === null || isValidChipNotice(value.chipNotice))
+    (value.chipNotice === null || isValidChipNotice(value.chipNotice)) &&
+    isValidPartOneViews(value)
   );
 }
 
