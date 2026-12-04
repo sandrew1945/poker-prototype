@@ -4925,3 +4925,921 @@ button.card:active {
   font-size: 18px;
   font-weight: bold;
 }
+
+/* P13 Friends and P14 Chat (drafts P13-friends-v2-1 to -6 and P14-chat-v2-1 to -3 of "Poker PRD Part 3", section 5.3).
+   The panels and the dialogs cover the page. On P14, the input bar, "+ Hand", and "Send" are at the bottom (M7-02-R9). */
+
+.screen-social {
+  position: relative;
+}
+
+.screen-social .title-bar {
+  grid-template-columns: 120px 1fr 120px;
+}
+
+/* "+ Add friend" in the title bar of P13-A is a key with a frame (draft P13-A). */
+.screen-social .title-link {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font-weight: normal;
+  white-space: nowrap;
+}
+
+.social-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 16px 16px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.social-section {
+  margin: 14px 0 6px;
+  color: var(--color-muted);
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.social-empty,
+.social-note {
+  margin: 6px 0;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.social-notice {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--color-accent);
+  background: var(--color-accent-light);
+  font-size: 13px;
+}
+
+.social-notice-title {
+  font-weight: bold;
+}
+
+.social-notice-line {
+  color: var(--color-muted);
+}
+
+.avatar {
+  position: relative;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-panel);
+  overflow: hidden;
+}
+
+/* The head and the shoulders of a person, in gray tones. */
+.avatar::before,
+.avatar::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  border: 1px solid var(--color-muted);
+  transform: translateX(-50%);
+}
+
+.avatar::before {
+  top: 22%;
+  width: 34%;
+  height: 34%;
+  border-radius: 50%;
+}
+
+.avatar::after {
+  top: 64%;
+  width: 64%;
+  height: 50%;
+  border-radius: 50% 50% 0 0;
+}
+
+.avatar-large {
+  width: 72px;
+  height: 72px;
+}
+
+.count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--color-accent);
+  color: var(--color-on-primary);
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.tab {
+  position: relative;
+}
+
+.tab-badge {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 18px);
+}
+
+.more-key {
+  flex-shrink: 0;
+  min-width: 40px;
+  min-height: 36px;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.title-side .more-key {
+  border: 0;
+  font-size: 16px;
+}
+
+/* P13-A: requests, friends, notifications, and the block list */
+
+.request-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+}
+
+.request-card .button {
+  min-height: 38px;
+  padding: 0 8px;
+  font-size: 14px;
+}
+
+.request-card .avatar {
+  width: 34px;
+  height: 34px;
+}
+
+.request-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.friend-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.friend-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  background: transparent;
+  text-align: left;
+  /* Press and hold opens the menu of the friend (P13-C), not the menu of the browser. */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.friend-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.friend-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.friend-name {
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.friend-muted {
+  color: var(--color-faint);
+  font-size: 12px;
+}
+
+.friend-summary {
+  color: var(--color-muted);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.friend-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.friend-time {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.notification-settings {
+  display: flex;
+  flex-direction: column;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.switch-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.switch-subtext {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.switch {
+  flex-shrink: 0;
+  width: 50px;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: 15px;
+  background: var(--color-surface);
+}
+
+.switch[aria-checked="true"] {
+  background: var(--color-primary-pressed);
+}
+
+.switch-knob {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  transition: transform 0.15s;
+}
+
+.switch[aria-checked="true"] .switch-knob {
+  transform: translateX(20px);
+}
+
+.switch:disabled {
+  opacity: 0.4;
+}
+
+.system-off-part {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.system-off {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-accent-light);
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.system-off-text {
+  flex: 1;
+}
+
+.system-off-tool {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  color: var(--color-tool);
+  font-size: 12px;
+}
+
+.value-row-label.is-plain {
+  color: var(--color-text);
+}
+
+.blocked-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.blocked-row .friend-name {
+  flex: 1;
+}
+
+/* "+ Add friend": the methods, the search, the QR code, and the invite link */
+
+.add-tabs {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 10px;
+}
+
+.search-result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 10px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+}
+
+.search-result .friend-name {
+  flex: 1;
+}
+
+.search-none {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px dashed var(--color-faint);
+  border-radius: var(--radius);
+}
+
+.search-none-title {
+  font-weight: bold;
+}
+
+.qr-label {
+  margin: 16px 0 8px;
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: bold;
+  text-align: center;
+}
+
+.qr-frame {
+  width: 180px;
+  margin: 0 auto;
+  padding: 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.qr-code {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: var(--color-text);
+}
+
+.qr-nickname {
+  margin: 8px 0 2px;
+  font-size: 18px;
+  font-weight: bold;
+  text-align: center;
+}
+
+.qr-hint {
+  margin: 4px 0 8px;
+  color: var(--color-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.camera-notice {
+  margin-top: 10px;
+}
+
+.invite-title {
+  margin: 16px 0 10px;
+  font-weight: bold;
+}
+
+.invite-steps {
+  margin: 0 0 12px;
+  padding-left: 22px;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.9;
+}
+
+/* P13-H: the scan view. The prototype does not use the camera. */
+
+.scan-body {
+  text-align: center;
+}
+
+.scan-hint {
+  margin: 10px 0;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.scan-view {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 300px;
+  border: 0;
+  border-radius: var(--radius);
+  background: #333;
+}
+
+.scan-picture {
+  width: 150px;
+  padding: 10px;
+  outline: 3px solid var(--color-surface);
+  outline-offset: 10px;
+  background: var(--color-surface);
+}
+
+/* The panels and the dialogs of P13 and P14 */
+
+.social-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.social-layer.is-dialog {
+  justify-content: center;
+  padding: 0 var(--side-space);
+}
+
+.social-layer.is-full {
+  justify-content: stretch;
+  background: transparent;
+}
+
+.social-sheet {
+  max-height: 90%;
+  overflow-y: auto;
+  padding: 6px 16px 16px;
+  border-radius: 14px 14px 0 0;
+  background: var(--color-surface);
+}
+
+.social-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.social-sheet-close {
+  min-width: 40px;
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 26px;
+}
+
+.menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  background: transparent;
+  font-size: 16px;
+  text-align: left;
+}
+
+.menu-row:disabled {
+  opacity: 0.4;
+}
+
+.report-message {
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--color-panel);
+  font-size: 13px;
+}
+
+.report-reasons {
+  display: flex;
+  flex-direction: column;
+}
+
+.report-reason[aria-pressed="true"] {
+  font-weight: bold;
+}
+
+.social-details {
+  width: 100%;
+  min-height: 72px;
+  padding: 8px 10px;
+  resize: none;
+}
+
+.player-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 6px;
+}
+
+.player-name {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+/* The examples of system screens: the share sheet and the lock screen (P13-P). They are not pages of the App. */
+
+.system-mark {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.system-screen {
+  border-top: 3px dashed var(--color-tool);
+}
+
+.share-item {
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--color-panel);
+}
+
+.share-item-title {
+  font-weight: bold;
+}
+
+.share-item-link {
+  color: var(--color-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.share-targets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.share-target {
+  min-height: 56px;
+  padding: 4px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  font-size: 12px;
+}
+
+.lock-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px;
+  background: linear-gradient(#555, #222);
+  color: var(--color-on-primary);
+}
+
+.lock-time {
+  margin-top: 24px;
+  font-size: 56px;
+  font-weight: bold;
+  text-align: center;
+}
+
+.lock-date {
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.lock-notifications {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lock-notification {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--color-text);
+  text-align: left;
+}
+
+.lock-app-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--color-primary-pressed);
+  color: var(--color-on-primary);
+  font-weight: bold;
+}
+
+.lock-notification-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lock-notification-head {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.lock-notification-body {
+  font-weight: bold;
+}
+
+/* P14: the messages and the input bar */
+
+.chat-notice {
+  margin: 0;
+  padding: 6px 16px;
+  background: var(--color-accent-light);
+  font-size: 13px;
+}
+
+.chat-messages {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chat-message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 86%;
+  /* Press and hold on a message of the friend opens "Report this message" (P14-G), not the menu of the browser. */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.chat-message.is-own {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.chat-bubble {
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.chat-message.is-own .chat-bubble {
+  border-color: var(--color-panel);
+  background: var(--color-panel);
+}
+
+.chat-time {
+  margin: 2px 4px 6px;
+  color: var(--color-faint);
+  font-size: 11px;
+}
+
+.chat-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 6px;
+  font-size: 12px;
+}
+
+.chat-input-bar {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--color-line);
+  background: var(--color-surface);
+}
+
+.chat-input-bar .button {
+  min-height: 44px;
+}
+
+.chat-input {
+  min-width: 0;
+}
+
+/* The hand card (M7-03, M7-04): the card shapes and the texts of P08 in a compact layout (POKER-22, F28). */
+
+.hand-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 240px;
+  padding: 10px 12px 6px;
+  border: 1.5px solid var(--color-text);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.hand-card.is-queued {
+  border-style: dashed;
+}
+
+.hand-card-name {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.hand-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hand-card-context {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hand-card-line {
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.hand-card-stack {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.hand-card-board.is-unknown {
+  color: var(--color-faint);
+  font-size: 12px;
+}
+
+.hand-card-result {
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.hand-card-parsing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.spinner {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--color-line);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: ai-spin 1s linear infinite;
+}
+
+.hand-card-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+  background: transparent;
+  font-size: 13px;
+  text-align: left;
+}
+
+.hand-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0 2px;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+/* P14-E, P14-F: the full record of a card. The player cannot change it. */
+
+.card-record-sent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 13px;
+}
+
+.card-record-context {
+  margin-bottom: 8px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.card-record-name {
+  color: var(--color-text);
+  font-weight: bold;
+}
+
+.card-record-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+/* P14-D: the list "Recent hands" */
+
+.recent-hands {
+  display: flex;
+  flex-direction: column;
+}
+
+.recent-hand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  background: transparent;
+  text-align: left;
+}
+
+.recent-hand-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.recent-hand-marks {
+  display: flex;
+  gap: 4px;
+}
+
+.recent-hand-text {
+  font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
