@@ -14,7 +14,7 @@ The card POKER-25 made the base of the full prototype:
 - The sample data of the three PRD parts in one place, and five sample situations.
 - The status bar with the states SB-1, SB-2, SB-5, SB-6, SB-7, and SB-8 of the new drafts of Part 1.
 - The prototype tools: the home page, the state list, the conditions, and the results.
-- The general test mode. The card POKER-27 added three test tasks to the four test tasks of the card POKER-13. The card POKER-29 added four test tasks: three tasks T10 and the task T11. The card POKER-30 added two test tasks T01. The card POKER-31 added six test tasks of P04 (see "Test sets").
+- The general test mode. The card POKER-27 added three test tasks to the four test tasks of the card POKER-13. The card POKER-29 added four test tasks: three tasks T10 and the task T11. The card POKER-30 added two test tasks T01. The card POKER-31 added six test tasks of P04. The card POKER-32 added five test tasks of P05 and of the calibration bar (see "Test sets").
 
 The card POKER-27 changed the pages P06 and P07 to the revised Part 2 and its new drafts (see "Pages P06 and P07"). Their text is in English.
 
@@ -23,6 +23,8 @@ The card POKER-28 added the page P08 (see "Page P08").
 The card POKER-29 added the pages P09 and P10, and the notice of a save that failed (see "Pages P09 and P10").
 
 The card POKER-30 added the pages P01, P02, and P03 (see "Pages P01, P02, and P03").
+
+The card POKER-32 added the page P05, the position rules of the table, and the calibration bar SB-5 (see "Page P05").
 
 The card POKER-31 added the page P04 and the local clock of the tournament (see "Page P04"). The scan of the clock and the scan of a structure sheet are simulated.
 
@@ -96,9 +98,14 @@ Rules of the build:
 | `js/clock-page-state.js`, `js/structure-page-state.js` | The transitions of the controls of P04: the segment "Clock sync" (and "Undo" of the status bar) and the segment "Structure" |
 | `js/clock-page-model.js`, `js/structure-page-model.js`, `js/clock-labels.js` | The content of P04 and its English texts |
 | `js/state-list-clock.js` | The 20 states of P04 and the entry "L5 with 5 seconds left" for the tool "State list" |
+| `js/table-rules.js` | The position rules of the table: the seat states, the rotation, the Button and the blinds of the next hand (TDA Dead Button rules), Hero's position, the move of the Button after a hand, and the calibration |
+| `js/table-events.js` | The table events: bust, sit-out, left (empty), seat filled, back in seat, and change of Hero's seat; the undo, the edit, and the delete of an event |
+| `js/table-view.js`, `js/table-page-state.js` | The page state of P05 and the transitions of its controls and of the calibration bar SB-5 |
+| `js/table-page-model.js`, `js/table-labels.js` | The content of P05 and its English texts |
+| `js/state-list-table.js` | The 8 states of P05 for the tool "State list" |
 | `js/status-bar.js` | The content of the status bar and of the bars below it |
 | `js/conditions.js` | The simulated conditions, for example "Network" |
-| `js/state-list.js` | The states of the tool "State list": the status bar, P06, and P07. It also adds the states of `js/state-list-tournaments.js` (P01, P02, P03), of `js/state-list-clock.js` (P04), of `js/state-list-hand-detail.js` (P08), and of `js/state-list-hands-chips.js` (P09, P10, and the save-failed notice). |
+| `js/state-list.js` | The states of the tool "State list": the status bar, P06, and P07. It also adds the states of `js/state-list-tournaments.js` (P01, P02, P03), of `js/state-list-clock.js` (P04), of `js/state-list-table.js` (P05), of `js/state-list-hand-detail.js` (P08), and of `js/state-list-hands-chips.js` (P09, P10, and the save-failed notice). |
 | `js/session-plan.js` | The test tasks and the test sets |
 | `js/app-events.js` | The events that the pages report |
 | `js/measurement.js`, `js/results.js` | The measurement and the result rows |
@@ -123,7 +130,7 @@ Rules of the build:
 | `js/storage.js` | The browser storage. If the browser does not keep a value, the value stays in memory until the page closes. |
 | `js/pages/` | The App pages. One file for each page, and `index.js` with the list of the pages. |
 | `js/tools/` | The pages of the prototype tools |
-| `js/ui/` | The code that shows the parts of the pages. `key-press.js` gives the keys that act at the touch start. `notice-view.js` gives the notice with the mark "!". `part1-view.js` gives the parts that P01, P02, and P03 share. `clock-page-view.js` and `structure-page-view.js` show P04. |
+| `js/ui/` | The code that shows the parts of the pages. `key-press.js` gives the keys that act at the touch start. `notice-view.js` gives the notice with the mark "!". `part1-view.js` gives the parts that P01, P02, and P03 share. `clock-page-view.js` and `structure-page-view.js` show P04. `table-page-view.js` shows P05, and `press-hold.js` gives the press and hold on a seat. |
 | `tools/build.js` | The build command |
 | `tools/single-file-build.js` | The build: it joins the page, the styles, and the modules into one HTML file |
 | `package/poker-prototype.html` | The one HTML file. The build makes it. Do not change it by hand. |
@@ -136,7 +143,7 @@ Rules of the build:
 ### Add a page, a state, a test task, or a condition
 
 - Page: add a file in `js/pages/` and one line in `js/pages/index.js`. The page makes its section with `context.ensureSection()`. A page can hide the status bar or the tab bar in a state with `shellBars()`, for example P03 of an ended tournament.
-- State of the state list: add one entry in `STATE_LIST` of `js/state-list.js`. A state of P01, P02, or P03 can have `accountView`, `tournamentListView`, or `tournamentInfoView` (`js/part1-views.js`). A state of P07 also has `draft`: the input of the page (`LISTED_DRAFT_KIND`). A state of P08 can have `detail`: the panel or the dialog (`js/hand-detail-view.js`). A state of P09 can have `handList` (the segment), and a state of P10 can have `chipsInput` (the input) and `chipNotice` (the notice after "Save snapshot"). A state of P04 can have `clockView` (`js/clock-view.js`). A data change can set a field (`{ path, value }`), add an item to a list (`{ path, insertAt, value }`), or remove one (`{ path, removeAt }`).
+- State of the state list: add one entry in `STATE_LIST` of `js/state-list.js`. A state of P01, P02, or P03 can have `accountView`, `tournamentListView`, or `tournamentInfoView` (`js/part1-views.js`). A state of P07 also has `draft`: the input of the page (`LISTED_DRAFT_KIND`). A state of P08 can have `detail`: the panel or the dialog (`js/hand-detail-view.js`). A state of P09 can have `handList` (the segment), and a state of P10 can have `chipsInput` (the input) and `chipNotice` (the notice after "Save snapshot"). A state of P04 can have `clockView` (`js/clock-view.js`). A state of P05 can have `tableView` (`js/table-view.js`). A data change can set a field (`{ path, value }`), add an item to a list (`{ path, insertAt, value }`), or remove one (`{ path, removeAt }`).
 - Test task: add one entry in `TEST_TASKS` of `js/session-plan.js`. If the page reports a new event, add it in `js/app-events.js` and call `reportEvent()` from the page. A test task can have `startHandList`: the segment that P09 showed last at the start of the task. It can also have `startChanges`: data changes of its sample situation, with the form of the tool "State list".
 - Condition: add one entry in `CONDITIONS` of `js/conditions.js`.
 
@@ -439,6 +446,46 @@ The page uses the revised "Poker PRD Part 1" and its new drafts `P04-clock-sync-
 - The App does not save the start and the end of each Level and break for the stage review (M2-08-R15). The card for P12 uses them.
 - The time of the clock comes from the clock of the phone. The sample records keep the times of the drafts.
 
+## Page P05
+
+The page uses the revised "Poker PRD Part 1" and its new drafts `P05-table-position-v2-1` to `-3` and `SB-status-bar-v2-1`. The text of the page comes from the tables of the texts below the drafts.
+
+### Position rules
+
+- A seat has three states: occupied, empty, and sit-out. A sit-out seat is in the rotation. An empty seat is not in the rotation (M3-02-R5).
+- The position of Hero comes from the Button seat and from the seats in the rotation (M3-03). The names come from the table in section 4.3 of Part 1. The status bar shows "MP" for UTG+1 to UTG+3. The option lists show MP1 to MP3.
+- The Button moves after each record of a hand, a fold, or a skip. The undo of a one-tap record moves it back. A delete of a record and a past hand do not move the Button.
+- The table keeps the SB seat and the BB seat of the last hand. The next hand comes from them with the TDA Dead Button rules (M3-03-R11 to R13): the BB moves to the next player in the rotation, the SB is the BB seat of the last hand, and the Button is the SB seat of the last hand. An empty seat there gives a Dead SB or a Dead Button.
+- With a Dead SB or a Dead Button, the players before the Button get the names CO, HJ, LJ, and so on, from the Button backwards. Part 1 gives no names for this case.
+- The position keys of P07 (K1) use the number of players in the rotation (P07-E, P07-F).
+- The unit tests in `tests/table-rules.test.js` use the acceptance examples A1, A2, A3, and A10 to A13 of section 4.3.
+
+### P05 Table and position
+
+- Entries: the position zone of the status bar, and "Set up table" of the bar before the start (SB-2). If the table is not set, P05 shows the set-up (P05-A).
+- Set-up: the table size (6 to 10, default 9), and the three steps "1 Your seat", "2 Button seat", and "3 Seat states". After a tap on a seat in step 1 or 2, the page goes to the next step. A tap on a step goes back to it. In step 3, a tap on a seat changes its state: occupied, empty, sit-out.
+- "Button not known? Choose your position:" shows after the player selects the seat of Hero. A position gives the Button seat (P05-C, M3-01-A2).
+- "Done" saves the table and goes back to the page before. "Set up later" saves no table: the position is "—" (unknown).
+- Table events (P05-B): a tap on an occupied seat shows "Bust", "Sit out", and "Left (empty)". A tap on an event saves at once, and the page stays on P05. A tap on an empty seat records "seat filled", and a tap on a sit-out seat records "back in seat", at once (M3-02-R12).
+- Press and hold on a seat shows all the events of the seat (P05-F). A sit-out seat shows "Back in seat" and "Bust". The menu of the browser does not open. A second tap on the seat of an open menu closes the menu.
+- "Recent events" shows the events, the newest first. Two rows show, and the list scrolls. The newest row has "Undo" (P05-E). A tap on a row opens the edit (P05-G): "Time" and "Before hand". "Save" is not available while a value is not correct. "Delete event" has no confirmation (P1-Q32).
+- An event changes the table from the time of the event. The hands that the player recorded before do not change.
+- The menu of the Hero seat (P05-D): "Move table" opens the set-up with the same table size. "Change seat" shows P05-H: a tap on an empty seat is the new seat of Hero, and the old seat becomes empty. "Bust" shows the question of P03-E.
+- After a bust of Hero: "Re-buy" adds a Buy-in with the amount of the last Buy-in and opens the set-up (P05-A). With no earlier Buy-in, the amount of P03-I comes first. "End tournament" shows the end panel of P03-F. The close control removes the report of the bust: the table and the Buy-ins do not change.
+- Calibration: a tap on a position below "My position now" saves it and goes back to the page before (M3-04-A2). In the calibration bar SB-5, a tap on a position saves it at once, and the bar goes (M3-04-A1).
+
+### Sample data of P05
+
+- The sample table of POKER-20: 9 seats, Hero in seat 5, the Button in seat 6, and seat 3 sit-out. At the set-up, seat 7 was empty. The two table events are "14:40 · Before hand 18 · Seat 7 seat filled" and "15:02 · Before hand 24 · Seat 3 sit-out".
+- The states P05-E and P05-H have the event of the drafts "15:20 · Before hand 25 · Seat 4 bust". A new event gets the next hand of the sample tournament: hand 28.
+- The states P05-A and P05-C use the situation "Before the start". Its clock is not synced, so the status bar shows SB-2. The drafts show a status bar with L1.
+
+### Limits of P05
+
+- Part 1 gives no time after which the position becomes "to calibrate" (P1-Q9). The prototype has no time rule. The state SB-5 and the test task T07 with the bar set the mark.
+- A position in the text of a hand does not calibrate the table (M3-03-R10). The prototype has no parse of the position.
+- A new player between the SB and the Button is not a case of the rules. The player calibrates the position (M3-03-R13, P1-Q29).
+
 ## Prototype tools
 
 The prototype tools are not pages of the App. Each tool has the mark "Prototype tool", an amber color, and a dashed border.
@@ -481,15 +528,15 @@ A test set shows on the home page when the prototype has its test tasks.
 
 | Set | PRD tasks | Shows now |
 |---|---|---|
-| All tasks | Each test task of the prototype | Yes: 19 test tasks |
-| Path 1 | T01, T02, T05, T09 | No |
+| All tasks | Each test task of the prototype | Yes: 24 test tasks |
+| Path 1 | T01, T02, T05, T09 | Yes: T01 with the default values, T02, T05, and T09 with example hand 1 |
 | Path 2 | T08, T09 | Yes: T08 and T09 with example hand 1 |
 | Path 3 | T02, T04 | Yes: T02 and T04 with "Next level" |
 | Path 4 | T14, T15 | No |
 
 A path has only the test tasks of section 4.3 of Part 2: T09 with example hand 1. Path 1 has T01 with the default values. Path 3 has T02 and T04 with "Next level". A test task with an ID of the prototype, the task T01 with a Buy-in and starting chips, the two T03 tasks, and T04 after the end of the structure are only in "All tasks".
 
-The 19 test tasks at this time:
+The 24 test tasks at this time:
 
 | No. | Test task | Flow | User actions / typed fields / key presses | Time limit |
 |---|---|---|---|---|
@@ -501,18 +548,24 @@ The 19 test tasks at this time:
 | 6 | T03: a Level that is not in the structure | The structure ended at L11: the clock zone, type the SB 1200, "Confirm and start timer". | 3 / 1 / 4 | None |
 | 7 | T04: change the Level with "Next level" | In progress (L5): the clock zone, "Next level". | 2 / 0 / 0 | None |
 | 8 | T04: after the end of the structure | In progress at L10, the last Level: the clock zone, "Next level", type the SB 1000, "Confirm and start timer". | 4 / 1 / 4 | None |
-| 9 | T08: record a fold or skip a hand | Tap "Fold". The hole cards are not known. | 1 / 0 / 0 | None |
-| 10 | T08-cards (ID of the prototype): record a fold and add the hole cards | Tap "Fold", tap "+ Add cards", press 7, 2, o (M4-04-A9). | 3 / 1 / 3 | None |
-| 11 | T09: quick record of a hand and save | "Record hand", example hand 1 `AKo r2.5bb BB c`, "Save". | 3 / 1 / 10 | 30 seconds |
-| 12 | T09 | Example hand 2: `AQs r BB c / Q72 BB x b1200 BB f` | 3 / 1 / 19 | 30 seconds (data only) |
-| 13 | T09 | Example hand 3: `A♠K♦ r1k BTN c / K♥7♠2♦ b1200 BTN c / 5♣ b3k BTN c / 9♥ x BTN x / BTN K♣Q♣` | 3 / 1 / 43 | 30 seconds (data only) |
-| 14 | T10: complete a hand, from the last records | Tap the Draft #26, type `/ K72 x BB b1200 f`, "Save" (M4-10-A10). | 3 / 1 / 12 | None |
-| 15 | T10: complete a hand, from the continuation bar | Preparation: "Record hand", type `AKo r2.5bb`, back control. Measured part: "Continue", type `BB c`, "Save". | 3 / 1 / 2 (measured part) | None |
-| 16 | T10: complete one item in place | "Hands", the Draft #26 in "To complete", "+ Result", "Lost" (M4-10-A4). | 4 / 0 / 0 | None |
-| 17 | T10: complete a hand with shorthand | "Hands", the Draft #26, "Complete", type `/ K72 x BB b1200 f`, "Save" (M4-10-A5). | 5 / 1 / 12 | None |
-| 18 | T10: add a past hand | "Hands", "Add a past hand", type `QQ r1k BTN c`, "Save" (M4-10-A12). | 4 / 1 / 7 | None |
-| 19 | T11: record a chip snapshot | "Chips" or the chip zone of the status bar, type `21.3k`, "Save snapshot" (M5-01-A2). | 3 / 1 / 5 | 30 seconds |
+| 9 | T05: set up the table | Before the start: the position zone or "Set up table", seat 5 (your seat), seat 3 (the Button seat), "Done" (M3-01-A1). | 4 / 0 / 0 | None |
+| 10 | T06: report a bust | In progress: the position zone, seat 4, "Bust" (M3-02-A1). | 3 / 0 / 0 | None |
+| 11 | T06: report a seat filled | In progress, seat 7 empty: the position zone, seat 7 (M3-02-A9). | 2 / 0 / 0 | None |
+| 12 | T07: calibrate with the bar | In progress, position to calibrate ("CO ?"): "CO" in the bar "Tap your position now:" (M3-04-A1). | 1 / 0 / 0 | None |
+| 13 | T07: calibrate on P05 | In progress: the position zone, "BTN" below "My position now" (M3-04-A2). | 2 / 0 / 0 | None |
+| 14 | T08: record a fold or skip a hand | Tap "Fold". The hole cards are not known. | 1 / 0 / 0 | None |
+| 15 | T08-cards (ID of the prototype): record a fold and add the hole cards | Tap "Fold", tap "+ Add cards", press 7, 2, o (M4-04-A9). | 3 / 1 / 3 | None |
+| 16 | T09: quick record of a hand and save | "Record hand", example hand 1 `AKo r2.5bb BB c`, "Save". | 3 / 1 / 10 | 30 seconds |
+| 17 | T09 | Example hand 2: `AQs r BB c / Q72 BB x b1200 BB f` | 3 / 1 / 19 | 30 seconds (data only) |
+| 18 | T09 | Example hand 3: `A♠K♦ r1k BTN c / K♥7♠2♦ b1200 BTN c / 5♣ b3k BTN c / 9♥ x BTN x / BTN K♣Q♣` | 3 / 1 / 43 | 30 seconds (data only) |
+| 19 | T10: complete a hand, from the last records | Tap the Draft #26, type `/ K72 x BB b1200 f`, "Save" (M4-10-A10). | 3 / 1 / 12 | None |
+| 20 | T10: complete a hand, from the continuation bar | Preparation: "Record hand", type `AKo r2.5bb`, back control. Measured part: "Continue", type `BB c`, "Save". | 3 / 1 / 2 (measured part) | None |
+| 21 | T10: complete one item in place | "Hands", the Draft #26 in "To complete", "+ Result", "Lost" (M4-10-A4). | 4 / 0 / 0 | None |
+| 22 | T10: complete a hand with shorthand | "Hands", the Draft #26, "Complete", type `/ K72 x BB b1200 f`, "Save" (M4-10-A5). | 5 / 1 / 12 | None |
+| 23 | T10: add a past hand | "Hands", "Add a past hand", type `QQ r1k BTN c`, "Save" (M4-10-A12). | 4 / 1 / 7 | None |
+| 24 | T11: record a chip snapshot | "Chips" or the chip zone of the status bar, type `21.3k`, "Save snapshot" (M5-01-A2). | 3 / 1 / 5 | 30 seconds |
 
+- The tasks T05 to T07 have the numbers of section 7.2 of Part 1, with the values of its acceptance examples. They have no time limit.
 - The tasks T01 to T04 and M2-10-sheet have the numbers of sections 7.2 and 3.10 of Part 1. A tap in a box to type is not a user action: the typed field is the user action. Part 1 gives no number of key presses.
 - The automatic change of the Level (T04) has 0 user actions and no test task. The entry "L5 with 5 seconds left" of the tool "State list" shows it.
 - The numbers of T08-cards are the fold (1 / 0 / 0) and the option of section 4.3 of Part 2 (2 / 1 / 3).
@@ -541,9 +594,10 @@ Do one practice session before the measured session:
 
 ### Measurement
 
-- The time of a task starts when the start page shows (T08 and T08-cards), at the first user action (T01 to T04, M2-10-sheet, T09, T11, and each T10 task that starts on P06 with a tap), or at the tap on "Continue" (T10 from the continuation bar).
-- The time stops at the end of the task: "Start tournament" on P03-A (T01), "Confirm and start timer" or "Next level" on P04 (T02 to T04), "Use this structure" (M2-10-sheet), a record on P06, the complete hole cards of the card keys (T08-cards), "Save" on P07, a value of "+ Result" on P08 (T10 in place), or "Save snapshot" on P10 (T11).
+- The time of a task starts when the start page shows (T08 and T08-cards), at the first user action (T01 to T07, M2-10-sheet, T09, T11, and each T10 task that starts on P06 with a tap), or at the tap on "Continue" (T10 from the continuation bar).
+- The time stops at the end of the task: "Start tournament" on P03-A (T01), "Confirm and start timer" or "Next level" on P04 (T02 to T04), "Use this structure" (M2-10-sheet), "Done" on P05 (T05), a table event on P05 (T06), a calibration on P05 or in the bar SB-5 (T07), a record on P06, the complete hole cards of the card keys (T08-cards), "Save" on P07, a value of "+ Result" on P08 (T10 in place), or "Save snapshot" on P10 (T11).
 - If the player leaves P04 with the back control before the end, a task of P04 gets the result "stopped".
+- If the player leaves P05 with the back control or "Set up later" before the end, a task of P05 gets the result "stopped".
 - If the player leaves P03-A before "Start tournament", the task T01 gets the result "stopped".
 - If the player leaves P10 before "Save snapshot", the task T11 gets the result "stopped".
 - One user action is one tap, or one typed field (Part 1, section 1.2).
