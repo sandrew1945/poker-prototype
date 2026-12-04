@@ -6,9 +6,12 @@
  * - friends: the friends, the newest chat first (chat.js).
  * - requests: the friend requests that the player got: { nickname, time }.
  * - sentRequests: the nicknames to which the player sent a friend request.
- * - blocked: the blocked people: { nickname, relation, friend, request }.
+ * - blocked: the blocked people: { nickname, relation, friend, request, olderChats }.
  *   relation is the relation before the block (BLOCK_RELATION); friend and
  *   request keep the data, so "Unblock" gives the relation back (M7-08-R4).
+ *   olderChats: { nickname, lastMessageId } of each chat below the friend in
+ *   the friend list at the time of the block. "Unblock" uses them to find the
+ *   place of the friend in the list (M7-01-R9).
  * - reports: the reports that the player sent (M7-08-R6). The prototype has no
  *   operator: the reports stay in the browser.
  * - notifications: { allMessages, silentInTournament, isOffInSystem } (M7-08-R9, R12, R13).
@@ -17,7 +20,7 @@
  * sample player of Part 3 (Nina_P). Nobody accepts a request of the player.
  * All functions are pure: each returns new data.
  */
-import { findFriend } from './chat.js';
+import { findFriend, lastMessageOf } from './chat.js';
 import { isObject } from './data-utils.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 
@@ -143,7 +146,8 @@ export function blockPerson(social, nickname) {
   const friend = findFriend(social, nickname);
   const request = social.requests.find((candidate) => candidate.nickname === nickname) ?? null;
   const relation = friend ? BLOCK_RELATION.FRIEND : request ? BLOCK_RELATION.REQUEST : BLOCK_RELATION.NONE;
-  const entry = { nickname, relation, friend: friend ?? null, request };
+  const olderChats = friend ? olderChatsOf(social.friends, friend) : [];
+  const entry = { nickname, relation, friend: friend ?? null, request, olderChats };
   return {
     ...withoutRequest(social, nickname),
     friends: social.friends.filter((candidate) => candidate !== friend),
@@ -153,7 +157,7 @@ export function blockPerson(social, nickname) {
 
 /**
  * "Unblock" (M7-08-R4): the relation before the block comes back. A friend goes back to the friend list with the
- * chat; a request goes back to the requests.
+ * chat, in the place that the time of the last message gives (M7-01-R9). A request goes back to the requests.
  * @param {object} social - the social data
  * @param {string} nickname - the nickname
  * @returns {object} the new data
@@ -165,7 +169,9 @@ export function unblockPerson(social, nickname) {
   }
   const unblocked = { ...social, blocked: social.blocked.filter((candidate) => candidate !== entry) };
   if (entry.relation === BLOCK_RELATION.FRIEND && entry.friend) {
-    return { ...unblocked, friends: [...unblocked.friends, entry.friend] };
+    const index = unblockedFriendIndex(unblocked.friends, entry.olderChats);
+    const { friends } = unblocked;
+    return { ...unblocked, friends: [...friends.slice(0, index), entry.friend, ...friends.slice(index)] };
   }
   if (entry.relation === BLOCK_RELATION.REQUEST && entry.request) {
     return { ...unblocked, requests: [...unblocked.requests, entry.request] };
@@ -284,6 +290,34 @@ export function isValidFriendsData(value) {
 /** The players that the search can find: the sample player of Part 3 (M7-01-A1). */
 function searchablePlayers() {
   return [SAMPLE_DATA.part3.friendSearch.notFriend];
+}
+
+/**
+ * The chats below a friend in the friend list at the time of the block: the chats with older messages (M7-01-R9).
+ * Each keeps the ID of its last message, so "Unblock" can see which chats got a new message after the block.
+ */
+function olderChatsOf(friends, friend) {
+  return friends.slice(friends.indexOf(friend) + 1).map((older) => ({ nickname: older.nickname, lastMessageId: lastMessageIdOf(older) }));
+}
+
+/**
+ * The place of an unblocked friend in the friend list: before the first chat that was older at the time of the block
+ * and has no new message since then. A chat with a new message went to the top of the list, so it is newer now.
+ * The block list comes from the browser storage, so the older chats are not trusted: with no valid list, the friend
+ * goes to the end.
+ */
+function unblockedFriendIndex(friends, olderChats) {
+  if (!Array.isArray(olderChats)) {
+    return friends.length;
+  }
+  const isStillOlder = (friend) =>
+    olderChats.some((older) => isObject(older) && older.nickname === friend.nickname && older.lastMessageId === lastMessageIdOf(friend));
+  const index = friends.findIndex(isStillOlder);
+  return index >= 0 ? index : friends.length;
+}
+
+function lastMessageIdOf(friend) {
+  return lastMessageOf(friend)?.id ?? null;
 }
 
 function withoutRequest(social, nickname) {

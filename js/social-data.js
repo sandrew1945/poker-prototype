@@ -49,6 +49,8 @@ export function createSocialData({ hasSampleFriends, cardTournament }) {
     relation: social.blockedRelation,
     friend: social.blockedRelation === BLOCK_RELATION.FRIEND ? newFriend(nickname) : null,
     request: null,
+    // The sample friend has no chat, so "Unblock" puts him at the end of the friend list.
+    olderChats: [],
   }));
   return {
     ...emptySocialData(),

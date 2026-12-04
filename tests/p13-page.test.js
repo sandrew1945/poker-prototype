@@ -4,6 +4,7 @@ import { describe, test } from 'node:test';
 import {
   currentPageRoute, goBack, isRouteAvailable, isValidAppState, navigateTo, openListedState, setCondition, startFreeSession,
 } from '../js/app-state.js';
+import { sendTextMessage } from '../js/chat.js';
 import { CAMERA, CONDITION_ID, NETWORK } from '../js/conditions.js';
 import {
   acceptRequest, blockPerson, BLOCK_RELATION, friendsBadgeCount, isBlocked, NOTIFICATION_SETTING, REPORT_REASON, scannedPlayer,
@@ -253,12 +254,35 @@ describe('P13 block, report, and block list (M7-08-R1 to R8)', () => {
     const social = onFriendList().data.social;
     const blockedFriend = blockPerson(social, 'Leo88');
     const back = unblockPerson(blockedFriend, 'Leo88');
-    assert.deepEqual(back.friends.at(-1), social.friends[1]);
+    assert.deepEqual(back.friends, social.friends);
     const blockedRequest = blockPerson(social, 'RiverKid');
     assert.deepEqual(blockedRequest.requests, []);
     assert.equal(blockedRequest.blocked.at(-1).relation, BLOCK_RELATION.REQUEST);
     assert.deepEqual(unblockPerson(blockedRequest, 'RiverKid').requests, social.requests);
     assert.equal(blockPerson(blockedRequest, 'RiverKid'), blockedRequest);
+  });
+
+  test('after "Unblock", a friend goes back to the place that the time of the last message gives (M7-01-R9)', () => {
+    const blocked = confirmBlock(openBlockConfirm(openPersonMenu(onFriendList(), 'Leo88', MENU_SOURCE.FRIEND)));
+    assert.deepEqual(friendNames(unblock(openBlockList(blocked), 'Leo88')), ['Mika', 'Leo88', 'Ana_R', 'TomK']);
+    // A message to TomK after the block puts TomK at the top. Leo88 then comes after Mika, before Ana_R.
+    const toTomK = sendTextMessage(blocked.data.social, 'TomK', 'Hi', { time: '16:31', isNetworkOn: true }).social;
+    assert.deepEqual(unblockPerson(toTomK, 'Leo88').friends.map((friend) => friend.nickname), ['TomK', 'Mika', 'Leo88', 'Ana_R']);
+    // A message to each friend after the block: the chat of Leo88 is the oldest.
+    const toAll = ['Ana_R', 'TomK', 'Mika'].reduce(
+      (social, nickname) => sendTextMessage(social, nickname, 'Hi', { time: '16:32', isNetworkOn: true }).social,
+      blocked.data.social,
+    );
+    assert.deepEqual(unblockPerson(toAll, 'Leo88').friends.map((friend) => friend.nickname), ['Mika', 'TomK', 'Ana_R', 'Leo88']);
+  });
+
+  test('"Unblock" puts a friend at the end when the block list from the browser storage has no valid older chats', () => {
+    const social = blockPerson(onFriendList().data.social, 'Mika');
+    const withoutOrder = { ...social, blocked: social.blocked.map((entry) => ({ ...entry, olderChats: 'Leo88' })) };
+    assert.deepEqual(unblockPerson(withoutOrder, 'Mika').friends.map((friend) => friend.nickname), ['Leo88', 'Ana_R', 'TomK', 'Mika']);
+    const withBadEntries = { ...social, blocked: social.blocked.map((entry) => ({ ...entry, olderChats: [null, 7] })) };
+    assert.deepEqual(unblockPerson(withBadEntries, 'Mika').friends.at(-1).nickname, 'Mika');
+    assert.deepEqual(unblockPerson(social, 'Mika').friends.map((friend) => friend.nickname), ['Mika', 'Leo88', 'Ana_R', 'TomK']);
   });
 
   test('the block list shows Dan77; "Unblock" makes him a friend again as before (P13-O)', () => {
