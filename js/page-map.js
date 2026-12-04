@@ -50,6 +50,8 @@ export const PAGE_ID = Object.freeze({
   AI_HAND_REVIEW: 'P11',
   STAGE_REVIEW: 'P12',
   FRIENDS: 'P13',
+  CHAT: 'P14',
+  HAND_CARD_SHARE: 'P15',
   EXPORT: 'P16',
   TOURNAMENT_REVIEW: 'P18',
   RESULT_CARD: 'P19',

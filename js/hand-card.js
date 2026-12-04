@@ -1,0 +1,197 @@
+/**
+ * The hand card (M7-03, M7-04): the structured card of one hand that is
+ * over, with the context of the tournament. The chat (P14) shows it, and the
+ * cards for P15 (Hand card and share) and P17 (read-only share page) use it.
+ *
+ * A card is a copy of the hand at the time of the send (M7-03-R9): a later
+ * change of the record does not change it. Shape of a card:
+ * - handNumber: the number of the hand, or null (a card of a friend).
+ * - source: { tournamentId, handNumber } of an own card, or null. "View full
+ *   record" opens P08 of this record while it exists (M7-04-R8).
+ * - tournamentName: the name of the tournament, or null when the player hid
+ *   the field "Tournament name and date" (M7-04-R6, M7-07-R6).
+ * - context: { level, blinds, heroPosition, playerCount, chips } of the hand.
+ * - stage: { counts, milestones } (M7-03-R13), or null when no data are known.
+ *   counts: the values of the last clock sync before the hand, or null.
+ *   milestones: STAGE_MILESTONE values.
+ * - isDraft: the hand was a Draft (M7-03-R5).
+ * - isParsing: the hand waits for the parse; the card has only the context (M7-03-R11).
+ * - record: the standard record with the changes of the player (hand-record.js,
+ *   resolveStandardRecord), or null while the hand waits for the parse.
+ *
+ * The selection of the fields of a share (M7-07) is the work of the card for
+ * P15. In this card, only the field "Tournament name and date" can be hidden
+ * (draft P14-C). All functions are pure.
+ */
+import { deepCopy, isObject } from './data-utils.js';
+import { STAGE_MILESTONE } from './hand-card-labels.js';
+import { findStandardRecord, resolveStandardRecord } from './hand-record.js';
+import { milestonesOf } from './milestones.js';
+import { clockTimeText, minutesOf } from './structure.js';
+import { findRecord } from './tournament.js';
+
+/** The number of records in the list "Recent hands" (P14-D). */
+export const RECENT_HANDS_COUNT = 10;
+
+const CLOCK_TIME_PATTERN = /^\d{2}:\d{2}$/;
+
+/**
+ * Tells if the player can share a record (M7-03-R10): a record with content.
+ * A one-tap fold or a skip with no hole cards and no actions cannot be shared.
+ * @param {object} record - the record
+ * @returns {boolean} true if the record has a text
+ */
+export function isShareableRecord(record) {
+  return typeof record.text === 'string' && record.text.trim() !== '';
+}
+
+/**
+ * Gives the records for the list "Recent hands" of P14-D (M7-04-R10): the
+ * records that the player can share, the newest first.
+ * @param {object | null} tournament - the tournament of the records
+ * @param {number} [count] - the maximum number of records
+ * @returns {object[]} the records
+ */
+export function recentShareableRecords(tournament, count = RECENT_HANDS_COUNT) {
+  if (!tournament) {
+    return [];
+  }
+  return tournament.records.filter(isShareableRecord).reverse().slice(0, count);
+}
+
+/**
+ * Makes the card of a record: a copy of the hand now (M7-03-R1, R9). The card
+ * gets all its content from the record and from the tournament (M7-03-R1, §22).
+ * @param {object} record - the record of the tournament
+ * @param {object} tournament - the tournament of the record
+ * @param {{ isTournamentNameShown?: boolean }} [options] - false hides the field "Tournament name and date"
+ * @returns {object} the card
+ * @throws {RangeError} if the record has no content (M7-03-R10)
+ */
+export function handCardFromRecord(record, tournament, { isTournamentNameShown = true } = {}) {
+  if (!isShareableRecord(record)) {
+    throw new RangeError(`The record ${record.handNumber} has no content to share.`);
+  }
+  const standard = findStandardRecord(record.text);
+  const { context } = record;
+  return {
+    handNumber: record.handNumber,
+    source: { tournamentId: tournament.id, handNumber: record.handNumber },
+    tournamentName: isTournamentNameShown ? tournament.name : null,
+    context: {
+      level: context.level ?? null,
+      blinds: context.blinds ? { ...context.blinds } : null,
+      heroPosition: context.heroPosition ?? null,
+      playerCount: Number.isInteger(tournament.playerCount) ? tournament.playerCount : null,
+      chips: Number.isFinite(context.chips) ? context.chips : null,
+    },
+    stage: handCardStage(record, tournament),
+    isDraft: Boolean(record.isDraft),
+    isParsing: standard === null,
+    record: standard ? resolveStandardRecord(standard, record) : null,
+  };
+}
+
+/**
+ * Makes the card of a hand of a friend from the sample data (M7-04-R7). On this card, "Hero" is the friend.
+ * @param {{ tournamentName: string, context: object, stage: object | null, standard: object }} sample - the sample hand
+ * @returns {object} the card
+ */
+export function friendHandCard(sample) {
+  return {
+    handNumber: null,
+    source: null,
+    tournamentName: sample.tournamentName ?? null,
+    context: deepCopy(sample.context),
+    stage: sample.stage ? deepCopy(sample.stage) : null,
+    isDraft: false,
+    isParsing: false,
+    record: resolveStandardRecord(sample.standard, { edits: null }),
+  };
+}
+
+/**
+ * The stage of a hand (M7-03-R13): the values of the last clock sync before
+ * the hand, and the hand before or after the close of the registration and
+ * ITM, when their times are known. An item with no data does not show; the
+ * card never shows "Unknown" for the stage and never guesses a value.
+ * @param {object} record - the record
+ * @param {object} tournament - the tournament
+ * @returns {{ counts: object | null, milestones: string[] } | null} the stage, or null when no item is known
+ */
+export function handCardStage(record, tournament) {
+  if (!isClockTime(record.context.time)) {
+    return null;
+  }
+  const handMinutes = minutesOf(record.context.time);
+  const counts = syncBefore(tournament.clockStats, handMinutes);
+  const milestones = milestonesOf(tournament);
+  const items = [
+    milestoneItem(milestones.registrationClosedAt, handMinutes, STAGE_MILESTONE.BEFORE_REGISTRATION, STAGE_MILESTONE.AFTER_REGISTRATION),
+    milestoneItem(milestones.inTheMoneyAt, handMinutes, STAGE_MILESTONE.BEFORE_ITM, STAGE_MILESTONE.AFTER_ITM),
+  ].filter((item) => item !== null);
+  return counts || items.length > 0 ? { counts, milestones: items } : null;
+}
+
+/**
+ * Gives the record of an own card while it exists in the tournament (M7-04-R8, M7-03-R14).
+ * @param {object} card - the card
+ * @param {object | null} tournament - the tournament of the session
+ * @returns {object | null} the record, or null for a card of a friend or a record that the player deleted
+ */
+export function ownRecordOf(card, tournament) {
+  if (!card.source || !tournament || tournament.id !== card.source.tournamentId) {
+    return null;
+  }
+  return findRecord(tournament, card.source.handNumber);
+}
+
+/**
+ * Makes sure that a card from the browser storage has the expected shape. The storage is not trusted.
+ * @param {unknown} value - the value
+ * @returns {boolean} true if the card can be used
+ */
+export function isValidHandCard(value) {
+  if (!isObject(value) || !isObject(value.context) || typeof value.isParsing !== 'boolean') {
+    return false;
+  }
+  if (value.handNumber !== null && !Number.isInteger(value.handNumber)) {
+    return false;
+  }
+  if (value.tournamentName !== null && typeof value.tournamentName !== 'string') {
+    return false;
+  }
+  if (value.source !== null && !(isObject(value.source) && Number.isInteger(value.source.handNumber))) {
+    return false;
+  }
+  const isRecordValid = value.record === null || (isObject(value.record) && Array.isArray(value.record.streets));
+  return isRecordValid && (value.isParsing ? value.record === null : value.record !== null);
+}
+
+/** The last clock sync with players left at or before the hand. A live sync has a time stamp; a sample has a clock time. */
+function syncBefore(stats, handMinutes) {
+  if (!isObject(stats) || !Number.isInteger(stats.playersLeft)) {
+    return null;
+  }
+  const syncedAt = isClockTime(stats.time) ? stats.time : Number.isFinite(stats.atMs) ? clockTimeText(stats.atMs) : null;
+  if (syncedAt === null || minutesOf(syncedAt) > handMinutes) {
+    return null;
+  }
+  return {
+    playersLeft: stats.playersLeft,
+    entries: Number.isInteger(stats.entries) ? stats.entries : null,
+    averageStack: Number.isFinite(stats.averageStack) ? stats.averageStack : null,
+    syncedAt,
+  };
+}
+
+function milestoneItem(time, handMinutes, before, after) {
+  if (!isClockTime(time)) {
+    return null;
+  }
+  return handMinutes < minutesOf(time) ? before : after;
+}
+
+function isClockTime(value) {
+  return typeof value === 'string' && CLOCK_TIME_PATTERN.test(value);
+}
