@@ -3,8 +3,8 @@ import { describe, test } from 'node:test';
 
 import { APP_EVENT, createAppEvent } from '../js/app-events.js';
 import {
-  CLOCK_SCAN, CONDITION_ID, conditionValue, defaultConditions, isNetworkOn, NETWORK, normalizeConditions, SIGN_IN, STORAGE,
-  withCondition,
+  AI_RESULT, CLOCK_SCAN, CONDITION_ID, conditionValue, defaultConditions, isNetworkOn, NETWORK, normalizeConditions, SIGN_IN,
+  STORAGE, withCondition,
 } from '../js/conditions.js';
 import { isValidHandListView } from '../js/hand-list-model.js';
 import { TIMER_START } from '../js/measurement.js';
@@ -22,11 +22,11 @@ describe('the tool "State list"', () => {
     assert.deepEqual(p05.states.map((state) => state.stateId), ['P05-A', 'P05-C', 'P05-B', 'P05-D', 'P05-E', 'P05-F', 'P05-G', 'P05-H']);
   });
 
-  test('has the states of P01 to P05, the status bar, P06, P07, P08, P09, P10, and the save-failed notice of M8-01', () => {
+  test('has the states of P01 to P05, the status bar, P06 to P10, the save-failed notice of M8-01, P11, and P12', () => {
     const groups = groupStates().slice(5);
     assert.deepEqual(groups.map((group) => group.title), [
       'Status bar', 'P06 On-site main screen', 'P07 Hand input', 'P08 Hand detail', 'P09 Hand list and queue',
-      'P10 Chips', 'M8-01 Save failed (no page of its own)',
+      'P10 Chips', 'M8-01 Save failed (no page of its own)', 'P11 AI hand review', 'P12 Stage review',
     ]);
     assert.deepEqual(groups[0].states.map((state) => state.stateId), ['SB-1', 'SB-2', 'SB-5', 'SB-6', 'SB-7', 'SB-8', 'L5-5s']);
     assert.deepEqual(groups[1].states.map((state) => state.stateId), [
@@ -44,6 +44,16 @@ describe('the tool "State list"', () => {
       'P10-A', 'P10-C', 'P10-B', 'P10-D', 'P10-E', 'P10-H', 'P10-F', 'P10-I', 'P10-G',
     ]);
     assert.deepEqual(groups[6].states.map((state) => state.stateId), ['SF-1', 'SF-2']);
+  });
+
+  test('has the 23 states of the new drafts of P11 and P12 (Part 3, section 5.3)', () => {
+    const [p11, p12] = groupStates().slice(12);
+    assert.deepEqual(p11.states.map((state) => state.stateId), [
+      'P11-C', 'P11-A', 'P11-B', 'P11-D', 'P11-E', 'P11-F', 'P11-G', 'P11-H', 'P11-I', 'P11-J', 'P11-K',
+    ]);
+    assert.deepEqual(p12.states.map((state) => state.stateId), [
+      'P12-C', 'P12-A', 'P12-B', 'P12-D', 'P12-E', 'P12-F', 'P12-G', 'P12-H', 'P12-I', 'P12-J', 'P12-K', 'P12-L',
+    ]);
   });
 
   test('has the 21 states of the new drafts of P01, P02, and P03 (Part 1, section 7.3)', () => {
@@ -74,9 +84,9 @@ describe('the tool "State list"', () => {
   });
 
   test('a later card can add a state with data only', () => {
-    const extra = { stateId: 'P11-A', name: 'Review', group: 'P11', route: { page: 'P11', param: null } };
+    const extra = { stateId: 'P13-A', name: 'Friends', group: 'P13', route: { page: 'P13', param: null } };
     const groups = groupStates([...STATE_LIST, { ...extra, situationId: 'in-progress', conditions: {}, changes: [] }]);
-    assert.deepEqual(groups.map((group) => group.title).at(-1), 'P11 AI hand review');
+    assert.deepEqual(groups.map((group) => group.title).at(-1), 'P13 Friends');
   });
 
   test('the data changes apply to a copy', () => {
@@ -107,6 +117,7 @@ describe('the conditions', () => {
       storage: STORAGE.AVAILABLE,
       signIn: SIGN_IN.SUCCEEDS,
       clockScan: CLOCK_SCAN.RESULT,
+      aiResult: AI_RESULT.RESULT,
     });
     assert.equal(isNetworkOn(defaultConditions()), true);
     assert.equal(isNetworkOn(withCondition(defaultConditions(), CONDITION_ID.NETWORK, NETWORK.OFF)), false);
@@ -120,7 +131,13 @@ describe('the conditions', () => {
   });
 
   test('values that are not known are not used', () => {
-    const defaults = { network: NETWORK.ON, storage: STORAGE.AVAILABLE, signIn: SIGN_IN.SUCCEEDS, clockScan: CLOCK_SCAN.RESULT };
+    const defaults = {
+      network: NETWORK.ON,
+      storage: STORAGE.AVAILABLE,
+      signIn: SIGN_IN.SUCCEEDS,
+      clockScan: CLOCK_SCAN.RESULT,
+      aiResult: AI_RESULT.RESULT,
+    };
     assert.deepEqual(normalizeConditions({ network: 'slow', other: 'x' }), defaults);
     assert.deepEqual(normalizeConditions(null), defaults);
     assert.equal(conditionValue({ network: NETWORK.OFF }, CONDITION_ID.NETWORK), NETWORK.OFF);
@@ -159,12 +176,28 @@ describe('the test tasks and the test sets', () => {
     assert.deepEqual(availableTestSets([...TEST_TASKS, t14, t15]).map((set) => set.name), ['All tasks', 'Path 1', 'Path 2', 'Path 3', 'Path 4']);
   });
 
-  test('"All tasks" has the 24 test tasks of P03 to P10, in the order of the PRD tasks', () => {
+  test('"All tasks" has the 27 test tasks of P03 to P12, in the order of the PRD tasks', () => {
     assert.deepEqual(testTasksOfSet(findTestSet('all')).map((task) => task.id), [
       'T01-default', 'T01-buy-in-chips', 'T02-scan', 'M2-10-sheet', 'T03-structure', 'T03-not-in-structure', 'T04-next-level',
       'T04-after-end', 'T05-setup', 'T06-bust', 'T06-seat-filled', 'T07-bar', 'T07-page', 'T08-fold', 'T08-cards',
       'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records', 'T10-continuation-bar', 'T10-in-place',
-      'T10-shorthand', 'T10-past-hand', 'T11-snapshot',
+      'T10-shorthand', 'T10-past-hand', 'T11-snapshot', 'T12-hand-over', 'T12-question', 'T13-generate',
+    ]);
+  });
+
+  test('T12 and T13 start at their entries, have no time limit, and stop when the player leaves the page (Part 3, 5.2)', () => {
+    const tasks = TEST_TASKS.filter((task) => task.taskId === 'T12' || task.taskId === 'T13');
+    assert.deepEqual(tasks.map((task) => [task.id, task.startRoute.page, task.startRoute.param, task.situationId]), [
+      ['T12-hand-over', 'P08', '19', 'in-progress'],
+      ['T12-question', 'P08', '28', 'in-progress'],
+      ['T13-generate', 'P06', null, 'break'],
+    ]);
+    for (const task of tasks) {
+      assert.equal(task.timeLimitSeconds, null, task.id);
+      assert.equal(task.timerStart, TIMER_START.FIRST_ACTION, task.id);
+    }
+    assert.deepEqual(tasks.map((task) => task.stopEvents), [
+      [APP_EVENT.AI_REVIEW_LEFT], [APP_EVENT.AI_REVIEW_LEFT], [APP_EVENT.STAGE_REVIEW_LEFT],
     ]);
   });
 

@@ -26,8 +26,11 @@
  * for a past hand, and T11), the card POKER-30 (T01 with the default values,
  * and with a Buy-in and starting chips; "Poker PRD Part 1", section 7.2), and
  * the card POKER-31 (T02, T03, T04, and the structure sheet; Part 1, sections
- * 7.2 and 3.10), and the card POKER-32 (T05, T06, and T07; Part 1, section 7.2,
- * with the values of M3-01-A1, M3-02-A1, M3-02-A9, M3-04-A1, and M3-04-A2).
+ * 7.2 and 3.10), the card POKER-32 (T05, T06, and T07; Part 1, section 7.2,
+ * with the values of M3-01-A1, M3-02-A1, M3-02-A9, M3-04-A1, and M3-04-A2),
+ * and the card POKER-33 (T12 and T13; Part 3, section 5.2, with the values of
+ * M6-01-A1, M6-01-A15, and M6-02-A13). The time of the simulated wait of an AI
+ * result is a part of the task time.
  * All functions are pure.
  */
 import { APP_EVENT } from './app-events.js';
@@ -36,11 +39,13 @@ import { HAND_LIST_SEGMENT } from './hand-list-model.js';
 import { TIMER_START, TIME_LIMIT_SECONDS } from './measurement.js';
 import { createRoute } from './navigation.js';
 import { CLOCK_STATUS, SITUATION_ID } from './situations.js';
+import { HAND_28_QUESTION_CHANGES } from './state-list-ai.js';
 import { SEAT_7_EMPTY_CHANGES } from './state-list-table.js';
 import { TABLE_EVENT_KIND } from './table-events.js';
 
 const P02 = createRoute('P02');
 const P06 = createRoute('P06');
+const T12_NAME = 'View the AI review of a hand';
 /** The chips of the example of T11: "21.3k" (M5-01-A2). */
 const T11_CHIPS = 21300;
 const PAST_HAND_TEXT = 'QQ r1k BTN c';
@@ -428,6 +433,44 @@ export const TEST_TASKS = deepFreeze([
     endEvents: CALIBRATION_EVENTS,
     expected: { type: APP_EVENT.POSITION_CALIBRATED, position: 'CO' },
   }),
+  aiReviewTask({
+    id: 'T12-hand-over',
+    variant: 'Hand that is over',
+    instruction: 'Hand 19 is over: you won it at the showdown. Tap "AI review". The task ends when the review shows.',
+    handNumber: 19,
+    isInPaths: true,
+  }),
+  aiReviewTask({
+    id: 'T12-question',
+    variant: 'Newest record, with the question "Is this hand over?"',
+    instruction:
+      'Hand 28 is your newest record, and the hand is over. Tap "AI review". Then tap "Hand is over". ' +
+      'The task ends when the review shows.',
+    handNumber: 28,
+    startChanges: HAND_28_QUESTION_CHANGES,
+    isInPaths: false,
+  }),
+  {
+    id: 'T13-generate',
+    taskId: 'T13',
+    name: 'View the stage review and the advice for the next stage',
+    variant: 'New review at the break after L6',
+    instruction:
+      'It is the break after L6. Tap "Stage review". Then tap "Generate review". The task ends when the AI summary shows.',
+    reference: null,
+    keySequence: [],
+    situationId: SITUATION_ID.BREAK,
+    startChanges: [],
+    startRoute: P06,
+    conditions: {},
+    timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
+    endEvents: [APP_EVENT.STAGE_REVIEW_SHOWN],
+    stopEvents: [APP_EVENT.STAGE_REVIEW_LEFT],
+    timeLimitSeconds: null,
+    expected: { type: APP_EVENT.STAGE_REVIEW_SHOWN, stageKind: 'sinceLastReview' },
+    isInPaths: true,
+  },
   tableTask({
     id: 'T07-page',
     taskId: 'T07',
@@ -501,6 +544,34 @@ function clockTask({ id, taskId, name, variant, instruction, situationId, startC
     stopEvents: [APP_EVENT.CLOCK_PAGE_LEFT],
     timeLimitSeconds: null,
     expected,
+    isInPaths,
+  };
+}
+
+/**
+ * A test task T12 (Part 3, section 5.2): on P08 of a hand, "AI review" opens P11 and starts the review. The task
+ * ends when the review shows, after the simulated wait. It stops when the player leaves P11 before (abandon).
+ * T12 has no time limit; the limit of the wait of the App is 60 seconds (M6-01-R22).
+ */
+function aiReviewTask({ id, variant, instruction, handNumber, startChanges = [], isInPaths }) {
+  return {
+    id,
+    taskId: 'T12',
+    name: T12_NAME,
+    variant,
+    instruction,
+    reference: null,
+    keySequence: [],
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startChanges,
+    startRoute: createRoute('P08', handNumber),
+    conditions: {},
+    timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
+    endEvents: [APP_EVENT.AI_REVIEW_SHOWN],
+    stopEvents: [APP_EVENT.AI_REVIEW_LEFT],
+    timeLimitSeconds: null,
+    expected: { type: APP_EVENT.AI_REVIEW_SHOWN, handNumber },
     isInPaths,
   };
 }
