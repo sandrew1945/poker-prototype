@@ -5,6 +5,9 @@ import {
   advanceHand, blindsForButton, buttonSeatForPosition, calibrateTable, createEmptyTable, heroPositionOf, nextHandSeats,
   optionNameOf, positionOptionsOf, rotationSeats, SEAT_STATE, seatStateOf, undoAdvanceHand, withSeatState,
 } from '../js/table-rules.js';
+import {
+  addTableEvent, changeTableEvent, deleteTableEvent, findTableEvent, recentEvents, TABLE_EVENT_KIND, withSetupSeats,
+} from '../js/table-events.js';
 
 /**
  * A table that is set up: Hero's seat, the Button seat of the next hand, and the seat states.
@@ -123,5 +126,52 @@ describe('calibration (M3-04)', () => {
     assert.deepEqual(positionOptionsOf(table), ['UTG', 'MP1', 'MP2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB']);
     assert.equal(optionNameOf('UTG+2', 9), 'MP2');
     assert.equal(optionNameOf('UTG+1', 8), 'MP');
+  });
+});
+
+describe('table events (M3-02)', () => {
+  const table = withSetupSeats(setUpTable({ heroSeat: 5, buttonSeat: 6, emptySeats: [7] }));
+  const event = (kind, seat) => ({ kind, seat, time: '15:00', beforeHandNumber: 20 });
+
+  test('an event changes the seat, and the rotation follows', () => {
+    const { table: changed, lastEvent } = addTableEvent(table, event(TABLE_EVENT_KIND.BUST, 2));
+    assert.equal(lastEvent.id, 1);
+    assert.equal(seatStateOf(changed, 2), SEAT_STATE.EMPTY);
+    assert.deepEqual(rotationSeats(changed), [1, 3, 4, 5, 6, 8, 9]);
+  });
+
+  test('each kind gives its seat state', () => {
+    const states = [
+      [TABLE_EVENT_KIND.SIT_OUT, 2, SEAT_STATE.SIT_OUT],
+      [TABLE_EVENT_KIND.LEFT, 2, SEAT_STATE.EMPTY],
+      [TABLE_EVENT_KIND.SEAT_FILLED, 7, SEAT_STATE.OCCUPIED],
+    ];
+    for (const [kind, seat, expected] of states) {
+      assert.equal(seatStateOf(addTableEvent(table, event(kind, seat)).table, seat), expected, kind);
+    }
+  });
+
+  test('the delete of an older event gives the seats again from the set-up and the later events', () => {
+    const first = addTableEvent(table, event(TABLE_EVENT_KIND.SIT_OUT, 2));
+    const second = addTableEvent(first.table, event(TABLE_EVENT_KIND.BACK_IN_SEAT, 2));
+    const third = addTableEvent(second.table, event(TABLE_EVENT_KIND.SEAT_FILLED, 7));
+    const deleted = deleteTableEvent(third.table, first.lastEvent.id);
+    assert.deepEqual([seatStateOf(deleted, 2), seatStateOf(deleted, 7)], [SEAT_STATE.OCCUPIED, SEAT_STATE.OCCUPIED]);
+    assert.deepEqual(recentEvents(deleted).map((item) => item.id), [3, 2]);
+  });
+
+  test('an edit changes the kind of an event and the seat', () => {
+    const { table: changed, lastEvent } = addTableEvent(table, event(TABLE_EVENT_KIND.SIT_OUT, 2));
+    const edited = changeTableEvent(changed, lastEvent.id, TABLE_EVENT_KIND.BUST);
+    assert.equal(seatStateOf(edited, 2), SEAT_STATE.EMPTY);
+    assert.equal(findTableEvent(edited, lastEvent.id).kind, TABLE_EVENT_KIND.BUST);
+  });
+
+  test('an event changes the table from its time: the next hand uses the new rotation', () => {
+    // Seat 7 was empty: the last hand had the SB in seat 6 and the BB in seat 8. The BB moves on from seat 8.
+    const { table: changed } = addTableEvent(table, event(TABLE_EVENT_KIND.SEAT_FILLED, 7));
+    const next = nextHandSeats(changed);
+    assert.deepEqual([next.buttonSeat, next.smallBlindSeat, next.bigBlindSeat, next.playerCount], [6, 8, 9, 9]);
+    assert.equal(nextHandSeats(advanceHand(changed)).bigBlindSeat, 1);
   });
 });
