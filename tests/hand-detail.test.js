@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 
 import {
   currentPageRoute, goBack, isRouteAvailable, isValidAppState, leaveDraft, navigateTo, openLastRecord,
-  openListedState, pressDraftKey, readCondition, saveDraft, startFreeSession,
+  openListedState, pressDraftKey, readCondition, saveDraft, setCondition, startFreeSession,
 } from '../js/app-state.js';
 import { CONDITION_ID, NETWORK } from '../js/conditions.js';
 import { DETAIL_TEXT, netText } from '../js/hand-detail-labels.js';
@@ -178,6 +178,21 @@ describe('P08: the 17 states of the drafts in the tool "State list"', () => {
     const failed = modelOf(openState('P08-H'));
     assert.deepEqual([failed.parseBox.title, failed.parseBox.text, failed.parseBox.hasRetry], ['Parse failed', 'The App tries again later.', true]);
     assert.deepEqual([failed.buttons.aiReview.isEnabled, failed.buttons.share.isEnabled], [false, true]);
+  });
+
+  test('no network: "AI review" of a parsed hand stays available, and "Share" is gray (Part 3, M6-01-R12, M6-01-A7)', () => {
+    const offline = setCondition(openLastRecordDetail(19), CONDITION_ID.NETWORK, NETWORK.OFF);
+    const model = modelOf(offline, 19);
+    assert.equal(model.content, DETAIL_CONTENT.RECORD);
+    assert.deepEqual([model.buttons.aiReview.isEnabled, model.buttons.share.isEnabled], [true, false]);
+    const oneTap = modelOf(setCondition(openLastRecordDetail(27), CONDITION_ID.NETWORK, NETWORK.OFF), 27);
+    assert.equal(oneTap.buttons.aiReview.isEnabled, true);
+  });
+
+  test('no network: a hand with the mark "To parse" keeps "AI review" gray (P08-G); with a network it is available', () => {
+    const offline = modelOf(setCondition(openLastRecordDetail(20), CONDITION_ID.NETWORK, NETWORK.OFF), 20);
+    assert.deepEqual([offline.content, offline.buttons.aiReview.isEnabled], [DETAIL_CONTENT.WAITING, false]);
+    assert.equal(modelOf(openLastRecordDetail(20), 20).buttons.aiReview.isEnabled, true);
   });
 
   test('a text with no standard record shows the line of the prototype when the phone has a network', () => {

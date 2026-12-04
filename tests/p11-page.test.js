@@ -195,6 +195,23 @@ describe('the states of a request on P11 (M6-01-R12, R13, R22)', () => {
     assert.equal(modelOf(done, 19).result.conclusion, 'A sound hand. The river check is the one spot to think about again.');
   });
 
+  test('no network: a tap on "AI review" opens P11 with "Needs network"; the review comes with no tap (P11-D, M6-01-A7)', () => {
+    const offline = setCondition(onHandDetail(19), CONDITION_ID.NETWORK, NETWORK.OFF);
+    const opened = openReview(offline, 19);
+    assert.equal(pageOf(opened), 'P11/19');
+    assert.deepEqual([modelOf(opened, 19).status.title, modelOf(opened, 19).status.lines], [
+      'Needs network', ['The App keeps this request. It makes the review when the network is back. No action is necessary.'],
+    ]);
+    const stillOffline = tickAppState(opened, NOW + 60_000);
+    assert.equal(handReviewOf(stillOffline.data.tournament, 19).request.status, AI_REQUEST_STATUS.WAITING_NETWORK);
+    const back = backToHand(stillOffline, 19, NOW + 60_000);
+    assert.equal(aiKeyOf(back, 19).text, 'AI review · in progress');
+    const online = tickAppState(setCondition(back, CONDITION_ID.NETWORK, NETWORK.ON), NOW + 61_000);
+    const done = tickAppState(online, NOW + 61_000 + AI_WAIT_MS);
+    assert.equal(reviewKeyState(done.data.tournament, 19), REVIEW_KEY_STATE.READY);
+    assert.equal(modelOf(done, 19).result.conclusion, 'A sound hand. The river check is the one spot to think about again.');
+  });
+
   test('"Time-out" gives "Timed out" with "Retry"; the key of P08 has no review again (P11-F, M6-01-R22)', () => {
     const condition = setCondition(onHandDetail(19), CONDITION_ID.AI_RESULT, AI_RESULT.TIME_OUT);
     const timedOut = afterWait(openReview(condition, 19));

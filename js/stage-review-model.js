@@ -7,6 +7,8 @@
  * earlier reviews, and "Back to main screen". The AI part is one of: "Not made
  * yet" with "Generate review" (P12-C), the wait (P12-A), the notices (P12-F to
  * P12-I), or the result with its conditions and limits (P12-B, P12-J, P12-L).
+ * With no network, "Not made yet" also says that the AI part needs the network,
+ * and "Generate review" stays available (the table of P12-stage-review-v2-3).
  * An earlier review opens as a page that the player cannot change (P12-K).
  *
  * Sources: "Poker PRD Part 3", M6-02-R1 to R19, M6-03-R1 to R11, and the drafts
@@ -44,17 +46,18 @@ export const STAGE_SEGMENT = Object.freeze({
 
 /**
  * Builds the content of P12 for the stage that the player selected.
- * @param {{ tournament: object, view: object, outcome: string, canOpenMainScreen: boolean }} input - the
- *   tournament, the page state (stage-view.js), the value of the condition "AI result", and false when P06 cannot show
+ * @param {{ tournament: object, view: object, outcome: string, isNetworkOn: boolean, canOpenMainScreen: boolean }}
+ *   input - the tournament, the page state (stage-view.js), the value of the condition "AI result", false when the
+ *   phone has no network, and false when P06 cannot show
  * @returns {object} the model of the page
  */
-export function buildStageReviewModel({ tournament, view, outcome, canOpenMainScreen }) {
+export function buildStageReviewModel({ tournament, view, outcome, isNetworkOn, canOpenMainScreen }) {
   const requested = stageFocus(tournament, view.selection);
   const selection = requested ? view.selection : DEFAULT_STAGE_SELECTION;
   const focus = requested ?? stageFocus(tournament, DEFAULT_STAGE_SELECTION);
   const data = buildStageData(tournament, focus.stage);
   const levels = levelsText(data.levels);
-  const ai = buildAiPart({ tournament, focus, data, outcome });
+  const ai = buildAiPart({ tournament, focus, data, outcome, isNetworkOn });
   const newData = ai.kind === STAGE_AI_KIND.RESULT && focus.shownReview ? newDataOf(tournament, focus.shownReview) : null;
   return {
     title: STAGE_REVIEW_TEXT.TITLE,
@@ -220,7 +223,7 @@ function buildEarlierReviews(tournament, shownReview) {
  * The AI part of the focus: the state of a request of this stage, the saved review, "No hands to analyze", or
  * "Not made yet" with "Generate review".
  */
-function buildAiPart({ tournament, focus, data, outcome }) {
+function buildAiPart({ tournament, focus, data, outcome, isNetworkOn }) {
   const request = stageRequestFor(tournament, focus.stage);
   const status = request ? request.status : null;
   if (status === AI_REQUEST_STATUS.IN_PROGRESS) {
@@ -250,6 +253,7 @@ function buildAiPart({ tournament, focus, data, outcome }) {
     kind: STAGE_AI_KIND.NOT_MADE,
     title: STAGE_REVIEW_TEXT.AI_SUMMARY_AND_ADVICE,
     text: STAGE_REVIEW_TEXT.NOT_MADE_YET,
+    network: isNetworkOn ? null : { title: AI_RESULT_TEXT.NEEDS_NETWORK, text: STAGE_REVIEW_TEXT.DATA_NO_NETWORK },
     action: { control: 'generate', text: STAGE_REVIEW_TEXT.GENERATE_REVIEW },
   };
 }

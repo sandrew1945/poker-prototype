@@ -125,9 +125,9 @@ function buildMarks(record, content) {
 
 /**
  * The two rows of controls. "Complete" for a Draft or a hand with missing items, else
- * "Edit text" (P2-Q33). "AI review" and "Share" need the network (P08-G). "AI review" also
- * needs the parse (P08-H). The key "AI review" shows the state of the review of the hand
- * (Part 3, M6-01-R11; P11-J, P11-K): a review that waits or is ready opens with no network.
+ * "Edit text" (P2-Q33). "Share" needs the network (P08-G). The key "AI review" shows the state
+ * of the review of the hand (Part 3, M6-01-R11; P11-J, P11-K): a review that waits or is ready
+ * opens with no network.
  */
 function buildButtons(record, content, missingItems, { isNetworkOn, keyState }) {
   const isComplete = record.isDraft || missingItems.length > 0 || content !== DETAIL_CONTENT.RECORD;
@@ -137,11 +137,24 @@ function buildButtons(record, content, missingItems, { isNetworkOn, keyState }) 
     aiReview: {
       text: AI_REVIEW_KEY_TEXTS[keyState],
       state: keyState,
-      isEnabled: hasReview || (isNetworkOn && !record.isParseFailed),
+      isEnabled: hasReview || canRequestReview(record, content, isNetworkOn),
       isAccent: !isComplete && !hasReview,
     },
     share: { isEnabled: isNetworkOn },
   };
+}
+
+/**
+ * Tells if a tap on "AI review" can start a review. The review needs the parse: a failed parse (P08-H) and a
+ * hand with the mark "To parse" with no network (P08-G) keep the key gray. With no network, the key of a parsed
+ * hand stays available: P11 shows "Needs network" and keeps the request until the network is back (Part 3,
+ * M6-01-R12, M6-01-A7, P11-D).
+ */
+function canRequestReview(record, content, isNetworkOn) {
+  if (record.isParseFailed) {
+    return false;
+  }
+  return isNetworkOn || content !== DETAIL_CONTENT.WAITING;
 }
 
 /** The text of the key "AI review" in each state (drafts P08-A, P11-J, P11-K). */

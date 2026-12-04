@@ -13,7 +13,7 @@
  * Each tap on a control is a user action.
  */
 import { readCondition, registerTap } from '../app-state.js';
-import { CONDITION_ID } from '../conditions.js';
+import { CONDITION_ID, NETWORK } from '../conditions.js';
 import { PAGE_ID } from '../page-map.js';
 import { activeTournament } from '../situations.js';
 import { STAGE_KIND } from '../stage-data.js';
@@ -73,6 +73,7 @@ export const P12_PAGE = Object.freeze({
             tournament,
             view: stageViewOf(state.stageView),
             outcome: readCondition(state, CONDITION_ID.AI_RESULT),
+            isNetworkOn: readCondition(state, CONDITION_ID.NETWORK) === NETWORK.ON,
             canOpenMainScreen,
           })
         : buildSavedReviewModel({ tournament, reviewId: route.param, canOpenMainScreen });

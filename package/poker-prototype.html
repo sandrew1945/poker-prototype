@@ -4564,7 +4564,9 @@ button.card:active {
   line-height: 1.4;
 }
 
-/* P12 Stage review (drafts P12-stage-review-v2-1 to -4). The page scrolls: data, key hands, AI part, and keys. */
+/* P12 Stage review (drafts P12-stage-review-v2-1 to -4). The page scrolls: data, key hands, AI part, and keys.
+   The curve and the data are compact as in the drafts: the key of the AI part ("Generate review", "Retry") and the
+   wait show on the first screen of a phone of 390 × 844 (Part 3, section 5.3). */
 
 .screen-stage {
   position: relative;
@@ -4637,29 +4639,32 @@ button.card:active {
 
 .stage-line,
 .stage-result-head {
-  margin: 6px 0;
+  margin: 4px 0;
   color: var(--color-muted);
   font-size: 13px;
 }
 
 .stage-curve {
-  margin-bottom: 8px;
+  margin-bottom: 6px;
+  padding: 2px 4px;
 }
 
 .stage-data {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 4px 12px;
+  gap: 2px 10px;
   margin: 0;
-  padding: 10px 12px;
+  padding: 7px 10px;
   border: 1px solid var(--color-line);
   border-radius: var(--radius);
   background: var(--color-panel);
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.3;
 }
 
 .stage-data-label {
   color: var(--color-muted);
+  font-size: 11.5px;
 }
 
 .stage-data-value {
@@ -4711,8 +4716,8 @@ button.card:active {
 }
 
 .stage-ai-box {
-  margin-top: 12px;
-  padding: 12px 14px;
+  margin-top: 10px;
+  padding: 10px 14px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
 }
@@ -4732,6 +4737,27 @@ button.card:active {
   min-height: 48px;
   margin-top: 10px;
   font-size: 16px;
+}
+
+.stage-ai-network {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.stage-ai-network-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.stage-ai-network-title {
+  font-weight: bold;
+}
+
+.stage-ai-network-line {
+  color: var(--color-muted);
+  font-size: 13px;
 }
 
 .stage-record-keys {
@@ -4911,10 +4937,6 @@ button.card:active {
   color: var(--color-accent);
   font-size: 18px;
   font-weight: bold;
-}
-
-.stage-curve .chips-curve-svg {
-  max-height: 170px;
 }
 </style>
   <script type="module">
@@ -28136,9 +28158,9 @@ function buildMarks(record, content) {
 
 /**
  * The two rows of controls. "Complete" for a Draft or a hand with missing items, else
- * "Edit text" (P2-Q33). "AI review" and "Share" need the network (P08-G). "AI review" also
- * needs the parse (P08-H). The key "AI review" shows the state of the review of the hand
- * (Part 3, M6-01-R11; P11-J, P11-K): a review that waits or is ready opens with no network.
+ * "Edit text" (P2-Q33). "Share" needs the network (P08-G). The key "AI review" shows the state
+ * of the review of the hand (Part 3, M6-01-R11; P11-J, P11-K): a review that waits or is ready
+ * opens with no network.
  */
 function buildButtons(record, content, missingItems, { isNetworkOn, keyState }) {
   const isComplete = record.isDraft || missingItems.length > 0 || content !== DETAIL_CONTENT.RECORD;
@@ -28148,11 +28170,24 @@ function buildButtons(record, content, missingItems, { isNetworkOn, keyState }) 
     aiReview: {
       text: AI_REVIEW_KEY_TEXTS[keyState],
       state: keyState,
-      isEnabled: hasReview || (isNetworkOn && !record.isParseFailed),
+      isEnabled: hasReview || canRequestReview(record, content, isNetworkOn),
       isAccent: !isComplete && !hasReview,
     },
     share: { isEnabled: isNetworkOn },
   };
+}
+
+/**
+ * Tells if a tap on "AI review" can start a review. The review needs the parse: a failed parse (P08-H) and a
+ * hand with the mark "To parse" with no network (P08-G) keep the key gray. With no network, the key of a parsed
+ * hand stays available: P11 shows "Needs network" and keeps the request until the network is back (Part 3,
+ * M6-01-R12, M6-01-A7, P11-D).
+ */
+function canRequestReview(record, content, isNetworkOn) {
+  if (record.isParseFailed) {
+    return false;
+  }
+  return isNetworkOn || content !== DETAIL_CONTENT.WAITING;
 }
 
 /** The text of the key "AI review" in each state (drafts P08-A, P11-J, P11-K). */
@@ -30597,28 +30632,31 @@ function buildSnapshotRow(row) {
  * snapshot with its chips, and the BB depth below each point (M5-02-R1 to R4).
  * The stage review (P12) uses it too: a column there has a label, for example "Break".
  * @param {{ columns: { levelId?: string, label?: string, x: number }[], points: object[] }} curve - the curve
+ * @param {{ width: number, height: number, left: number, right: number, top: number, bottom: number,
+ *   levelLabelY: number, depthLabelY: number }} [geometry] - the size of the chart and the space around the
+ *   points, in the units of the viewBox. The default is the chart of P10.
  * @returns {SVGElement} the chart
  */
-function buildCurveSvg(curve) {
-  const plotWidth = CURVE.width - CURVE.left - CURVE.right;
-  const plotHeight = CURVE.height - CURVE.top - CURVE.bottom;
-  const toX = (x) => CURVE.left + x * plotWidth;
-  const toY = (y) => CURVE.top + (1 - y) * plotHeight;
+function buildCurveSvg(curve, geometry = CURVE) {
+  const plotWidth = geometry.width - geometry.left - geometry.right;
+  const plotHeight = geometry.height - geometry.top - geometry.bottom;
+  const toX = (x) => geometry.left + x * plotWidth;
+  const toY = (y) => geometry.top + (1 - y) * plotHeight;
   const svg = svgElement('svg', {
     class: 'chips-curve-svg',
-    viewBox: `0 0 ${CURVE.width} ${CURVE.height}`,
+    viewBox: `0 0 ${geometry.width} ${geometry.height}`,
     role: 'img',
     'aria-label': CHIPS_TEXT.CHIP_CURVE,
   });
   curve.columns.forEach((column, index) => {
     const x = toX(column.x);
     if (index > 0) {
-      svg.append(svgElement('line', { class: 'curve-level-line', x1: x, y1: 4, x2: x, y2: CURVE.height - CURVE.bottom + 8 }));
+      svg.append(svgElement('line', { class: 'curve-level-line', x1: x, y1: 4, x2: x, y2: geometry.height - geometry.bottom + 8 }));
     }
-    svg.append(svgText(column.label ?? column.levelId, { class: 'curve-level', x: x + 6, y: CURVE.levelLabelY }));
+    svg.append(svgText(column.label ?? column.levelId, { class: 'curve-level', x: x + 6, y: geometry.levelLabelY }));
   });
-  const baseline = CURVE.height - CURVE.bottom + 8;
-  svg.append(svgElement('line', { class: 'curve-axis', x1: CURVE.left, y1: baseline, x2: CURVE.width - CURVE.right, y2: baseline }));
+  const baseline = geometry.height - geometry.bottom + 8;
+  svg.append(svgElement('line', { class: 'curve-axis', x1: geometry.left, y1: baseline, x2: geometry.width - geometry.right, y2: baseline }));
   const coordinates = curve.points.map((point) => [toX(point.x), toY(point.y)]);
   if (coordinates.length > 1) {
     svg.append(svgElement('polyline', { class: 'curve-line', points: coordinates.map((pair) => pair.join(',')).join(' ') }));
@@ -30628,7 +30666,7 @@ function buildCurveSvg(curve) {
     svg.append(svgElement('rect', { class: 'curve-point', x: x - POINT_SIZE / 2, y: y - POINT_SIZE / 2, width: POINT_SIZE, height: POINT_SIZE }));
     const labelY = point.isLabelBelow ? y + LABEL_BELOW_GAP : y - LABEL_GAP;
     svg.append(svgText(formatChips(point.chips), { class: 'curve-chips', x, y: labelY }));
-    svg.append(svgText(depthText(point.chips, point.bigBlind), { class: 'curve-depth', x, y: CURVE.depthLabelY }));
+    svg.append(svgText(depthText(point.chips, point.bigBlind), { class: 'curve-depth', x, y: geometry.depthLabelY }));
   });
   return svg;
 }
@@ -31416,6 +31454,8 @@ const { draftQueue } = __builtModules.get("js/tournament.js");
  * earlier reviews, and "Back to main screen". The AI part is one of: "Not made
  * yet" with "Generate review" (P12-C), the wait (P12-A), the notices (P12-F to
  * P12-I), or the result with its conditions and limits (P12-B, P12-J, P12-L).
+ * With no network, "Not made yet" also says that the AI part needs the network,
+ * and "Generate review" stays available (the table of P12-stage-review-v2-3).
  * An earlier review opens as a page that the player cannot change (P12-K).
  *
  * Sources: "Poker PRD Part 3", M6-02-R1 to R19, M6-03-R1 to R11, and the drafts
@@ -31439,17 +31479,18 @@ const STAGE_SEGMENT = Object.freeze({
 
 /**
  * Builds the content of P12 for the stage that the player selected.
- * @param {{ tournament: object, view: object, outcome: string, canOpenMainScreen: boolean }} input - the
- *   tournament, the page state (stage-view.js), the value of the condition "AI result", and false when P06 cannot show
+ * @param {{ tournament: object, view: object, outcome: string, isNetworkOn: boolean, canOpenMainScreen: boolean }}
+ *   input - the tournament, the page state (stage-view.js), the value of the condition "AI result", false when the
+ *   phone has no network, and false when P06 cannot show
  * @returns {object} the model of the page
  */
-function buildStageReviewModel({ tournament, view, outcome, canOpenMainScreen }) {
+function buildStageReviewModel({ tournament, view, outcome, isNetworkOn, canOpenMainScreen }) {
   const requested = stageFocus(tournament, view.selection);
   const selection = requested ? view.selection : DEFAULT_STAGE_SELECTION;
   const focus = requested ?? stageFocus(tournament, DEFAULT_STAGE_SELECTION);
   const data = buildStageData(tournament, focus.stage);
   const levels = levelsText(data.levels);
-  const ai = buildAiPart({ tournament, focus, data, outcome });
+  const ai = buildAiPart({ tournament, focus, data, outcome, isNetworkOn });
   const newData = ai.kind === STAGE_AI_KIND.RESULT && focus.shownReview ? newDataOf(tournament, focus.shownReview) : null;
   return {
     title: STAGE_REVIEW_TEXT.TITLE,
@@ -31615,7 +31656,7 @@ function buildEarlierReviews(tournament, shownReview) {
  * The AI part of the focus: the state of a request of this stage, the saved review, "No hands to analyze", or
  * "Not made yet" with "Generate review".
  */
-function buildAiPart({ tournament, focus, data, outcome }) {
+function buildAiPart({ tournament, focus, data, outcome, isNetworkOn }) {
   const request = stageRequestFor(tournament, focus.stage);
   const status = request ? request.status : null;
   if (status === AI_REQUEST_STATUS.IN_PROGRESS) {
@@ -31645,6 +31686,7 @@ function buildAiPart({ tournament, focus, data, outcome }) {
     kind: STAGE_AI_KIND.NOT_MADE,
     title: STAGE_REVIEW_TEXT.AI_SUMMARY_AND_ADVICE,
     text: STAGE_REVIEW_TEXT.NOT_MADE_YET,
+    network: isNetworkOn ? null : { title: AI_RESULT_TEXT.NEEDS_NETWORK, text: STAGE_REVIEW_TEXT.DATA_NO_NETWORK },
     action: { control: 'generate', text: STAGE_REVIEW_TEXT.GENERATE_REVIEW },
   };
 }
@@ -31919,6 +31961,12 @@ const { buildElement } = __builtModules.get("js/ui/dom.js");
  */
 
 /**
+ * The chip curve of P12 is as low as the chart of the draft P12-C (about 104 units), so that the key of the AI part
+ * shows on the first screen (Part 3, section 5.3: the frequent controls are in the lower half of the phone frame).
+ */
+const STAGE_CURVE = Object.freeze({ width: 343, height: 108, left: 28, right: 28, top: 36, bottom: 42, levelLabelY: 14, depthLabelY: 102 });
+
+/**
  * Makes the fixed parts of the page one time: the title bar, the bars, the body, and the layer of the sheet.
  * @param {HTMLElement} section - the section of the page
  */
@@ -31950,7 +31998,7 @@ function renderStageReviewPage(section, model) {
   renderBar(section.querySelector('#stage-bar'), model);
   section.querySelector('#stage-body').replaceChildren(
     ...(model.segments ? [buildSegments(model.segments), buildElement('p', { className: 'stage-line', text: model.stageLine })] : []),
-    ...(model.curve ? [buildElement('div', { className: 'chips-curve stage-curve' }, [buildCurveSvg(model.curve)])] : []),
+    ...(model.curve ? [buildElement('div', { className: 'chips-curve stage-curve' }, [buildCurveSvg(model.curve, STAGE_CURVE)])] : []),
     buildDataTable(model.rows),
     ...(model.keyHands ? buildKeyHands(model.keyHands) : []),
     ...buildAiPart(model.ai),
@@ -32037,6 +32085,7 @@ function buildAiPart(ai) {
       buildElement('div', { className: 'stage-ai-box' }, [
         buildElement('div', { className: 'stage-ai-title', text: ai.title }),
         buildElement('p', { className: 'stage-ai-text', text: ai.text }),
+        ai.network ? buildNetworkNote(ai.network) : null,
         buildAccentButton(ai.action.text, ai.action.control, 'stage-ai-action'),
       ]),
     ];
@@ -32048,6 +32097,20 @@ function buildAiPart(ai) {
     return [buildStatusBox({ kind: STATUS_BOX_KIND.NOTICE, title: ai.title, lines: ai.lines, action: ai.action })];
   }
   return buildResult(ai);
+}
+
+/**
+ * With no network, before the tap: the AI part needs the network, and the data do not (the table of the draft
+ * P12-stage-review-v2-3). "Generate review" stays below it.
+ */
+function buildNetworkNote(note) {
+  return buildElement('div', { className: 'stage-ai-network', attributes: { role: 'status' } }, [
+    buildElement('span', { className: 'ai-notice-mark', text: '!', attributes: { 'aria-hidden': 'true' } }),
+    buildElement('div', { className: 'stage-ai-network-text' }, [
+      buildElement('div', { className: 'stage-ai-network-title', text: note.title }),
+      buildElement('div', { className: 'stage-ai-network-line', text: note.text }),
+    ]),
+  ]);
 }
 
 /** The result (P12-B, P12-J, P12-K, P12-L): the AI summary, the advice, the conditions and limits, the time, and the rating. */
@@ -32179,7 +32242,7 @@ return Object.freeze({ buildStageReviewFrame, renderStageReviewPage });
 // ---- js/pages/p12-stage-review.js
 __builtModules.set("js/pages/p12-stage-review.js", (() => {
 const { readCondition, registerTap } = __builtModules.get("js/app-state.js");
-const { CONDITION_ID } = __builtModules.get("js/conditions.js");
+const { CONDITION_ID, NETWORK } = __builtModules.get("js/conditions.js");
 const { PAGE_ID } = __builtModules.get("js/page-map.js");
 const { activeTournament } = __builtModules.get("js/situations.js");
 const { STAGE_KIND } = __builtModules.get("js/stage-data.js");
@@ -32250,6 +32313,7 @@ const P12_PAGE = Object.freeze({
             tournament,
             view: stageViewOf(state.stageView),
             outcome: readCondition(state, CONDITION_ID.AI_RESULT),
+            isNetworkOn: readCondition(state, CONDITION_ID.NETWORK) === NETWORK.ON,
             canOpenMainScreen,
           })
         : buildSavedReviewModel({ tournament, reviewId: route.param, canOpenMainScreen });

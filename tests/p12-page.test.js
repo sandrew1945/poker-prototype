@@ -41,7 +41,8 @@ function modelOf(state) {
     return buildSavedReviewModel({ tournament, reviewId: route.param, canOpenMainScreen });
   }
   const outcome = state.conditions[CONDITION_ID.AI_RESULT];
-  return buildStageReviewModel({ tournament, view: stageViewOf(state.stageView), outcome, canOpenMainScreen });
+  const isNetworkOn = state.conditions[CONDITION_ID.NETWORK] === NETWORK.ON;
+  return buildStageReviewModel({ tournament, view: stageViewOf(state.stageView), outcome, isNetworkOn, canOpenMainScreen });
 }
 
 function rowsOf(model) {
@@ -231,6 +232,17 @@ describe('the stages of P12 (M6-02-R2, R18; P12-D, P12-E, P12-F)', () => {
 });
 
 describe('the states of a request on P12 (M6-02-R14, R19)', () => {
+  test('with no network, before the tap: the AI part needs the network, and "Generate review" stays (M6-02-R14, A4)', () => {
+    const online = modelOf(onStageReview());
+    assert.deepEqual([online.ai.kind, online.ai.network], [STAGE_AI_KIND.NOT_MADE, null]);
+    const offline = modelOf(setCondition(onStageReview(), CONDITION_ID.NETWORK, NETWORK.OFF));
+    assert.equal(offline.ai.kind, STAGE_AI_KIND.NOT_MADE);
+    assert.equal(offline.ai.text, 'Not made yet. The App makes them when you ask.');
+    assert.deepEqual(offline.ai.network, { title: 'Needs network', text: 'The data above do not need the network.' });
+    assert.deepEqual(offline.ai.action, { control: 'generate', text: 'Generate review' });
+    assert.equal(rowsOf(offline).Records, 'Recorded 12 · Skipped 2 · Coverage 86%');
+  });
+
   test('with no network, "Generate review" keeps the request; the summary comes when the network is back (P12-G, A4)', () => {
     const offline = setCondition(onStageReview(), CONDITION_ID.NETWORK, NETWORK.OFF);
     const kept = tickAppState(generate(offline), NOW + 60_000);

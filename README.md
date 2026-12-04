@@ -283,7 +283,7 @@ Each control saves at once. Each tap is one user action.
 | "Stop completing" | The hand leaves the queue "To complete". The content does not change. |
 | "Retry" (P08-H) | The failure goes. The page then shows what the sample data give for the text. |
 | "Delete" | The confirmation (P08-P). "Delete" removes the record and shows P09. The number of the hand is not used again. |
-| "AI review", "Share" | P11 and the route of P15. For a hand that is not over (Part 3, M6-01-R20), the question "Is this hand over?" shows first (P08-Q, P11-C). "Hand is over" saves the answer: the question does not show again for this hand. "AI review" starts the review of a hand that has none (see "Pages P11 and P12"). Without network, the two controls are not available, but "AI review" of a hand with a review that waits or is ready opens P11. |
+| "AI review", "Share" | P11 and the route of P15. For a hand that is not over (Part 3, M6-01-R20), the question "Is this hand over?" shows first (P08-Q, P11-C). "Hand is over" saves the answer: the question does not show again for this hand. "AI review" starts the review of a hand that has none (see "Pages P11 and P12"). Without network, "Share" is not available. "AI review" stays available and opens P11 with "Needs network" (P11-D, M6-01-A7). "AI review" is not available for a failed parse (P08-H), or for a hand with the mark "To parse" without network (P08-G). A review that waits or is ready always opens P11. |
 
 ### Standard records of the sample hands
 
@@ -514,7 +514,8 @@ The pages use the revised "Poker PRD Part 3" and its new drafts `P11-ai-hand-rev
 - After the tap, the page shows the wait for 3 seconds. Then it shows the result. The wait continues on each page: the player can record a hand on P07 or record chips on P10, and the result is ready after that.
 - The tool "Conditions" has the condition "AI result": "Result", "Not sufficient data", "Failure", and "Time-out". "Not sufficient data" shows its state at once. The other values give their state at the end of the wait.
 - Limit of the prototype: the limit of the wait in the App is 60 seconds (M6-01-R22). The prototype does not wait 60 seconds. With "Time-out", it shows "Timed out" after the wait of 3 seconds.
-- With "Network: Off", a request waits and the page shows "Needs network". The network that goes off during the wait also keeps the request. When the network is on again, the wait starts again and the result comes. No tap is necessary.
+- With "Network: Off", a request waits and the page shows "Needs network" (P11-D, P12-G). The network that goes off during the wait also keeps the request. When the network is on again, the wait starts again and the result comes. No tap is necessary.
+- With "Network: Off", "AI review" on P08 and "Generate review" on P12 stay available. Before the tap, the AI part of P12 shows "Needs network" and "The data above do not need the network." above "Generate review". Without a tap, the App makes no result when the network is on again (P3-C11).
 - "Retry" after a failure or a time-out makes a new request. The App does not try again by itself. A failure shows no internal error text.
 - A result has "Conditions" and "Limits", the time "Generated hh:mm", and the question "Was this useful?" with "Useful" and "Not useful". It has no fixed statement (P3-C2). A new result gets the clock time of the phone.
 - The rating is one tap. A tap on the other value changes it. The browser keeps the rating with the data of the free mode.
@@ -535,6 +536,7 @@ The pages use the revised "Poker PRD Part 3" and its new drafts `P11-ai-hand-rev
 - Entries: "Stage review" on P06, and "Stage review" in the bar of the break (SB-6).
 - The data part shows at once (M6-02-R5): the chip curve of the stage, "Blinds", "Next level", "Records", "Completeness", "Unexplained", "Players", "Avg stack", and the key hands. The prototype calculates these values from its records and its chip snapshots, as P09 and P10 do.
 - The AI part shows "Not made yet" with "Generate review" until the player asks (P12-C). The AI summary and the advice come together after one wait (P12-A, P12-B).
+- The chip curve and the data are compact, as in the drafts. On a screen of 390 × 844, "Generate review", "Retry", and the wait show with no scroll.
 - The stage control has "Since last review" (the default), "Tournament so far", and "Other stage". "Other stage" opens the sheet "Select a stage": each Level until now, "Since last break", the stages of the registration and of ITM, and "Tournament so far". A node with a time that is not known gives no option (P12-D, P12-E).
 - "Since last review" starts after the newest saved review. A review of this stage that the player made at the current Level or break shows again. After new records or chip snapshots, it shows "New data" with "Regenerate" (P12-J).
 - A stage with only one-tap folds and skips shows "No hands to analyze" and has no "Generate review" (P12-F).

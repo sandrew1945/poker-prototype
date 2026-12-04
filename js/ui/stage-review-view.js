@@ -18,6 +18,12 @@ import { buildCurveSvg } from './chips-page-view.js';
 import { buildElement } from './dom.js';
 
 /**
+ * The chip curve of P12 is as low as the chart of the draft P12-C (about 104 units), so that the key of the AI part
+ * shows on the first screen (Part 3, section 5.3: the frequent controls are in the lower half of the phone frame).
+ */
+const STAGE_CURVE = Object.freeze({ width: 343, height: 108, left: 28, right: 28, top: 36, bottom: 42, levelLabelY: 14, depthLabelY: 102 });
+
+/**
  * Makes the fixed parts of the page one time: the title bar, the bars, the body, and the layer of the sheet.
  * @param {HTMLElement} section - the section of the page
  */
@@ -49,7 +55,7 @@ export function renderStageReviewPage(section, model) {
   renderBar(section.querySelector('#stage-bar'), model);
   section.querySelector('#stage-body').replaceChildren(
     ...(model.segments ? [buildSegments(model.segments), buildElement('p', { className: 'stage-line', text: model.stageLine })] : []),
-    ...(model.curve ? [buildElement('div', { className: 'chips-curve stage-curve' }, [buildCurveSvg(model.curve)])] : []),
+    ...(model.curve ? [buildElement('div', { className: 'chips-curve stage-curve' }, [buildCurveSvg(model.curve, STAGE_CURVE)])] : []),
     buildDataTable(model.rows),
     ...(model.keyHands ? buildKeyHands(model.keyHands) : []),
     ...buildAiPart(model.ai),
@@ -136,6 +142,7 @@ function buildAiPart(ai) {
       buildElement('div', { className: 'stage-ai-box' }, [
         buildElement('div', { className: 'stage-ai-title', text: ai.title }),
         buildElement('p', { className: 'stage-ai-text', text: ai.text }),
+        ai.network ? buildNetworkNote(ai.network) : null,
         buildAccentButton(ai.action.text, ai.action.control, 'stage-ai-action'),
       ]),
     ];
@@ -147,6 +154,20 @@ function buildAiPart(ai) {
     return [buildStatusBox({ kind: STATUS_BOX_KIND.NOTICE, title: ai.title, lines: ai.lines, action: ai.action })];
   }
   return buildResult(ai);
+}
+
+/**
+ * With no network, before the tap: the AI part needs the network, and the data do not (the table of the draft
+ * P12-stage-review-v2-3). "Generate review" stays below it.
+ */
+function buildNetworkNote(note) {
+  return buildElement('div', { className: 'stage-ai-network', attributes: { role: 'status' } }, [
+    buildElement('span', { className: 'ai-notice-mark', text: '!', attributes: { 'aria-hidden': 'true' } }),
+    buildElement('div', { className: 'stage-ai-network-text' }, [
+      buildElement('div', { className: 'stage-ai-network-title', text: note.title }),
+      buildElement('div', { className: 'stage-ai-network-line', text: note.text }),
+    ]),
+  ]);
 }
 
 /** The result (P12-B, P12-J, P12-K, P12-L): the AI summary, the advice, the conditions and limits, the time, and the rating. */
