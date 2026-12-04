@@ -9,7 +9,13 @@
  */
 import { deepFreeze, isObject } from './data-utils.js';
 
-export const CONDITION_ID = Object.freeze({ NETWORK: 'network', STORAGE: 'storage', SIGN_IN: 'signIn', CLOCK_SCAN: 'clockScan' });
+export const CONDITION_ID = Object.freeze({
+  NETWORK: 'network',
+  STORAGE: 'storage',
+  SIGN_IN: 'signIn',
+  CLOCK_SCAN: 'clockScan',
+  AI_RESULT: 'aiResult',
+});
 export const NETWORK = Object.freeze({ ON: 'on', OFF: 'off' });
 /** The values of the condition "Phone storage" (card POKER-29; "Poker PRD Part 3", M8-01-R7). */
 export const STORAGE = Object.freeze({ AVAILABLE: 'available', FULL: 'full' });
@@ -20,6 +26,11 @@ export const SIGN_IN = Object.freeze({ SUCCEEDS: 'succeeds', FAILS: 'fails' });
  * P04-K, P04-H, and P04-I). The prototype has no camera: the condition gives the result of the scan.
  */
 export const CLOCK_SCAN = Object.freeze({ RESULT: 'result', UNKNOWN_BB: 'unknownBb', FAILED: 'failed', NO_CAMERA: 'noCamera' });
+/**
+ * The values of the condition "AI result" (card POKER-33; "Poker PRD Part 3", M6-01, M6-02). The prototype has
+ * no AI service: the condition gives the result of an AI request after the short wait of the prototype.
+ */
+export const AI_RESULT = Object.freeze({ RESULT: 'result', NOT_ENOUGH_DATA: 'notEnoughData', FAILURE: 'failure', TIME_OUT: 'timeOut' });
 
 export const CONDITIONS = deepFreeze([
   {
@@ -65,6 +76,20 @@ export const CONDITIONS = deepFreeze([
       { id: CLOCK_SCAN.NO_CAMERA, label: 'No camera access' },
     ],
     defaultValue: CLOCK_SCAN.RESULT,
+  },
+  {
+    id: CONDITION_ID.AI_RESULT,
+    name: 'AI result',
+    description:
+      'Simulates the result of an AI request on P11 and P12 after the short wait: the sample result (P11-B, P12-B), ' +
+      'not sufficient data (P11-E, P12-F), a failure (P11-G, P12-I), or the limit of the wait (P11-F, P12-H).',
+    values: [
+      { id: AI_RESULT.RESULT, label: 'Result' },
+      { id: AI_RESULT.NOT_ENOUGH_DATA, label: 'Not sufficient data' },
+      { id: AI_RESULT.FAILURE, label: 'Failure' },
+      { id: AI_RESULT.TIME_OUT, label: 'Time-out' },
+    ],
+    defaultValue: AI_RESULT.RESULT,
   },
 ]);
 
