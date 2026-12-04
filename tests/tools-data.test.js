@@ -3,8 +3,8 @@ import { describe, test } from 'node:test';
 
 import { APP_EVENT, createAppEvent } from '../js/app-events.js';
 import {
-  AI_RESULT, CLOCK_SCAN, CONDITION_ID, conditionValue, defaultConditions, isNetworkOn, NETWORK, normalizeConditions, SIGN_IN,
-  STORAGE, withCondition,
+  AI_RESULT, CAMERA, CLOCK_SCAN, CONDITION_ID, conditionValue, defaultConditions, isNetworkOn, NETWORK, normalizeConditions,
+  SIGN_IN, STORAGE, withCondition,
 } from '../js/conditions.js';
 import { isValidHandListView } from '../js/hand-list-model.js';
 import { TIMER_START } from '../js/measurement.js';
@@ -26,7 +26,7 @@ describe('the tool "State list"', () => {
     const groups = groupStates().slice(5);
     assert.deepEqual(groups.map((group) => group.title), [
       'Status bar', 'P06 On-site main screen', 'P07 Hand input', 'P08 Hand detail', 'P09 Hand list and queue',
-      'P10 Chips', 'M8-01 Save failed (no page of its own)', 'P11 AI hand review', 'P12 Stage review',
+      'P10 Chips', 'M8-01 Save failed (no page of its own)', 'P11 AI hand review', 'P12 Stage review', 'P13 Friends', 'P14 Chat',
     ]);
     assert.deepEqual(groups[0].states.map((state) => state.stateId), ['SB-1', 'SB-2', 'SB-5', 'SB-6', 'SB-7', 'SB-8', 'L5-5s']);
     assert.deepEqual(groups[1].states.map((state) => state.stateId), [
@@ -84,9 +84,9 @@ describe('the tool "State list"', () => {
   });
 
   test('a later card can add a state with data only', () => {
-    const extra = { stateId: 'P13-A', name: 'Friends', group: 'P13', route: { page: 'P13', param: null } };
+    const extra = { stateId: 'P15-A', name: 'Card', group: 'P15', route: { page: 'P15', param: null } };
     const groups = groupStates([...STATE_LIST, { ...extra, situationId: 'in-progress', conditions: {}, changes: [] }]);
-    assert.deepEqual(groups.map((group) => group.title).at(-1), 'P13 Friends');
+    assert.deepEqual(groups.map((group) => group.title).at(-1), 'P15 Hand card and share');
   });
 
   test('the data changes apply to a copy', () => {
@@ -118,6 +118,7 @@ describe('the conditions', () => {
       signIn: SIGN_IN.SUCCEEDS,
       clockScan: CLOCK_SCAN.RESULT,
       aiResult: AI_RESULT.RESULT,
+      camera: CAMERA.ALLOWED,
     });
     assert.equal(isNetworkOn(defaultConditions()), true);
     assert.equal(isNetworkOn(withCondition(defaultConditions(), CONDITION_ID.NETWORK, NETWORK.OFF)), false);
@@ -137,6 +138,7 @@ describe('the conditions', () => {
       signIn: SIGN_IN.SUCCEEDS,
       clockScan: CLOCK_SCAN.RESULT,
       aiResult: AI_RESULT.RESULT,
+      camera: CAMERA.ALLOWED,
     };
     assert.deepEqual(normalizeConditions({ network: 'slow', other: 'x' }), defaults);
     assert.deepEqual(normalizeConditions(null), defaults);
@@ -148,7 +150,7 @@ describe('the conditions', () => {
 describe('the test tasks and the test sets', () => {
   test('each test task is complete data', () => {
     for (const task of TEST_TASKS) {
-      assert.match(task.taskId, /^(T(0[1-9]|1[0-7])(-[a-z]+)?|M2-10-sheet)$/, task.id);
+      assert.match(task.taskId, /^(T(0[1-9]|1[0-7])(-[a-z]+)?|M2-10-sheet|M7-01-nickname|M7-02-message)$/, task.id);
       assert.equal(typeof task.isInPaths, 'boolean', task.id);
       assert.ok([...task.startEvents].every((type) => Object.values(APP_EVENT).includes(type)), task.id);
       assert.equal(task.startEvents.length > 0, task.timerStart === TIMER_START.START_EVENT, task.id);
@@ -176,13 +178,23 @@ describe('the test tasks and the test sets', () => {
     assert.deepEqual(availableTestSets([...TEST_TASKS, t14, t15]).map((set) => set.name), ['All tasks', 'Path 1', 'Path 2', 'Path 3', 'Path 4']);
   });
 
-  test('"All tasks" has the 27 test tasks of P03 to P12, in the order of the PRD tasks', () => {
+  test('"All tasks" has the 29 test tasks of P03 to P14, in the order of the PRD tasks', () => {
     assert.deepEqual(testTasksOfSet(findTestSet('all')).map((task) => task.id), [
       'T01-default', 'T01-buy-in-chips', 'T02-scan', 'M2-10-sheet', 'T03-structure', 'T03-not-in-structure', 'T04-next-level',
-      'T04-after-end', 'T05-setup', 'T06-bust', 'T06-seat-filled', 'T07-bar', 'T07-page', 'T08-fold', 'T08-cards',
+      'T04-after-end', 'T05-setup', 'T06-bust', 'T06-seat-filled', 'T07-bar', 'T07-page', 'M7-01-nickname', 'M7-02-message',
+      'T08-fold', 'T08-cards',
       'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records', 'T10-continuation-bar', 'T10-in-place',
       'T10-shorthand', 'T10-past-hand', 'T11-snapshot', 'T12-hand-over', 'T12-question', 'T13-generate',
     ]);
+  });
+
+  test('the friend request and the text message start at their pages and have no time limit (card POKER-34)', () => {
+    const tasks = TEST_TASKS.filter((task) => task.taskId.startsWith('M7-'));
+    assert.deepEqual(tasks.map((task) => [task.id, task.startRoute.page, task.situationId, task.isInPaths, task.timeLimitSeconds]), [
+      ['M7-01-nickname', 'P02', 'ended', false, null],
+      ['M7-02-message', 'P13', 'in-progress', false, null],
+    ]);
+    assert.deepEqual(tasks.map((task) => task.endEvents), [[APP_EVENT.FRIEND_REQUEST_SENT], [APP_EVENT.CHAT_MESSAGE_SENT]]);
   });
 
   test('T12 and T13 start at their entries, have no time limit, and stop when the player leaves the page (Part 3, 5.2)', () => {
