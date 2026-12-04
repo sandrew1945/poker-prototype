@@ -9042,6 +9042,107 @@ function isValidSheetRow(row) {
 return Object.freeze({ CLOCK_SEGMENT, CLOCK_SCREEN, SCAN_PHASE, CLOCK_PANEL, SCROLL_TARGET, CLOCK_READING_MS, SHEET_READING_MS, clockViewOf, withClockViewClosed, advanceClockView, isValidClockView });
 })());
 
+// ---- js/table-view.js
+__builtModules.set("js/table-view.js", (() => {
+const { isObject } = __builtModules.get("js/data-utils.js");
+const { DEFAULT_SEAT_COUNT, isSeatCount } = __builtModules.get("js/table-rules.js");
+/**
+ * The page state of P05 (Table and position) in the state of the prototype:
+ * "tableView". The browser keeps it, so it is not trusted: it has a check.
+ *
+ * Shape: { setup, menu, lastEventId, editEventId, isChangingSeat }
+ * - setup: the set-up of a table (P05-A, P05-C), or null for the events and
+ *   the calibration (P05-B): { seatCount, step, heroSeat, buttonSeat, heroPosition,
+ *   isPositionMode, emptySeats, sitOutSeats }. step is 1 ("Your seat"),
+ *   2 ("Button seat"), or 3 ("Seat states"). isPositionMode: the player does
+ *   not know the Button seat and selects Hero's position (P05-C).
+ * - menu: the menu of a seat, or null: { kind, seat }. kind is "seat" (P05-B),
+ *   "hero" (P05-D), or "all" (press and hold, P05-F).
+ * - lastEventId: the event after which the page shows "Undo" and the hints (P05-E), or null.
+ * - editEventId: the event of the edit panel (P05-G), or null.
+ * - isChangingSeat: the player selects a new seat of Hero (P05-H).
+ * All functions are pure.
+ */
+
+const SETUP_STEP = Object.freeze({ YOUR_SEAT: 1, BUTTON_SEAT: 2, SEAT_STATES: 3 });
+const MENU_KIND = Object.freeze({ SEAT: 'seat', HERO: 'hero', ALL: 'all' });
+
+const EMPTY_VIEW = Object.freeze({ setup: null, menu: null, lastEventId: null, editEventId: null, isChangingSeat: false });
+const MAX_POSITION_LENGTH = 6;
+
+/**
+ * Gives the page state of P05 with a value for each field.
+ * @param {object | null} view - the page state, or null
+ * @returns {object} the page state
+ */
+function tableViewOf(view) {
+  return isObject(view) ? { ...EMPTY_VIEW, ...view } : { ...EMPTY_VIEW };
+}
+
+/**
+ * Makes the set-up of a new table: step 1, all seats occupied (M3-01).
+ * @param {number} [seatCount] - the table size
+ * @returns {object} the set-up
+ */
+function createSetup(seatCount = DEFAULT_SEAT_COUNT) {
+  return {
+    seatCount,
+    step: SETUP_STEP.YOUR_SEAT,
+    heroSeat: null,
+    buttonSeat: null,
+    heroPosition: null,
+    isPositionMode: false,
+    emptySeats: [],
+    sitOutSeats: [],
+  };
+}
+
+/**
+ * Makes sure that a page state from the browser storage has the expected shape.
+ * @param {unknown} value - the value
+ * @returns {boolean} true if the page state can be used
+ */
+function isValidTableView(value) {
+  if (!isObject(value)) {
+    return false;
+  }
+  const view = tableViewOf(value);
+  return (
+    (view.setup === null || isValidSetup(view.setup)) &&
+    (view.menu === null || isValidMenu(view.menu)) &&
+    isIdOrNull(view.lastEventId) &&
+    isIdOrNull(view.editEventId) &&
+    typeof view.isChangingSeat === 'boolean'
+  );
+}
+
+function isValidSetup(setup) {
+  if (!isObject(setup) || !isSeatCount(setup.seatCount) || !Object.values(SETUP_STEP).includes(setup.step)) {
+    return false;
+  }
+  const isSeat = (seat) => Number.isInteger(seat) && seat >= 1 && seat <= setup.seatCount;
+  return (
+    (setup.heroSeat === null || isSeat(setup.heroSeat)) &&
+    (setup.buttonSeat === null || isSeat(setup.buttonSeat)) &&
+    (setup.heroPosition === null || (typeof setup.heroPosition === 'string' && setup.heroPosition.length <= MAX_POSITION_LENGTH)) &&
+    typeof setup.isPositionMode === 'boolean' &&
+    Array.isArray(setup.emptySeats) &&
+    setup.emptySeats.every(isSeat) &&
+    Array.isArray(setup.sitOutSeats) &&
+    setup.sitOutSeats.every(isSeat)
+  );
+}
+
+function isValidMenu(menu) {
+  return isObject(menu) && Object.values(MENU_KIND).includes(menu.kind) && Number.isInteger(menu.seat) && menu.seat >= 1;
+}
+
+function isIdOrNull(value) {
+  return value === null || (Number.isInteger(value) && value >= 1);
+}
+return Object.freeze({ SETUP_STEP, MENU_KIND, tableViewOf, createSetup, isValidTableView });
+})());
+
 // ---- js/keyboard.js
 __builtModules.set("js/keyboard.js", (() => {
 const { displayPositionNames, positionsFor } = __builtModules.get("js/positions.js");
@@ -14432,6 +14533,7 @@ const { keepClockCurrent } = __builtModules.get("js/clock.js");
 const { advanceClockView, clockViewOf, isValidClockView, withClockViewClosed } = __builtModules.get("js/clock-view.js");
 const { CONDITION_ID, conditionValue, defaultConditions, normalizeConditions, STORAGE, withCondition } = __builtModules.get("js/conditions.js");
 const { isObject } = __builtModules.get("js/data-utils.js");
+const { isValidTableView, tableViewOf } = __builtModules.get("js/table-view.js");
 const { createEntry, findKey, isBlankText, pressKey, removeSelection, replaceEntryText, textForSave } = __builtModules.get("js/keyboard.js");
 const { clockTimeText } = __builtModules.get("js/labels.js");
 const { addKeyPress, addTap, startAtEvent, startMeasurement } = __builtModules.get("js/measurement.js");
@@ -14464,6 +14566,7 @@ const { findTournament, NEW_TOURNAMENT_PARAM } = __builtModules.get("js/tourname
  * - chipNotice: the result strip and the question after "Save snapshot", or null (chips-view.js).
  * - accountView, tournamentListView, tournamentInfoView: the page states of P01, P02, and P03, or null (part1-views.js).
  * - clockView: the page state of P04, or null (clock-view.js).
+ * - tableView: the page state of P05, or null (table-view.js).
  * - test: the test session, or null.
  *
  * Sources: "Poker PRD Part 2", M4-04, M4-09, M4-10, and section 4.3 (the
@@ -14472,10 +14575,10 @@ const { findTournament, NEW_TOURNAMENT_PARAM } = __builtModules.get("js/tourname
  */
 
 /**
- * Version 7 (card POKER-31): the clock of the tournament (clock.js) and the page state of P04.
- * A state of version 6 is not used.
+ * Version 8 (card POKER-32): the seats and the events of the table (table-rules.js, table-events.js) and the
+ * page state of P05. A state of version 7 is not used.
  */
-const STATE_VERSION = 7;
+const STATE_VERSION = 8;
 
 const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
@@ -14512,6 +14615,7 @@ function createInitialAppState() {
     tournamentListView: null,
     tournamentInfoView: null,
     clockView: null,
+    tableView: null,
     test: null,
   };
 }
@@ -14543,6 +14647,7 @@ function navigateTo(state, route) {
     handDetail: null,
     chipNotice: null,
     clockView: withClockViewClosed(state.clockView),
+    tableView: null,
     trail: pushRoute(state.trail, route),
   };
   if (route.page === PAGE_ID.CHIPS) {
@@ -14594,6 +14699,7 @@ function goBack(currentState) {
     handDetail: null,
     chipNotice: null,
     clockView: withClockViewClosed(currentState.clockView),
+    tableView: null,
   };
   const trail = popToAvailableRoute(state, state.trail);
   if (trail !== null) {
@@ -14729,6 +14835,7 @@ function openListedState(listedState) {
     chipNotice: listedState.chipNotice ? { ...listedState.chipNotice, isDialogOpen: Boolean(listedState.chipNotice.isDialogOpen) } : null,
     ...listedPartOneViews(listedState),
     clockView: listedState.clockView ? clockViewOf(listedState.clockView) : null,
+    tableView: listedState.tableView ? tableViewOf(listedState.tableView) : null,
   };
   const withDraft = listedState.draft ? { ...changed, draft: createListedDraft(changed.data.tournament, listedState.draft) } : changed;
   const session = listedState.detail
@@ -14917,6 +15024,7 @@ function beginCurrentTask(state, nowMs) {
     tournamentListView: null,
     tournamentInfoView: null,
     clockView: null,
+    tableView: task.startTableView ? tableViewOf(task.startTableView) : null,
     test: { ...state.test, measurement: startMeasurement(task.timerStart, nowMs) },
   };
   return { ...started, trail: startTrail(started, task.startRoute) };
@@ -15360,13 +15468,14 @@ function isValidAppState(value) {
 
 // ---- Helpers ---------------------------------------------------------------
 
-/** The page states of P01 to P04, P09, and P10, and the notice after "Save snapshot". */
+/** The page states of P01 to P05, P09, and P10, and the notice after "Save snapshot". */
 function isValidPageViews(value) {
   return (
     (value.handList === null || isValidHandListView(value.handList)) &&
     (value.chipsInput === null || isValidChipsInput(value.chipsInput)) &&
     (value.chipNotice === null || isValidChipNotice(value.chipNotice)) &&
     (value.clockView === null || isValidClockView(value.clockView)) &&
+    (value.tableView === null || isValidTableView(value.tableView)) &&
     isValidPartOneViews(value)
   );
 }
