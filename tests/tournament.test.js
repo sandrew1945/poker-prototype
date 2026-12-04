@@ -114,7 +114,8 @@ describe('one-tap records (M4-04)', () => {
   });
 
   test('an unknown position stays unknown when the table is not set', () => {
-    const tournament = { ...sampleTournament(), heroPosition: null };
+    const sample = sampleTournament();
+    const tournament = { ...sample, table: { ...sample.table, isSet: false }, heroPosition: null };
     const folded = recordOneTap(tournament, RECORD_KIND.FOLD, '14:41');
     assert.equal(folded.heroPosition, null);
     assert.equal(undoLastOneTap(folded).heroPosition, null);

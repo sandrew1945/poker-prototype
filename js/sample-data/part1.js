@@ -149,9 +149,10 @@ export const PART1 = {
     playersInRotation: 9,
   },
   heroChips: 24000,
+  /** The two table events of the drafts, the oldest first. Before them, seat 7 was empty and seat 3 was occupied. */
   tableEvents: [
-    { time: '15:02', beforeHandNumber: 24, seat: 3, event: 'Sit-out' },
-    { time: '14:40', beforeHandNumber: 18, seat: 7, event: 'Seat filled' },
+    { time: '14:40', beforeHandNumber: 18, seat: 7, kind: 'seatFilled' },
+    { time: '15:02', beforeHandNumber: 24, seat: 3, kind: 'sitOut' },
   ],
   /**
    * The 6 ended tournaments that the drafts name, the newest first. The drafts

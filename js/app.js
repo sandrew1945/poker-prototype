@@ -15,6 +15,7 @@ import { closeOutOfChips, endTournamentFromQuestion, reBuy } from './chips-state
 import { undoLevelChange } from './clock-page-state.js';
 import { saveReBuyAmount, skipReBuyAmount } from './tournament-info-state.js';
 import { buildChipNoticeModel } from './chips-model.js';
+import { CHIP_NOTICE_REASON } from './chips-view.js';
 import {
   createRoute, formatRoute, HOME_ROUTE, parseRoute, planHistorySync, previousRoute, routesEqual,
 } from './navigation.js';
@@ -22,6 +23,7 @@ import { isAppPageId, PAGE_ID, showsStatusBar, showsTabBar } from './page-map.js
 import { allAppPages, appPageFor } from './pages/index.js';
 import { activeTournament, findSituation, sessionFacts } from './situations.js';
 import { buildStatusBar, NOTICE_ACTION } from './status-bar.js';
+import { calibrateFromBar, openSetupAfterReBuy } from './table-page-state.js';
 import { isBrowserStorageAvailable, loadAppState, saveAppState, saveSession } from './storage.js';
 import { allToolPages, toolPageFor } from './tools/index.js';
 import {
@@ -54,6 +56,9 @@ const CHIP_NOTICE_TRANSITIONS = Object.freeze({
   [CHIP_NOTICE_CONTROL.AMOUNT_SAVE]: (state, nowMs, amountText) => saveReBuyAmount(state, amountText, nowMs),
   [CHIP_NOTICE_CONTROL.AMOUNT_SKIP]: skipReBuyAmount,
 });
+
+/** The answers of the question of a bust of Hero after which P05 shows the set-up of a table (P03-E, P03-I, M1-01-R11). */
+const RE_BUY_CONTROLS = Object.freeze([CHIP_NOTICE_CONTROL.RE_BUY, CHIP_NOTICE_CONTROL.AMOUNT_SAVE, CHIP_NOTICE_CONTROL.AMOUNT_SKIP]);
 
 /** The ID of the typed field of the amount of a Re-buy in the measurement (P03-I). */
 const RE_BUY_AMOUNT_FIELD_ID = 'reBuyAmount';
@@ -303,7 +308,7 @@ function statusBarModel(route) {
 
 function bindShellControls() {
   onDataClick(getElement('status-bar'), 'control', safely((control) => openAppRoute(STATUS_ZONE_ROUTES[control])));
-  onDataClick(getElement('status-notices'), 'noticeAction', safely(handleNoticeAction));
+  onDataClick(getElement('status-notices'), 'noticeAction', safely((action, target) => handleNoticeAction(action, target.dataset.noticeValue)));
   onDataClick(getElement('tab-bar'), 'tab', safely((pageId) => openAppRoute(createRoute(pageId))));
   onDataClick(getElement('tools-strip'), 'shell', safely(() => commit(navigateTo(appState, HOME_ROUTE))));
   onDataClick(getElement('storage-notice'), 'shell', () => setVisible(getElement('storage-notice'), false));
@@ -322,14 +327,19 @@ function countReBuyAmountKey(event) {
   }
 }
 
-/** A tap on a control of the question after a snapshot of 0 is a user action (draft P10-G). */
+/**
+ * A tap on a control of the question after a snapshot of 0 is a user action (draft P10-G). After a bust
+ * of Hero, "Re-buy" then shows the set-up of a table on P05 (P03-E, M1-01-R11).
+ */
 function handleChipNoticeControl(control) {
   const transition = CHIP_NOTICE_TRANSITIONS[control];
   if (!transition) {
     return;
   }
   const nowMs = Date.now();
-  commit(transition(registerTap(appState, nowMs), nowMs, readReBuyAmount()));
+  const isBust = Boolean(appState.chipNotice) && appState.chipNotice.reason === CHIP_NOTICE_REASON.BUST;
+  const next = transition(registerTap(appState, nowMs), nowMs, readReBuyAmount());
+  commit(isBust && RE_BUY_CONTROLS.includes(control) ? openSetupAfterReBuy(next) : next);
 }
 
 /** A tap on a control of the shell on an App page is a user action. */
@@ -341,9 +351,15 @@ function openAppRoute(route) {
   commit(navigateTo(registerTap(appState, nowMs), route));
 }
 
-function handleNoticeAction(action) {
+function handleNoticeAction(action, value) {
   if (NOTICE_ROUTES[action]) {
     openAppRoute(NOTICE_ROUTES[action]);
+    return;
+  }
+  if (action === NOTICE_ACTION.CALIBRATE) {
+    // A position of the calibration bar SB-5 saves at once. The player stays on the page (M3-04-R2).
+    const nowMs = Date.now();
+    commit(calibrateFromBar(closeCardKeys(registerTap(appState, nowMs)), value ?? '', nowMs));
     return;
   }
   if (action === NOTICE_ACTION.UNDO_LEVEL) {
@@ -352,7 +368,6 @@ function handleNoticeAction(action) {
     commit(undoLevelChange(closeCardKeys(registerTap(appState, nowMs)), nowMs));
     return;
   }
-  // The position keys of SB-5: the card for P05 connects them.
   // A tap on a different control closes the card keys of P06 (M4-04-R13).
   commit(closeCardKeys(registerTap(appState, Date.now())));
   showToast(MESSAGES.notInPrototype);

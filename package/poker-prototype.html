@@ -3917,6 +3917,319 @@ button.card:active {
   margin-top: 10px;
   min-width: 104px;
 }
+
+/* P05 Table and position (drafts P05-table-position-v2-1 to -3 of "Poker PRD Part 1").
+   The table, the menu of a seat, and the positions are in the middle and the lower half of the page (note of P05-B). */
+
+.p05-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 16px 16px;
+}
+
+.p05-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.p05-pill {
+  min-width: 44px;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--color-line);
+  border-radius: 19px;
+  background: var(--color-surface);
+  font-size: 15px;
+}
+
+.p05-pill.is-expected {
+  border-color: var(--color-accent);
+  background: var(--color-accent-light);
+}
+
+.p05-pill.is-selected {
+  border-color: var(--color-primary-pressed);
+  background: var(--color-primary-pressed);
+  color: var(--color-on-primary);
+  font-weight: bold;
+}
+
+.p05-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.p05-step {
+  min-height: 40px;
+  padding: 0 4px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.p05-step.is-active {
+  border-color: var(--color-accent);
+  background: var(--color-accent-light);
+  color: var(--color-text);
+  font-weight: bold;
+}
+
+.p05-step-done {
+  color: var(--color-accent);
+}
+
+/* The oval table. The seats sit on its edge; JavaScript gives each seat its place in percent. */
+.p05-table {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 16 / 10;
+  margin: 18px auto 14px;
+}
+
+.p05-oval {
+  position: absolute;
+  inset: 12% 10%;
+  border: 2px solid var(--color-line);
+  border-radius: 50%;
+  background: var(--color-panel);
+}
+
+.p05-table-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+}
+
+.p05-table-size {
+  margin: 0;
+  font-size: 14px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.p05-table-button {
+  margin: 2px 0 0;
+  color: var(--color-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* A seat: occupied (white), Hero (dark), empty (dashed), sit-out (gray). Press and hold must not open the menu of the browser. */
+.p05-seat {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  line-height: 1;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.p05-seat-number {
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.p05-seat-mark {
+  margin-top: 2px;
+  font-size: 9px;
+}
+
+.p05-seat.is-hero {
+  border-color: #444;
+  background: #444;
+  color: #fff;
+}
+
+.p05-seat.is-empty {
+  border-style: dashed;
+  border-color: var(--color-faint);
+  color: var(--color-faint);
+}
+
+.p05-seat.is-sitOut {
+  border-color: var(--color-faint);
+  background: #ddd;
+}
+
+.p05-seat.is-selected {
+  box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 6px var(--color-accent);
+}
+
+.p05-button-mark {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  font-size: 11px;
+  font-weight: bold;
+  pointer-events: none;
+}
+
+.p05-center-note {
+  text-align: center;
+}
+
+.p05-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.p05-link {
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 15px;
+  text-decoration: underline;
+}
+
+/* "Recent events": two rows show; the list scrolls for older events. */
+.p05-events {
+  max-height: 104px;
+  overflow-y: auto;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.p05-event {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 8px 0 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.p05-event:last-child {
+  border-bottom: 0;
+}
+
+.p05-event-text {
+  flex: 1;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  font-size: 14px;
+  text-align: left;
+}
+
+.p05-undo {
+  min-height: 34px;
+  padding: 0 14px;
+}
+
+.p05-row-arrow {
+  width: 20px;
+  color: var(--color-muted);
+  font-size: 20px;
+  text-align: center;
+}
+
+.p05-menu,
+.p05-hints,
+.p05-change-seat {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+}
+
+.p05-menu {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.p05-menu-title {
+  margin: 0 0 8px;
+  font-weight: bold;
+}
+
+.p05-menu-items {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+}
+
+.p05-menu-item {
+  min-height: 44px;
+  padding: 0 4px;
+}
+
+.p05-hints {
+  background: var(--color-panel);
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.p05-hints p {
+  margin: 2px 0;
+}
+
+.p05-change-seat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid var(--color-accent);
+  background: var(--color-accent-light);
+}
+
+.p05-change-seat .p05-menu-title {
+  margin-bottom: 2px;
+}
+
+.p05-change-text {
+  margin: 0;
+  font-size: 14px;
+}
+
+.p05-sheet-title {
+  margin: 4px 0 10px;
+}
+
+.p05-edit-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.p05-edit-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
 </style>
   <script type="module">
 // The modules of the prototype, joined by tools/build.js. Do not change this script here.
@@ -3968,6 +4281,14 @@ const APP_EVENT = Object.freeze({
   STRUCTURE_REPLACED: 'structureReplaced',
   /** P04: the player left the page with the back control. Details: text (""). */
   CLOCK_PAGE_LEFT: 'clockPageLeft',
+  /** P05: "Done" saved the set-up of a table (T05). Details: seatCount, heroSeat, buttonSeat, position, text. */
+  TABLE_SET: 'tableSet',
+  /** P05: the player reported a table event (T06). Details: kind (table-events.js), seat, text. */
+  TABLE_EVENT_RECORDED: 'tableEventRecorded',
+  /** P05 or the calibration bar SB-5: the player calibrated Hero's position (T07). Details: position, text. */
+  POSITION_CALIBRATED: 'positionCalibrated',
+  /** P05: the player left the page with the back control or "Set up later". Details: text. */
+  TABLE_PAGE_LEFT: 'tablePageLeft',
 });
 
 /** Where the player opened a Draft (the detail "source" of DRAFT_OPENED). */
@@ -4372,9 +4693,10 @@ const PART1 = {
     playersInRotation: 9,
   },
   heroChips: 24000,
+  /** The two table events of the drafts, the oldest first. Before them, seat 7 was empty and seat 3 was occupied. */
   tableEvents: [
-    { time: '15:02', beforeHandNumber: 24, seat: 3, event: 'Sit-out' },
-    { time: '14:40', beforeHandNumber: 18, seat: 7, event: 'Seat filled' },
+    { time: '14:40', beforeHandNumber: 18, seat: 7, kind: 'seatFilled' },
+    { time: '15:02', beforeHandNumber: 24, seat: 3, kind: 'sitOut' },
   ],
   /**
    * The 6 ended tournaments that the drafts name, the newest first. The drafts
@@ -5237,6 +5559,428 @@ function shiftPosition(position, playerCount, step) {
 return Object.freeze({ positionsFor, displayPositionNames, shortPositionName, positionAfterButtonMove, positionBeforeButtonMove });
 })());
 
+// ---- js/table-rules.js
+__builtModules.set("js/table-rules.js", (() => {
+const { displayPositionNames, positionsFor } = __builtModules.get("js/positions.js");
+/**
+ * The rules of the table and of Hero's position ("Poker PRD Part 1", M3-01 to
+ * M3-04): the seat states, the seats in the rotation, the Button and the
+ * blinds of the next hand (the TDA Dead Button rules, M3-03-R11 to R13),
+ * Hero's position, the move of the Button after a hand, and the calibration.
+ *
+ * The seats go clockwise in the order of their numbers. The seat after the
+ * highest seat is seat 1. A seat that is occupied or sit-out is in the
+ * rotation. An empty seat is not in the rotation (M3-02-R5).
+ *
+ * Shape of a table: { isSet, isPositionToCalibrate, seatCount, heroSeat,
+ * buttonSeat, sitOutSeats, emptySeats, lastBlinds, blindsBeforeRecord, calibratedAt }.
+ * - lastBlinds: { smallBlindSeat, bigBlindSeat }, the SB seat and the BB seat
+ *   of the last hand. The next hand comes from them (M3-03-R11, R12). After a
+ *   set-up or a calibration, they are the seats that give the Button seat.
+ * - buttonSeat: the Button seat of the next hand. withTablePositions() keeps it current.
+ * - blindsBeforeRecord: lastBlinds before the last record, for the undo of a one-tap record.
+ * All functions are pure.
+ */
+
+/** The three states of a seat (M3-01-R5). */
+const SEAT_STATE = Object.freeze({ OCCUPIED: 'occupied', EMPTY: 'empty', SIT_OUT: 'sitOut' });
+
+/** The table sizes (M3-01-R2). */
+const MIN_SEAT_COUNT = 6;
+const MAX_SEAT_COUNT = 10;
+const DEFAULT_SEAT_COUNT = 9;
+
+const MIN_PLAYER_COUNT = 2;
+const MAX_PLAYER_COUNT = 10;
+const BUTTON = 'BTN';
+const SMALL_BLIND = 'SB';
+const BIG_BLIND = 'BB';
+
+/**
+ * Makes a table that is not set up: all seats occupied, Hero and the Button not known (M3-01-R6).
+ * @param {number} [seatCount] - the table size
+ * @returns {object} the table
+ */
+function createEmptyTable(seatCount = DEFAULT_SEAT_COUNT) {
+  return {
+    isSet: false,
+    isPositionToCalibrate: false,
+    seatCount,
+    heroSeat: null,
+    buttonSeat: null,
+    sitOutSeats: [],
+    emptySeats: [],
+    lastBlinds: null,
+    blindsBeforeRecord: null,
+    calibratedAt: null,
+  };
+}
+
+/**
+ * Tells if a number is a table size of the App.
+ * @param {number} seatCount - the number
+ * @returns {boolean} true for 6 to 10
+ */
+function isSeatCount(seatCount) {
+  return Number.isInteger(seatCount) && seatCount >= MIN_SEAT_COUNT && seatCount <= MAX_SEAT_COUNT;
+}
+
+/**
+ * Gives the seat numbers of a table.
+ * @param {number} seatCount - the table size
+ * @returns {number[]} 1 to seatCount
+ */
+function seatNumbers(seatCount) {
+  return Array.from({ length: seatCount }, (_, index) => index + 1);
+}
+
+/**
+ * Gives the state of a seat.
+ * @param {object} table - the table
+ * @param {number} seat - the seat number
+ * @returns {string} a SEAT_STATE value
+ */
+function seatStateOf(table, seat) {
+  if (listOf(table.emptySeats).includes(seat)) {
+    return SEAT_STATE.EMPTY;
+  }
+  return listOf(table.sitOutSeats).includes(seat) ? SEAT_STATE.SIT_OUT : SEAT_STATE.OCCUPIED;
+}
+
+/**
+ * Gives a table with a new state of one seat.
+ * @param {object} table - the table
+ * @param {number} seat - the seat number
+ * @param {string} seatState - a SEAT_STATE value
+ * @returns {object} the new table
+ */
+function withSeatState(table, seat, seatState) {
+  const emptySeats = listOf(table.emptySeats).filter((candidate) => candidate !== seat);
+  const sitOutSeats = listOf(table.sitOutSeats).filter((candidate) => candidate !== seat);
+  if (seatState === SEAT_STATE.EMPTY) {
+    emptySeats.push(seat);
+  } else if (seatState === SEAT_STATE.SIT_OUT) {
+    sitOutSeats.push(seat);
+  }
+  return { ...table, emptySeats: emptySeats.sort(byNumber), sitOutSeats: sitOutSeats.sort(byNumber) };
+}
+
+/**
+ * Gives the seats in the rotation: the occupied seats and the sit-out seats (M3-02-R5).
+ * @param {object} table - the table
+ * @returns {number[]} the seat numbers, in clockwise order from seat 1
+ */
+function rotationSeats(table) {
+  return seatNumbers(table.seatCount).filter((seat) => seatStateOf(table, seat) !== SEAT_STATE.EMPTY);
+}
+
+/**
+ * Gives the Button and the blinds of the next hand (M3-03-R11 to R13):
+ * - The BB moves to the next player in the rotation after the BB of the last hand.
+ * - The SB is the seat of the BB of the last hand. If that seat is empty now, the hand has no SB (Dead SB).
+ * - The Button is the SB seat of the last hand. If that seat is empty now, the Button stays on it (Dead Button).
+ * - With two players, the Button is also the SB.
+ * @param {object} table - the table
+ * @returns {{ buttonSeat: number, smallBlindSeat: number, bigBlindSeat: number, isButtonDead: boolean,
+ *   isSmallBlindDead: boolean, playerCount: number } | null} the seats, or null if they are not known
+ */
+function nextHandSeats(table) {
+  const rotation = rotationSeats(table);
+  const playerCount = rotation.length;
+  if (!table.lastBlinds || playerCount < MIN_PLAYER_COUNT || playerCount > MAX_PLAYER_COUNT) {
+    return null;
+  }
+  const { smallBlindSeat: lastSmallBlind, bigBlindSeat: lastBigBlind } = table.lastBlinds;
+  const bigBlindSeat = nextSeatInRotation(table, lastBigBlind);
+  if (playerCount === MIN_PLAYER_COUNT) {
+    const buttonSeat = rotation.find((seat) => seat !== bigBlindSeat);
+    return { buttonSeat, smallBlindSeat: buttonSeat, bigBlindSeat, isButtonDead: false, isSmallBlindDead: false, playerCount };
+  }
+  const smallBlindSeat = lastBigBlind;
+  // After two players, the last SB and BB can be one seat. The Button is then the seat before the SB.
+  const buttonSeat = lastSmallBlind === lastBigBlind ? previousSeatInRotation(table, smallBlindSeat) : lastSmallBlind;
+  return {
+    buttonSeat,
+    smallBlindSeat,
+    bigBlindSeat,
+    isButtonDead: !rotation.includes(buttonSeat) || buttonSeat === bigBlindSeat,
+    isSmallBlindDead: !rotation.includes(smallBlindSeat) || smallBlindSeat === bigBlindSeat,
+    playerCount,
+  };
+}
+
+/**
+ * Gives Hero's position in the next hand, with the names of the table in
+ * section 4.3 of Part 1 (M3-03-R1, R5). With a Dead SB or a Dead Button, the
+ * players before the Button get the names CO, HJ, LJ, ... from the Button backwards.
+ * @param {object} table - the table
+ * @returns {string | null} the position, for example "CO" or "UTG+1"; null if the table is not set or Hero is not in the rotation
+ */
+function heroPositionOf(table) {
+  const hand = table.isSet ? nextHandSeats(table) : null;
+  const { heroSeat } = table;
+  if (!hand || !rotationSeats(table).includes(heroSeat)) {
+    return null;
+  }
+  if (heroSeat === hand.bigBlindSeat) {
+    return BIG_BLIND;
+  }
+  if (hand.playerCount === MIN_PLAYER_COUNT) {
+    return BUTTON;
+  }
+  if (!hand.isSmallBlindDead && heroSeat === hand.smallBlindSeat) {
+    return SMALL_BLIND;
+  }
+  if (!hand.isButtonDead && heroSeat === hand.buttonSeat) {
+    return BUTTON;
+  }
+  return earlyPositionName(table, hand, heroSeat);
+}
+
+/**
+ * Gives the reference seats for a Button seat: the next hand then has this
+ * Button and the usual blinds (set-up, M3-01-R1; calibration, M3-04-R5).
+ * @param {object} table - the table, with its seat states
+ * @param {number} buttonSeat - the Button seat of the next hand
+ * @returns {{ smallBlindSeat: number, bigBlindSeat: number }} the value of lastBlinds
+ */
+function blindsForButton(table, buttonSeat) {
+  if (rotationSeats(table).length === MIN_PLAYER_COUNT) {
+    return { smallBlindSeat: buttonSeat, bigBlindSeat: buttonSeat };
+  }
+  return { smallBlindSeat: buttonSeat, bigBlindSeat: nextSeatInRotation(table, buttonSeat) };
+}
+
+/**
+ * Gives the Button seat from Hero's seat and Hero's position (M3-01-R4, M3-04-R5).
+ * @param {object} table - the table, with its seat states
+ * @param {number} heroSeat - Hero's seat, in the rotation
+ * @param {string} position - a name of positionsFor() or of displayPositionNames(), for example "CO" or "MP2"
+ * @returns {number | null} the Button seat, or null if the position is not a position of the table
+ */
+function buttonSeatForPosition(table, heroSeat, position) {
+  const rotation = rotationSeats(table);
+  const playerCount = rotation.length;
+  const heroIndex = rotation.indexOf(heroSeat);
+  if (heroIndex === -1 || playerCount < MIN_PLAYER_COUNT || playerCount > MAX_PLAYER_COUNT) {
+    return null;
+  }
+  const index = positionIndex(position, playerCount);
+  if (index === -1) {
+    return null;
+  }
+  const buttonIndex = positionsFor(playerCount).indexOf(BUTTON);
+  const stepsAfterButton = (index - buttonIndex + playerCount) % playerCount;
+  return rotation[(heroIndex - stepsAfterButton + playerCount) % playerCount];
+}
+
+/**
+ * Gives the name of positionsFor() for a position of the options: "UTG+1" for "MP1" at a table of 9 players.
+ * A set-up keeps this name, so the position stays the same when the number of players changes (M3-01-R4).
+ * @param {object} table - the table, with its seat states
+ * @param {string} position - a name of positionsFor() or of displayPositionNames(), for example "CO" or "MP1"
+ * @returns {string | null} the name, or null if the position is not a position of the table
+ */
+function positionNameOf(table, position) {
+  const playerCount = rotationSeats(table).length;
+  if (playerCount < MIN_PLAYER_COUNT || playerCount > MAX_PLAYER_COUNT) {
+    return null;
+  }
+  const index = positionIndex(position, playerCount);
+  return index === -1 ? null : positionsFor(playerCount)[index];
+}
+
+/**
+ * Moves the Button after a record of a hand, a fold, or a skip (M3-03-R2).
+ * The SB and the BB of the next hand become the seats of the last hand.
+ * @param {object} table - the table
+ * @returns {object} the new table; the same table if the next hand is not known
+ */
+function advanceHand(table) {
+  const hand = table.isSet ? nextHandSeats(table) : null;
+  if (!hand) {
+    return table;
+  }
+  return withButtonSeat({
+    ...table,
+    lastBlinds: { smallBlindSeat: hand.smallBlindSeat, bigBlindSeat: hand.bigBlindSeat },
+    blindsBeforeRecord: table.lastBlinds,
+  });
+}
+
+/**
+ * Moves the Button back: the undo of a one-tap record (M4-04-R7).
+ * @param {object} table - the table
+ * @returns {object} the new table; the same table if no record moved the Button
+ */
+function undoAdvanceHand(table) {
+  if (!table.blindsBeforeRecord) {
+    return table;
+  }
+  return withButtonSeat({ ...table, lastBlinds: table.blindsBeforeRecord, blindsBeforeRecord: null });
+}
+
+/**
+ * Calibrates Hero's position (M3-04-R1, R5, R6): the Button seat comes from
+ * Hero's seat and the position. The mark "to calibrate" goes.
+ * @param {object} table - the table, set up
+ * @param {string} position - the position, for example "CO" or "MP1"
+ * @param {string} time - the time of the calibration, for example "16:20"
+ * @returns {object} the new table; the same table if the position is not a position of the table
+ */
+function calibrateTable(table, position, time) {
+  const buttonSeat = table.isSet ? buttonSeatForPosition(table, table.heroSeat, position) : null;
+  if (buttonSeat === null) {
+    return table;
+  }
+  return withButtonSeat({
+    ...table,
+    lastBlinds: blindsForButton(table, buttonSeat),
+    blindsBeforeRecord: null,
+    isPositionToCalibrate: false,
+    calibratedAt: time,
+  });
+}
+
+/**
+ * Gives the position names of the options for a number of players: MP1 to MP3
+ * when the table has two or three MP positions (M3-04-R4).
+ * @param {object} table - the table
+ * @returns {string[]} the names; an empty list if the number of players is not from 2 to 10
+ */
+function positionOptionsOf(table) {
+  const playerCount = rotationSeats(table).length;
+  return playerCount >= MIN_PLAYER_COUNT && playerCount <= MAX_PLAYER_COUNT ? displayPositionNames(playerCount) : [];
+}
+
+/**
+ * Gives the option name of a position: "MP1" for "UTG+1" at a table of 9 players.
+ * @param {string | null} position - a name of positionsFor()
+ * @param {number} playerCount - the number of players in the rotation
+ * @returns {string | null} the name of the option, or the position if it is not in the table of names
+ */
+function optionNameOf(position, playerCount) {
+  if (position === null || playerCount < MIN_PLAYER_COUNT || playerCount > MAX_PLAYER_COUNT) {
+    return position;
+  }
+  const index = positionsFor(playerCount).indexOf(position);
+  return index === -1 ? position : displayPositionNames(playerCount)[index];
+}
+
+/**
+ * Gives a table with its Button seat of the next hand.
+ * @param {object} table - the table
+ * @returns {object} the new table
+ */
+function withButtonSeat(table) {
+  const hand = nextHandSeats(table);
+  return hand ? { ...table, buttonSeat: hand.buttonSeat } : table;
+}
+
+/**
+ * Gives the tournament with Hero's position and the number of players from its table (M3-03).
+ * A table that is not set gives the position "unknown" (null).
+ * @param {object} tournament - the tournament
+ * @returns {object} the new tournament
+ */
+function withTablePositions(tournament) {
+  const table = withButtonSeat(tournament.table);
+  const playerCount = rotationSeats(table).length;
+  const isPlayerCountKnown = playerCount >= MIN_PLAYER_COUNT && playerCount <= MAX_PLAYER_COUNT;
+  return {
+    ...tournament,
+    table,
+    heroPosition: heroPositionOf(table),
+    playerCount: isPlayerCountKnown ? playerCount : tournament.playerCount,
+  };
+}
+
+/**
+ * Tells if a table moves its Button with the seats (a table of this card). An
+ * older table has no reference seats: its position moves with the names only.
+ * @param {object | null} table - the table
+ * @returns {boolean} true if the table has reference seats
+ */
+function hasSeatRotation(table) {
+  return Boolean(table && table.isSet && table.lastBlinds);
+}
+
+/**
+ * Gives the next seat in the rotation after a seat, clockwise.
+ * @param {object} table - the table
+ * @param {number} seat - the seat; it can be an empty seat
+ * @returns {number} the seat
+ */
+function nextSeatInRotation(table, seat) {
+  return seatInRotationFrom(table, seat, 1);
+}
+
+// ---- Helpers ---------------------------------------------------------------
+
+function previousSeatInRotation(table, seat) {
+  return seatInRotationFrom(table, seat, -1);
+}
+
+function seatInRotationFrom(table, seat, step) {
+  const rotation = rotationSeats(table);
+  for (let offset = 1; offset <= table.seatCount; offset += 1) {
+    const candidate = (((seat - 1 + step * offset) % table.seatCount) + table.seatCount) % table.seatCount + 1;
+    if (rotation.includes(candidate)) {
+      return candidate;
+    }
+  }
+  return seat;
+}
+
+/**
+ * The name of a player before the Button: CO for the last player before the
+ * Button, then HJ, LJ, and so on. The names come from the row of the table
+ * for the number of players with the usual blinds.
+ */
+function earlyPositionName(table, hand, heroSeat) {
+  let stepsToButton = 1;
+  let seat = nextSeatInRotation(table, heroSeat);
+  const earlySeats = rotationSeats(table).filter((candidate) => !isBlindOrButton(hand, candidate));
+  while (seat !== hand.buttonSeat && isBefore(table, seat, hand.buttonSeat, heroSeat) && earlySeats.includes(seat)) {
+    stepsToButton += 1;
+    seat = nextSeatInRotation(table, seat);
+  }
+  const rowSize = Math.min(earlySeats.length + 3, MAX_PLAYER_COUNT);
+  const names = positionsFor(rowSize);
+  const earlyNames = names.slice(0, names.indexOf(BUTTON));
+  return earlyNames[Math.max(earlyNames.length - stepsToButton, 0)];
+}
+
+function isBlindOrButton(hand, seat) {
+  return (
+    seat === hand.bigBlindSeat ||
+    (!hand.isSmallBlindDead && seat === hand.smallBlindSeat) ||
+    (!hand.isButtonDead && seat === hand.buttonSeat)
+  );
+}
+
+/** Tells if a seat comes before the Button seat, clockwise from Hero's seat. */
+function isBefore(table, seat, buttonSeat, heroSeat) {
+  const distance = (candidate) => (candidate - heroSeat + table.seatCount) % table.seatCount;
+  return distance(seat) < distance(buttonSeat);
+}
+
+function positionIndex(position, playerCount) {
+  const names = positionsFor(playerCount);
+  const index = names.indexOf(position);
+  return index === -1 ? displayPositionNames(playerCount).indexOf(position) : index;
+}
+
+function listOf(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function byNumber(first, second) {
+  return first - second;
+}
+return Object.freeze({ SEAT_STATE, MIN_SEAT_COUNT, MAX_SEAT_COUNT, DEFAULT_SEAT_COUNT, createEmptyTable, isSeatCount, seatNumbers, seatStateOf, withSeatState, rotationSeats, nextHandSeats, heroPositionOf, blindsForButton, buttonSeatForPosition, positionNameOf, advanceHand, undoAdvanceHand, calibrateTable, positionOptionsOf, optionNameOf, withButtonSeat, withTablePositions, hasSeatRotation, nextSeatInRotation });
+})());
+
 // ---- js/structure.js
 __builtModules.set("js/structure.js", (() => {
 /**
@@ -5489,6 +6233,7 @@ return Object.freeze({ TOURNAMENT_STATUS, CLOCK_STATUS });
 // ---- js/tournament.js
 __builtModules.set("js/tournament.js", (() => {
 const { positionAfterButtonMove, positionBeforeButtonMove } = __builtModules.get("js/positions.js");
+const { advanceHand, hasSeatRotation, undoAdvanceHand, withTablePositions } = __builtModules.get("js/table-rules.js");
 const { blindsOf, findLevel } = __builtModules.get("js/structure.js");
 const { CLOCK_STATUS } = __builtModules.get("js/tournament-status.js");
 /**
@@ -5593,8 +6338,7 @@ function undoLastOneTap(tournament) {
     return tournament;
   }
   return {
-    ...tournament,
-    heroPosition: moveHero(tournament, positionBeforeButtonMove),
+    ...moveButton(tournament, undoAdvanceHand, positionBeforeButtonMove),
     nextHandNumber: tournament.nextHandNumber - 1,
     records: tournament.records.slice(0, -1),
     counts: subtractCounts(tournament.counts, ONE_TAP_COUNT_CHANGES[lastRecord.kind]),
@@ -5855,8 +6599,7 @@ function createRecord(tournament, { kind, text, isImportant, isDraft, time }) {
 /** A new record of the current hand: the Button moves, and the bars of the last record close. */
 function afterNewRecord(tournament, record, countChange) {
   return {
-    ...tournament,
-    heroPosition: moveHero(tournament, positionAfterButtonMove),
+    ...moveButton(tournament, advanceHand, positionAfterButtonMove),
     nextHandNumber: tournament.nextHandNumber + 1,
     records: [...tournament.records, record],
     counts: addCounts(tournament.counts, countChange),
@@ -5913,6 +6656,18 @@ function subtractCounts(counts, change) {
     skipped: -change.skipped,
     pending: -change.pending,
   });
+}
+
+/**
+ * Moves the Button (M3-03-R2). A table with seats moves its Button seat and
+ * gives Hero's position (table-rules.js). A tournament with no seats moves
+ * Hero's position by its name.
+ */
+function moveButton(tournament, moveTable, movePosition) {
+  if (hasSeatRotation(tournament.table)) {
+    return withTablePositions({ ...tournament, table: moveTable(tournament.table) });
+  }
+  return { ...tournament, heroPosition: moveHero(tournament, movePosition) };
 }
 
 /** Hero's position stays unknown (null) until the player sets up the table. */
@@ -8624,6 +9379,128 @@ function isValidSheetRow(row) {
 return Object.freeze({ CLOCK_SEGMENT, CLOCK_SCREEN, SCAN_PHASE, CLOCK_PANEL, SCROLL_TARGET, CLOCK_READING_MS, SHEET_READING_MS, clockViewOf, withClockViewClosed, advanceClockView, isValidClockView });
 })());
 
+// ---- js/table-view.js
+__builtModules.set("js/table-view.js", (() => {
+const { isObject } = __builtModules.get("js/data-utils.js");
+const { DEFAULT_SEAT_COUNT, isSeatCount } = __builtModules.get("js/table-rules.js");
+/**
+ * The page state of P05 (Table and position) in the state of the prototype:
+ * "tableView". The browser keeps it, so it is not trusted: it has a check.
+ *
+ * Shape: { setup, menu, lastEventId, editEventId, isChangingSeat }
+ * - setup: the set-up of a table (P05-A, P05-C), or null for the events and
+ *   the calibration (P05-B): { seatCount, step, heroSeat, buttonSeat,
+ *   selectedPosition, emptySeats, sitOutSeats }. step is 1 ("Your seat"), 2
+ *   ("Button seat"), or 3 ("Seat states"). If the player does not know the
+ *   Button seat, the position of Hero gives the Button seat (M3-01-R4, P05-C).
+ *   selectedPosition keeps that position (a name of positionsFor()), or null
+ *   when the player selected the Button seat.
+ * - menu: the menu of a seat, or null: { kind, seat }. kind is "seat" (P05-B),
+ *   "hero" (P05-D), or "all" (press and hold, P05-F).
+ * - lastEventId: the event after which the page shows "Undo" and the hints (P05-E), or null.
+ * - editEventId: the event of the edit panel (P05-G), or null.
+ * - isChangingSeat: the player selects a new seat of Hero (P05-H).
+ * All functions are pure.
+ */
+
+const SETUP_STEP = Object.freeze({ YOUR_SEAT: 1, BUTTON_SEAT: 2, SEAT_STATES: 3 });
+const MENU_KIND = Object.freeze({ SEAT: 'seat', HERO: 'hero', ALL: 'all' });
+
+const EMPTY_VIEW = Object.freeze({ setup: null, menu: null, lastEventId: null, editEventId: null, isChangingSeat: false });
+
+/**
+ * Gives the page state of P05 with a value for each field.
+ * @param {object | null} view - the page state, or null
+ * @returns {object} the page state
+ */
+function tableViewOf(view) {
+  return isObject(view) ? { ...EMPTY_VIEW, ...view } : { ...EMPTY_VIEW };
+}
+
+/**
+ * Makes the set-up of a new table: step 1, all seats occupied (M3-01).
+ * @param {number} [seatCount] - the table size
+ * @returns {object} the set-up
+ */
+function createSetup(seatCount = DEFAULT_SEAT_COUNT) {
+  return {
+    seatCount,
+    step: SETUP_STEP.YOUR_SEAT,
+    heroSeat: null,
+    buttonSeat: null,
+    selectedPosition: null,
+    emptySeats: [],
+    sitOutSeats: [],
+  };
+}
+
+/**
+ * Gives the set-up that P05 shows: the set-up of the page state, or a new set-up when the table is not set
+ * (P05-A opens from the position zone and from "Set up table").
+ * @param {object} view - the page state (tableViewOf)
+ * @param {object | null} table - the table of the tournament
+ * @returns {object | null} the set-up, or null for the events and the calibration (P05-B)
+ */
+function effectiveSetup(view, table) {
+  if (view.setup) {
+    return view.setup;
+  }
+  if (table && table.isSet) {
+    return null;
+  }
+  return createSetup(table && isSeatCount(table.seatCount) ? table.seatCount : DEFAULT_SEAT_COUNT);
+}
+
+/**
+ * Makes sure that a page state from the browser storage has the expected shape.
+ * @param {unknown} value - the value
+ * @returns {boolean} true if the page state can be used
+ */
+function isValidTableView(value) {
+  if (!isObject(value)) {
+    return false;
+  }
+  const view = tableViewOf(value);
+  return (
+    (view.setup === null || isValidSetup(view.setup)) &&
+    (view.menu === null || isValidMenu(view.menu)) &&
+    isIdOrNull(view.lastEventId) &&
+    isIdOrNull(view.editEventId) &&
+    typeof view.isChangingSeat === 'boolean'
+  );
+}
+
+function isValidSetup(setup) {
+  if (!isObject(setup) || !isSeatCount(setup.seatCount) || !Object.values(SETUP_STEP).includes(setup.step)) {
+    return false;
+  }
+  const isSeat = (seat) => Number.isInteger(seat) && seat >= 1 && seat <= setup.seatCount;
+  return (
+    (setup.heroSeat === null || isSeat(setup.heroSeat)) &&
+    (setup.buttonSeat === null || isSeat(setup.buttonSeat)) &&
+    isPositionOrNull(setup.selectedPosition) &&
+    Array.isArray(setup.emptySeats) &&
+    setup.emptySeats.every(isSeat) &&
+    Array.isArray(setup.sitOutSeats) &&
+    setup.sitOutSeats.every(isSeat)
+  );
+}
+
+function isValidMenu(menu) {
+  return isObject(menu) && Object.values(MENU_KIND).includes(menu.kind) && Number.isInteger(menu.seat) && menu.seat >= 1;
+}
+
+/** A set-up of an earlier shape has no selectedPosition. The rules use the name only to find it in a list. */
+function isPositionOrNull(value) {
+  return value === undefined || value === null || typeof value === 'string';
+}
+
+function isIdOrNull(value) {
+  return value === null || (Number.isInteger(value) && value >= 1);
+}
+return Object.freeze({ SETUP_STEP, MENU_KIND, tableViewOf, createSetup, effectiveSetup, isValidTableView });
+})());
+
 // ---- js/keyboard.js
 __builtModules.set("js/keyboard.js", (() => {
 const { displayPositionNames, positionsFor } = __builtModules.get("js/positions.js");
@@ -9539,6 +10416,204 @@ function trailsEqual(first, second) {
 return Object.freeze({ createRoute, HOME_ROUTE, TASK_ROUTE, RESULTS_ROUTE, parseRoute, formatRoute, routesEqual, isValidRoute, isValidTrail, currentRoute, previousRoute, pushRoute, popRoute, planHistorySync });
 })());
 
+// ---- js/table-events.js
+__builtModules.set("js/table-events.js", (() => {
+const { SEAT_STATE, withSeatState } = __builtModules.get("js/table-rules.js");
+/**
+ * The table events of P05 ("Poker PRD Part 1", M3-02): a bust, a sit-out, a
+ * player who left (the seat is empty), a seat that a new player filled, a
+ * player who is back in the seat, and a change of Hero's seat. The player
+ * reports only a change of the table. The seats, the rotation, and Hero's
+ * position follow (table-rules.js). A bust of Hero is not a table event: it
+ * shows the question of P03-E (M3-02-R11).
+ *
+ * The seat states of a table come from the seat states of its set-up and from
+ * its events, in the order of the events. Thus an edit or a delete of an older
+ * event gives the correct seats. An event changes the table from the time of
+ * the event: the hands that the player recorded before do not change.
+ *
+ * Shape of an event: { id, kind, seat, time, beforeHandNumber }. A change of
+ * Hero's seat also has fromSeat: the old seat of Hero becomes empty.
+ * The table keeps { events, setupSeats: { heroSeat, emptySeats, sitOutSeats }, nextEventId }.
+ * After a move to a new table, the tournament keeps the earlier tables:
+ * earlierTables: [{ time, beforeHandNumber, table }].
+ * All functions are pure.
+ */
+
+/** The kinds of a table event (M3-02-R2, R12). */
+const TABLE_EVENT_KIND = Object.freeze({
+  BUST: 'bust',
+  SIT_OUT: 'sitOut',
+  LEFT: 'left',
+  SEAT_FILLED: 'seatFilled',
+  BACK_IN_SEAT: 'backInSeat',
+  CHANGE_SEAT: 'changeSeat',
+});
+
+/** The seat state after each kind of event. */
+const SEAT_STATE_AFTER = Object.freeze({
+  [TABLE_EVENT_KIND.BUST]: SEAT_STATE.EMPTY,
+  [TABLE_EVENT_KIND.SIT_OUT]: SEAT_STATE.SIT_OUT,
+  [TABLE_EVENT_KIND.LEFT]: SEAT_STATE.EMPTY,
+  [TABLE_EVENT_KIND.SEAT_FILLED]: SEAT_STATE.OCCUPIED,
+  [TABLE_EVENT_KIND.BACK_IN_SEAT]: SEAT_STATE.OCCUPIED,
+  [TABLE_EVENT_KIND.CHANGE_SEAT]: SEAT_STATE.OCCUPIED,
+});
+
+/**
+ * The events of a seat for each seat state (M3-02-R2, R12, A4). The first event is the event of one tap
+ * on an empty or a sit-out seat. A press and hold shows all of them (P05-F).
+ */
+const EVENT_KINDS_FOR_STATE = Object.freeze({
+  [SEAT_STATE.OCCUPIED]: Object.freeze([TABLE_EVENT_KIND.BUST, TABLE_EVENT_KIND.SIT_OUT, TABLE_EVENT_KIND.LEFT]),
+  [SEAT_STATE.EMPTY]: Object.freeze([TABLE_EVENT_KIND.SEAT_FILLED]),
+  [SEAT_STATE.SIT_OUT]: Object.freeze([TABLE_EVENT_KIND.BACK_IN_SEAT, TABLE_EVENT_KIND.BUST]),
+});
+
+/**
+ * Tells if a value is a kind of a table event.
+ * @param {unknown} kind - the value
+ * @returns {boolean} true for a TABLE_EVENT_KIND value
+ */
+function isTableEventKind(kind) {
+  return Object.values(TABLE_EVENT_KIND).includes(kind);
+}
+
+/**
+ * Gives the events that a seat in a state can have, the event of one tap first.
+ * @param {string} seatState - a SEAT_STATE value
+ * @returns {readonly string[]} the TABLE_EVENT_KIND values
+ */
+function eventKindsFor(seatState) {
+  return EVENT_KINDS_FOR_STATE[seatState] ?? [];
+}
+
+/**
+ * Gives a table with its set-up seats and no events: a new set-up (M3-01).
+ * @param {object} table - the table, with the seat states of the set-up
+ * @returns {object} the table
+ */
+function withSetupSeats(table) {
+  return {
+    ...table,
+    setupSeats: { heroSeat: table.heroSeat, emptySeats: [...listOf(table.emptySeats)], sitOutSeats: [...listOf(table.sitOutSeats)] },
+    events: [],
+    nextEventId: 1,
+  };
+}
+
+/**
+ * Adds an event. The seat gets the state of the event.
+ * @param {object} table - the table
+ * @param {{ kind: string, seat: number, time: string, beforeHandNumber: number, fromSeat?: number }} event
+ *   the event; fromSeat only for a change of Hero's seat
+ * @returns {{ table: object, lastEvent: object }} the new table, and the event with its ID
+ */
+function addTableEvent(table, { kind, seat, time, beforeHandNumber, fromSeat }) {
+  const id = Number.isInteger(table.nextEventId) ? table.nextEventId : nextIdOf(listOf(table.events));
+  const event = kind === TABLE_EVENT_KIND.CHANGE_SEAT
+    ? { id, kind, seat, fromSeat, time, beforeHandNumber }
+    : { id, kind, seat, time, beforeHandNumber };
+  return { table: applyEvent({ ...table, events: [...listOf(table.events), event], nextEventId: id + 1 }, event), lastEvent: event };
+}
+
+/**
+ * Finds an event of the table.
+ * @param {object} table - the table
+ * @param {number} eventId - the ID of the event
+ * @returns {object | null} the event
+ */
+function findTableEvent(table, eventId) {
+  return listOf(table.events).find((event) => event.id === eventId) ?? null;
+}
+
+/**
+ * Changes the time and the hand number of an event (P05-G, M3-02-R3). The seats do not change.
+ * @param {object} table - the table
+ * @param {number} eventId - the ID of the event
+ * @param {{ time: string, beforeHandNumber: number }} details - the new values
+ * @returns {object} the new table; the same table if the event is not known
+ */
+function editTableEvent(table, eventId, { time, beforeHandNumber }) {
+  if (!findTableEvent(table, eventId)) {
+    return table;
+  }
+  return { ...table, events: table.events.map((event) => (event.id === eventId ? { ...event, time, beforeHandNumber } : event)) };
+}
+
+/**
+ * Deletes an event (P05-G, "Delete event", no confirmation; also "Undo" of P05-E).
+ * @param {object} table - the table
+ * @param {number} eventId - the ID of the event
+ * @returns {object} the new table; the same table if the event is not known
+ */
+function deleteTableEvent(table, eventId) {
+  if (!findTableEvent(table, eventId)) {
+    return table;
+  }
+  return withEventSeats({ ...table, events: table.events.filter((event) => event.id !== eventId) });
+}
+
+/**
+ * Keeps the table that the player leaves: the set-up after "Move table" or after "Re-buy" (M3-02-R7). The
+ * earlier table, with its seats and its events, stays in the data of the tournament (earlierTables, the
+ * newest last), with the time and the hand number of the move. P05 does not show it.
+ * @param {object} tournament - the tournament, with the table that the player leaves
+ * @param {{ time: string, beforeHandNumber: number }} move - the time and the next hand at the move
+ * @returns {object} the new tournament; the same tournament if its table is not set
+ */
+function keepEarlierTable(tournament, { time, beforeHandNumber }) {
+  const { table } = tournament;
+  if (!table || !table.isSet) {
+    return tournament;
+  }
+  return { ...tournament, earlierTables: [...listOf(tournament.earlierTables), { time, beforeHandNumber, table }] };
+}
+
+/**
+ * Gives the events, the newest first, for the list "Recent events".
+ * @param {object} table - the table
+ * @param {number} [seat] - only the events of this seat (P05-F)
+ * @returns {object[]} the events
+ */
+function recentEvents(table, seat = null) {
+  const events = listOf(table.events).filter((event) => seat === null || event.seat === seat);
+  return [...events].reverse();
+}
+
+// ---- Helpers ---------------------------------------------------------------
+
+/** The seats of the set-up, then each event in its order. */
+function withEventSeats(table) {
+  const setup = table.setupSeats ?? { heroSeat: table.heroSeat, emptySeats: [], sitOutSeats: [] };
+  const start = {
+    ...table,
+    heroSeat: setup.heroSeat ?? table.heroSeat,
+    emptySeats: [...listOf(setup.emptySeats)],
+    sitOutSeats: [...listOf(setup.sitOutSeats)],
+  };
+  return listOf(table.events).reduce(applyEvent, start);
+}
+
+/** The seat of the event gets its state. A change of Hero's seat also empties the old seat (M3-02-R8). */
+function applyEvent(table, event) {
+  if (event.kind !== TABLE_EVENT_KIND.CHANGE_SEAT) {
+    return withSeatState(table, event.seat, SEAT_STATE_AFTER[event.kind]);
+  }
+  const left = withSeatState(table, event.fromSeat, SEAT_STATE.EMPTY);
+  return { ...withSeatState(left, event.seat, SEAT_STATE.OCCUPIED), heroSeat: event.seat };
+}
+
+function nextIdOf(events) {
+  return events.reduce((highest, event) => Math.max(highest, event.id), 0) + 1;
+}
+
+function listOf(value) {
+  return Array.isArray(value) ? value : [];
+}
+return Object.freeze({ TABLE_EVENT_KIND, isTableEventKind, eventKindsFor, withSetupSeats, addTableEvent, findTableEvent, editTableEvent, deleteTableEvent, keepEarlierTable, recentEvents });
+})());
+
 // ---- js/situations.js
 __builtModules.set("js/situations.js", (() => {
 const { notSyncedClock, sampleClock } = __builtModules.get("js/clock.js");
@@ -9547,6 +10622,8 @@ const { deepCopy, deepFreeze } = __builtModules.get("js/data-utils.js");
 const { createRoute } = __builtModules.get("js/navigation.js");
 const { SAMPLE_DATA } = __builtModules.get("js/sample-data/index.js");
 const { blindsOf, clockTimeOf, findLevel, levelAtTime, minutesOf, nextLevel } = __builtModules.get("js/structure.js");
+const { addTableEvent, withSetupSeats } = __builtModules.get("js/table-events.js");
+const { blindsForButton, createEmptyTable, withButtonSeat } = __builtModules.get("js/table-rules.js");
 const { RECORD_KIND } = __builtModules.get("js/tournament.js");
 const { CLOCK_STATUS, TOURNAMENT_STATUS } = __builtModules.get("js/tournament-status.js");
 /**
@@ -9864,16 +10941,16 @@ function baseTournament(structure) {
   };
 }
 
+/**
+ * The sample table (card POKER-20): 9 seats, Hero in seat 5, the Button in
+ * seat 6, seat 3 sit-out, and the two table events. The seats of the set-up
+ * come before the events: seat 7 empty, seat 3 occupied.
+ */
 function tableData() {
-  const { table } = SAMPLE_DATA.part1;
-  return {
-    isSet: true,
-    isPositionToCalibrate: false,
-    seatCount: table.seatCount,
-    heroSeat: table.heroSeat,
-    buttonSeat: table.buttonSeat,
-    sitOutSeats: [...table.sitOutSeats],
-  };
+  const { table, tableEvents } = SAMPLE_DATA.part1;
+  const setUp = withSetupSeats({ ...createEmptyTable(table.seatCount), isSet: true, heroSeat: table.heroSeat, emptySeats: [7] });
+  const withEvents = tableEvents.reduce((current, event) => addTableEvent(current, event).table, setUp);
+  return withButtonSeat({ ...withEvents, lastBlinds: blindsForButton(withEvents, table.buttonSeat) });
 }
 
 /** The rows of the records #1 to #27, the oldest first. */
@@ -11881,6 +12958,110 @@ function isRowWithinLimit(task, result, timeMs) {
 return Object.freeze({ TASK_RESULT, buildTaskRow, medianTimedTaskMs, formatSeconds, formatDateTime, sessionStatus, limitText, formatYesNo, formatResultsText });
 })());
 
+// ---- js/state-list-table.js
+__builtModules.set("js/state-list-table.js", (() => {
+const { deepFreeze } = __builtModules.get("js/data-utils.js");
+const { createRoute } = __builtModules.get("js/navigation.js");
+const { createSessionData, SITUATION_ID } = __builtModules.get("js/situations.js");
+const { addTableEvent, deleteTableEvent, TABLE_EVENT_KIND, withSetupSeats } = __builtModules.get("js/table-events.js");
+const { blindsForButton, createEmptyTable, withTablePositions } = __builtModules.get("js/table-rules.js");
+const { MENU_KIND, SETUP_STEP } = __builtModules.get("js/table-view.js");
+/**
+ * The states of the page P05 (Table and position) for the tool "State list":
+ * the 8 states of the drafts P05-table-position-v2-1 to -3 ("Poker PRD Part
+ * 1", section 7.3; card POKER-20). Each state is data (see state-list.js). A
+ * state of P05 can have "tableView": the page state of P05 (table-view.js).
+ *
+ * The drafts P05-E and P05-H show the event "15:20 · Before hand 25 · Seat 4
+ * bust". The sample tournament has the next hand 28, but the state keeps the
+ * values of the drafts. The states P05-A and P05-C use the situation "Before
+ * the start": its clock is not synced (draft SB-2).
+ */
+
+const P05 = createRoute('P05');
+
+/** The sample tournament after the bust of seat 4 (drafts P05-E and P05-H): 8 players in the rotation. */
+const AFTER_SEAT_4_BUST = (() => {
+  const tournament = createSessionData(SITUATION_ID.IN_PROGRESS).tournament;
+  const { table, lastEvent } = addTableEvent(tournament.table, {
+    kind: TABLE_EVENT_KIND.BUST,
+    seat: 4,
+    time: '15:20',
+    beforeHandNumber: 25,
+  });
+  return { tournament: withTablePositions({ ...tournament, table }), eventId: lastEvent.id };
+})();
+
+/**
+ * The data changes that give a tournament its table, its number of players, and Hero's position.
+ * @param {object} tournament - the tournament with the new table
+ * @returns {object[]} the changes
+ */
+function tableChanges(tournament) {
+  return [
+    { path: 'tournament.table', value: tournament.table },
+    { path: 'tournament.playerCount', value: tournament.playerCount },
+    { path: 'tournament.heroPosition', value: tournament.heroPosition },
+  ];
+}
+
+/** The data changes of the drafts P05-E and P05-H: seat 4 bust. */
+const SEAT_4_BUST_CHANGES = deepFreeze(tableChanges(AFTER_SEAT_4_BUST.tournament));
+
+/**
+ * The data changes of the test task T06 for a seat filled (M3-02-A9): seat 7 is empty. The sample table
+ * has no event "Seat 7 seat filled", and the Button stays on seat 6.
+ */
+const SEAT_7_EMPTY_CHANGES = deepFreeze((() => {
+  const tournament = createSessionData(SITUATION_ID.IN_PROGRESS).tournament;
+  const filledEvent = tournament.table.events.find((event) => event.kind === TABLE_EVENT_KIND.SEAT_FILLED && event.seat === 7);
+  const table = deleteTableEvent(tournament.table, filledEvent.id);
+  const withButton = { ...table, lastBlinds: blindsForButton(table, tournament.table.buttonSeat) };
+  return tableChanges(withTablePositions({ ...tournament, table: withButton }));
+})());
+
+/**
+ * The data changes of the state P07-F: a table with 10 seats, all occupied, Hero in seat 5, and the
+ * Button in seat 6. The position keys then have 10 keys (draft P07-F).
+ */
+const TEN_SEATS_CHANGES = deepFreeze((() => {
+  const tournament = createSessionData(SITUATION_ID.IN_PROGRESS).tournament;
+  const seats = withSetupSeats({ ...createEmptyTable(10), isSet: true, heroSeat: 5 });
+  return tableChanges(withTablePositions({ ...tournament, table: { ...seats, lastBlinds: blindsForButton(seats, 6) } }));
+})());
+
+function tableState(stateId, name, { situationId = SITUATION_ID.IN_PROGRESS, changes = [], tableView = {} } = {}) {
+  return { stateId, name, group: 'P05', route: P05, situationId, conditions: {}, changes, tableView };
+}
+
+function setup(fields) {
+  return {
+    seatCount: 9, step: SETUP_STEP.YOUR_SEAT, heroSeat: null, buttonSeat: null, selectedPosition: null, emptySeats: [], sitOutSeats: [], ...fields,
+  };
+}
+
+const TABLE_PAGE_STATES = deepFreeze([
+  tableState('P05-A', 'Set-up of a table with 9 seats', {
+    situationId: SITUATION_ID.BEFORE_START,
+    tableView: { setup: setup({ step: SETUP_STEP.SEAT_STATES, heroSeat: 5, buttonSeat: 6, emptySeats: [7], sitOutSeats: [3] }) },
+  }),
+  tableState('P05-C', 'Set-up of a table with 10 seats: position in place of the Button seat', {
+    situationId: SITUATION_ID.BEFORE_START,
+    tableView: { setup: setup({ seatCount: 10, step: SETUP_STEP.BUTTON_SEAT, heroSeat: 5 }) },
+  }),
+  tableState('P05-B', 'Events and calibration: menu of a seat', { tableView: { menu: { kind: MENU_KIND.SEAT, seat: 4 } } }),
+  tableState('P05-D', 'Menu of the Hero seat', { tableView: { menu: { kind: MENU_KIND.HERO, seat: 5 } } }),
+  tableState('P05-E', 'After an event: undo and quick input', {
+    changes: SEAT_4_BUST_CHANGES,
+    tableView: { lastEventId: AFTER_SEAT_4_BUST.eventId },
+  }),
+  tableState('P05-F', 'Press and hold: menu of a sit-out seat', { tableView: { menu: { kind: MENU_KIND.ALL, seat: 3 } } }),
+  tableState('P05-G', 'Edit of an event', { tableView: { editEventId: 2 } }),
+  tableState('P05-H', 'Change of the Hero seat', { changes: SEAT_4_BUST_CHANGES, tableView: { isChangingSeat: true } }),
+]);
+return Object.freeze({ tableChanges, SEAT_4_BUST_CHANGES, SEAT_7_EMPTY_CHANGES, TEN_SEATS_CHANGES, TABLE_PAGE_STATES });
+})());
+
 // ---- js/session-plan.js
 __builtModules.set("js/session-plan.js", (() => {
 const { APP_EVENT } = __builtModules.get("js/app-events.js");
@@ -11889,6 +13070,8 @@ const { HAND_LIST_SEGMENT } = __builtModules.get("js/hand-list-model.js");
 const { TIMER_START, TIME_LIMIT_SECONDS } = __builtModules.get("js/measurement.js");
 const { createRoute } = __builtModules.get("js/navigation.js");
 const { CLOCK_STATUS, SITUATION_ID } = __builtModules.get("js/situations.js");
+const { SEAT_7_EMPTY_CHANGES } = __builtModules.get("js/state-list-table.js");
+const { TABLE_EVENT_KIND } = __builtModules.get("js/table-events.js");
 /**
  * The test tasks and the test sets of the test mode.
  *
@@ -11917,7 +13100,8 @@ const { CLOCK_STATUS, SITUATION_ID } = __builtModules.get("js/situations.js");
  * for a past hand, and T11), the card POKER-30 (T01 with the default values,
  * and with a Buy-in and starting chips; "Poker PRD Part 1", section 7.2), and
  * the card POKER-31 (T02, T03, T04, and the structure sheet; Part 1, sections
- * 7.2 and 3.10).
+ * 7.2 and 3.10), and the card POKER-32 (T05, T06, and T07; Part 1, section 7.2,
+ * with the values of M3-01-A1, M3-02-A1, M3-02-A9, M3-04-A1, and M3-04-A2).
  * All functions are pure.
  */
 
@@ -11952,6 +13136,12 @@ const T01_NAME = 'Make a tournament and open the on-site main screen';
 const CLOCK_EVENTS = [APP_EVENT.CLOCK_SYNCED, APP_EVENT.LEVEL_ADVANCED];
 const T03_NAME = 'Enter or calibrate the current Level';
 const T04_NAME = 'Change the Level';
+const T06_NAME = 'Report a table event';
+const T07_NAME = 'Calibrate the position';
+/** The events that end a task of P05. A wrong one gives "not as expected". */
+const TABLE_SET_EVENTS = [APP_EVENT.TABLE_SET];
+const TABLE_EVENT_EVENTS = [APP_EVENT.TABLE_EVENT_RECORDED];
+const CALIBRATION_EVENTS = [APP_EVENT.POSITION_CALIBRATED];
 const MS_PER_MINUTE = 60 * 1000;
 /** The start of T03 for a Level that is not in the structure: the structure ended, and the App runs L11 (drafts P04-L, SB-8). */
 const L11_STRUCTURE_ENDED = Object.freeze([
@@ -12259,6 +13449,61 @@ const TEST_TASKS = deepFreeze([
     endEvents: [APP_EVENT.STRUCTURE_REPLACED],
     expected: { type: APP_EVENT.STRUCTURE_REPLACED, source: 'sheet' },
   }),
+  tableTask({
+    id: 'T05-setup',
+    taskId: 'T05',
+    name: 'Set up the table',
+    variant: '9 seats, all occupied',
+    instruction:
+      'The table has 9 seats, and all seats are occupied. You sit in seat 5. The Button is in seat 3. ' +
+      'Tap the position zone of the status bar or "Set up table". Tap your seat, then the Button seat. Then tap "Done".',
+    situationId: SITUATION_ID.BEFORE_START,
+    endEvents: TABLE_SET_EVENTS,
+    expected: { type: APP_EVENT.TABLE_SET, seatCount: 9, heroSeat: 5, buttonSeat: 3 },
+    isInPaths: true,
+  }),
+  tableTask({
+    id: 'T06-bust',
+    taskId: 'T06',
+    name: T06_NAME,
+    variant: 'Bust of a player',
+    instruction: 'The player in seat 4 busts. Tap the position zone of the status bar. Tap seat 4. Then tap "Bust".',
+    situationId: SITUATION_ID.IN_PROGRESS,
+    endEvents: TABLE_EVENT_EVENTS,
+    expected: { type: APP_EVENT.TABLE_EVENT_RECORDED, kind: TABLE_EVENT_KIND.BUST, seat: 4 },
+  }),
+  tableTask({
+    id: 'T06-seat-filled',
+    taskId: 'T06',
+    name: T06_NAME,
+    variant: 'Seat filled',
+    instruction: 'Seat 7 is empty. A new player sits down in seat 7. Tap the position zone of the status bar. Then tap seat 7.',
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startChanges: SEAT_7_EMPTY_CHANGES,
+    endEvents: TABLE_EVENT_EVENTS,
+    expected: { type: APP_EVENT.TABLE_EVENT_RECORDED, kind: TABLE_EVENT_KIND.SEAT_FILLED, seat: 7 },
+  }),
+  tableTask({
+    id: 'T07-bar',
+    taskId: 'T07',
+    name: T07_NAME,
+    variant: 'With the calibration bar',
+    instruction: 'The App shows "CO ?" and the bar "Tap your position now:". Your position now is CO. Tap CO in the bar.',
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startChanges: [{ path: 'tournament.table.isPositionToCalibrate', value: true }],
+    endEvents: CALIBRATION_EVENTS,
+    expected: { type: APP_EVENT.POSITION_CALIBRATED, position: 'CO' },
+  }),
+  tableTask({
+    id: 'T07-page',
+    taskId: 'T07',
+    name: T07_NAME,
+    variant: 'Without the calibration bar',
+    instruction: 'The App shows CO, but your position now is BTN. Tap the position zone of the status bar. Then tap BTN below "My position now".',
+    situationId: SITUATION_ID.IN_PROGRESS,
+    endEvents: CALIBRATION_EVENTS,
+    expected: { type: APP_EVENT.POSITION_CALIBRATED, position: 'BTN' },
+  }),
 ]);
 
 /** The test sets. A set without taskIds has all test tasks. */
@@ -12320,6 +13565,30 @@ function clockTask({ id, taskId, name, variant, instruction, situationId, startC
     startEvents: [],
     endEvents,
     stopEvents: [APP_EVENT.CLOCK_PAGE_LEFT],
+    timeLimitSeconds: null,
+    expected,
+    isInPaths,
+  };
+}
+
+/** A test task of P05 or of the calibration bar: it starts on P06, and the time starts at the first tap. */
+function tableTask({ id, taskId, name, variant, instruction, situationId, startChanges = [], endEvents, expected, isInPaths = false }) {
+  return {
+    id,
+    taskId,
+    name,
+    variant,
+    instruction,
+    reference: null,
+    keySequence: [],
+    situationId,
+    startChanges,
+    startRoute: P06,
+    conditions: {},
+    timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
+    endEvents,
+    stopEvents: [APP_EVENT.TABLE_PAGE_LEFT],
     timeLimitSeconds: null,
     expected,
     isInPaths,
@@ -13567,6 +14836,7 @@ const { CLOCK_STATUS, SITUATION_ID } = __builtModules.get("js/situations.js");
 const { AUTOMATIC_CHANGE_STATE, CLOCK_PAGE_STATES, STRUCTURE_ENDED_CHANGES } = __builtModules.get("js/state-list-clock.js");
 const { HAND_DETAIL_STATES } = __builtModules.get("js/state-list-hand-detail.js");
 const { HAND_LIST_AND_CHIPS_STATES } = __builtModules.get("js/state-list-hands-chips.js");
+const { SEAT_4_BUST_CHANGES, TABLE_PAGE_STATES, TEN_SEATS_CHANGES } = __builtModules.get("js/state-list-table.js");
 const { TOURNAMENT_PAGE_STATES } = __builtModules.get("js/state-list-tournaments.js");
 const { RECORD_KIND } = __builtModules.get("js/tournament.js");
 /**
@@ -13586,7 +14856,8 @@ const { RECORD_KIND } = __builtModules.get("js/tournament.js");
  * "chipsInput", and "chipNotice" (state-list-hands-chips.js). A state of P01,
  * P02, or P03 can have "accountView", "tournamentListView",
  * "tournamentInfoView", and "chipNotice" (state-list-tournaments.js). A state
- * of P04 can have "clockView" (state-list-clock.js). A later
+ * of P04 can have "clockView" (state-list-clock.js). A state of P05 can have
+ * "tableView" (state-list-table.js). A later
  * card adds the states of its pages with data only. All functions are pure.
  *
  * Sources: the drafts P01-account-v2-1 and -2, P02-tournament-list-v2-1 and
@@ -13685,6 +14956,7 @@ function p07State(stateId, name, draft, { changes = [] } = {}) {
 const STATE_LIST = deepFreeze([
   ...TOURNAMENT_PAGE_STATES,
   ...CLOCK_PAGE_STATES,
+  ...TABLE_PAGE_STATES,
 
   statusBarState('SB-1', 'Normal', SITUATION_ID.IN_PROGRESS),
   statusBarState('SB-2', 'Before the start', SITUATION_ID.BEFORE_START),
@@ -13741,12 +15013,9 @@ const STATE_LIST = deepFreeze([
   p07State('P07-H', 'BB not known', newDraft('AKo b4000'), {
     changes: [{ path: 'tournament.clock.status', value: CLOCK_STATUS.NOT_SYNCED }],
   }),
-  p07State('P07-E', 'Position keys for 8 players', newDraft('KQs r2.5bb MP c'), {
-    changes: [{ path: 'tournament.playerCount', value: 8 }],
-  }),
-  p07State('P07-F', 'Position keys for 10 players', newDraft('QQ r1k MP3 c'), {
-    changes: [{ path: 'tournament.playerCount', value: 10 }],
-  }),
+  // The number of players comes from the table: seat 4 is empty (8 players), or the table has 10 seats (P07-E, P07-F).
+  p07State('P07-E', 'Position keys for 8 players', newDraft('KQs r2.5bb MP c'), { changes: SEAT_4_BUST_CHANGES }),
+  p07State('P07-F', 'Position keys for 10 players', newDraft('QQ r1k MP3 c'), { changes: TEN_SEATS_CHANGES }),
   p07State('P07-I', 'Past hand', { kind: LISTED_DRAFT_KIND.PAST_HAND, time: HAND_28_TIME, text: 'QQ r1k BTN c' }),
   p07State('P07-J', 'Past hand: selection of the record before it', {
     kind: LISTED_DRAFT_KIND.PAST_HAND,
@@ -13853,6 +15122,7 @@ const { keepClockCurrent } = __builtModules.get("js/clock.js");
 const { advanceClockView, clockViewOf, isValidClockView, withClockViewClosed } = __builtModules.get("js/clock-view.js");
 const { CONDITION_ID, conditionValue, defaultConditions, normalizeConditions, STORAGE, withCondition } = __builtModules.get("js/conditions.js");
 const { isObject } = __builtModules.get("js/data-utils.js");
+const { isValidTableView, tableViewOf } = __builtModules.get("js/table-view.js");
 const { createEntry, findKey, isBlankText, pressKey, removeSelection, replaceEntryText, textForSave } = __builtModules.get("js/keyboard.js");
 const { clockTimeText } = __builtModules.get("js/labels.js");
 const { addKeyPress, addTap, startAtEvent, startMeasurement } = __builtModules.get("js/measurement.js");
@@ -13885,6 +15155,7 @@ const { findTournament, NEW_TOURNAMENT_PARAM } = __builtModules.get("js/tourname
  * - chipNotice: the result strip and the question after "Save snapshot", or null (chips-view.js).
  * - accountView, tournamentListView, tournamentInfoView: the page states of P01, P02, and P03, or null (part1-views.js).
  * - clockView: the page state of P04, or null (clock-view.js).
+ * - tableView: the page state of P05, or null (table-view.js).
  * - test: the test session, or null.
  *
  * Sources: "Poker PRD Part 2", M4-04, M4-09, M4-10, and section 4.3 (the
@@ -13893,10 +15164,10 @@ const { findTournament, NEW_TOURNAMENT_PARAM } = __builtModules.get("js/tourname
  */
 
 /**
- * Version 7 (card POKER-31): the clock of the tournament (clock.js) and the page state of P04.
- * A state of version 6 is not used.
+ * Version 8 (card POKER-32): the seats and the events of the table (table-rules.js, table-events.js) and the
+ * page state of P05. A state of version 7 is not used.
  */
-const STATE_VERSION = 7;
+const STATE_VERSION = 8;
 
 const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
@@ -13933,6 +15204,7 @@ function createInitialAppState() {
     tournamentListView: null,
     tournamentInfoView: null,
     clockView: null,
+    tableView: null,
     test: null,
   };
 }
@@ -13964,6 +15236,7 @@ function navigateTo(state, route) {
     handDetail: null,
     chipNotice: null,
     clockView: withClockViewClosed(state.clockView),
+    tableView: null,
     trail: pushRoute(state.trail, route),
   };
   if (route.page === PAGE_ID.CHIPS) {
@@ -14015,6 +15288,7 @@ function goBack(currentState) {
     handDetail: null,
     chipNotice: null,
     clockView: withClockViewClosed(currentState.clockView),
+    tableView: null,
   };
   const trail = popToAvailableRoute(state, state.trail);
   if (trail !== null) {
@@ -14150,6 +15424,7 @@ function openListedState(listedState) {
     chipNotice: listedState.chipNotice ? { ...listedState.chipNotice, isDialogOpen: Boolean(listedState.chipNotice.isDialogOpen) } : null,
     ...listedPartOneViews(listedState),
     clockView: listedState.clockView ? clockViewOf(listedState.clockView) : null,
+    tableView: listedState.tableView ? tableViewOf(listedState.tableView) : null,
   };
   const withDraft = listedState.draft ? { ...changed, draft: createListedDraft(changed.data.tournament, listedState.draft) } : changed;
   const session = listedState.detail
@@ -14338,6 +15613,7 @@ function beginCurrentTask(state, nowMs) {
     tournamentListView: null,
     tournamentInfoView: null,
     clockView: null,
+    tableView: task.startTableView ? tableViewOf(task.startTableView) : null,
     test: { ...state.test, measurement: startMeasurement(task.timerStart, nowMs) },
   };
   return { ...started, trail: startTrail(started, task.startRoute) };
@@ -14781,13 +16057,14 @@ function isValidAppState(value) {
 
 // ---- Helpers ---------------------------------------------------------------
 
-/** The page states of P01 to P04, P09, and P10, and the notice after "Save snapshot". */
+/** The page states of P01 to P05, P09, and P10, and the notice after "Save snapshot". */
 function isValidPageViews(value) {
   return (
     (value.handList === null || isValidHandListView(value.handList)) &&
     (value.chipsInput === null || isValidChipsInput(value.chipsInput)) &&
     (value.chipNotice === null || isValidChipNotice(value.chipNotice)) &&
     (value.clockView === null || isValidClockView(value.clockView)) &&
+    (value.tableView === null || isValidTableView(value.tableView)) &&
     isValidPartOneViews(value)
   );
 }
@@ -21145,6 +22422,1353 @@ function refreshResultConfirm(context, section, typedText) {
 return Object.freeze({ P04_PAGE });
 })());
 
+// ---- js/table-labels.js
+__builtModules.set("js/table-labels.js", (() => {
+const { TABLE_EVENT_KIND } = __builtModules.get("js/table-events.js");
+/**
+ * The English text of the page P05 (Table and position). The text comes from
+ * the tables of the texts below the new drafts P05-table-position-v2-1 to -3
+ * ("Poker PRD Part 1", section 7.3; card POKER-20).
+ *
+ * The drafts show the event rows of a sit-out, a seat filled, and a bust. The
+ * other event rows use the text of the control of the event (choice of the card POKER-32).
+ * All functions are pure.
+ */
+
+const TABLE_TEXT = Object.freeze({
+  TITLE: 'Table and position',
+  TABLE_SIZE: 'Table size',
+  STEP_YOUR_SEAT: '1 Your seat',
+  STEP_BUTTON_SEAT: '2 Button seat',
+  STEP_SEAT_STATES: '3 Seat states',
+  STEP_DONE_MARK: '✓',
+  HERO: 'Hero',
+  BUTTON_MARK: 'D',
+  EMPTY: 'Empty',
+  SIT_OUT: 'Sit-out',
+  SEAT_AGAIN_HINT: 'Tap a seat again: occupied, empty, sit-out',
+  BUTTON_NOT_KNOWN: 'Button not known? Choose your position:',
+  DONE: 'Done',
+  SET_UP_LATER: 'Set up later',
+  RECENT_EVENTS: 'Recent events',
+  UNDO: 'Undo',
+  MY_POSITION_NOW: 'My position now',
+  MOVE_TABLE: 'Move table',
+  CHANGE_SEAT: 'Change seat',
+  HINT_EMPTY_SEAT: 'Tap an empty seat: a player sits down',
+  HINT_SIT_OUT_SEAT: 'Tap a sit-out seat: the player is back',
+  HINT_HOLD: 'Press and hold a seat: all events',
+  TIME: 'Time',
+  BEFORE_HAND: 'Before hand',
+  DELETE_EVENT: 'Delete event',
+  SAVE: 'Save',
+  TAP_NEW_SEAT: 'Tap your new seat.',
+  CANCEL: 'Cancel',
+  BUTTON_NOT_SET: 'Button: not set',
+});
+
+/** The text of each event in the menu of a seat (the controls of P05-B, P05-D, P05-F). */
+const EVENT_CONTROL_TEXTS = Object.freeze({
+  [TABLE_EVENT_KIND.BUST]: 'Bust',
+  [TABLE_EVENT_KIND.SIT_OUT]: 'Sit out',
+  [TABLE_EVENT_KIND.LEFT]: 'Left (empty)',
+  [TABLE_EVENT_KIND.SEAT_FILLED]: 'Seat filled',
+  [TABLE_EVENT_KIND.BACK_IN_SEAT]: 'Back in seat',
+  [TABLE_EVENT_KIND.CHANGE_SEAT]: 'Change seat',
+});
+
+/** The text of each event in the list "Recent events", after "Seat N" (drafts: "Seat 3 sit-out"). */
+const EVENT_ROW_TEXTS = Object.freeze({
+  [TABLE_EVENT_KIND.BUST]: 'bust',
+  [TABLE_EVENT_KIND.SIT_OUT]: 'sit-out',
+  [TABLE_EVENT_KIND.LEFT]: 'left (empty)',
+  [TABLE_EVENT_KIND.SEAT_FILLED]: 'seat filled',
+  [TABLE_EVENT_KIND.BACK_IN_SEAT]: 'back in seat',
+  [TABLE_EVENT_KIND.CHANGE_SEAT]: 'change seat',
+});
+
+/**
+ * Gives the text of the control of an event.
+ * @param {string} kind - a TABLE_EVENT_KIND value
+ * @returns {string} for example "Left (empty)"
+ */
+function eventControlText(kind) {
+  return EVENT_CONTROL_TEXTS[kind] ?? kind;
+}
+
+/**
+ * Gives the name of an event: the seat and the event (the title of P05-G).
+ * @param {{ kind: string, seat: number }} event - the event
+ * @returns {string} for example "Seat 3 sit-out"
+ */
+function eventName({ kind, seat }) {
+  return `Seat ${seat} ${EVENT_ROW_TEXTS[kind] ?? kind}`;
+}
+
+/**
+ * Gives the text of a row of the list "Recent events" (M3-02-A6).
+ * @param {{ kind: string, seat: number, time: string, beforeHandNumber: number }} event - the event
+ * @returns {string} for example "15:02 · Before hand 24 · Seat 3 sit-out"
+ */
+function eventRowText(event) {
+  return `${event.time} · Before hand ${event.beforeHandNumber} · ${eventName(event)}`;
+}
+
+/**
+ * Gives the first line in the middle of the table.
+ * @param {number} seatCount - the table size
+ * @param {number} playerCount - the number of players in the rotation
+ * @returns {string} for example "9-max · 8 players"
+ */
+function tableSizeText(seatCount, playerCount) {
+  return `${seatCount}-max · ${playerCount} players`;
+}
+
+/**
+ * Gives the second line in the middle of the table.
+ * @param {number | null} buttonSeat - the Button seat, or null
+ * @returns {string} for example "Button: seat 6"
+ */
+function buttonText(buttonSeat) {
+  return buttonSeat === null ? TABLE_TEXT.BUTTON_NOT_SET : `Button: seat ${buttonSeat}`;
+}
+
+/**
+ * Gives the title of the menu of a seat.
+ * @param {number} seat - the seat
+ * @param {'hero' | 'sitOut' | null} mark - Hero's seat, a sit-out seat, or no mark
+ * @returns {string} for example "Seat 5 · Hero" or "Seat 4"
+ */
+function seatMenuTitle(seat, mark) {
+  if (mark === 'hero') {
+    return `Seat ${seat} · ${TABLE_TEXT.HERO}`;
+  }
+  return mark === 'sitOut' ? `Seat ${seat} · ${TABLE_TEXT.SIT_OUT}` : `Seat ${seat}`;
+}
+return Object.freeze({ TABLE_TEXT, eventControlText, eventName, eventRowText, tableSizeText, buttonText, seatMenuTitle });
+})());
+
+// ---- js/table-page-model.js
+__builtModules.set("js/table-page-model.js", (() => {
+const { eventKindsFor, findTableEvent, recentEvents } = __builtModules.get("js/table-events.js");
+const { buttonText, eventControlText, eventName, eventRowText, seatMenuTitle, TABLE_TEXT, tableSizeText } = __builtModules.get("js/table-labels.js");
+const { blindsForButton, heroPositionOf, MAX_SEAT_COUNT, MIN_SEAT_COUNT, optionNameOf, positionOptionsOf, rotationSeats, SEAT_STATE, seatNumbers, seatStateOf } = __builtModules.get("js/table-rules.js");
+const { effectiveSetup, MENU_KIND, SETUP_STEP } = __builtModules.get("js/table-view.js");
+/**
+ * The content of the page P05 (Table and position): the drafts
+ * P05-table-position-v2-1 to -3 of "Poker PRD Part 1", section 7.3.
+ *
+ * The page has two kinds of content:
+ * - "setup": the set-up of a table (P05-A, P05-C): the table size, the three
+ *   steps, the table, the positions, "Done", and "Set up later".
+ * - "main": the events and the calibration (P05-B, P05-D to P05-H): the list
+ *   "Recent events", the table, the menu of a seat or the hints, and the
+ *   positions below "My position now".
+ * All functions are pure.
+ */
+
+const TABLE_PAGE_KIND = Object.freeze({ SETUP: 'setup', MAIN: 'main' });
+
+/** The kinds of a seat in the drawing of the table. */
+const SEAT_LOOK = Object.freeze({ HERO: 'hero', OCCUPIED: 'occupied', EMPTY: 'empty', SIT_OUT: 'sitOut' });
+
+const SEAT_LOOK_OF_STATE = Object.freeze({
+  [SEAT_STATE.OCCUPIED]: SEAT_LOOK.OCCUPIED,
+  [SEAT_STATE.EMPTY]: SEAT_LOOK.EMPTY,
+  [SEAT_STATE.SIT_OUT]: SEAT_LOOK.SIT_OUT,
+});
+
+const SEAT_MARK_OF_LOOK = Object.freeze({
+  [SEAT_LOOK.HERO]: TABLE_TEXT.HERO,
+  [SEAT_LOOK.EMPTY]: TABLE_TEXT.EMPTY,
+  [SEAT_LOOK.SIT_OUT]: TABLE_TEXT.SIT_OUT,
+});
+
+const STEPS = Object.freeze([
+  { step: SETUP_STEP.YOUR_SEAT, label: TABLE_TEXT.STEP_YOUR_SEAT },
+  { step: SETUP_STEP.BUTTON_SEAT, label: TABLE_TEXT.STEP_BUTTON_SEAT },
+  { step: SETUP_STEP.SEAT_STATES, label: TABLE_TEXT.STEP_SEAT_STATES },
+]);
+
+/**
+ * Gives the content of P05.
+ * @param {{ tournament: object, view: object }} input - the tournament in progress and the page state (tableViewOf)
+ * @returns {object} the model
+ */
+function buildTablePageModel({ tournament, view }) {
+  const setup = effectiveSetup(view, tournament.table);
+  return setup ? buildSetupModel(setup) : buildMainModel(tournament, view);
+}
+
+// ---- Set-up (P05-A, P05-C) -----------------------------------------------------
+
+function buildSetupModel(setup) {
+  const position = setupPosition(setup);
+  const isPositionExpected = setup.heroSeat !== null && setup.buttonSeat === null;
+  return {
+    kind: TABLE_PAGE_KIND.SETUP,
+    title: TABLE_TEXT.TITLE,
+    sizeLabel: TABLE_TEXT.TABLE_SIZE,
+    sizes: seatCountOptions().map((seatCount) => ({ value: seatCount, label: String(seatCount), isSelected: seatCount === setup.seatCount })),
+    steps: STEPS.map(({ step, label }) => ({
+      step,
+      label,
+      isActive: step === setup.step,
+      isDone: (step === SETUP_STEP.YOUR_SEAT && setup.heroSeat !== null) || (step === SETUP_STEP.BUTTON_SEAT && setup.buttonSeat !== null),
+    })),
+    table: tableModel(setup, { buttonSeat: setup.buttonSeat, selectedSeat: null, choosableSeats: [] }),
+    seatHint: setup.step === SETUP_STEP.SEAT_STATES ? TABLE_TEXT.SEAT_AGAIN_HINT : null,
+    positionPrompt: setup.heroSeat === null ? null : TABLE_TEXT.BUTTON_NOT_KNOWN,
+    positions: setup.heroSeat === null ? [] : positionOptions(setup, position, isPositionExpected),
+    doneLabel: TABLE_TEXT.DONE,
+    isDoneAvailable: setup.heroSeat !== null && setup.buttonSeat !== null,
+    laterLabel: TABLE_TEXT.SET_UP_LATER,
+  };
+}
+
+/** Hero's position from the seats of the set-up (P05-A shows "CO" selected with the Button in seat 6). */
+function setupPosition(setup) {
+  if (setup.heroSeat === null || setup.buttonSeat === null) {
+    return null;
+  }
+  const table = { ...setup, isSet: true, lastBlinds: blindsForButton(setup, setup.buttonSeat) };
+  return optionNameOf(heroPositionOf(table), rotationSeats(table).length);
+}
+
+function seatCountOptions() {
+  return Array.from({ length: MAX_SEAT_COUNT - MIN_SEAT_COUNT + 1 }, (_, index) => MIN_SEAT_COUNT + index);
+}
+
+// ---- Events and calibration (P05-B, P05-D to P05-H) ------------------------------------
+
+function buildMainModel(tournament, view) {
+  const { table } = tournament;
+  const position = optionNameOf(tournament.heroPosition, rotationSeats(table).length);
+  const events = recentEvents(table);
+  const newestId = events.length > 0 ? events[0].id : null;
+  const choosableSeats = view.isChangingSeat ? seatNumbers(table.seatCount).filter((seat) => seatStateOf(table, seat) === SEAT_STATE.EMPTY) : [];
+  const menu = view.isChangingSeat ? null : menuModel(table, view.menu);
+  return {
+    kind: TABLE_PAGE_KIND.MAIN,
+    title: TABLE_TEXT.TITLE,
+    eventsLabel: events.length > 0 ? TABLE_TEXT.RECENT_EVENTS : null,
+    events: events.map((event) => ({
+      id: event.id,
+      text: eventRowText(event),
+      undoLabel: event.id === newestId ? TABLE_TEXT.UNDO : null,
+      isUndoMain: event.id === newestId && view.lastEventId === event.id,
+    })),
+    table: tableModel(table, {
+      buttonSeat: table.buttonSeat,
+      selectedSeat: menu ? view.menu.seat : null,
+      choosableSeats,
+    }),
+    menu,
+    hints: menu || view.isChangingSeat ? null : [TABLE_TEXT.HINT_EMPTY_SEAT, TABLE_TEXT.HINT_SIT_OUT_SEAT, TABLE_TEXT.HINT_HOLD],
+    changeSeat: view.isChangingSeat ? { title: TABLE_TEXT.CHANGE_SEAT, text: TABLE_TEXT.TAP_NEW_SEAT, cancelLabel: TABLE_TEXT.CANCEL } : null,
+    positionLabel: view.isChangingSeat ? null : TABLE_TEXT.MY_POSITION_NOW,
+    positions: view.isChangingSeat ? [] : positionOptions(table, position, false),
+    edit: editModel(table, view.editEventId),
+  };
+}
+
+function menuModel(table, menu) {
+  if (!menu || menu.seat > table.seatCount) {
+    return null;
+  }
+  if (menu.kind === MENU_KIND.HERO) {
+    return {
+      title: seatMenuTitle(menu.seat, 'hero'),
+      items: [
+        { control: 'move-table', label: TABLE_TEXT.MOVE_TABLE, value: '' },
+        { control: 'change-seat', label: TABLE_TEXT.CHANGE_SEAT, value: '' },
+        { control: 'hero-bust', label: eventControlText('bust'), value: '' },
+      ],
+    };
+  }
+  const seatState = seatStateOf(table, menu.seat);
+  const kinds = menu.kind === MENU_KIND.ALL ? eventKindsFor(seatState) : eventKindsFor(SEAT_STATE.OCCUPIED);
+  return {
+    title: seatMenuTitle(menu.seat, seatState === SEAT_STATE.SIT_OUT ? 'sitOut' : null),
+    items: kinds.map((kind) => ({ control: 'seat-event', label: eventControlText(kind), value: kind })),
+  };
+}
+
+function editModel(table, eventId) {
+  const event = eventId === null ? null : findTableEvent(table, eventId);
+  if (!event) {
+    return null;
+  }
+  return {
+    title: eventName(event),
+    timeLabel: TABLE_TEXT.TIME,
+    time: event.time,
+    handLabel: TABLE_TEXT.BEFORE_HAND,
+    hand: String(event.beforeHandNumber),
+    deleteLabel: TABLE_TEXT.DELETE_EVENT,
+    saveLabel: TABLE_TEXT.SAVE,
+  };
+}
+
+// ---- Shared parts ---------------------------------------------------------------
+
+/**
+ * The drawing of the table: the seats clockwise from seat 1 at the top right, the two lines in the
+ * middle, and the Button mark "D".
+ */
+function tableModel(table, { buttonSeat, selectedSeat, choosableSeats }) {
+  const playerCount = rotationSeats(table).length;
+  return {
+    seatCount: table.seatCount,
+    sizeText: tableSizeText(table.seatCount, playerCount),
+    buttonText: buttonText(buttonSeat),
+    buttonSeat,
+    buttonMark: TABLE_TEXT.BUTTON_MARK,
+    seats: seatNumbers(table.seatCount).map((seat) => {
+      const look = seat === table.heroSeat ? SEAT_LOOK.HERO : SEAT_LOOK_OF_STATE[seatStateOf(table, seat)];
+      return {
+        seat,
+        look,
+        mark: SEAT_MARK_OF_LOOK[look] ?? null,
+        isSelected: seat === selectedSeat || choosableSeats.includes(seat),
+      };
+    }),
+  };
+}
+
+/** The positions for the number of players in the rotation, with MP1 to MP3 (M3-04-R4). */
+function positionOptions(table, selectedPosition, isExpected) {
+  return positionOptionsOf(table).map((name) => ({ value: name, label: name, isSelected: name === selectedPosition, isExpected }));
+}
+return Object.freeze({ TABLE_PAGE_KIND, SEAT_LOOK, buildTablePageModel });
+})());
+
+// ---- js/table-page-state.js
+__builtModules.set("js/table-page-state.js", (() => {
+const { APP_EVENT, createAppEvent } = __builtModules.get("js/app-events.js");
+const { goBack, navigateTo, reportEvent } = __builtModules.get("js/app-state.js");
+const { CHIP_NOTICE_REASON } = __builtModules.get("js/chips-view.js");
+const { currentRoute, createRoute } = __builtModules.get("js/navigation.js");
+const { PAGE_ID } = __builtModules.get("js/page-map.js");
+const { activeTournament } = __builtModules.get("js/situations.js");
+const { clockTimeText } = __builtModules.get("js/structure.js");
+const { addTableEvent, deleteTableEvent, editTableEvent, eventKindsFor, findTableEvent, keepEarlierTable, TABLE_EVENT_KIND, withSetupSeats } = __builtModules.get("js/table-events.js");
+const { eventName } = __builtModules.get("js/table-labels.js");
+const { blindsForButton, buttonSeatForPosition, calibrateTable, createEmptyTable, optionNameOf, positionNameOf, SEAT_STATE, seatStateOf, withSeatState, withTablePositions } = __builtModules.get("js/table-rules.js");
+const { createSetup, effectiveSetup, MENU_KIND, SETUP_STEP, tableViewOf } = __builtModules.get("js/table-view.js");
+const { replaceTournament } = __builtModules.get("js/tournaments.js");
+/**
+ * The transitions of the controls of P05 (Table and position): the set-up of
+ * a table (M3-01, P05-A, P05-C), the table events (M3-02, P05-B, P05-D to
+ * P05-H), and the calibration of Hero's position on P05 and in the
+ * calibration bar SB-5 (M3-04).
+ *
+ * Each function gets the state after the tap and returns the new state. The
+ * page reads the typed texts from the boxes and gives them to the function.
+ * Each change of the table gives Hero's position and the number of players
+ * again (table-rules.js, withTablePositions). All functions are pure.
+ */
+
+const TABLE_ROUTE = createRoute(PAGE_ID.TABLE);
+const MAX_HAND_NUMBER = 9999;
+const HAND_NUMBER_PATTERN = /^\d{1,4}$/;
+/** A time of the edit panel: "15:02". The number keypad of P05-G has "." and no ":", so "15.02" is also a time. */
+const TIME_PATTERN = /^(\d{1,2})[:.](\d{2})$/;
+const HOURS_PER_DAY = 24;
+const MINUTES_PER_HOUR = 60;
+
+/** The next seat state in step 3 of the set-up: occupied, empty, sit-out (M3-01-R5, T05 step 5). */
+const NEXT_SETUP_SEAT_STATE = Object.freeze({
+  [SEAT_STATE.OCCUPIED]: SEAT_STATE.EMPTY,
+  [SEAT_STATE.EMPTY]: SEAT_STATE.SIT_OUT,
+  [SEAT_STATE.SIT_OUT]: SEAT_STATE.OCCUPIED,
+});
+
+/**
+ * Gives the tournament of P05: the tournament in progress.
+ * @param {object} state - the state
+ * @returns {object | null} the tournament, or null
+ */
+function tableTournament(state) {
+  return activeTournament(state.data);
+}
+
+// ---- Set-up of a table (M3-01) ------------------------------------------------
+
+/**
+ * Selects the table size (M3-01-R2). A seat that is not at the table any more is removed. A selected
+ * position gives the Button seat again.
+ * @param {object} state - the state
+ * @param {number} seatCount - the table size, 6 to 10
+ * @returns {object} the new state
+ */
+function selectSeatCount(state, seatCount) {
+  const setup = setupOf(state);
+  if (!setup) {
+    return state;
+  }
+  const isAtTable = (seat) => seat !== null && seat <= seatCount;
+  const heroSeat = isAtTable(setup.heroSeat) ? setup.heroSeat : null;
+  return withSetup(state, withSelectedPosition({
+    ...setup,
+    seatCount,
+    heroSeat,
+    buttonSeat: isAtTable(setup.buttonSeat) ? setup.buttonSeat : null,
+    emptySeats: setup.emptySeats.filter(isAtTable),
+    sitOutSeats: setup.sitOutSeats.filter(isAtTable),
+    step: heroSeat === null ? SETUP_STEP.YOUR_SEAT : setup.step,
+  }));
+}
+
+/**
+ * A tap on a step goes back to that step (P1-Q33).
+ * @param {object} state - the state
+ * @param {number} step - a SETUP_STEP value
+ * @returns {object} the new state
+ */
+function selectSetupStep(state, step) {
+  const setup = setupOf(state);
+  return setup && Object.values(SETUP_STEP).includes(step) ? withSetup(state, { ...setup, step }) : state;
+}
+
+/**
+ * A tap on a seat of the set-up: step 1 selects Hero's seat, step 2 the Button seat, and step 3 changes
+ * the state of the seat. After steps 1 and 2, the page goes to the next step (P1-Q33).
+ * A Button seat removes the selected position. In steps 1 and 3, a selected position gives the Button seat again.
+ * @param {object} state - the state
+ * @param {number} seat - the seat
+ * @returns {object} the new state
+ */
+function tapSetupSeat(state, seat) {
+  const setup = setupOf(state);
+  if (!setup || seat < 1 || seat > setup.seatCount) {
+    return state;
+  }
+  if (setup.step === SETUP_STEP.YOUR_SEAT) {
+    const occupied = setupTable({ ...setup, heroSeat: null }, SEAT_STATE.OCCUPIED, seat);
+    return withSetup(state, withSelectedPosition({ ...setup, ...seatListsOf(occupied), heroSeat: seat, step: SETUP_STEP.BUTTON_SEAT }));
+  }
+  if (setup.step === SETUP_STEP.BUTTON_SEAT) {
+    return withSetup(state, { ...setup, buttonSeat: seat, selectedPosition: null, step: SETUP_STEP.SEAT_STATES });
+  }
+  if (seat === setup.heroSeat) {
+    return state;
+  }
+  const next = NEXT_SETUP_SEAT_STATE[seatStateOf(setup, seat)];
+  return withSetup(state, withSelectedPosition({ ...setup, ...seatListsOf(setupTable(setup, next, seat)) }));
+}
+
+/**
+ * "Button not known? Choose your position:": the position gives the Button seat (M3-01-R4, A2). The set-up
+ * keeps the position: a later change of the seats gives the Button seat again from it.
+ * @param {object} state - the state
+ * @param {string} position - the position, for example "CO" or "MP1"
+ * @returns {object} the new state
+ */
+function selectSetupPosition(state, position) {
+  const setup = setupOf(state);
+  if (!setup || setup.heroSeat === null) {
+    return state;
+  }
+  const buttonSeat = buttonSeatForPosition(setup, setup.heroSeat, position);
+  if (buttonSeat === null) {
+    return state;
+  }
+  const selectedPosition = positionNameOf(setup, position);
+  return withSetup(state, { ...setup, buttonSeat, selectedPosition, step: SETUP_STEP.SEAT_STATES });
+}
+
+/**
+ * "Done": saves the table and goes back to the page before. The status bar then shows Hero's position (M3-01-R7).
+ * After "Move table" or "Re-buy", the earlier table and its events stay in the data (M3-02-R7).
+ * @param {object} state - the state
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+function finishSetup(state, nowMs) {
+  const setup = setupOf(state);
+  const tournament = tableTournament(state);
+  if (!setup || !tournament || setup.heroSeat === null || setup.buttonSeat === null) {
+    return state;
+  }
+  const changed = withTablePositions({ ...keepEarlierTable(tournament, moveOf(tournament, nowMs)), table: tableFromSetup(setup) });
+  const position = optionNameOf(changed.heroPosition, changed.playerCount);
+  const event = createAppEvent(APP_EVENT.TABLE_SET, {
+    seatCount: setup.seatCount,
+    heroSeat: setup.heroSeat,
+    buttonSeat: setup.buttonSeat,
+    position,
+    text: `${setup.seatCount}-max · Seat ${setup.heroSeat} · Button seat ${setup.buttonSeat} · ${position ?? '—'}`,
+  });
+  return reportEvent(goBack(withTournament(state, changed)), event, nowMs);
+}
+
+/**
+ * "Set up later": the App saves no table, and the position is "Unknown" (M3-01-R6, A4). After "Move table"
+ * or "Re-buy", the earlier table and its events stay in the data (M3-02-R7).
+ * @param {object} state - the state
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+function setUpLater(state, nowMs) {
+  const tournament = tableTournament(state);
+  if (!tournament) {
+    return state;
+  }
+  const seatCount = tournament.table ? tournament.table.seatCount : undefined;
+  const changed = tournament.table && tournament.table.isSet
+    ? withTablePositions({ ...keepEarlierTable(tournament, moveOf(tournament, nowMs)), table: createEmptyTable(seatCount) })
+    : tournament;
+  return reportEvent(goBack(withTournament(state, changed)), createAppEvent(APP_EVENT.TABLE_PAGE_LEFT, { text: 'Set up later' }), nowMs);
+}
+
+// ---- Table events (M3-02) ------------------------------------------------------
+
+/**
+ * A tap on a seat of the table (P05-B): the menu of an occupied seat or of Hero's seat. A tap on an empty
+ * seat records "Seat filled", and a tap on a sit-out seat records "Back in seat", at once (M3-02-R12).
+ * During "Change seat" (P05-H), a tap on an empty seat is Hero's new seat (M3-02-R8).
+ * A second tap on the seat of the open menu closes the menu.
+ * @param {object} state - the state
+ * @param {number} seat - the seat
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+function tapTableSeat(state, seat, nowMs) {
+  const tournament = tableTournament(state);
+  const view = tableViewOf(state.tableView);
+  if (!tournament || !tournament.table.isSet || seat < 1 || seat > tournament.table.seatCount) {
+    return state;
+  }
+  const { table } = tournament;
+  const seatState = seatStateOf(table, seat);
+  if (view.isChangingSeat) {
+    return seatState === SEAT_STATE.EMPTY ? changeHeroSeat(state, seat, nowMs) : state;
+  }
+  if (view.menu && view.menu.seat === seat) {
+    return withView(state, { menu: null });
+  }
+  if (seat === table.heroSeat) {
+    return withView(state, { menu: { kind: MENU_KIND.HERO, seat } });
+  }
+  if (seatState === SEAT_STATE.OCCUPIED) {
+    return withView(state, { menu: { kind: MENU_KIND.SEAT, seat } });
+  }
+  return recordTableEvent(state, seat, eventKindsFor(seatState)[0], nowMs);
+}
+
+/**
+ * Press and hold on a seat: all the events of the seat (P05-F, M3-02-R12). On Hero's seat, the menu of Hero.
+ * @param {object} state - the state
+ * @param {number} seat - the seat
+ * @returns {object} the new state
+ */
+function holdTableSeat(state, seat) {
+  const tournament = tableTournament(state);
+  const view = tableViewOf(state.tableView);
+  if (!tournament || !tournament.table.isSet || view.isChangingSeat || seat < 1 || seat > tournament.table.seatCount) {
+    return state;
+  }
+  const kind = seat === tournament.table.heroSeat ? MENU_KIND.HERO : MENU_KIND.ALL;
+  return withView(state, { menu: { kind, seat } });
+}
+
+/**
+ * A tap on an event of the menu of a seat: the App saves it at once, with no confirmation (M3-02-R2).
+ * The page stays on P05 and shows "Undo" and the hints (P05-E).
+ * @param {object} state - the state
+ * @param {string} kind - a TABLE_EVENT_KIND value
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+function selectSeatEvent(state, kind, nowMs) {
+  const tournament = tableTournament(state);
+  const { menu } = tableViewOf(state.tableView);
+  if (!tournament || !menu || menu.kind === MENU_KIND.HERO) {
+    return state;
+  }
+  const isAvailable = eventKindsFor(seatStateOf(tournament.table, menu.seat)).includes(kind);
+  return isAvailable ? recordTableEvent(state, menu.seat, kind, nowMs) : state;
+}
+
+/**
+ * "Undo": removes the newest event. The table goes back to its state before the event (M3-02-R9, A5).
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+function undoTableEvent(state) {
+  const tournament = tableTournament(state);
+  const events = tournament ? tournament.table.events ?? [] : [];
+  if (events.length === 0) {
+    return state;
+  }
+  const changed = withTournament(state, withTablePositions({ ...tournament, table: deleteTableEvent(tournament.table, events.at(-1).id) }));
+  return withView(changed, { lastEventId: null, menu: null });
+}
+
+/**
+ * A tap on a row of "Recent events" opens the edit of the event (P05-G).
+ * @param {object} state - the state
+ * @param {number} eventId - the ID of the event
+ * @returns {object} the new state
+ */
+function openEventEdit(state, eventId) {
+  const tournament = tableTournament(state);
+  return tournament && findTableEvent(tournament.table, eventId) ? withView(state, { editEventId: eventId, menu: null }) : state;
+}
+
+/**
+ * Closes the edit of an event with no change.
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+function closeEventEdit(state) {
+  return withView(state, { editEventId: null });
+}
+
+/**
+ * "Save" of the edit: the time and the hand number of the event (M3-02-R3). A value that is not correct changes nothing.
+ * @param {object} state - the state
+ * @param {{ timeText: string, handText: string }} texts - the typed texts
+ * @returns {object} the new state
+ */
+function saveEventEdit(state, { timeText, handText }) {
+  const tournament = tableTournament(state);
+  const { editEventId } = tableViewOf(state.tableView);
+  const time = readEventTime(timeText);
+  const beforeHandNumber = readHandNumber(handText);
+  if (!tournament || editEventId === null || time === null || beforeHandNumber === null) {
+    return state;
+  }
+  const table = editTableEvent(tournament.table, editEventId, { time, beforeHandNumber });
+  return withView(withTournament(state, { ...tournament, table }), { editEventId: null });
+}
+
+/**
+ * "Delete event": deletes the event with no confirmation (P1-Q32). The seats follow the other events.
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+function deleteEventInEdit(state) {
+  const tournament = tableTournament(state);
+  const view = tableViewOf(state.tableView);
+  if (!tournament || view.editEventId === null) {
+    return state;
+  }
+  const table = deleteTableEvent(tournament.table, view.editEventId);
+  const lastEventId = view.lastEventId === view.editEventId ? null : view.lastEventId;
+  return withView(withTournament(state, withTablePositions({ ...tournament, table })), { editEventId: null, lastEventId });
+}
+
+/**
+ * Tells if the typed values of the edit of an event are correct: "Save" is then available.
+ * @param {string} timeText - the typed time
+ * @param {string} handText - the typed hand number
+ * @returns {boolean} true if both values are correct
+ */
+function isEventEditValid(timeText, handText) {
+  return readEventTime(timeText) !== null && readHandNumber(handText) !== null;
+}
+
+// ---- Hero's seat (P05-D, P05-H, P03-E) --------------------------------------------
+
+/**
+ * "Move table": the set-up of the new table, with the same table size (M3-02-R7).
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+function moveTable(state) {
+  const tournament = tableTournament(state);
+  return tournament ? withView(state, { setup: createSetup(tournament.table.seatCount), menu: null, lastEventId: null }) : state;
+}
+
+/**
+ * "Change seat": the player taps the new seat (P05-H, M3-02-R8).
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+function startChangeSeat(state) {
+  return withView(state, { isChangingSeat: true, menu: null });
+}
+
+/**
+ * "Cancel" of P05-H.
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+function cancelChangeSeat(state) {
+  return withView(state, { isChangingSeat: false });
+}
+
+/**
+ * "Bust" on Hero's seat: the question "Re-buy" or "End tournament" (P03-E, M3-02-R11). The close
+ * control of the question removes the report of the bust: the table does not change before the answer.
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+function bustHero(state) {
+  const { menu } = tableViewOf(state.tableView);
+  if (!tableTournament(state) || !menu || menu.kind !== MENU_KIND.HERO) {
+    return state;
+  }
+  return { ...withView(state, { menu: null }), chipNotice: { isDialogOpen: true, reason: CHIP_NOTICE_REASON.BUST } };
+}
+
+/**
+ * After the answer "Re-buy" to the question of a bust of Hero: the set-up of a table (P05-A) with the
+ * same table size (M1-01-R11). If the question shows the amount of the Re-buy (P03-I), the set-up comes
+ * after "Save" or "Skip" of the amount.
+ * @param {object} state - the state after the answer
+ * @returns {object} the new state
+ */
+function openSetupAfterReBuy(state) {
+  const tournament = tableTournament(state);
+  if (!tournament || (state.chipNotice && state.chipNotice.isDialogOpen)) {
+    return state;
+  }
+  const onTablePage = currentRoute(state.trail).page === PAGE_ID.TABLE ? state : navigateTo(state, TABLE_ROUTE);
+  return { ...onTablePage, tableView: { ...tableViewOf(null), setup: createSetup(tournament.table.seatCount) } };
+}
+
+// ---- Calibration (M3-04) ------------------------------------------------------------
+
+/**
+ * A tap on a position below "My position now": the App saves it and goes back to the page before (M3-04-R3, A2).
+ * @param {object} state - the state
+ * @param {string} position - the position, for example "BTN" or "MP1"
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+function calibrateOnPage(state, position, nowMs) {
+  const calibrated = calibrate(state, position, nowMs);
+  return calibrated === state ? state : reportCalibration(goBack(calibrated), position, nowMs);
+}
+
+/**
+ * A tap on a position of the calibration bar (SB-5): the App saves it at once. The mark "?" and the bar
+ * go, and the player stays on the page (M3-04-R2, A1). This is 1 user action.
+ * @param {object} state - the state
+ * @param {string} position - the position, for example "CO"
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+function calibrateFromBar(state, position, nowMs) {
+  const calibrated = calibrate(state, position, nowMs);
+  return calibrated === state ? state : reportCalibration(calibrated, position, nowMs);
+}
+
+// ---- Back control -----------------------------------------------------------------
+
+/**
+ * The back control of P05: the edit panel, the menu, or "Change seat" closes first. The set-up after
+ * "Move table" goes back to the table. Else the page before P05 shows.
+ * @param {object} state - the state
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+function leaveTablePage(state, nowMs) {
+  const view = tableViewOf(state.tableView);
+  const tournament = tableTournament(state);
+  if (view.editEventId !== null) {
+    return closeEventEdit(state);
+  }
+  if (view.menu || view.isChangingSeat) {
+    return withView(state, { menu: null, isChangingSeat: false });
+  }
+  if (view.setup && tournament && tournament.table.isSet) {
+    return withView(state, { setup: null });
+  }
+  return reportEvent(goBack(state), createAppEvent(APP_EVENT.TABLE_PAGE_LEFT, { text: '' }), nowMs);
+}
+
+// ---- Helpers ------------------------------------------------------------------------
+
+function setupOf(state) {
+  const tournament = tableTournament(state);
+  return tournament ? effectiveSetup(tableViewOf(state.tableView), tournament.table) : null;
+}
+
+function withSetup(state, setup) {
+  return withView(state, { setup });
+}
+
+function withView(state, changes) {
+  return { ...state, tableView: { ...tableViewOf(state.tableView), ...changes } };
+}
+
+function withTournament(state, tournament) {
+  return { ...state, data: replaceTournament(state.data, tournament) };
+}
+
+/**
+ * A set-up with a selected position gets its Button seat again from Hero's seat and the position (M3-01-R4).
+ * With no seat of Hero, it has no Button seat. If the position is not a position of the table any more,
+ * the set-up has no position and no Button seat: the player selects one again.
+ */
+function withSelectedPosition(setup) {
+  const selectedPosition = setup.selectedPosition ?? null;
+  if (selectedPosition === null) {
+    return setup;
+  }
+  if (setup.heroSeat === null) {
+    return { ...setup, buttonSeat: null };
+  }
+  const buttonSeat = buttonSeatForPosition(setup, setup.heroSeat, selectedPosition);
+  return buttonSeat === null ? { ...setup, buttonSeat: null, selectedPosition: null } : { ...setup, buttonSeat };
+}
+
+/** The set-up as a table, with one seat in a new state. */
+function setupTable(setup, seatState, seat) {
+  return withSeatState({ ...setup, emptySeats: [...setup.emptySeats], sitOutSeats: [...setup.sitOutSeats] }, seat, seatState);
+}
+
+function seatListsOf(table) {
+  return { emptySeats: table.emptySeats, sitOutSeats: table.sitOutSeats };
+}
+
+/** The time and the next hand of a move to a new table: the same values as a table event. */
+function moveOf(tournament, nowMs) {
+  return { time: clockTimeText(nowMs), beforeHandNumber: tournament.nextHandNumber };
+}
+
+/** The table of a set-up: the next hand has the Button on the Button seat and the usual blinds (M3-01-R1). */
+function tableFromSetup(setup) {
+  const seats = withSetupSeats({
+    ...createEmptyTable(setup.seatCount),
+    isSet: true,
+    heroSeat: setup.heroSeat,
+    emptySeats: [...setup.emptySeats],
+    sitOutSeats: [...setup.sitOutSeats],
+  });
+  return { ...seats, lastBlinds: blindsForButton(seats, setup.buttonSeat), buttonSeat: setup.buttonSeat };
+}
+
+function recordTableEvent(state, seat, kind, nowMs) {
+  const tournament = tableTournament(state);
+  const { table, lastEvent } = addTableEvent(tournament.table, {
+    kind,
+    seat,
+    time: clockTimeText(nowMs),
+    beforeHandNumber: tournament.nextHandNumber,
+  });
+  const changed = withView(withTournament(state, withTablePositions({ ...tournament, table })), {
+    menu: null,
+    lastEventId: lastEvent.id,
+    editEventId: null,
+  });
+  return reportEvent(changed, createAppEvent(APP_EVENT.TABLE_EVENT_RECORDED, { kind, seat, text: eventName(lastEvent) }), nowMs);
+}
+
+function changeHeroSeat(state, seat, nowMs) {
+  const tournament = tableTournament(state);
+  const { table, lastEvent } = addTableEvent(tournament.table, {
+    kind: TABLE_EVENT_KIND.CHANGE_SEAT,
+    seat,
+    fromSeat: tournament.table.heroSeat,
+    time: clockTimeText(nowMs),
+    beforeHandNumber: tournament.nextHandNumber,
+  });
+  const changed = withView(withTournament(state, withTablePositions({ ...tournament, table })), {
+    isChangingSeat: false,
+    lastEventId: lastEvent.id,
+  });
+  const event = createAppEvent(APP_EVENT.TABLE_EVENT_RECORDED, { kind: TABLE_EVENT_KIND.CHANGE_SEAT, seat, text: eventName(lastEvent) });
+  return reportEvent(changed, event, nowMs);
+}
+
+function calibrate(state, position, nowMs) {
+  const tournament = tableTournament(state);
+  if (!tournament || !tournament.table.isSet) {
+    return state;
+  }
+  const table = calibrateTable(tournament.table, position, clockTimeText(nowMs));
+  return table === tournament.table ? state : withTournament(state, withTablePositions({ ...tournament, table }));
+}
+
+function reportCalibration(state, position, nowMs) {
+  return reportEvent(state, createAppEvent(APP_EVENT.POSITION_CALIBRATED, { position, text: position }), nowMs);
+}
+
+function readEventTime(text) {
+  const match = TIME_PATTERN.exec(String(text ?? '').trim());
+  if (!match || Number(match[1]) >= HOURS_PER_DAY || Number(match[2]) >= MINUTES_PER_HOUR) {
+    return null;
+  }
+  return `${match[1].padStart(2, '0')}:${match[2]}`;
+}
+
+function readHandNumber(text) {
+  const trimmed = String(text ?? '').trim();
+  const value = Number(trimmed);
+  return HAND_NUMBER_PATTERN.test(trimmed) && value >= 1 && value <= MAX_HAND_NUMBER ? value : null;
+}
+return Object.freeze({ tableTournament, selectSeatCount, selectSetupStep, tapSetupSeat, selectSetupPosition, finishSetup, setUpLater, tapTableSeat, holdTableSeat, selectSeatEvent, undoTableEvent, openEventEdit, closeEventEdit, saveEventEdit, deleteEventInEdit, isEventEditValid, moveTable, startChangeSeat, cancelChangeSeat, bustHero, openSetupAfterReBuy, calibrateOnPage, calibrateFromBar, leaveTablePage });
+})());
+
+// ---- js/ui/press-hold.js
+__builtModules.set("js/ui/press-hold.js", (() => {
+/**
+ * Press and hold on an element with a data attribute, for example a seat of
+ * P05 (draft P05-F). It operates with a touch and with a mouse. The menu of the
+ * browser does not open: the page stops the event "contextmenu" on the
+ * element, and the style of the element blocks the callout of iOS.
+ *
+ * After a press and hold, the click that the browser sends at the release
+ * does not act. A short tap acts as a usual click. A browser that sends the
+ * event "contextmenu" for its own long press (Chrome on Android) starts the
+ * press and hold at that time, because it can cancel the pointer after it.
+ */
+
+/** The time of a press and hold. */
+const HOLD_MS = 500;
+
+/** A move of the finger by more than this distance (px) is a scroll, not a press and hold. */
+const MOVE_TOLERANCE_PX = 10;
+
+/** The click after a press and hold arrives in this time. */
+const CLICK_AFTER_HOLD_MS = 800;
+
+/**
+ * Calls a handler after a press and hold on an element with a data attribute.
+ * @param {HTMLElement} root - the element that holds the elements
+ * @param {string} attribute - the name of the data attribute in camel case, for example "seat"
+ * @param {(value: string, target: HTMLElement) => void} handler - the handler; it gets the value of the attribute
+ */
+function onPressHold(root, attribute, handler) {
+  const selector = `[data-${toKebabCase(attribute)}]`;
+  let press = null;
+  let clickBlockedUntilMs = 0;
+
+  const cancel = () => {
+    if (press) {
+      window.clearTimeout(press.timerId);
+      press = null;
+    }
+  };
+  const hold = (target) => {
+    cancel();
+    clickBlockedUntilMs = Date.now() + CLICK_AFTER_HOLD_MS;
+    handler(target.dataset[attribute], target);
+  };
+
+  root.addEventListener('pointerdown', (event) => {
+    const target = event.target.closest(selector);
+    if (!target || !root.contains(target) || (event.pointerType === 'mouse' && event.button !== 0)) {
+      return;
+    }
+    cancel();
+    const timerId = window.setTimeout(() => hold(target), HOLD_MS);
+    press = { timerId, target, x: event.clientX, y: event.clientY };
+  });
+  root.addEventListener('pointermove', (event) => {
+    if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > MOVE_TOLERANCE_PX) {
+      cancel();
+    }
+  });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
+    root.addEventListener(type, cancel);
+  }
+  root.addEventListener('contextmenu', (event) => {
+    const target = event.target.closest(selector);
+    if (!target) {
+      return;
+    }
+    event.preventDefault();
+    if (press && press.target === target) {
+      hold(target);
+    }
+  });
+  // The capture phase stops the click of the release before the click handlers of the page.
+  root.addEventListener(
+    'click',
+    (event) => {
+      if (Date.now() < clickBlockedUntilMs && event.target.closest(selector)) {
+        clickBlockedUntilMs = 0;
+        event.stopPropagation();
+        event.preventDefault();
+      }
+    },
+    true,
+  );
+}
+
+function toKebabCase(name) {
+  return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+return Object.freeze({ HOLD_MS, onPressHold });
+})());
+
+// ---- js/ui/table-page-view.js
+__builtModules.set("js/ui/table-page-view.js", (() => {
+const { TABLE_PAGE_KIND } = __builtModules.get("js/table-page-model.js");
+const { buildButton, buildElement } = __builtModules.get("js/ui/dom.js");
+const { buildTitleBar } = __builtModules.get("js/ui/part1-view.js");
+/**
+ * Shows the page P05 (Table and position) from its model (table-page-model.js):
+ * the set-up (P05-A, P05-C) and the events and the calibration (P05-B, P05-D
+ * to P05-H). The table is an oval with the seats on its edge, clockwise from
+ * seat 1 at the top right, as the drafts show.
+ *
+ * Each control has data-control. A seat also has data-seat for the press and hold (P05-F).
+ */
+
+/** The IDs of the boxes of the edit of an event (P05-G). */
+const TABLE_INPUT_ID = Object.freeze({ TIME: 'p05-edit-time', HAND: 'p05-edit-hand' });
+
+/** The place of the seats on the oval, in percent of the width and of the height of the table. */
+const SEAT_RADIUS_X = 43;
+const SEAT_RADIUS_Y = 40;
+const BUTTON_MARK_RADIUS_X = 29;
+const BUTTON_MARK_RADIUS_Y = 24;
+const DEGREES_PER_TURN = 360;
+const BOTTOM_ANGLE = 90;
+
+/**
+ * Makes the content of P05.
+ * @param {object} model - the model of the page
+ * @returns {HTMLElement[]} the parts of the page
+ */
+function buildTablePage(model) {
+  const titleBar = buildTitleBar({ title: model.title, backControl: 'page-back' });
+  if (model.kind === TABLE_PAGE_KIND.SETUP) {
+    return [titleBar, buildSetupBody(model), buildSetupFooter(model)];
+  }
+  return [titleBar, buildMainBody(model), model.edit ? buildEditLayer(model.edit) : null];
+}
+
+/**
+ * Makes "Save" of the edit of an event available or not available while the player types (P05-G).
+ * @param {HTMLElement} section - the section of the page
+ * @param {boolean} isAvailable - true if the typed values are correct
+ */
+function updateEditSave(section, isAvailable) {
+  const save = section.querySelector('[data-control="edit-save"]');
+  if (save instanceof HTMLButtonElement) {
+    save.disabled = !isAvailable;
+  }
+}
+
+// ---- Set-up --------------------------------------------------------------------
+
+function buildSetupBody(model) {
+  return buildElement('div', { className: 'p05-body' }, [
+    buildElement('p', { className: 'p04-label', text: model.sizeLabel }),
+    buildPills(model.sizes.map((size) => ({ ...size, value: String(size.value) })), 'seat-count'),
+    buildElement('div', { className: 'p05-steps' }, model.steps.map(buildStep)),
+    buildTable(model.table),
+    model.seatHint ? buildElement('p', { className: 'p04-note p05-center-note', text: model.seatHint }) : null,
+    model.positionPrompt ? buildElement('p', { className: 'p04-label', text: model.positionPrompt }) : null,
+    model.positions.length > 0 ? buildPills(model.positions, 'setup-position') : null,
+  ]);
+}
+
+function buildStep(step) {
+  const classes = ['p05-step'];
+  if (step.isActive) {
+    classes.push('is-active');
+  }
+  return buildElement('button', {
+    className: classes.join(' '),
+    attributes: { type: 'button', 'aria-pressed': String(step.isActive) },
+    data: { control: 'setup-step', value: String(step.step) },
+  }, [
+    buildElement('span', { text: step.label }),
+    step.isDone ? buildElement('span', { className: 'p05-step-done', text: ' ✓' }) : null,
+  ]);
+}
+
+function buildSetupFooter(model) {
+  return buildElement('div', { className: 'part1-footer p05-footer' }, [
+    buildButton(model.doneLabel, { className: 'button button-accent button-block', data: { control: 'setup-done' }, isDisabled: !model.isDoneAvailable }),
+    buildButton(model.laterLabel, { className: 'p05-link', data: { control: 'setup-later' } }),
+  ]);
+}
+
+// ---- Events and calibration ------------------------------------------------------
+
+function buildMainBody(model) {
+  return buildElement('div', { className: 'p05-body' }, [
+    model.eventsLabel ? buildElement('p', { className: 'p04-label', text: model.eventsLabel }) : null,
+    model.events.length > 0 ? buildElement('div', { className: 'p05-events' }, model.events.map(buildEventRow)) : null,
+    buildTable(model.table),
+    model.changeSeat ? buildChangeSeat(model.changeSeat) : null,
+    model.menu ? buildMenu(model.menu) : null,
+    model.hints ? buildElement('div', { className: 'p05-hints' }, model.hints.map((hint) => buildElement('p', { text: hint }))) : null,
+    model.positionLabel ? buildElement('p', { className: 'p04-label', text: model.positionLabel }) : null,
+    model.positions.length > 0 ? buildPills(model.positions, 'calibrate') : null,
+  ]);
+}
+
+function buildEventRow(event) {
+  const undo = event.undoLabel
+    ? buildButton(event.undoLabel, {
+      className: event.isUndoMain ? 'button button-accent p05-undo' : 'button p05-undo',
+      data: { control: 'event-undo' },
+    })
+    : buildElement('span', { className: 'p05-row-arrow', text: '›', attributes: { 'aria-hidden': 'true' } });
+  return buildElement('div', { className: 'p05-event' }, [
+    buildButton(event.text, { className: 'p05-event-text', data: { control: 'event-row', value: String(event.id) } }),
+    undo,
+  ]);
+}
+
+function buildMenu(menu) {
+  return buildElement('div', { className: 'p05-menu', attributes: { role: 'group', 'aria-label': menu.title } }, [
+    buildElement('p', { className: 'p05-menu-title', text: menu.title }),
+    buildElement(
+      'div',
+      { className: 'p05-menu-items' },
+      menu.items.map((item) => buildButton(item.label, { className: 'button p05-menu-item', data: { control: item.control, value: item.value } })),
+    ),
+  ]);
+}
+
+function buildChangeSeat(changeSeat) {
+  return buildElement('div', { className: 'p05-change-seat', attributes: { role: 'status' } }, [
+    buildElement('div', {}, [
+      buildElement('p', { className: 'p05-menu-title', text: changeSeat.title }),
+      buildElement('p', { className: 'p05-change-text', text: changeSeat.text }),
+    ]),
+    buildButton(changeSeat.cancelLabel, { className: 'button', data: { control: 'change-seat-cancel' } }),
+  ]);
+}
+
+function buildEditLayer(edit) {
+  return buildElement('div', { className: 'detail-layer part1-layer', data: { layer: 'edit-close' } }, [
+    buildElement('div', { className: 'detail-sheet', attributes: { role: 'dialog', 'aria-label': edit.title } }, [
+      buildElement('div', { className: 'sheet-handle' }),
+      buildElement('h2', { className: 'sheet-title p05-sheet-title', text: edit.title }),
+      buildElement('div', { className: 'p05-edit-fields' }, [
+        buildNumberField(edit.timeLabel, edit.time, TABLE_INPUT_ID.TIME, 'decimal'),
+        buildNumberField(edit.handLabel, edit.hand, TABLE_INPUT_ID.HAND, 'numeric'),
+      ]),
+      buildElement('div', { className: 'p05-edit-actions' }, [
+        buildButton(edit.deleteLabel, { className: 'button', data: { control: 'edit-delete' } }),
+        buildButton(edit.saveLabel, { className: 'button button-accent', data: { control: 'edit-save' } }),
+      ]),
+    ]),
+  ]);
+}
+
+function buildNumberField(label, text, inputId, inputMode) {
+  const input = buildElement('input', {
+    className: 'text-input',
+    attributes: { id: inputId, type: 'text', inputmode: inputMode, autocomplete: 'off', maxlength: '5' },
+  });
+  input.value = text;
+  return buildElement('div', { className: 'form-field' }, [
+    buildElement('label', { className: 'form-label', text: label, attributes: { for: inputId } }),
+    input,
+  ]);
+}
+
+// ---- Shared parts ------------------------------------------------------------------
+
+/** A row of pills. A selected pill is dark. A pill that the player is expected to choose has the accent border (P05-C). */
+function buildPills(options, control) {
+  return buildElement('div', { className: 'p05-pills' }, options.map((option) => {
+    const classes = ['p05-pill'];
+    if (option.isSelected) {
+      classes.push('is-selected');
+    } else if (option.isExpected) {
+      classes.push('is-expected');
+    }
+    return buildElement('button', {
+      className: classes.join(' '),
+      text: option.label,
+      attributes: { type: 'button', 'aria-pressed': String(Boolean(option.isSelected)) },
+      data: { control, value: option.value },
+    });
+  }));
+}
+
+function buildTable(table) {
+  const center = buildElement('div', { className: 'p05-table-center' }, [
+    buildElement('p', { className: 'p05-table-size', text: table.sizeText }),
+    buildElement('p', { className: 'p05-table-button', text: table.buttonText }),
+  ]);
+  const seats = table.seats.map((seat) => buildSeat(seat, table.seatCount));
+  const button = table.buttonSeat === null ? null : buildButtonMark(table.buttonSeat, table.seatCount, table.buttonMark);
+  return buildElement('div', { className: 'p05-table' }, [buildElement('div', { className: 'p05-oval' }), center, ...seats, button]);
+}
+
+function buildSeat(seat, seatCount) {
+  const classes = ['p05-seat', `is-${seat.look}`];
+  if (seat.isSelected) {
+    classes.push('is-selected');
+  }
+  const element = buildElement('button', {
+    className: classes.join(' '),
+    attributes: { type: 'button', 'aria-label': seat.mark ? `Seat ${seat.seat} ${seat.mark}` : `Seat ${seat.seat}` },
+    data: { control: 'seat', seat: String(seat.seat) },
+  }, [
+    buildElement('span', { className: 'p05-seat-number', text: String(seat.seat) }),
+    seat.mark ? buildElement('span', { className: 'p05-seat-mark', text: seat.mark }) : null,
+  ]);
+  placeOnOval(element, seat.seat, seatCount, SEAT_RADIUS_X, SEAT_RADIUS_Y);
+  return element;
+}
+
+function buildButtonMark(buttonSeat, seatCount, text) {
+  const element = buildElement('span', { className: 'p05-button-mark', text, attributes: { 'aria-label': `Button: seat ${buttonSeat}` } });
+  placeOnOval(element, buttonSeat, seatCount, BUTTON_MARK_RADIUS_X, BUTTON_MARK_RADIUS_Y);
+  return element;
+}
+
+/**
+ * Puts an element on the oval. The middle of the seats is at the bottom: seat 5 of 9, or between the
+ * seats 5 and 6 of 10. The seats go clockwise.
+ */
+function placeOnOval(element, seat, seatCount, radiusX, radiusY) {
+  const middleSeat = (seatCount + 1) / 2;
+  const angle = ((BOTTOM_ANGLE + (seat - middleSeat) * (DEGREES_PER_TURN / seatCount)) * Math.PI) / (DEGREES_PER_TURN / 2);
+  element.style.left = `${(50 + radiusX * Math.cos(angle)).toFixed(2)}%`;
+  element.style.top = `${(50 + radiusY * Math.sin(angle)).toFixed(2)}%`;
+}
+return Object.freeze({ TABLE_INPUT_ID, buildTablePage, updateEditSave });
+})());
+
+// ---- js/pages/p05-table-position.js
+__builtModules.set("js/pages/p05-table-position.js", (() => {
+const { registerKeyPress, registerTap } = __builtModules.get("js/app-state.js");
+const { PAGE_ID } = __builtModules.get("js/page-map.js");
+const { buildTablePageModel } = __builtModules.get("js/table-page-model.js");
+const { bustHero, cancelChangeSeat, closeEventEdit, deleteEventInEdit, finishSetup, holdTableSeat, isEventEditValid, leaveTablePage, moveTable, openEventEdit, saveEventEdit, selectSeatCount, selectSeatEvent, selectSetupPosition, selectSetupStep, setUpLater, startChangeSeat, calibrateOnPage, tableTournament, tapSetupSeat, tapTableSeat, undoTableEvent } = __builtModules.get("js/table-page-state.js");
+const { effectiveSetup, tableViewOf } = __builtModules.get("js/table-view.js");
+const { onDataClick } = __builtModules.get("js/ui/dom.js");
+const { focusInput, readInput, renderWhenChanged } = __builtModules.get("js/ui/part1-view.js");
+const { onPressHold } = __builtModules.get("js/ui/press-hold.js");
+const { buildTablePage, TABLE_INPUT_ID, updateEditSave } = __builtModules.get("js/ui/table-page-view.js");
+/**
+ * The page P05 (Table and position): the drafts P05-table-position-v2-1 to -3
+ * of "Poker PRD Part 1", section 7.3. The page has the set-up of a table
+ * (P05-A, P05-C), the table events (P05-B, P05-D to P05-H), and the
+ * calibration of Hero's position below "My position now" (M3-04).
+ *
+ * Entries: the position zone of the status bar, and "Set up table" of the bar
+ * before the start (app.js). "Done", "Set up later", and a position below "My
+ * position now" go back to the page from which the player came. A table event
+ * saves at once, and the page stays on P05.
+ *
+ * Each tap on a control is a user action. A press and hold on a seat is also
+ * a user action. A key press in a box of P05-G counts in its typed field.
+ */
+
+const SECTION_ID = 'screen-table';
+const SECTION_CLASS = 'screen part1-page p05-page';
+const EDIT_INPUT_IDS = Object.freeze(Object.values(TABLE_INPUT_ID));
+
+/** The controls of P05. Each gets the state after the tap, the time of the tap, and the value of the control. */
+const CONTROLS = Object.freeze({
+  'seat-count': (state, nowMs, value) => selectSeatCount(state, Number(value)),
+  'setup-step': (state, nowMs, value) => selectSetupStep(state, Number(value)),
+  'setup-position': (state, nowMs, value) => selectSetupPosition(state, value),
+  'setup-done': (state, nowMs) => finishSetup(state, nowMs),
+  'setup-later': (state, nowMs) => setUpLater(state, nowMs),
+  'seat-event': (state, nowMs, value) => selectSeatEvent(state, value, nowMs),
+  'event-undo': undoTableEvent,
+  'event-row': (state, nowMs, value) => openEventEdit(state, Number(value)),
+  'edit-save': (state) => saveEventEdit(state, readEditTexts()),
+  'edit-delete': deleteEventInEdit,
+  'move-table': moveTable,
+  'change-seat': startChangeSeat,
+  'change-seat-cancel': cancelChangeSeat,
+  'hero-bust': bustHero,
+  calibrate: (state, nowMs, value) => calibrateOnPage(state, value, nowMs),
+});
+
+const P05_PAGE = Object.freeze({
+  id: PAGE_ID.TABLE,
+  sectionId: SECTION_ID,
+
+  bind(context) {
+    const section = context.ensureSection(SECTION_ID, SECTION_CLASS);
+    onDataClick(section, 'control', context.safely((control, target) => handleControl(context, control, target)));
+    onPressHold(section, 'seat', context.safely((seat) => commitTap(context, (state) => holdTableSeat(state, Number(seat)))));
+    section.addEventListener('click', context.safely((event) => closeOnDarkPage(context, event)));
+    section.addEventListener('input', context.safely((event) => onInput(context, section, event.target)));
+  },
+
+  render(context, { isEntering }) {
+    const state = context.getState();
+    const tournament = tableTournament(state);
+    const section = context.ensureSection(SECTION_ID, SECTION_CLASS);
+    if (!tournament) {
+      return;
+    }
+    const model = buildTablePageModel({ tournament, view: tableViewOf(state.tableView) });
+    if (renderWhenChanged(section, model, isEntering, buildTablePage) && model.edit) {
+      focusInput(TABLE_INPUT_ID.TIME);
+    }
+  },
+
+  leave() {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  },
+
+  /** The back control: a panel, a menu, or "Change seat" closes first (table-page-state.js). */
+  back(state, nowMs) {
+    return leaveTablePage(state, nowMs);
+  },
+});
+
+function handleControl(context, control, target) {
+  if (control === 'page-back') {
+    context.goBackFromPage();
+    return;
+  }
+  if (control === 'seat') {
+    commitTap(context, (state, nowMs) => tapSeat(state, Number(target.dataset.seat), nowMs));
+    return;
+  }
+  const transition = CONTROLS[control];
+  if (transition) {
+    commitTap(context, (state, nowMs) => transition(state, nowMs, target.dataset.value ?? ''));
+  }
+}
+
+/** A tap is a user action. The transition gets the state after the tap. */
+function commitTap(context, transition) {
+  const nowMs = context.now();
+  context.commit(transition(registerTap(context.getState(), nowMs), nowMs));
+}
+
+/** A tap on a seat: the set-up or the table events. */
+function tapSeat(state, seat, nowMs) {
+  const tournament = tableTournament(state);
+  const isSetup = tournament && effectiveSetup(tableViewOf(state.tableView), tournament.table) !== null;
+  return isSetup ? tapSetupSeat(state, seat) : tapTableSeat(state, seat, nowMs);
+}
+
+function readEditTexts() {
+  return { timeText: readInput(TABLE_INPUT_ID.TIME), handText: readInput(TABLE_INPUT_ID.HAND) };
+}
+
+/** A tap on the dark page outside the edit panel closes it (P05-G). */
+function closeOnDarkPage(context, event) {
+  if (event.target.dataset && event.target.dataset.layer === 'edit-close') {
+    commitTap(context, closeEventEdit);
+  }
+}
+
+/** A key press in a box of P05-G counts in its typed field. "Save" is available only with correct values. */
+function onInput(context, section, target) {
+  if (!EDIT_INPUT_IDS.includes(target.id)) {
+    return;
+  }
+  const texts = readEditTexts();
+  updateEditSave(section, isEventEditValid(texts.timeText, texts.handText));
+  const state = context.getState();
+  const next = registerKeyPress(state, target.id, context.now());
+  if (next !== state) {
+    context.commit(next);
+  }
+}
+return Object.freeze({ P05_PAGE });
+})());
+
 // ---- js/ui/key-press.js
 __builtModules.set("js/ui/key-press.js", (() => {
 /**
@@ -24990,6 +27614,7 @@ const { P01_PAGE } = __builtModules.get("js/pages/p01-account.js");
 const { P02_PAGE } = __builtModules.get("js/pages/p02-tournament-list.js");
 const { P03_PAGE } = __builtModules.get("js/pages/p03-tournament-info.js");
 const { P04_PAGE } = __builtModules.get("js/pages/p04-clock-structure.js");
+const { P05_PAGE } = __builtModules.get("js/pages/p05-table-position.js");
 const { P06_PAGE } = __builtModules.get("js/pages/p06-live-main.js");
 const { P07_PAGE } = __builtModules.get("js/pages/p07-hand-input.js");
 const { P08_PAGE } = __builtModules.get("js/pages/p08-hand-detail.js");
@@ -25008,7 +27633,7 @@ const { PLACEHOLDER_PAGE } = __builtModules.get("js/pages/placeholder-page.js");
  * page map shows, for example P03 of an ended tournament.
  */
 
-const PAGES = Object.freeze([P01_PAGE, P02_PAGE, P03_PAGE, P04_PAGE, P06_PAGE, P07_PAGE, P08_PAGE, P09_PAGE, P10_PAGE]);
+const PAGES = Object.freeze([P01_PAGE, P02_PAGE, P03_PAGE, P04_PAGE, P05_PAGE, P06_PAGE, P07_PAGE, P08_PAGE, P09_PAGE, P10_PAGE]);
 
 /**
  * Gives the page of an App page ID.
@@ -25974,11 +28599,13 @@ const { closeOutOfChips, endTournamentFromQuestion, reBuy } = __builtModules.get
 const { undoLevelChange } = __builtModules.get("js/clock-page-state.js");
 const { saveReBuyAmount, skipReBuyAmount } = __builtModules.get("js/tournament-info-state.js");
 const { buildChipNoticeModel } = __builtModules.get("js/chips-model.js");
+const { CHIP_NOTICE_REASON } = __builtModules.get("js/chips-view.js");
 const { createRoute, formatRoute, HOME_ROUTE, parseRoute, planHistorySync, previousRoute, routesEqual } = __builtModules.get("js/navigation.js");
 const { isAppPageId, PAGE_ID, showsStatusBar, showsTabBar } = __builtModules.get("js/page-map.js");
 const { allAppPages, appPageFor } = __builtModules.get("js/pages/index.js");
 const { activeTournament, findSituation, sessionFacts } = __builtModules.get("js/situations.js");
 const { buildStatusBar, NOTICE_ACTION } = __builtModules.get("js/status-bar.js");
+const { calibrateFromBar, openSetupAfterReBuy } = __builtModules.get("js/table-page-state.js");
 const { isBrowserStorageAvailable, loadAppState, saveAppState, saveSession } = __builtModules.get("js/storage.js");
 const { allToolPages, toolPageFor } = __builtModules.get("js/tools/index.js");
 const { CHIP_NOTICE_CONTROL, RE_BUY_AMOUNT_INPUT_ID, readReBuyAmount, renderShellChipNotice } = __builtModules.get("js/ui/chip-notice-view.js");
@@ -26018,6 +28645,9 @@ const CHIP_NOTICE_TRANSITIONS = Object.freeze({
   [CHIP_NOTICE_CONTROL.AMOUNT_SAVE]: (state, nowMs, amountText) => saveReBuyAmount(state, amountText, nowMs),
   [CHIP_NOTICE_CONTROL.AMOUNT_SKIP]: skipReBuyAmount,
 });
+
+/** The answers of the question of a bust of Hero after which P05 shows the set-up of a table (P03-E, P03-I, M1-01-R11). */
+const RE_BUY_CONTROLS = Object.freeze([CHIP_NOTICE_CONTROL.RE_BUY, CHIP_NOTICE_CONTROL.AMOUNT_SAVE, CHIP_NOTICE_CONTROL.AMOUNT_SKIP]);
 
 /** The ID of the typed field of the amount of a Re-buy in the measurement (P03-I). */
 const RE_BUY_AMOUNT_FIELD_ID = 'reBuyAmount';
@@ -26267,7 +28897,7 @@ function statusBarModel(route) {
 
 function bindShellControls() {
   onDataClick(getElement('status-bar'), 'control', safely((control) => openAppRoute(STATUS_ZONE_ROUTES[control])));
-  onDataClick(getElement('status-notices'), 'noticeAction', safely(handleNoticeAction));
+  onDataClick(getElement('status-notices'), 'noticeAction', safely((action, target) => handleNoticeAction(action, target.dataset.noticeValue)));
   onDataClick(getElement('tab-bar'), 'tab', safely((pageId) => openAppRoute(createRoute(pageId))));
   onDataClick(getElement('tools-strip'), 'shell', safely(() => commit(navigateTo(appState, HOME_ROUTE))));
   onDataClick(getElement('storage-notice'), 'shell', () => setVisible(getElement('storage-notice'), false));
@@ -26286,14 +28916,19 @@ function countReBuyAmountKey(event) {
   }
 }
 
-/** A tap on a control of the question after a snapshot of 0 is a user action (draft P10-G). */
+/**
+ * A tap on a control of the question after a snapshot of 0 is a user action (draft P10-G). After a bust
+ * of Hero, "Re-buy" then shows the set-up of a table on P05 (P03-E, M1-01-R11).
+ */
 function handleChipNoticeControl(control) {
   const transition = CHIP_NOTICE_TRANSITIONS[control];
   if (!transition) {
     return;
   }
   const nowMs = Date.now();
-  commit(transition(registerTap(appState, nowMs), nowMs, readReBuyAmount()));
+  const isBust = Boolean(appState.chipNotice) && appState.chipNotice.reason === CHIP_NOTICE_REASON.BUST;
+  const next = transition(registerTap(appState, nowMs), nowMs, readReBuyAmount());
+  commit(isBust && RE_BUY_CONTROLS.includes(control) ? openSetupAfterReBuy(next) : next);
 }
 
 /** A tap on a control of the shell on an App page is a user action. */
@@ -26305,9 +28940,15 @@ function openAppRoute(route) {
   commit(navigateTo(registerTap(appState, nowMs), route));
 }
 
-function handleNoticeAction(action) {
+function handleNoticeAction(action, value) {
   if (NOTICE_ROUTES[action]) {
     openAppRoute(NOTICE_ROUTES[action]);
+    return;
+  }
+  if (action === NOTICE_ACTION.CALIBRATE) {
+    // A position of the calibration bar SB-5 saves at once. The player stays on the page (M3-04-R2).
+    const nowMs = Date.now();
+    commit(calibrateFromBar(closeCardKeys(registerTap(appState, nowMs)), value ?? '', nowMs));
     return;
   }
   if (action === NOTICE_ACTION.UNDO_LEVEL) {
@@ -26316,7 +28957,6 @@ function handleNoticeAction(action) {
     commit(undoLevelChange(closeCardKeys(registerTap(appState, nowMs)), nowMs));
     return;
   }
-  // The position keys of SB-5: the card for P05 connects them.
   // A tap on a different control closes the card keys of P06 (M4-04-R13).
   commit(closeCardKeys(registerTap(appState, Date.now())));
   showToast(MESSAGES.notInPrototype);

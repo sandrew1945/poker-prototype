@@ -26,7 +26,8 @@
  * for a past hand, and T11), the card POKER-30 (T01 with the default values,
  * and with a Buy-in and starting chips; "Poker PRD Part 1", section 7.2), and
  * the card POKER-31 (T02, T03, T04, and the structure sheet; Part 1, sections
- * 7.2 and 3.10).
+ * 7.2 and 3.10), and the card POKER-32 (T05, T06, and T07; Part 1, section 7.2,
+ * with the values of M3-01-A1, M3-02-A1, M3-02-A9, M3-04-A1, and M3-04-A2).
  * All functions are pure.
  */
 import { APP_EVENT } from './app-events.js';
@@ -35,6 +36,8 @@ import { HAND_LIST_SEGMENT } from './hand-list-model.js';
 import { TIMER_START, TIME_LIMIT_SECONDS } from './measurement.js';
 import { createRoute } from './navigation.js';
 import { CLOCK_STATUS, SITUATION_ID } from './situations.js';
+import { SEAT_7_EMPTY_CHANGES } from './state-list-table.js';
+import { TABLE_EVENT_KIND } from './table-events.js';
 
 const P02 = createRoute('P02');
 const P06 = createRoute('P06');
@@ -67,6 +70,12 @@ const T01_NAME = 'Make a tournament and open the on-site main screen';
 const CLOCK_EVENTS = [APP_EVENT.CLOCK_SYNCED, APP_EVENT.LEVEL_ADVANCED];
 const T03_NAME = 'Enter or calibrate the current Level';
 const T04_NAME = 'Change the Level';
+const T06_NAME = 'Report a table event';
+const T07_NAME = 'Calibrate the position';
+/** The events that end a task of P05. A wrong one gives "not as expected". */
+const TABLE_SET_EVENTS = [APP_EVENT.TABLE_SET];
+const TABLE_EVENT_EVENTS = [APP_EVENT.TABLE_EVENT_RECORDED];
+const CALIBRATION_EVENTS = [APP_EVENT.POSITION_CALIBRATED];
 const MS_PER_MINUTE = 60 * 1000;
 /** The start of T03 for a Level that is not in the structure: the structure ended, and the App runs L11 (drafts P04-L, SB-8). */
 const L11_STRUCTURE_ENDED = Object.freeze([
@@ -374,6 +383,61 @@ export const TEST_TASKS = deepFreeze([
     endEvents: [APP_EVENT.STRUCTURE_REPLACED],
     expected: { type: APP_EVENT.STRUCTURE_REPLACED, source: 'sheet' },
   }),
+  tableTask({
+    id: 'T05-setup',
+    taskId: 'T05',
+    name: 'Set up the table',
+    variant: '9 seats, all occupied',
+    instruction:
+      'The table has 9 seats, and all seats are occupied. You sit in seat 5. The Button is in seat 3. ' +
+      'Tap the position zone of the status bar or "Set up table". Tap your seat, then the Button seat. Then tap "Done".',
+    situationId: SITUATION_ID.BEFORE_START,
+    endEvents: TABLE_SET_EVENTS,
+    expected: { type: APP_EVENT.TABLE_SET, seatCount: 9, heroSeat: 5, buttonSeat: 3 },
+    isInPaths: true,
+  }),
+  tableTask({
+    id: 'T06-bust',
+    taskId: 'T06',
+    name: T06_NAME,
+    variant: 'Bust of a player',
+    instruction: 'The player in seat 4 busts. Tap the position zone of the status bar. Tap seat 4. Then tap "Bust".',
+    situationId: SITUATION_ID.IN_PROGRESS,
+    endEvents: TABLE_EVENT_EVENTS,
+    expected: { type: APP_EVENT.TABLE_EVENT_RECORDED, kind: TABLE_EVENT_KIND.BUST, seat: 4 },
+  }),
+  tableTask({
+    id: 'T06-seat-filled',
+    taskId: 'T06',
+    name: T06_NAME,
+    variant: 'Seat filled',
+    instruction: 'Seat 7 is empty. A new player sits down in seat 7. Tap the position zone of the status bar. Then tap seat 7.',
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startChanges: SEAT_7_EMPTY_CHANGES,
+    endEvents: TABLE_EVENT_EVENTS,
+    expected: { type: APP_EVENT.TABLE_EVENT_RECORDED, kind: TABLE_EVENT_KIND.SEAT_FILLED, seat: 7 },
+  }),
+  tableTask({
+    id: 'T07-bar',
+    taskId: 'T07',
+    name: T07_NAME,
+    variant: 'With the calibration bar',
+    instruction: 'The App shows "CO ?" and the bar "Tap your position now:". Your position now is CO. Tap CO in the bar.',
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startChanges: [{ path: 'tournament.table.isPositionToCalibrate', value: true }],
+    endEvents: CALIBRATION_EVENTS,
+    expected: { type: APP_EVENT.POSITION_CALIBRATED, position: 'CO' },
+  }),
+  tableTask({
+    id: 'T07-page',
+    taskId: 'T07',
+    name: T07_NAME,
+    variant: 'Without the calibration bar',
+    instruction: 'The App shows CO, but your position now is BTN. Tap the position zone of the status bar. Then tap BTN below "My position now".',
+    situationId: SITUATION_ID.IN_PROGRESS,
+    endEvents: CALIBRATION_EVENTS,
+    expected: { type: APP_EVENT.POSITION_CALIBRATED, position: 'BTN' },
+  }),
 ]);
 
 /** The test sets. A set without taskIds has all test tasks. */
@@ -435,6 +499,30 @@ function clockTask({ id, taskId, name, variant, instruction, situationId, startC
     startEvents: [],
     endEvents,
     stopEvents: [APP_EVENT.CLOCK_PAGE_LEFT],
+    timeLimitSeconds: null,
+    expected,
+    isInPaths,
+  };
+}
+
+/** A test task of P05 or of the calibration bar: it starts on P06, and the time starts at the first tap. */
+function tableTask({ id, taskId, name, variant, instruction, situationId, startChanges = [], endEvents, expected, isInPaths = false }) {
+  return {
+    id,
+    taskId,
+    name,
+    variant,
+    instruction,
+    reference: null,
+    keySequence: [],
+    situationId,
+    startChanges,
+    startRoute: P06,
+    conditions: {},
+    timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
+    endEvents,
+    stopEvents: [APP_EVENT.TABLE_PAGE_LEFT],
     timeLimitSeconds: null,
     expected,
     isInPaths,

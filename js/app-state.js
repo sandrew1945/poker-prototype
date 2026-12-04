@@ -15,6 +15,7 @@
  * - chipNotice: the result strip and the question after "Save snapshot", or null (chips-view.js).
  * - accountView, tournamentListView, tournamentInfoView: the page states of P01, P02, and P03, or null (part1-views.js).
  * - clockView: the page state of P04, or null (clock-view.js).
+ * - tableView: the page state of P05, or null (table-view.js).
  * - test: the test session, or null.
  *
  * Sources: "Poker PRD Part 2", M4-04, M4-09, M4-10, and section 4.3 (the
@@ -30,6 +31,7 @@ import {
   CONDITION_ID, conditionValue, defaultConditions, normalizeConditions, STORAGE, withCondition,
 } from './conditions.js';
 import { isObject } from './data-utils.js';
+import { isValidTableView, tableViewOf } from './table-view.js';
 import {
   createEntry, findKey, isBlankText, pressKey, removeSelection, replaceEntryText, textForSave,
 } from './keyboard.js';
@@ -54,10 +56,10 @@ import {
 import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
 
 /**
- * Version 7 (card POKER-31): the clock of the tournament (clock.js) and the page state of P04.
- * A state of version 6 is not used.
+ * Version 8 (card POKER-32): the seats and the events of the table (table-rules.js, table-events.js) and the
+ * page state of P05. A state of version 7 is not used.
  */
-export const STATE_VERSION = 7;
+export const STATE_VERSION = 8;
 
 export const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
@@ -94,6 +96,7 @@ export function createInitialAppState() {
     tournamentListView: null,
     tournamentInfoView: null,
     clockView: null,
+    tableView: null,
     test: null,
   };
 }
@@ -125,6 +128,7 @@ export function navigateTo(state, route) {
     handDetail: null,
     chipNotice: null,
     clockView: withClockViewClosed(state.clockView),
+    tableView: null,
     trail: pushRoute(state.trail, route),
   };
   if (route.page === PAGE_ID.CHIPS) {
@@ -176,6 +180,7 @@ export function goBack(currentState) {
     handDetail: null,
     chipNotice: null,
     clockView: withClockViewClosed(currentState.clockView),
+    tableView: null,
   };
   const trail = popToAvailableRoute(state, state.trail);
   if (trail !== null) {
@@ -311,6 +316,7 @@ export function openListedState(listedState) {
     chipNotice: listedState.chipNotice ? { ...listedState.chipNotice, isDialogOpen: Boolean(listedState.chipNotice.isDialogOpen) } : null,
     ...listedPartOneViews(listedState),
     clockView: listedState.clockView ? clockViewOf(listedState.clockView) : null,
+    tableView: listedState.tableView ? tableViewOf(listedState.tableView) : null,
   };
   const withDraft = listedState.draft ? { ...changed, draft: createListedDraft(changed.data.tournament, listedState.draft) } : changed;
   const session = listedState.detail
@@ -499,6 +505,7 @@ export function beginCurrentTask(state, nowMs) {
     tournamentListView: null,
     tournamentInfoView: null,
     clockView: null,
+    tableView: task.startTableView ? tableViewOf(task.startTableView) : null,
     test: { ...state.test, measurement: startMeasurement(task.timerStart, nowMs) },
   };
   return { ...started, trail: startTrail(started, task.startRoute) };
@@ -942,13 +949,14 @@ export function isValidAppState(value) {
 
 // ---- Helpers ---------------------------------------------------------------
 
-/** The page states of P01 to P04, P09, and P10, and the notice after "Save snapshot". */
+/** The page states of P01 to P05, P09, and P10, and the notice after "Save snapshot". */
 function isValidPageViews(value) {
   return (
     (value.handList === null || isValidHandListView(value.handList)) &&
     (value.chipsInput === null || isValidChipsInput(value.chipsInput)) &&
     (value.chipNotice === null || isValidChipNotice(value.chipNotice)) &&
     (value.clockView === null || isValidClockView(value.clockView)) &&
+    (value.tableView === null || isValidTableView(value.tableView)) &&
     isValidPartOneViews(value)
   );
 }

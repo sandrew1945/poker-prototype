@@ -22,6 +22,8 @@ import { deepCopy, deepFreeze } from './data-utils.js';
 import { createRoute } from './navigation.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { blindsOf, clockTimeOf, findLevel, levelAtTime, minutesOf, nextLevel } from './structure.js';
+import { addTableEvent, withSetupSeats } from './table-events.js';
+import { blindsForButton, createEmptyTable, withButtonSeat } from './table-rules.js';
 import { RECORD_KIND } from './tournament.js';
 import { CLOCK_STATUS, TOURNAMENT_STATUS } from './tournament-status.js';
 
@@ -322,16 +324,16 @@ function baseTournament(structure) {
   };
 }
 
+/**
+ * The sample table (card POKER-20): 9 seats, Hero in seat 5, the Button in
+ * seat 6, seat 3 sit-out, and the two table events. The seats of the set-up
+ * come before the events: seat 7 empty, seat 3 occupied.
+ */
 function tableData() {
-  const { table } = SAMPLE_DATA.part1;
-  return {
-    isSet: true,
-    isPositionToCalibrate: false,
-    seatCount: table.seatCount,
-    heroSeat: table.heroSeat,
-    buttonSeat: table.buttonSeat,
-    sitOutSeats: [...table.sitOutSeats],
-  };
+  const { table, tableEvents } = SAMPLE_DATA.part1;
+  const setUp = withSetupSeats({ ...createEmptyTable(table.seatCount), isSet: true, heroSeat: table.heroSeat, emptySeats: [7] });
+  const withEvents = tableEvents.reduce((current, event) => addTableEvent(current, event).table, setUp);
+  return withButtonSeat({ ...withEvents, lastBlinds: blindsForButton(withEvents, table.buttonSeat) });
 }
 
 /** The rows of the records #1 to #27, the oldest first. */
