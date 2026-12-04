@@ -41,6 +41,14 @@ export const APP_EVENT = Object.freeze({
   STRUCTURE_REPLACED: 'structureReplaced',
   /** P04: the player left the page with the back control. Details: text (""). */
   CLOCK_PAGE_LEFT: 'clockPageLeft',
+  /** P05: "Done" saved the set-up of a table (T05). Details: seatCount, heroSeat, buttonSeat, position, text. */
+  TABLE_SET: 'tableSet',
+  /** P05: the player reported a table event (T06). Details: kind (table-events.js), seat, text. */
+  TABLE_EVENT_RECORDED: 'tableEventRecorded',
+  /** P05 or the calibration bar SB-5: the player calibrated Hero's position (T07). Details: position, text. */
+  POSITION_CALIBRATED: 'positionCalibrated',
+  /** P05: the player left the page with the back control or "Set up later". Details: text. */
+  TABLE_PAGE_LEFT: 'tablePageLeft',
 });
 
 /** Where the player opened a Draft (the detail "source" of DRAFT_OPENED). */

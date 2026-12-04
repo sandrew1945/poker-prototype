@@ -49,6 +49,23 @@ export function createSetup(seatCount = DEFAULT_SEAT_COUNT) {
 }
 
 /**
+ * Gives the set-up that P05 shows: the set-up of the page state, or a new set-up when the table is not set
+ * (P05-A opens from the position zone and from "Set up table").
+ * @param {object} view - the page state (tableViewOf)
+ * @param {object | null} table - the table of the tournament
+ * @returns {object | null} the set-up, or null for the events and the calibration (P05-B)
+ */
+export function effectiveSetup(view, table) {
+  if (view.setup) {
+    return view.setup;
+  }
+  if (table && table.isSet) {
+    return null;
+  }
+  return createSetup(table && isSeatCount(table.seatCount) ? table.seatCount : DEFAULT_SEAT_COUNT);
+}
+
+/**
  * Makes sure that a page state from the browser storage has the expected shape.
  * @param {unknown} value - the value
  * @returns {boolean} true if the page state can be used

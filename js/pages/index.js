@@ -13,6 +13,7 @@ import { P01_PAGE } from './p01-account.js';
 import { P02_PAGE } from './p02-tournament-list.js';
 import { P03_PAGE } from './p03-tournament-info.js';
 import { P04_PAGE } from './p04-clock-structure.js';
+import { P05_PAGE } from './p05-table-position.js';
 import { P06_PAGE } from './p06-live-main.js';
 import { P07_PAGE } from './p07-hand-input.js';
 import { P08_PAGE } from './p08-hand-detail.js';
@@ -20,7 +21,7 @@ import { P09_PAGE } from './p09-hand-list.js';
 import { P10_PAGE } from './p10-chips.js';
 import { PLACEHOLDER_PAGE } from './placeholder-page.js';
 
-const PAGES = Object.freeze([P01_PAGE, P02_PAGE, P03_PAGE, P04_PAGE, P06_PAGE, P07_PAGE, P08_PAGE, P09_PAGE, P10_PAGE]);
+const PAGES = Object.freeze([P01_PAGE, P02_PAGE, P03_PAGE, P04_PAGE, P05_PAGE, P06_PAGE, P07_PAGE, P08_PAGE, P09_PAGE, P10_PAGE]);
 
 /**
  * Gives the page of an App page ID.
