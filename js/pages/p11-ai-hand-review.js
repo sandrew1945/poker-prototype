@@ -1,0 +1,103 @@
+/**
+ * The page P11 (AI hand review): the drafts P11-ai-hand-review-v2-1 to -3 of
+ * "Poker PRD Part 3", section 5.3. The route has the number of the hand, for
+ * example "#/P11/19".
+ *
+ * Entry: "AI review" on P08 (M6-01-R1). The question "Is this hand over?"
+ * (P11-C) is the dialog of P08. The review waits on each page; the result is
+ * ready when the player comes back (M6-01-R10). "Back to main screen" opens
+ * P06, and "Back to hand" opens P08 (M6-01-R17). "Complete" of "Not enough
+ * data" opens P07 (M6-01-R8).
+ *
+ * Each tap on a control is a user action.
+ */
+import { registerTap } from '../app-state.js';
+import { handReviewOf } from '../hand-review.js';
+import { buildHandReviewModel } from '../hand-review-model.js';
+import {
+  backToHand, backToMainFromReview, completeFromReview, leaveHandReview, rateReviewOfHand, requestNewHandReview,
+} from '../hand-review-state.js';
+import { currentRoute } from '../navigation.js';
+import { PAGE_ID } from '../page-map.js';
+import { activeTournament } from '../situations.js';
+import { findRecord } from '../tournament.js';
+import { onDataClick } from '../ui/dom.js';
+import { buildHandReviewFrame, renderHandReviewPage } from '../ui/hand-review-view.js';
+
+const SECTION_ID = 'screen-review';
+const SECTION_CLASS = 'screen screen-review';
+
+/** The controls of P11 and their transitions. Each gets the state after the tap, the hand number, and the time. */
+const CONTROLS = Object.freeze({
+  'review-back': (state, handNumber, nowMs) => leaveHandReview(state, nowMs),
+  retry: requestNewHandReview,
+  'review-again': requestNewHandReview,
+  'back-to-hand': backToHand,
+  'back-to-main': backToMainFromReview,
+});
+
+export const P11_PAGE = Object.freeze({
+  id: PAGE_ID.AI_HAND_REVIEW,
+  sectionId: SECTION_ID,
+
+  bind(context) {
+    const section = context.ensureSection(SECTION_ID, SECTION_CLASS);
+    buildHandReviewFrame(section);
+    onDataClick(section, 'control', context.safely((control) => handleControl(context, control)));
+    onDataClick(
+      section,
+      'rating',
+      context.safely((rating) => tap(context, (state, handNumber) => rateReviewOfHand(state, handNumber, rating))),
+    );
+  },
+
+  render(context, { route }) {
+    const state = context.getState();
+    const handNumber = Number(route.param);
+    const tournament = state.data ? state.data.tournament : null;
+    const record = tournament ? findRecord(tournament, handNumber) : null;
+    if (!record) {
+      return;
+    }
+    const model = buildHandReviewModel({
+      record,
+      tournament,
+      entry: handReviewOf(tournament, handNumber),
+      canOpenMainScreen: activeTournament(state.data) !== null,
+    });
+    renderHandReviewPage(context.ensureSection(SECTION_ID, SECTION_CLASS), model);
+  },
+});
+
+function handleControl(context, control) {
+  if (control === 'complete') {
+    openInput(context);
+    return;
+  }
+  const transition = CONTROLS[control];
+  if (transition) {
+    tap(context, transition);
+  }
+}
+
+/** Runs a transition after the tap counts as a user action. */
+function tap(context, transition) {
+  const nowMs = context.now();
+  const state = registerTap(context.getState(), nowMs);
+  context.commit(transition(state, handNumberOf(state), nowMs));
+}
+
+/** "Complete" opens P07. After the end of the tournament, P07 cannot show (README, "Limits of P08"). */
+function openInput(context) {
+  const nowMs = context.now();
+  const state = registerTap(context.getState(), nowMs);
+  const opened = completeFromReview(state, handNumberOf(state));
+  context.commit(opened);
+  if (opened === state) {
+    context.showNotInPrototype();
+  }
+}
+
+function handNumberOf(state) {
+  return Number(currentRoute(state.trail).param);
+}

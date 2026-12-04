@@ -17,7 +17,10 @@ import { CLOCK_READING_MS, CLOCK_SCREEN, SHEET_READING_MS } from '../js/clock-vi
 import { openSheetCapture, takeSheetImage, useSheetStructure } from '../js/structure-page-state.js';
 import { calibrateFromBar, calibrateOnPage, finishSetup, selectSeatEvent, tapSetupSeat, tapTableSeat } from '../js/table-page-state.js';
 import { CONDITION_ID, NETWORK } from '../js/conditions.js';
-import { addResult, openMissingItem } from '../js/hand-detail-state.js';
+import { AI_WAIT_MS } from '../js/ai-request.js';
+import { addResult, confirmHandOver, openMissingItem, requestReview } from '../js/hand-detail-state.js';
+import { REVIEW_TARGET } from '../js/hand-detail-view.js';
+import { requestStageReview } from '../js/stage-review-state.js';
 import { buildHandListModel, HAND_LIST_SEGMENT } from '../js/hand-list-model.js';
 import { createRoute, HOME_ROUTE } from '../js/navigation.js';
 import { TASK_RESULT } from '../js/results.js';
@@ -244,7 +247,34 @@ const TASK_DOERS = Object.freeze({
   'T06-seat-filled': doSeatFilledTask,
   'T07-bar': doCalibrationBarTask,
   'T07-page': doCalibrationPageTask,
+  'T12-hand-over': (state, clock) => doAiReviewTask(state, clock, 19, false),
+  'T12-question': (state, clock) => doAiReviewTask(state, clock, 28, true),
+  'T13-generate': doStageReviewTask,
 });
+
+/** The simulated wait of an AI result: the clock moves on, and the shell keeps the state current (tickAppState). */
+function waitForAiResult(state, clock) {
+  for (let elapsed = 0; elapsed < AI_WAIT_MS; elapsed += 250) {
+    clock.next();
+  }
+  return tickAppState(state, clock.now());
+}
+
+/** Does the task T12: "AI review" on P08, and "Hand is over" for the newest record (M6-01-A1, A15). */
+function doAiReviewTask(state, clock, handNumber, isQuestion) {
+  const started = beginCurrentTask(state, clock.next());
+  const tapped = tap(started, clock, (current, nowMs) => requestReview(current, handNumber, REVIEW_TARGET.AI_REVIEW, nowMs));
+  const opened = isQuestion ? tap(tapped, clock, (current, nowMs) => confirmHandOver(current, handNumber, nowMs)) : tapped;
+  return waitForAiResult(opened, clock);
+}
+
+/** Does the task T13: "Stage review" on P06 of the break, then "Generate review" (M6-02-A13). */
+function doStageReviewTask(state, clock) {
+  const started = beginCurrentTask(state, clock.next());
+  const opened = tap(started, clock, (current) => navigateTo(current, createRoute('P12')));
+  const requested = tap(opened, clock, (current, nowMs) => requestStageReview(current, nowMs));
+  return waitForAiResult(requested, clock);
+}
 
 function openTablePage(state, clock) {
   return tap(state, clock, (current) => navigateTo(current, createRoute('P05')));
@@ -310,8 +340,24 @@ describe('a full test session with the set "All tasks"', () => {
       'T01-default', 'T01-buy-in-chips', 'T02-scan', 'M2-10-sheet', 'T03-structure', 'T03-not-in-structure', 'T04-next-level',
       'T04-after-end', 'T05-setup', 'T06-bust', 'T06-seat-filled', 'T07-bar', 'T07-page', 'T08-fold', 'T08-cards',
       'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records', 'T10-continuation-bar', 'T10-in-place',
-      'T10-shorthand', 'T10-past-hand', 'T11-snapshot',
+      'T10-shorthand', 'T10-past-hand', 'T11-snapshot', 'T12-hand-over', 'T12-question', 'T13-generate',
     ]);
+  });
+
+  test('T12 and T13 give the numbers of Part 3, section 5.2, and the time includes the simulated wait', () => {
+    const ids = ['T12-hand-over', 'T12-question', 'T13-generate'];
+    assert.deepEqual(ids.map((id) => [id, ...rowNumbers(rowOf(id))]), [
+      ['T12-hand-over', 1, 0, 0],
+      ['T12-question', 2, 0, 0],
+      ['T13-generate', 2, 0, 0],
+    ]);
+    for (const id of ids) {
+      assert.equal(rowOf(id).result, TASK_RESULT.COMPLETED, id);
+      assert.equal(rowOf(id).matchesExpected, true, id);
+      assert.equal(rowOf(id).isWithinLimit, null, id);
+      assert.ok(rowOf(id).timeMs >= AI_WAIT_MS, id);
+    }
+    assert.deepEqual(ids.map((id) => rowOf(id).resultText), ['AI review of hand 19', 'AI review of hand 28', 'Stage review L4–L6']);
   });
 
   test('the tasks of P05 give the numbers of Part 1, section 7.2, and agree with the expected result', () => {
@@ -456,7 +502,7 @@ describe('a full test session with the set "All tasks"', () => {
     assert.equal(pageOf(state), 'results');
     assert.equal(state.test.measurement, null);
     assert.ok(state.test.finishedAtMs > START);
-    assert.equal(sessionSnapshot(state).rows.length, 24);
+    assert.equal(sessionSnapshot(state).rows.length, 27);
     assert.equal(sessionSnapshot(state).setName, 'All tasks');
   });
 });

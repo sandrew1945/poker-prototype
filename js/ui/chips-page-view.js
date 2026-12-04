@@ -199,27 +199,33 @@ function buildSnapshotRow(row) {
  * Draws the chip curve as a line chart with SVG elements (no chart package):
  * one column for each Level with a dashed line at its start, a point for each
  * snapshot with its chips, and the BB depth below each point (M5-02-R1 to R4).
+ * The stage review (P12) uses it too: a column there has a label, for example "Break".
+ * @param {{ columns: { levelId?: string, label?: string, x: number }[], points: object[] }} curve - the curve
+ * @param {{ width: number, height: number, left: number, right: number, top: number, bottom: number,
+ *   levelLabelY: number, depthLabelY: number }} [geometry] - the size of the chart and the space around the
+ *   points, in the units of the viewBox. The default is the chart of P10.
+ * @returns {SVGElement} the chart
  */
-function buildCurveSvg(curve) {
-  const plotWidth = CURVE.width - CURVE.left - CURVE.right;
-  const plotHeight = CURVE.height - CURVE.top - CURVE.bottom;
-  const toX = (x) => CURVE.left + x * plotWidth;
-  const toY = (y) => CURVE.top + (1 - y) * plotHeight;
+export function buildCurveSvg(curve, geometry = CURVE) {
+  const plotWidth = geometry.width - geometry.left - geometry.right;
+  const plotHeight = geometry.height - geometry.top - geometry.bottom;
+  const toX = (x) => geometry.left + x * plotWidth;
+  const toY = (y) => geometry.top + (1 - y) * plotHeight;
   const svg = svgElement('svg', {
     class: 'chips-curve-svg',
-    viewBox: `0 0 ${CURVE.width} ${CURVE.height}`,
+    viewBox: `0 0 ${geometry.width} ${geometry.height}`,
     role: 'img',
     'aria-label': CHIPS_TEXT.CHIP_CURVE,
   });
   curve.columns.forEach((column, index) => {
     const x = toX(column.x);
     if (index > 0) {
-      svg.append(svgElement('line', { class: 'curve-level-line', x1: x, y1: 4, x2: x, y2: CURVE.height - CURVE.bottom + 8 }));
+      svg.append(svgElement('line', { class: 'curve-level-line', x1: x, y1: 4, x2: x, y2: geometry.height - geometry.bottom + 8 }));
     }
-    svg.append(svgText(column.levelId, { class: 'curve-level', x: x + 6, y: CURVE.levelLabelY }));
+    svg.append(svgText(column.label ?? column.levelId, { class: 'curve-level', x: x + 6, y: geometry.levelLabelY }));
   });
-  const baseline = CURVE.height - CURVE.bottom + 8;
-  svg.append(svgElement('line', { class: 'curve-axis', x1: CURVE.left, y1: baseline, x2: CURVE.width - CURVE.right, y2: baseline }));
+  const baseline = geometry.height - geometry.bottom + 8;
+  svg.append(svgElement('line', { class: 'curve-axis', x1: geometry.left, y1: baseline, x2: geometry.width - geometry.right, y2: baseline }));
   const coordinates = curve.points.map((point) => [toX(point.x), toY(point.y)]);
   if (coordinates.length > 1) {
     svg.append(svgElement('polyline', { class: 'curve-line', points: coordinates.map((pair) => pair.join(',')).join(' ') }));
@@ -229,7 +235,7 @@ function buildCurveSvg(curve) {
     svg.append(svgElement('rect', { class: 'curve-point', x: x - POINT_SIZE / 2, y: y - POINT_SIZE / 2, width: POINT_SIZE, height: POINT_SIZE }));
     const labelY = point.isLabelBelow ? y + LABEL_BELOW_GAP : y - LABEL_GAP;
     svg.append(svgText(formatChips(point.chips), { class: 'curve-chips', x, y: labelY }));
-    svg.append(svgText(depthText(point.chips, point.bigBlind), { class: 'curve-depth', x, y: CURVE.depthLabelY }));
+    svg.append(svgText(depthText(point.chips, point.bigBlind), { class: 'curve-depth', x, y: geometry.depthLabelY }));
   });
   return svg;
 }

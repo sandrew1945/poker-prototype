@@ -5,7 +5,9 @@
  *
  * Entries: a record of the last records of P06 that is not a Draft, and the
  * links of P09, P14, P18, and P19. "Complete" and "Edit text" open P07; "Save"
- * in P07 goes back to P08. "AI review" opens P11, and "Share" opens P15.
+ * in P07 goes back to P08. "AI review" opens P11 and starts the review of a
+ * hand that has none; its key shows the state of the review (P11-J, P11-K).
+ * "Share" opens P15.
  *
  * Each tap on a control is a user action. A typed value stays in its box until
  * the player taps "Done" or "Save".
@@ -35,14 +37,17 @@ const CONTEXT_FIELDS = Object.freeze(['levelText', 'smallBlindText', 'bigBlindTe
 /** The space above the river when the page shows it first (P08-J to P08-N). */
 const SCROLL_MARGIN_PX = 8;
 
-/** The controls of P08 and their transitions. Each gets the state after the tap and the number of the hand. */
+/**
+ * The controls of P08 and their transitions. Each gets the state after the tap, the number of the hand, and
+ * the time of the tap.
+ */
 const CONTROLS = Object.freeze({
   important: toggleRecordImportant,
   'context-edit': openContextPanel,
   'stop-completing': stopCompleting,
   delete: openDeleteDialog,
-  'ai-review': (state, handNumber) => requestReview(state, handNumber, REVIEW_TARGET.AI_REVIEW),
-  share: (state, handNumber) => requestReview(state, handNumber, REVIEW_TARGET.SHARE),
+  'ai-review': (state, handNumber, nowMs) => requestReview(state, handNumber, REVIEW_TARGET.AI_REVIEW, nowMs),
+  share: (state, handNumber, nowMs) => requestReview(state, handNumber, REVIEW_TARGET.SHARE, nowMs),
   retry: retryParse,
   'net-edit': openNetInput,
   'net-save': (state, handNumber) => saveNet(state, handNumber, readValue(NET_INPUT_ID)),
@@ -113,7 +118,7 @@ export const P08_PAGE = Object.freeze({
 function tap(context, transition) {
   const nowMs = context.now();
   const state = registerTap(context.getState(), nowMs);
-  context.commit(transition(state, handNumberOf(state)));
+  context.commit(transition(state, handNumberOf(state), nowMs));
 }
 
 /** A value of "+ Result" saves at once and reports the event of the result (M4-10-A4). */

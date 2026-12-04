@@ -24,6 +24,7 @@ import {
   actionHasAmount, findField, findStandardRecord, isHandOver, MISSING_ITEM, missingItemsOf, OUTCOME,
   resolveStandardRecord, withActionEdit, withCardEdit, withContextEdit, withNet, withReading, withResult,
 } from './hand-record.js';
+import { openHandReview } from './hand-review-state.js';
 import { createRoute, popRoute, pushRoute } from './navigation.js';
 import { PAGE_ID } from './page-map.js';
 import { displayPositionNames, positionsFor } from './positions.js';
@@ -418,18 +419,20 @@ export function confirmDelete(state, handNumber) {
 /**
  * "AI review" or "Share" (Part 3, M6-01-R20, R21). A hand that is over opens
  * P11 or P15 at once. Else the App asks one time: "Is this hand over?" (P08-Q).
+ * "AI review" starts the review of a hand that has none (hand-review-state.js).
  * @param {object} state - the state
  * @param {number} handNumber - the number of the hand
  * @param {string} target - a REVIEW_TARGET value
+ * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
  */
-export function requestReview(state, handNumber, target) {
+export function requestReview(state, handNumber, target, nowMs) {
   const located = locate(state, handNumber);
   if (!located || !Object.values(REVIEW_TARGET).includes(target)) {
     return state;
   }
   if (isHandOver(located.record, located.tournament)) {
-    return navigateTo(state, createRoute(target, handNumber));
+    return openTarget(state, handNumber, target, nowMs);
   }
   return openPanel(state, handNumber, { kind: PANEL_KIND.HAND_OVER, target });
 }
@@ -438,15 +441,21 @@ export function requestReview(state, handNumber, target) {
  * "Hand is over": the App saves the answer and continues to P11 or P15. It does not ask again for this hand.
  * @param {object} state - the state
  * @param {number} handNumber - the number of the hand
+ * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
  */
-export function confirmHandOver(state, handNumber) {
+export function confirmHandOver(state, handNumber, nowMs) {
   const panel = viewOf(state, handNumber).panel;
   if (!panel || panel.kind !== PANEL_KIND.HAND_OVER) {
     return state;
   }
   const changed = changeRecord(state, handNumber, (record) => ({ ...record, isHandOverConfirmed: true }));
-  return navigateTo(changed, createRoute(panel.target, handNumber));
+  return openTarget(changed, handNumber, panel.target, nowMs);
+}
+
+/** P11 starts the review of the hand (M6-01-R9). P15 is a page of a later card. */
+function openTarget(state, handNumber, target, nowMs) {
+  return target === REVIEW_TARGET.AI_REVIEW ? openHandReview(state, handNumber, nowMs) : navigateTo(state, createRoute(target, handNumber));
 }
 
 // ---- Helpers ---------------------------------------------------------------

@@ -26,6 +26,8 @@ import {
   ACTION_TYPES, actionHasAmount, findField, findStandardRecord, MISSING_ITEM, OUTCOME, resolveStandardRecord, STREET,
 } from './hand-record.js';
 import { readTypedAmount } from './amount.js';
+import { REVIEW_KEY_STATE, reviewKeyState } from './hand-review.js';
+import { HAND_REVIEW_TEXT } from './hand-review-labels.js';
 import { contextParts, handContextText } from './labels.js';
 import { displayPositionNames, shortPositionName } from './positions.js';
 import { RECORD_KIND } from './tournament.js';
@@ -85,7 +87,7 @@ export function buildHandDetailModel({ record, tournament, isNetworkOn, view }) 
     ...body,
     missing: buildMissing(missingItems, record, view),
     netInput: { text: view.netText, hasError: view.hasNetError },
-    buttons: buildButtons(record, content, missingItems, isNetworkOn),
+    buttons: buildButtons(record, content, missingItems, { isNetworkOn, keyState: reviewKeyState(tournament, record.handNumber) }),
     panel: buildPanel(view.panel, { record, resolved, tournament, bigBlind }),
   };
 }
@@ -123,17 +125,44 @@ function buildMarks(record, content) {
 
 /**
  * The two rows of controls. "Complete" for a Draft or a hand with missing items, else
- * "Edit text" (P2-Q33). "AI review" and "Share" need the network (P08-G). "AI review" also
- * needs the parse (P08-H).
+ * "Edit text" (P2-Q33). "Share" needs the network (P08-G). The key "AI review" shows the state
+ * of the review of the hand (Part 3, M6-01-R11; P11-J, P11-K): a review that waits or is ready
+ * opens with no network.
  */
-function buildButtons(record, content, missingItems, isNetworkOn) {
+function buildButtons(record, content, missingItems, { isNetworkOn, keyState }) {
   const isComplete = record.isDraft || missingItems.length > 0 || content !== DETAIL_CONTENT.RECORD;
+  const hasReview = keyState !== REVIEW_KEY_STATE.NONE;
   return {
     first: { text: isComplete ? DETAIL_TEXT.COMPLETE : DETAIL_TEXT.EDIT_TEXT, isAccent: isComplete },
-    aiReview: { isEnabled: isNetworkOn && !record.isParseFailed, isAccent: !isComplete },
+    aiReview: {
+      text: AI_REVIEW_KEY_TEXTS[keyState],
+      state: keyState,
+      isEnabled: hasReview || canRequestReview(record, content, isNetworkOn),
+      isAccent: !isComplete && !hasReview,
+    },
     share: { isEnabled: isNetworkOn },
   };
 }
+
+/**
+ * Tells if a tap on "AI review" can start a review. The review needs the parse: a failed parse (P08-H) and a
+ * hand with the mark "To parse" with no network (P08-G) keep the key gray. With no network, the key of a parsed
+ * hand stays available: P11 shows "Needs network" and keeps the request until the network is back (Part 3,
+ * M6-01-R12, M6-01-A7, P11-D).
+ */
+function canRequestReview(record, content, isNetworkOn) {
+  if (record.isParseFailed) {
+    return false;
+  }
+  return isNetworkOn || content !== DETAIL_CONTENT.WAITING;
+}
+
+/** The text of the key "AI review" in each state (drafts P08-A, P11-J, P11-K). */
+const AI_REVIEW_KEY_TEXTS = Object.freeze({
+  [REVIEW_KEY_STATE.NONE]: DETAIL_TEXT.AI_REVIEW,
+  [REVIEW_KEY_STATE.IN_PROGRESS]: HAND_REVIEW_TEXT.KEY_IN_PROGRESS,
+  [REVIEW_KEY_STATE.READY]: HAND_REVIEW_TEXT.KEY_READY,
+});
 
 function buildMissing(items, record, view) {
   const isResultOpen = view.openItem === OPEN_ITEM.RESULT;

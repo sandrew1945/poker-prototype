@@ -14,7 +14,7 @@ The card POKER-25 made the base of the full prototype:
 - The sample data of the three PRD parts in one place, and five sample situations.
 - The status bar with the states SB-1, SB-2, SB-5, SB-6, SB-7, and SB-8 of the new drafts of Part 1.
 - The prototype tools: the home page, the state list, the conditions, and the results.
-- The general test mode. The card POKER-27 added three test tasks to the four test tasks of the card POKER-13. The card POKER-29 added four test tasks: three tasks T10 and the task T11. The card POKER-30 added two test tasks T01. The card POKER-31 added six test tasks of P04. The card POKER-32 added five test tasks of P05 and of the calibration bar (see "Test sets").
+- The general test mode. The card POKER-27 added three test tasks to the four test tasks of the card POKER-13. The card POKER-29 added four test tasks: three tasks T10 and the task T11. The card POKER-30 added two test tasks T01. The card POKER-31 added six test tasks of P04. The card POKER-32 added five test tasks of P05 and of the calibration bar. The card POKER-33 added two test tasks T12 and the task T13 (see "Test sets").
 
 The card POKER-27 changed the pages P06 and P07 to the revised Part 2 and its new drafts (see "Pages P06 and P07"). Their text is in English.
 
@@ -27,6 +27,8 @@ The card POKER-30 added the pages P01, P02, and P03 (see "Pages P01, P02, and P0
 The card POKER-32 added the page P05, the position rules of the table, and the calibration bar SB-5 (see "Page P05").
 
 The card POKER-31 added the page P04 and the local clock of the tournament (see "Page P04"). The scan of the clock and the scan of a structure sheet are simulated.
+
+The card POKER-33 added the pages P11 and P12, and the shared parts of the AI results (see "Pages P11 and P12"). The prototype has no AI service: an AI result is the sample text of a page draft.
 
 Each other page shows its page ID, its name, and the text "This page is not in the prototype yet." The later cards add these pages.
 
@@ -103,9 +105,16 @@ Rules of the build:
 | `js/table-view.js`, `js/table-page-state.js` | The page state of P05 and the transitions of its controls and of the calibration bar SB-5 |
 | `js/table-page-model.js`, `js/table-labels.js` | The content of P05 and its English texts |
 | `js/state-list-table.js` | The 8 states of P05 for the tool "State list" |
+| `js/ai-request.js`, `js/ai-result-labels.js` | The shared parts of an AI result (P11, P12, and later P18 and P19): the request, the simulated wait, the result states, the rating, and their English texts |
+| `js/hand-review.js` | The AI hand reviews of a tournament: the request of each hand, the saved review, the change of the record, the rating, and the state of the key "AI review" of P08 |
+| `js/hand-review-model.js`, `js/hand-review-labels.js`, `js/hand-review-state.js` | P11: the content of the page, its English texts, and the transitions of its controls |
+| `js/stage-data.js` | The stages of the stage review (the nodes of M6-02-R18) and the data of a stage: Levels, records, snapshots, intervals, next Level, key hands, and the chip curve |
+| `js/stage-review.js` | The saved stage reviews, the request of a stage review, the review that P12 shows for a stage, and "New data" |
+| `js/stage-view.js`, `js/stage-review-model.js`, `js/stage-review-labels.js`, `js/stage-review-state.js` | P12: the page state (the stage and the sheet), the content of the page, its English texts, and the transitions of its controls |
+| `js/state-list-ai.js` | The 23 states of P11 and P12 for the tool "State list" |
 | `js/status-bar.js` | The content of the status bar and of the bars below it |
 | `js/conditions.js` | The simulated conditions, for example "Network" |
-| `js/state-list.js` | The states of the tool "State list": the status bar, P06, and P07. It also adds the states of `js/state-list-tournaments.js` (P01, P02, P03), of `js/state-list-clock.js` (P04), of `js/state-list-table.js` (P05), of `js/state-list-hand-detail.js` (P08), and of `js/state-list-hands-chips.js` (P09, P10, and the save-failed notice). |
+| `js/state-list.js` | The states of the tool "State list": the status bar, P06, and P07. It also adds the states of `js/state-list-tournaments.js` (P01, P02, P03), of `js/state-list-clock.js` (P04), of `js/state-list-table.js` (P05), of `js/state-list-hand-detail.js` (P08), of `js/state-list-hands-chips.js` (P09, P10, and the save-failed notice), and of `js/state-list-ai.js` (P11, P12). |
 | `js/session-plan.js` | The test tasks and the test sets |
 | `js/app-events.js` | The events that the pages report |
 | `js/measurement.js`, `js/results.js` | The measurement and the result rows |
@@ -130,7 +139,7 @@ Rules of the build:
 | `js/storage.js` | The browser storage. If the browser does not keep a value, the value stays in memory until the page closes. |
 | `js/pages/` | The App pages. One file for each page, and `index.js` with the list of the pages. |
 | `js/tools/` | The pages of the prototype tools |
-| `js/ui/` | The code that shows the parts of the pages. `key-press.js` gives the keys that act at the touch start. `notice-view.js` gives the notice with the mark "!". `part1-view.js` gives the parts that P01, P02, and P03 share. `clock-page-view.js` and `structure-page-view.js` show P04. `table-page-view.js` shows P05, and `press-hold.js` gives the press and hold on a seat. |
+| `js/ui/` | The code that shows the parts of the pages. `key-press.js` gives the keys that act at the touch start. `notice-view.js` gives the notice with the mark "!". `part1-view.js` gives the parts that P01, P02, and P03 share. `clock-page-view.js` and `structure-page-view.js` show P04. `table-page-view.js` shows P05, and `press-hold.js` gives the press and hold on a seat. `ai-result-view.js` gives the parts that each AI result shares. `hand-review-view.js` shows P11, and `stage-review-view.js` shows P12. |
 | `tools/build.js` | The build command |
 | `tools/single-file-build.js` | The build: it joins the page, the styles, and the modules into one HTML file |
 | `package/poker-prototype.html` | The one HTML file. The build makes it. Do not change it by hand. |
@@ -143,7 +152,8 @@ Rules of the build:
 ### Add a page, a state, a test task, or a condition
 
 - Page: add a file in `js/pages/` and one line in `js/pages/index.js`. The page makes its section with `context.ensureSection()`. A page can hide the status bar or the tab bar in a state with `shellBars()`, for example P03 of an ended tournament.
-- State of the state list: add one entry in `STATE_LIST` of `js/state-list.js`. A state of P01, P02, or P03 can have `accountView`, `tournamentListView`, or `tournamentInfoView` (`js/part1-views.js`). A state of P07 also has `draft`: the input of the page (`LISTED_DRAFT_KIND`). A state of P08 can have `detail`: the panel or the dialog (`js/hand-detail-view.js`). A state of P09 can have `handList` (the segment), and a state of P10 can have `chipsInput` (the input) and `chipNotice` (the notice after "Save snapshot"). A state of P04 can have `clockView` (`js/clock-view.js`). A state of P05 can have `tableView` (`js/table-view.js`). A data change can set a field (`{ path, value }`), add an item to a list (`{ path, insertAt, value }`), or remove one (`{ path, removeAt }`).
+- State of the state list: add one entry in `STATE_LIST` of `js/state-list.js`. A state of P01, P02, or P03 can have `accountView`, `tournamentListView`, or `tournamentInfoView` (`js/part1-views.js`). A state of P07 also has `draft`: the input of the page (`LISTED_DRAFT_KIND`). A state of P08 can have `detail`: the panel or the dialog (`js/hand-detail-view.js`). A state of P09 can have `handList` (the segment), and a state of P10 can have `chipsInput` (the input) and `chipNotice` (the notice after "Save snapshot"). A state of P04 can have `clockView` (`js/clock-view.js`). A state of P05 can have `tableView` (`js/table-view.js`). A state of P12 can have `stageView` (`js/stage-view.js`). A data change can set a field (`{ path, value }`), add an item to a list (`{ path, insertAt, value }`), or remove one (`{ path, removeAt }`).
+- AI result: use the shared parts of `js/ai-request.js`, `js/ai-result-labels.js`, and `js/ui/ai-result-view.js`. Keep the requests in the tournament, and advance them in `tickAppState()` of `js/app-state.js`, as P11 and P12 do.
 - Test task: add one entry in `TEST_TASKS` of `js/session-plan.js`. If the page reports a new event, add it in `js/app-events.js` and call `reportEvent()` from the page. A test task can have `startHandList`: the segment that P09 showed last at the start of the task. It can also have `startChanges`: data changes of its sample situation, with the form of the tool "State list".
 - Condition: add one entry in `CONDITIONS` of `js/conditions.js`.
 
@@ -273,7 +283,7 @@ Each control saves at once. Each tap is one user action.
 | "Stop completing" | The hand leaves the queue "To complete". The content does not change. |
 | "Retry" (P08-H) | The failure goes. The page then shows what the sample data give for the text. |
 | "Delete" | The confirmation (P08-P). "Delete" removes the record and shows P09. The number of the hand is not used again. |
-| "AI review", "Share" | The routes of P11 and P15. For a hand that is not over (Part 3, M6-01-R20), the question "Is this hand over?" shows first (P08-Q). "Hand is over" saves the answer: the question does not show again for this hand. Without network, the two controls are not available. |
+| "AI review", "Share" | P11 and the route of P15. For a hand that is not over (Part 3, M6-01-R20), the question "Is this hand over?" shows first (P08-Q, P11-C). "Hand is over" saves the answer: the question does not show again for this hand. "AI review" starts the review of a hand that has none (see "Pages P11 and P12"). Without network, "Share" is not available. "AI review" stays available and opens P11 with "Needs network" (P11-D, M6-01-A7). "AI review" is not available for a failed parse (P08-H), or for a hand with the mark "To parse" without network (P08-G). A review that waits or is ready always opens P11. |
 
 ### Standard records of the sample hands
 
@@ -289,7 +299,8 @@ Each control saves at once. Each tap is one user action.
 - A new amount of a "Raise by" does not get a total bet. A reading of the sample data has its total bet.
 - After a change of the text in P07, the page shows the standard record of the new text, if the file has one. The changes of the player stay for the fields that the new record also has.
 - P06 keeps the mark "To parse" for a hand that the player saved, also when P08 shows its standard record.
-- The routes of P11 and P15 show "This page is not in the prototype yet." until the cards for these pages make them.
+- The route of P15 shows "This page is not in the prototype yet." until the card for this page makes it.
+- The key "AI review" shows the state of the review of the hand: "AI review", "AI review · in progress" with a spinner (P11-J), or "AI review · ready" with a check mark (P11-K). After a failure or a time-out, the key is "AI review" again (M6-01-R22).
 - After the end of the tournament, "Complete" and "Edit text" show "This control is not in the prototype yet.", because P07 shows only during a tournament.
 
 ## Pages P09 and P10
@@ -394,7 +405,7 @@ The pages use the revised "Poker PRD Part 1" and its new drafts `P01-account-v2-
 
 - A new tournament has no "Entries" until a scan of the clock gives them (P04).
 - The date fields use the date control of the browser. The browser shows the date in its own format.
-- The routes of P05, P16, P18, and P19 show "This page is not in the prototype yet." until the cards for these pages make them.
+- The routes of P16, P18, and P19 show "This page is not in the prototype yet." until the cards for these pages make them.
 
 ## Page P04
 
@@ -492,6 +503,59 @@ The page uses the revised "Poker PRD Part 1" and its new drafts `P05-table-posit
 - A position in the text of a hand does not calibrate the table (M3-03-R10). The prototype has no parse of the position.
 - A new player between the SB and the Button is not a case of the rules. The player calibrates the position (M3-03-R13, P1-Q29).
 
+## Pages P11 and P12
+
+The pages use the revised "Poker PRD Part 3" and its new drafts `P11-ai-hand-review-v2-1` to `-4` and `P12-stage-review-v2-1` to `-4`. The text of the pages comes from the tables of the texts below the drafts. The route of P11 has the number of the hand, for example `#/P11/19`. The route of an earlier stage review has its ID, for example `#/P12/review-1`.
+
+### AI results in the prototype
+
+- The prototype has no AI service, and it makes no network call. An AI result is the sample text of a draft, with no change.
+- The App makes an AI result only at a tap of the player: "AI review" on P08, or "Generate review" on P12 (M6-01-R9, M6-02-R12).
+- After the tap, the page shows the wait for 3 seconds. Then it shows the result. The wait continues on each page: the player can record a hand on P07 or record chips on P10, and the result is ready after that.
+- The tool "Conditions" has the condition "AI result": "Result", "Not sufficient data", "Failure", and "Time-out". "Not sufficient data" shows its state at once. The other values give their state at the end of the wait.
+- Limit of the prototype: the limit of the wait in the App is 60 seconds (M6-01-R22). The prototype does not wait 60 seconds. With "Time-out", it shows "Timed out" after the wait of 3 seconds.
+- With "Network: Off", a request waits and the page shows "Needs network" (P11-D, P12-G). The network that goes off during the wait also keeps the request. When the network is on again, the wait starts again and the result comes. No tap is necessary.
+- With "Network: Off", "AI review" on P08 and "Generate review" on P12 stay available. Before the tap, the AI part of P12 shows "Needs network" and "The data above do not need the network." above "Generate review". Without a tap, the App makes no result when the network is on again (P3-C11).
+- "Retry" after a failure or a time-out makes a new request. The App does not try again by itself. A failure shows no internal error text.
+- A result has "Conditions" and "Limits", the time "Generated hh:mm", and the question "Was this useful?" with "Useful" and "Not useful". It has no fixed statement (P3-C2). A new result gets the clock time of the phone.
+- The rating is one tap. A tap on the other value changes it. The browser keeps the rating with the data of the free mode.
+- A saved result shows again at once, with its time. The prototype makes no new result by itself.
+
+### P11 AI hand review
+
+- Entry: "AI review" on P08. A hand that is over opens P11 at once (M6-01-R20). For the newest record with no fold, showdown, or result, P08 asks "Is this hand over?" first (P11-C). This is the dialog of P08 (P08-Q).
+- P11 shows the summary of the hand: the hole cards, the number and the time, the context, the board, and the net result.
+- The wait (P11-A) shows "Generating review…" and the data that the review will use.
+- The sample data have the review of hand 19 (P11-B) and the review of the Draft #26 (P11-I). For a different hand, the result area shows "The prototype has no sample review for this hand.". The conditions of that hand come from its record, and the limits name a Draft, a position to calibrate, or a past hand.
+- A record with no hole cards and no actions, for example a one-tap fold or a skip, shows "Not enough data" with "Complete" (P11-E). "Complete" opens P07.
+- After a change of the record on P08 or P07, P11 shows "Record changed" with "Review again" (P11-H). The earlier review stays on the page until the tap. The App keeps only the newest review.
+- "Back to main screen" opens P06, and "Back to hand" opens P08. The two keys stay at the bottom of the page. After the end of the tournament, "Back to main screen" is not available.
+
+### P12 Stage review
+
+- Entries: "Stage review" on P06, and "Stage review" in the bar of the break (SB-6).
+- The data part shows at once (M6-02-R5): the chip curve of the stage, "Blinds", "Next level", "Records", "Completeness", "Unexplained", "Players", "Avg stack", and the key hands. The prototype calculates these values from its records and its chip snapshots, as P09 and P10 do.
+- The AI part shows "Not made yet" with "Generate review" until the player asks (P12-C). The AI summary and the advice come together after one wait (P12-A, P12-B).
+- The chip curve and the data are compact, as in the drafts. On a screen of 390 × 844, "Generate review", "Retry", and the wait show with no scroll.
+- The chip curve has one column for each Level of the stage. A stage to now during a break has one more column "Break" (P12-C). A snapshot of the break has the Level after the break, as on P10. It is a point in the column "Break", at its time in the break. A stage with no column "Break" gets the columns of the later Levels of its snapshots, as P10.
+- The stage control has "Since last review" (the default), "Tournament so far", and "Other stage". "Other stage" opens the sheet "Select a stage": each Level until now, "Since last break", the stages of the registration and of ITM, and "Tournament so far". A node with a time that is not known gives no option (P12-D, P12-E).
+- "Since last review" starts after the newest saved review. A review of this stage that the player made at the current Level or break shows again. After new records or chip snapshots, it shows "New data" with "Regenerate" (P12-J).
+- A stage with only one-tap folds and skips shows "No hands to analyze" and has no "Generate review" (P12-F).
+- A key hand opens P08. "Record chips" opens P10. "Complete · 3" opens the segment "To complete" of P09. "View" opens an earlier review as a page that the player cannot change (P12-K). The back control goes back to the stage. "Back to main screen" opens P06.
+- After the end of the structure, the advice shows "Next level: unknown". A stage with no chip snapshot shows the last snapshot and "Record chips" (P12-L).
+
+### Sample data of P11 and P12
+
+- The situations "In progress" and "Break" have the first stage review of 15:30 for L1 to L3, and the clock sync of 15:58 (148 of 412 players left, 54 places paid, average stack 31,200).
+- In the situation "Break", the default stage is L4 to L6 (records #14 to #27). "Generate review" gives the summary and the advice of the draft P12-B. The prototype finds the sample of a stage by its start time and its Levels.
+- The states P12-E (21:20, L14) and P12-L (19:16, L10) use the records and the chip snapshots of the situation "Ended" until that time.
+
+### Limits of P11 and P12
+
+- A record of the prototype gets the clock time of the phone. A stage that starts at a review uses the order of the records and of the snapshots. A stage that starts at a different node, for example "After registration closed", uses the clock times.
+- An earlier review (P12-K) shows the data that the prototype calculates now for its stage.
+- The question "Is this hand over?" keeps the text of P08-Q ("AI review and share use only a hand that is over."). The draft P11-C shows "AI review uses only a hand that is over.".
+
 ## Prototype tools
 
 The prototype tools are not pages of the App. Each tool has the mark "Prototype tool", an amber color, and a dashed border.
@@ -501,7 +565,7 @@ The prototype tools are not pages of the App. Each tool has the mark "Prototype 
 | Home page | Select a sample situation for the free mode, or a test set for the test mode. Open the other tools. |
 | Strip "Tools" | In the free mode, the strip at the top of each App page has the control "Tools". It opens the home page. |
 | State list | A tap on a state opens its page in that state, with a new copy of the sample data. |
-| Conditions | Set a simulated condition of the free mode: "Network" ("On" or "Off"), "Phone storage" ("Available" or "Full"), "Sign-in" ("Succeeds" or "Fails"), and "Clock scan" ("Result", "Result with unknown BB", "Scan failed", or "No camera access"). |
+| Conditions | Set a simulated condition of the free mode: "Network" ("On" or "Off"), "Phone storage" ("Available" or "Full"), "Sign-in" ("Succeeds" or "Fails"), "Clock scan" ("Result", "Result with unknown BB", "Scan failed", or "No camera access"), and "AI result" ("Result", "Not sufficient data", "Failure", or "Time-out"). |
 | Results | The results of the test sessions. |
 
 ### Sample situations
@@ -511,7 +575,7 @@ The prototype tools are not pages of the App. Each tool has the mark "Prototype 
 | New player | No account and no tournament | P01 |
 | Before the start | Account "Jay", new tournament "2026-11-28 MTT NLH", clock not synced, table not set, no record | P06 |
 | In progress (default) | L5, 12:34, 200/400/400, CO, 24,000 (60BB), records #1 to #27. The clock runs from the time the situation shows. | P06 |
-| Break | The break after L6 | P06 |
+| Break | The break after L6, with 09:58 left. The first stage review of 15:30 (L1 to L3) is saved. | P06 |
 | Ended | The tournament is ended, records #1 to #102, result "Final table". No tournament is in progress. | P02 |
 
 ### Free mode
@@ -534,15 +598,15 @@ A test set shows on the home page when the prototype has its test tasks.
 
 | Set | PRD tasks | Shows now |
 |---|---|---|
-| All tasks | Each test task of the prototype | Yes: 24 test tasks |
+| All tasks | Each test task of the prototype | Yes: 27 test tasks |
 | Path 1 | T01, T02, T05, T09 | Yes: T01 with the default values, T02, T05, and T09 with example hand 1 |
 | Path 2 | T08, T09 | Yes: T08 and T09 with example hand 1 |
 | Path 3 | T02, T04 | Yes: T02 and T04 with "Next level" |
 | Path 4 | T14, T15 | No |
 
-A path has only the test tasks of section 4.3 of Part 2: T09 with example hand 1. Path 1 has T01 with the default values. Path 3 has T02 and T04 with "Next level". A test task with an ID of the prototype, the task T01 with a Buy-in and starting chips, the two T03 tasks, and T04 after the end of the structure are only in "All tasks".
+A path has only the test tasks of section 4.3 of Part 2: T09 with example hand 1. Path 1 has T01 with the default values. Path 3 has T02 and T04 with "Next level". A test task with an ID of the prototype, the task T01 with a Buy-in and starting chips, the two T03 tasks, T04 after the end of the structure, and T12 with the question are only in "All tasks".
 
-The 24 test tasks at this time:
+The 27 test tasks at this time:
 
 | No. | Test task | Flow | User actions / typed fields / key presses | Time limit |
 |---|---|---|---|---|
@@ -570,12 +634,16 @@ The 24 test tasks at this time:
 | 22 | T10: complete a hand with shorthand | "Hands", the Draft #26, "Complete", type `/ K72 x BB b1200 f`, "Save" (M4-10-A5). | 5 / 1 / 12 | None |
 | 23 | T10: add a past hand | "Hands", "Add a past hand", type `QQ r1k BTN c`, "Save" (M4-10-A12). | 4 / 1 / 7 | None |
 | 24 | T11: record a chip snapshot | "Chips" or the chip zone of the status bar, type `21.3k`, "Save snapshot" (M5-01-A2). | 3 / 1 / 5 | 30 seconds |
+| 25 | T12: view the AI review of a hand | In progress, on P08 of hand 19: "AI review". The task ends when the review shows (M6-01-A1). | 1 / 0 / 0 | None |
+| 26 | T12 with the question | In progress, hand 28 "AKo r2.5bb BB c" is the newest record: on P08 of hand 28, "AI review", "Hand is over" (M6-01-A15). | 2 / 0 / 0 | None |
+| 27 | T13: view the stage review and the advice | Break: "Stage review" on P06, "Generate review". The task ends when the AI summary shows (M6-02-A13). | 2 / 0 / 0 | None |
 
 - The tasks T05 to T07 have the numbers of section 7.2 of Part 1, with the values of its acceptance examples. They have no time limit.
 - The tasks T01 to T04 and M2-10-sheet have the numbers of sections 7.2 and 3.10 of Part 1. A tap in a box to type is not a user action: the typed field is the user action. Part 1 gives no number of key presses.
 - The automatic change of the Level (T04) has 0 user actions and no test task. The entry "L5 with 5 seconds left" of the tool "State list" shows it.
 - The numbers of T08-cards are the fold (1 / 0 / 0) and the option of section 4.3 of Part 2 (2 / 1 / 3).
 - The preparation of T10 from the continuation bar is not measured. The time and the counts start at the tap on "Continue".
+- The tasks T12 and T13 have the numbers of section 5.2 of Part 3. They have no time limit. The time of the simulated wait of the prototype is a part of the task time.
 - T10 in place: at the start of the task, "To complete" is the segment that P09 showed last. Thus "Hands" opens "To complete", and the player taps the Draft #26 in the queue. Part 2 (section 4.3) gives 1 more tap when the player changes the segment.
 - The tasks T10 from the last records, from the continuation bar, and in place have the numbers of section 4.3 of Part 2.
 
@@ -606,6 +674,8 @@ Do one practice session before the measured session:
 - If the player leaves P05 with the back control or "Set up later" before the end, a task of P05 gets the result "stopped".
 - If the player leaves P03-A before "Start tournament", the task T01 gets the result "stopped".
 - If the player leaves P10 before "Save snapshot", the task T11 gets the result "stopped".
+- The time of T12 and T13 starts at the first user action. It stops when the review shows on P11 (T12), or when the AI summary shows on P12 (T13), after the simulated wait.
+- If the player leaves P11 before the review shows (the back control, "Back to hand", or "Back to main screen"), the task T12 gets the result "stopped". If the player leaves P12 with the back control or "Back to main screen" while the AI part waits, the task T13 gets the result "stopped". "Record chips", "Complete", and a key hand do not stop T13 (M6-02-A9).
 - One user action is one tap, or one typed field (Part 1, section 1.2).
 - One key press is one press of a key in a typed field. This includes the shortcut keys and the delete key.
 - If the player leaves P07 before the save, the task gets the result "stopped". The prototype keeps the input as Part 2 says.

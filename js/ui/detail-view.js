@@ -8,6 +8,7 @@
  * control has a data attribute that pages/p08-hand-detail.js reads.
  */
 import { DETAIL_TEXT } from '../hand-detail-labels.js';
+import { REVIEW_KEY_STATE } from '../hand-review.js';
 import { buildCardRow } from './card-view.js';
 import { buildElement } from './dom.js';
 
@@ -352,9 +353,23 @@ function buildActions(buttons) {
   return [
     actionButton(buttons.first.text, 'complete', { isAccent: buttons.first.isAccent }),
     actionButton(DETAIL_TEXT.DELETE, 'delete'),
-    actionButton(DETAIL_TEXT.AI_REVIEW, 'ai-review', buttons.aiReview),
+    buildReviewKey(buttons.aiReview),
     actionButton(DETAIL_TEXT.SHARE, 'share', buttons.share),
   ];
+}
+
+/**
+ * The key "AI review" with the state of the review (Part 3, M6-01-R11): no review, "AI review · in progress"
+ * with a spinner (P11-J), or "AI review · ready" with a check mark (P11-K). It has no sound and no pop-up.
+ */
+function buildReviewKey(key) {
+  const button = actionButton(key.text, 'ai-review', key);
+  if (key.state !== REVIEW_KEY_STATE.NONE) {
+    button.classList.add('review-key', key.state === REVIEW_KEY_STATE.READY ? 'is-ready' : 'is-in-progress');
+    const mark = buildElement('span', { className: 'review-key-mark', attributes: { 'aria-hidden': 'true' } });
+    button.prepend(mark);
+  }
+  return button;
 }
 
 function actionButton(text, control, { isAccent = false, isEnabled = true } = {}) {

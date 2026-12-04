@@ -49,6 +49,14 @@ export const APP_EVENT = Object.freeze({
   POSITION_CALIBRATED: 'positionCalibrated',
   /** P05: the player left the page with the back control or "Set up later". Details: text. */
   TABLE_PAGE_LEFT: 'tablePageLeft',
+  /** P11: the result of the AI review shows on the page (T12). Details: handNumber, text. */
+  AI_REVIEW_SHOWN: 'aiReviewShown',
+  /** P11: the player left the page while the review waits (T12, abandon). Details: handNumber, text (""). */
+  AI_REVIEW_LEFT: 'aiReviewLeft',
+  /** P12: the AI summary and the advice show on the page (T13). Details: stageKind, text. */
+  STAGE_REVIEW_SHOWN: 'stageReviewShown',
+  /** P12: the player left the page while the summary waits (T13, abandon). Details: stageKind, text (""). */
+  STAGE_REVIEW_LEFT: 'stageReviewLeft',
 });
 
 /** Where the player opened a Draft (the detail "source" of DRAFT_OPENED). */

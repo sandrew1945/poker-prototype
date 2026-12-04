@@ -47,6 +47,7 @@ export const PAGE_ID = Object.freeze({
   HAND_DETAIL: 'P08',
   HAND_LIST: 'P09',
   CHIPS: 'P10',
+  AI_HAND_REVIEW: 'P11',
   STAGE_REVIEW: 'P12',
   FRIENDS: 'P13',
   EXPORT: 'P16',
