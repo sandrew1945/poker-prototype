@@ -26,7 +26,8 @@ import { ACTION_TYPE, findStandardRecord, resolveStandardRecord } from './hand-r
 import { milestonesOf } from './milestones.js';
 import { knownNetOf, hasContent } from './record-facts.js';
 import {
-  breakKeyOf, clockTimeOf, findLevel, levelAtTime, levelMinutesOf, levelNumberOf, levelStartMinutes, minutesOf, nextLevel,
+  breakAfter, breakKeyOf, clockTimeOf, findLevel, levelAtTime, levelMinutesOf, levelNumberOf, levelStartMinutes, minutesOf,
+  nextLevel,
 } from './structure.js';
 import { CLOCK_STATUS } from './tournament-status.js';
 
@@ -412,20 +413,21 @@ function hasBreakColumn(tournament, stage, levels) {
 /**
  * The geometry of the chip curve of a stage (M5-02-R1 to R3): one column for each Level of the stage, and one
  * point for each snapshot of the stage. The coordinates are from 0 to 1: x from the left, y from the bottom.
+ * A snapshot of the break after the last Level has the Level after the break (as on P10). It is a point in the
+ * column "Break". A stage with no column "Break" gets the columns of the later Levels of its snapshots, as P10.
  */
 function stageCurve(tournament, levels, snapshots, withBreak) {
   if (snapshots.length === 0 || levels.length === 0) {
     return null;
   }
-  const columnCount = levels.length + (withBreak ? 1 : 0);
-  const columns = levels.map((level, index) => ({ label: level.id, x: index / columnCount }));
-  if (withBreak) {
-    columns.push({ label: null, isBreak: true, x: levels.length / columnCount });
-  }
+  const slots = curveSlots(tournament.structure, levels, snapshots, withBreak);
+  const columns = slots.map((slot, index) => {
+    const x = index / slots.length;
+    return slot.isBreak ? { label: null, isBreak: true, x } : { label: slot.level.id, x };
+  });
   const xs = [];
   for (const snapshot of snapshots) {
-    const index = Math.max(levels.findIndex((level) => level.id === snapshot.levelId), 0);
-    const x = (index + levelFraction(tournament, snapshot, levels[index])) / columnCount;
+    const x = curvePosition(tournament, slots, snapshot) / slots.length;
     xs.push(Math.max(x, xs.at(-1) ?? 0));
   }
   const values = snapshots.map((snapshot) => snapshot.chips);
@@ -441,14 +443,68 @@ function stageCurve(tournament, levels, snapshots, withBreak) {
   return { columns, points };
 }
 
+/**
+ * The columns of the curve: { level, isBreak }. The column of a break keeps the Level before the break.
+ */
+function curveSlots(structure, levels, snapshots, withBreak) {
+  const slots = levels.map((level) => ({ level, isBreak: false }));
+  const lastLevel = levels.at(-1);
+  if (withBreak) {
+    return [...slots, { level: lastLevel, isBreak: true }];
+  }
+  const lastIndex = levelIndexOf(structure, lastLevel.id);
+  const latestIndex = Math.max(lastIndex, ...snapshots.map((snapshot) => levelIndexOf(structure, snapshot.levelId)));
+  const laterSlots = structure.levels.slice(lastIndex + 1, latestIndex + 1).map((level) => ({ level, isBreak: false }));
+  return [...slots, ...laterSlots];
+}
+
+/**
+ * The place of a snapshot on the curve, in columns: the index of its column plus its place in the column. A
+ * snapshot of a Level before the stage, or with no Level, stays at the start of the first column.
+ */
+function curvePosition(tournament, slots, snapshot) {
+  const levelIndex = slots.findIndex((slot) => !slot.isBreak && slot.level.id === snapshot.levelId);
+  if (levelIndex !== -1) {
+    return levelIndex + levelFraction(tournament, snapshot, slots[levelIndex].level);
+  }
+  const breakIndex = slots.findIndex((slot) => slot.isBreak);
+  const { structure } = tournament;
+  if (breakIndex !== -1 && levelIndexOf(structure, snapshot.levelId) > levelIndexOf(structure, slots[breakIndex].level.id)) {
+    return breakIndex + breakFraction(tournament, snapshot, slots[breakIndex].level);
+  }
+  return levelFraction(tournament, snapshot, slots[0].level);
+}
+
+function levelIndexOf(structure, levelId) {
+  return levelId ? structure.levels.findIndex((level) => level.id === levelId) : -1;
+}
+
 function levelFraction(tournament, snapshot, level) {
-  const minutes = safeMinutes(snapshot.time);
-  if (minutes === null || !tournament.startTime) {
+  if (!tournament.startTime) {
     return 0;
   }
   const start = levelStartMinutes(tournament.structure, tournament.startTime, level.id);
-  const fraction = (minutes - start) / levelMinutesOf(tournament.structure, level);
-  return Math.min(Math.max(fraction, 0), MAX_LEVEL_FRACTION);
+  return columnFraction(snapshot, start, levelMinutesOf(tournament.structure, level));
+}
+
+/** The place of a snapshot in the column of the break after a Level, by its time. */
+function breakFraction(tournament, snapshot, levelBefore) {
+  const { structure, startTime } = tournament;
+  const pause = breakAfter(structure, levelBefore.id);
+  if (!startTime || !pause) {
+    return 0;
+  }
+  const start = levelStartMinutes(structure, startTime, levelBefore.id) + levelMinutesOf(structure, levelBefore);
+  return columnFraction(snapshot, start, pause.minutes);
+}
+
+/** The place of a time in a column. A time outside the column stays at its edge. */
+function columnFraction(snapshot, startMinutes, lengthMinutes) {
+  const minutes = safeMinutes(snapshot.time);
+  if (minutes === null || !(lengthMinutes > 0)) {
+    return 0;
+  }
+  return Math.min(Math.max((minutes - startMinutes) / lengthMinutes, 0), MAX_LEVEL_FRACTION);
 }
 
 function isLocalLow(values, index) {

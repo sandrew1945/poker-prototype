@@ -11,7 +11,7 @@ import { AI_RESULT, CONDITION_ID, NETWORK } from '../js/conditions.js';
 import { buildHandListModel, countStatistics } from '../js/hand-list-model.js';
 import { createRoute } from '../js/navigation.js';
 import { activeTournament, SITUATION_ID } from '../js/situations.js';
-import { buildStageData, STAGE_KIND, stageOptions } from '../js/stage-data.js';
+import { buildStageData, createStage, STAGE_KIND, stageOptions } from '../js/stage-data.js';
 import { savedReviewsOf, stageFocus } from '../js/stage-review.js';
 import { buildSavedReviewModel, buildStageReviewModel, STAGE_AI_KIND, STAGE_SEGMENT } from '../js/stage-review-model.js';
 import {
@@ -308,6 +308,70 @@ describe('saved reviews, new data, and the earlier reviews (M6-02-R12, R15; P12-
     });
     assert.equal(model.ai.head, 'L10 · 18:45–19:15');
     assert.equal(rowsOf(model)['Next level'], 'unknown');
+  });
+});
+
+describe('the chip curve of a stage: a snapshot after the last Level of the stage (M5-02-R1, R3, R4; review finding F4)', () => {
+  /** The curve as [label, x] columns and [chips, BB, x] points. */
+  function curveOf(curve) {
+    return {
+      columns: curve.columns.map((column) => column.label),
+      points: curve.points.map((point) => [point.chips, point.bigBlind, Number(point.x.toFixed(4))]),
+    };
+  }
+
+  /** The Break situation with a snapshot of 28,000 at 17:10, in the break after L6 (17:00 to 17:15). */
+  function withBreakSnapshot() {
+    const onChips = recordChipsFromStage(onStageReview());
+    const tournament = addSnapshot(onChips.data.tournament, { chips: 28000, time: '17:10' });
+    return goBack({ ...onChips, data: { ...onChips.data, tournament } });
+  }
+
+  const before = curveOf(modelOf(onStageReview()).curve);
+
+  test('a snapshot of the break is a point in the column "Break"; the other points do not move', () => {
+    const state = withBreakSnapshot();
+    assert.equal(pageOf(state), 'P12');
+    assert.equal(state.data.tournament.chipSnapshots.at(-1).levelId, 'L7');
+    const after = curveOf(modelOf(state).curve);
+    assert.deepEqual(after.columns, ['L4', 'L5', 'L6', 'Break']);
+    assert.deepEqual(after.points.slice(0, -1), before.points);
+    // 10 of the 15 minutes of the break: x = (3 + 10 / 15) / 4.
+    assert.deepEqual(after.points.at(-1), [28000, 800, Number(((3 + 10 / 15) / 4).toFixed(4))]);
+  });
+
+  test('a snapshot of the break with a time outside the break stays inside the column "Break"', () => {
+    const onChips = recordChipsFromStage(onStageReview());
+    const tournament = addSnapshot(onChips.data.tournament, { chips: 28000, time: '23:40' });
+    const [, , x] = curveOf(modelOf(goBack({ ...onChips, data: { ...onChips.data, tournament } })).curve).points.at(-1);
+    assert.ok(x >= 0.75 && x < 1, `x is ${x}`);
+  });
+
+  test('"Tournament so far" puts the snapshot of the break in its column "Break"', () => {
+    const state = selectStageSegment(withBreakSnapshot(), STAGE_SEGMENT.TOURNAMENT_SO_FAR);
+    const { columns, points } = curveOf(modelOf(state).curve);
+    assert.deepEqual(columns, ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'Break']);
+    const [, , x] = points.at(-1);
+    assert.ok(x >= 6 / 7 && x < 1, `x is ${x}`);
+    assert.ok(points.slice(0, -1).every((point) => point[2] < 6 / 7));
+  });
+
+  test('P12-J: the new snapshot of 17:10 (L7) is a point in the column "Break", not on the point of 16:02', () => {
+    const { columns, points } = curveOf(modelOf(openListedState(findListedState('P12-J'))).curve);
+    assert.deepEqual(columns, ['L4', 'L5', 'L6', 'Break']);
+    assert.deepEqual(points.map(([chips, bigBlind]) => [chips, bigBlind]), [[18400, 300], [24000, 400], [24000, 800]]);
+    assert.equal(points[2][2], Number(((3 + 10 / 15) / 4).toFixed(4)));
+    assert.ok(points[2][2] > points[1][2]);
+  });
+
+  test('a stage with no column "Break" gets the column of the later Level, after the last Level column', () => {
+    const tournament = withBreakSnapshot().data.tournament;
+    const stage = createStage({ kind: STAGE_KIND.SINCE_LAST_REVIEW, from: '15:30', to: '17:14' });
+    const { columns, points } = curveOf(buildStageData(tournament, stage).curve);
+    assert.deepEqual(columns, ['L4', 'L5', 'L6', 'L7']);
+    assert.deepEqual(points.slice(0, -1), before.points);
+    // 17:10 is before the start of L7 (17:15): the point is at the start of the column L7.
+    assert.deepEqual(points.at(-1), [28000, 800, 0.75]);
   });
 });
 
