@@ -99,7 +99,7 @@ Rules of the build:
 | `js/clock-page-model.js`, `js/structure-page-model.js`, `js/clock-labels.js` | The content of P04 and its English texts |
 | `js/state-list-clock.js` | The 20 states of P04 and the entry "L5 with 5 seconds left" for the tool "State list" |
 | `js/table-rules.js` | The position rules of the table: the seat states, the rotation, the Button and the blinds of the next hand (TDA Dead Button rules), Hero's position, the move of the Button after a hand, and the calibration |
-| `js/table-events.js` | The table events: bust, sit-out, left (empty), seat filled, back in seat, and change of Hero's seat; the undo, the edit, and the delete of an event |
+| `js/table-events.js` | The table events: bust, sit-out, left (empty), seat filled, back in seat, and change of Hero's seat; the undo, the edit, and the delete of an event; the earlier tables after a move |
 | `js/table-view.js`, `js/table-page-state.js` | The page state of P05 and the transitions of its controls and of the calibration bar SB-5 |
 | `js/table-page-model.js`, `js/table-labels.js` | The content of P05 and its English texts |
 | `js/state-list-table.js` | The 8 states of P05 for the tool "State list" |
@@ -465,7 +465,13 @@ The page uses the revised "Poker PRD Part 1" and its new drafts `P05-table-posit
 - Entries: the position zone of the status bar, and "Set up table" of the bar before the start (SB-2). If the table is not set, P05 shows the set-up (P05-A).
 - Set-up: the table size (6 to 10, default 9), and the three steps "1 Your seat", "2 Button seat", and "3 Seat states". After a tap on a seat in step 1 or 2, the page goes to the next step. A tap on a step goes back to it. In step 3, a tap on a seat changes its state: occupied, empty, sit-out.
 - "Button not known? Choose your position:" shows after the player selects the seat of Hero. A position gives the Button seat (P05-C, M3-01-A2).
+- The set-up keeps the position that the player selects (M3-01-R4):
+  - After each change of a seat state, of the seat of Hero, or of the table size, the set-up calculates the Button seat again from the seat of Hero and the position. Example: seat 5, "BB", and seat 4 empty give the Button in seat 2.
+  - The set-up keeps the name of the table of positions. Thus "MP1" at 9 players stays UTG+1, and the status bar shows "MP" at 8 players.
+  - If the new number of players does not have the position, the set-up has no position and no Button seat. "Done" is not available until the player selects a position or a Button seat.
+  - A tap on a Button seat in step 2 removes the kept position.
 - "Done" saves the table and goes back to the page before. "Set up later" saves no table: the position is "—" (unknown).
+- After "Move table" or "Re-buy", "Done" and "Set up later" keep the earlier table in the data of the tournament (M3-02-R7). The earlier table keeps its seats and its events, with the time and the next hand of the move. P05 does not show the earlier tables. The new table starts with no events.
 - Table events (P05-B): a tap on an occupied seat shows "Bust", "Sit out", and "Left (empty)". A tap on an event saves at once, and the page stays on P05. A tap on an empty seat records "seat filled", and a tap on a sit-out seat records "back in seat", at once (M3-02-R12).
 - Press and hold on a seat shows all the events of the seat (P05-F). A sit-out seat shows "Back in seat" and "Bust". The menu of the browser does not open. A second tap on the seat of an open menu closes the menu.
 - "Recent events" shows the events, the newest first. Two rows show, and the list scrolls. The newest row has "Undo" (P05-E). A tap on a row opens the edit (P05-G): "Time" and "Before hand". "Save" is not available while a value is not correct. "Delete event" has no confirmation (P1-Q32).

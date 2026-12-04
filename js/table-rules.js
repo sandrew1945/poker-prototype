@@ -212,6 +212,22 @@ export function buttonSeatForPosition(table, heroSeat, position) {
 }
 
 /**
+ * Gives the name of positionsFor() for a position of the options: "UTG+1" for "MP1" at a table of 9 players.
+ * A set-up keeps this name, so the position stays the same when the number of players changes (M3-01-R4).
+ * @param {object} table - the table, with its seat states
+ * @param {string} position - a name of positionsFor() or of displayPositionNames(), for example "CO" or "MP1"
+ * @returns {string | null} the name, or null if the position is not a position of the table
+ */
+export function positionNameOf(table, position) {
+  const playerCount = rotationSeats(table).length;
+  if (playerCount < MIN_PLAYER_COUNT || playerCount > MAX_PLAYER_COUNT) {
+    return null;
+  }
+  const index = positionIndex(position, playerCount);
+  return index === -1 ? null : positionsFor(playerCount)[index];
+}
+
+/**
  * Moves the Button after a record of a hand, a fold, or a skip (M3-03-R2).
  * The SB and the BB of the next hand become the seats of the last hand.
  * @param {object} table - the table

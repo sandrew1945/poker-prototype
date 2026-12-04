@@ -14,6 +14,8 @@
  * Shape of an event: { id, kind, seat, time, beforeHandNumber }. A change of
  * Hero's seat also has fromSeat: the old seat of Hero becomes empty.
  * The table keeps { events, setupSeats: { heroSeat, emptySeats, sitOutSeats }, nextEventId }.
+ * After a move to a new table, the tournament keeps the earlier tables:
+ * earlierTables: [{ time, beforeHandNumber, table }].
  * All functions are pure.
  */
 import { SEAT_STATE, withSeatState } from './table-rules.js';
@@ -130,6 +132,22 @@ export function deleteTableEvent(table, eventId) {
     return table;
   }
   return withEventSeats({ ...table, events: table.events.filter((event) => event.id !== eventId) });
+}
+
+/**
+ * Keeps the table that the player leaves: the set-up after "Move table" or after "Re-buy" (M3-02-R7). The
+ * earlier table, with its seats and its events, stays in the data of the tournament (earlierTables, the
+ * newest last), with the time and the hand number of the move. P05 does not show it.
+ * @param {object} tournament - the tournament, with the table that the player leaves
+ * @param {{ time: string, beforeHandNumber: number }} move - the time and the next hand at the move
+ * @returns {object} the new tournament; the same tournament if its table is not set
+ */
+export function keepEarlierTable(tournament, { time, beforeHandNumber }) {
+  const { table } = tournament;
+  if (!table || !table.isSet) {
+    return tournament;
+  }
+  return { ...tournament, earlierTables: [...listOf(tournament.earlierTables), { time, beforeHandNumber, table }] };
 }
 
 /**

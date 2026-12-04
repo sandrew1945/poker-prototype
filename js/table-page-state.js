@@ -17,12 +17,13 @@ import { PAGE_ID } from './page-map.js';
 import { activeTournament } from './situations.js';
 import { clockTimeText } from './structure.js';
 import {
-  addTableEvent, deleteTableEvent, editTableEvent, eventKindsFor, findTableEvent, TABLE_EVENT_KIND, withSetupSeats,
+  addTableEvent, deleteTableEvent, editTableEvent, eventKindsFor, findTableEvent, keepEarlierTable, TABLE_EVENT_KIND,
+  withSetupSeats,
 } from './table-events.js';
 import { eventName } from './table-labels.js';
 import {
-  blindsForButton, buttonSeatForPosition, calibrateTable, createEmptyTable, optionNameOf, SEAT_STATE, seatStateOf,
-  withSeatState, withTablePositions,
+  blindsForButton, buttonSeatForPosition, calibrateTable, createEmptyTable, optionNameOf, positionNameOf, SEAT_STATE,
+  seatStateOf, withSeatState, withTablePositions,
 } from './table-rules.js';
 import { createSetup, effectiveSetup, MENU_KIND, SETUP_STEP, tableViewOf } from './table-view.js';
 import { replaceTournament } from './tournaments.js';
@@ -54,7 +55,8 @@ export function tableTournament(state) {
 // ---- Set-up of a table (M3-01) ------------------------------------------------
 
 /**
- * Selects the table size (M3-01-R2). A seat that is not at the table any more is removed.
+ * Selects the table size (M3-01-R2). A seat that is not at the table any more is removed. A selected
+ * position gives the Button seat again.
  * @param {object} state - the state
  * @param {number} seatCount - the table size, 6 to 10
  * @returns {object} the new state
@@ -66,7 +68,7 @@ export function selectSeatCount(state, seatCount) {
   }
   const isAtTable = (seat) => seat !== null && seat <= seatCount;
   const heroSeat = isAtTable(setup.heroSeat) ? setup.heroSeat : null;
-  return withSetup(state, {
+  return withSetup(state, withSelectedPosition({
     ...setup,
     seatCount,
     heroSeat,
@@ -74,7 +76,7 @@ export function selectSeatCount(state, seatCount) {
     emptySeats: setup.emptySeats.filter(isAtTable),
     sitOutSeats: setup.sitOutSeats.filter(isAtTable),
     step: heroSeat === null ? SETUP_STEP.YOUR_SEAT : setup.step,
-  });
+  }));
 }
 
 /**
@@ -91,6 +93,7 @@ export function selectSetupStep(state, step) {
 /**
  * A tap on a seat of the set-up: step 1 selects Hero's seat, step 2 the Button seat, and step 3 changes
  * the state of the seat. After steps 1 and 2, the page goes to the next step (P1-Q33).
+ * A Button seat removes the selected position. In steps 1 and 3, a selected position gives the Button seat again.
  * @param {object} state - the state
  * @param {number} seat - the seat
  * @returns {object} the new state
@@ -102,20 +105,21 @@ export function tapSetupSeat(state, seat) {
   }
   if (setup.step === SETUP_STEP.YOUR_SEAT) {
     const occupied = setupTable({ ...setup, heroSeat: null }, SEAT_STATE.OCCUPIED, seat);
-    return withSetup(state, { ...setup, ...seatListsOf(occupied), heroSeat: seat, step: SETUP_STEP.BUTTON_SEAT });
+    return withSetup(state, withSelectedPosition({ ...setup, ...seatListsOf(occupied), heroSeat: seat, step: SETUP_STEP.BUTTON_SEAT }));
   }
   if (setup.step === SETUP_STEP.BUTTON_SEAT) {
-    return withSetup(state, { ...setup, buttonSeat: seat, step: SETUP_STEP.SEAT_STATES });
+    return withSetup(state, { ...setup, buttonSeat: seat, selectedPosition: null, step: SETUP_STEP.SEAT_STATES });
   }
   if (seat === setup.heroSeat) {
     return state;
   }
   const next = NEXT_SETUP_SEAT_STATE[seatStateOf(setup, seat)];
-  return withSetup(state, { ...setup, ...seatListsOf(setupTable(setup, next, seat)) });
+  return withSetup(state, withSelectedPosition({ ...setup, ...seatListsOf(setupTable(setup, next, seat)) }));
 }
 
 /**
- * "Button not known? Choose your position:": the position gives the Button seat (M3-01-R4, A2).
+ * "Button not known? Choose your position:": the position gives the Button seat (M3-01-R4, A2). The set-up
+ * keeps the position: a later change of the seats gives the Button seat again from it.
  * @param {object} state - the state
  * @param {string} position - the position, for example "CO" or "MP1"
  * @returns {object} the new state
@@ -126,11 +130,16 @@ export function selectSetupPosition(state, position) {
     return state;
   }
   const buttonSeat = buttonSeatForPosition(setup, setup.heroSeat, position);
-  return buttonSeat === null ? state : withSetup(state, { ...setup, buttonSeat, step: SETUP_STEP.SEAT_STATES });
+  if (buttonSeat === null) {
+    return state;
+  }
+  const selectedPosition = positionNameOf(setup, position);
+  return withSetup(state, { ...setup, buttonSeat, selectedPosition, step: SETUP_STEP.SEAT_STATES });
 }
 
 /**
  * "Done": saves the table and goes back to the page before. The status bar then shows Hero's position (M3-01-R7).
+ * After "Move table" or "Re-buy", the earlier table and its events stay in the data (M3-02-R7).
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
@@ -141,7 +150,7 @@ export function finishSetup(state, nowMs) {
   if (!setup || !tournament || setup.heroSeat === null || setup.buttonSeat === null) {
     return state;
   }
-  const changed = withTablePositions({ ...tournament, table: tableFromSetup(setup) });
+  const changed = withTablePositions({ ...keepEarlierTable(tournament, moveOf(tournament, nowMs)), table: tableFromSetup(setup) });
   const position = optionNameOf(changed.heroPosition, changed.playerCount);
   const event = createAppEvent(APP_EVENT.TABLE_SET, {
     seatCount: setup.seatCount,
@@ -154,7 +163,8 @@ export function finishSetup(state, nowMs) {
 }
 
 /**
- * "Set up later": the App saves no table, and the position is "Unknown" (M3-01-R6, A4).
+ * "Set up later": the App saves no table, and the position is "Unknown" (M3-01-R6, A4). After "Move table"
+ * or "Re-buy", the earlier table and its events stay in the data (M3-02-R7).
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
@@ -166,7 +176,7 @@ export function setUpLater(state, nowMs) {
   }
   const seatCount = tournament.table ? tournament.table.seatCount : undefined;
   const changed = tournament.table && tournament.table.isSet
-    ? withTablePositions({ ...tournament, table: createEmptyTable(seatCount) })
+    ? withTablePositions({ ...keepEarlierTable(tournament, moveOf(tournament, nowMs)), table: createEmptyTable(seatCount) })
     : tournament;
   return reportEvent(goBack(withTournament(state, changed)), createAppEvent(APP_EVENT.TABLE_PAGE_LEFT, { text: 'Set up later' }), nowMs);
 }
@@ -449,6 +459,23 @@ function withTournament(state, tournament) {
   return { ...state, data: replaceTournament(state.data, tournament) };
 }
 
+/**
+ * A set-up with a selected position gets its Button seat again from Hero's seat and the position (M3-01-R4).
+ * With no seat of Hero, it has no Button seat. If the position is not a position of the table any more,
+ * the set-up has no position and no Button seat: the player selects one again.
+ */
+function withSelectedPosition(setup) {
+  const selectedPosition = setup.selectedPosition ?? null;
+  if (selectedPosition === null) {
+    return setup;
+  }
+  if (setup.heroSeat === null) {
+    return { ...setup, buttonSeat: null };
+  }
+  const buttonSeat = buttonSeatForPosition(setup, setup.heroSeat, selectedPosition);
+  return buttonSeat === null ? { ...setup, buttonSeat: null, selectedPosition: null } : { ...setup, buttonSeat };
+}
+
 /** The set-up as a table, with one seat in a new state. */
 function setupTable(setup, seatState, seat) {
   return withSeatState({ ...setup, emptySeats: [...setup.emptySeats], sitOutSeats: [...setup.sitOutSeats] }, seat, seatState);
@@ -456,6 +483,11 @@ function setupTable(setup, seatState, seat) {
 
 function seatListsOf(table) {
   return { emptySeats: table.emptySeats, sitOutSeats: table.sitOutSeats };
+}
+
+/** The time and the next hand of a move to a new table: the same values as a table event. */
+function moveOf(tournament, nowMs) {
+  return { time: clockTimeText(nowMs), beforeHandNumber: tournament.nextHandNumber };
 }
 
 /** The table of a set-up: the next hand has the Button on the Button seat and the usual blinds (M3-01-R1). */

@@ -8,6 +8,7 @@ import { createRoute } from '../js/navigation.js';
 import { activeTournament, SITUATION_ID } from '../js/situations.js';
 import { findListedState, STATE_LIST } from '../js/state-list.js';
 import { buildStatusBar } from '../js/status-bar.js';
+import { clockTimeText } from '../js/structure.js';
 import { TABLE_EVENT_KIND } from '../js/table-events.js';
 import { buildTablePageModel, SEAT_LOOK, TABLE_PAGE_KIND } from '../js/table-page-model.js';
 import {
@@ -115,6 +116,77 @@ describe('set-up of a table (M3-01, T05)', () => {
   });
 });
 
+describe('set-up with the position in place of the Button seat (M3-01-R4, T05 steps 4 and 5)', () => {
+  const heroAt5With = (position) => taps(
+    onTablePage(SITUATION_ID.BEFORE_START),
+    (current) => tapSetupSeat(current, 5),
+    (current) => selectSetupPosition(current, position),
+  );
+
+  test('seat 5, "BB", then seat 4 empty: the position stays BB, with the Button in seat 2', () => {
+    const state = taps(heroAt5With('BB'), (current) => tapSetupSeat(current, 4), finishSetup);
+    assert.equal(tournamentOf(state).table.buttonSeat, 2);
+    assert.equal(tournamentOf(state).heroPosition, 'BB');
+    assert.equal(buildStatusBar(tournamentOf(state)).position, 'BB');
+  });
+
+  test('seat 5, "UTG", then seats 3 and 4 empty: the position stays UTG, with the Button in seat 9', () => {
+    const state = taps(heroAt5With('UTG'), (current) => tapSetupSeat(current, 3), (current) => tapSetupSeat(current, 4), finishSetup);
+    assert.equal(tournamentOf(state).table.buttonSeat, 9);
+    assert.equal(tournamentOf(state).heroPosition, 'UTG');
+    assert.equal(buildStatusBar(tournamentOf(state)).position, 'UTG');
+  });
+
+  test('the page shows the kept position and the new Button seat after each change of a seat', () => {
+    const emptySeat = taps(heroAt5With('BB'), (current) => tapSetupSeat(current, 4));
+    assert.equal(modelOf(emptySeat).table.buttonText, 'Button: seat 2');
+    assert.deepEqual(modelOf(emptySeat).positions.filter((option) => option.isSelected).map((option) => option.label), ['BB']);
+    const sitOut = taps(emptySeat, (current) => tapSetupSeat(current, 4));
+    assert.equal(modelOf(sitOut).table.buttonText, 'Button: seat 3');
+  });
+
+  test('"MP1" at 9 players stays the same position (UTG+1, "MP") at 8 players', () => {
+    const state = taps(heroAt5With('MP1'), (current) => tapSetupSeat(current, 2), finishSetup);
+    assert.equal(tournamentOf(state).table.buttonSeat, 9);
+    assert.equal(tournamentOf(state).heroPosition, 'UTG+1');
+    assert.equal(buildStatusBar(tournamentOf(state)).position, 'MP');
+  });
+
+  test('a position that the new number of players does not have: no Button seat, and the player selects again', () => {
+    const noPosition = taps(heroAt5With('MP2'), (current) => tapSetupSeat(current, 1));
+    const model = modelOf(noPosition);
+    assert.equal(model.isDoneAvailable, false);
+    assert.equal(model.steps[1].isDone, false);
+    assert.equal(model.positions.every((option) => option.isExpected && !option.isSelected), true);
+    const again = taps(noPosition, (current) => selectSetupPosition(current, 'MP'), finishSetup);
+    assert.equal(tournamentOf(again).heroPosition, 'UTG+1');
+  });
+
+  test('a new table size gives the Button seat again from the kept position', () => {
+    const state = taps(heroAt5With('HJ'), (current) => selectSeatCount(current, 6), finishSetup);
+    assert.equal(tournamentOf(state).table.buttonSeat, 1);
+    assert.equal(tournamentOf(state).heroPosition, 'HJ');
+  });
+
+  test('a new seat of Hero in step 1 gives the Button seat again from the kept position', () => {
+    const state = taps(heroAt5With('CO'), (current) => selectSetupStep(current, 1), (current) => tapSetupSeat(current, 2), finishSetup);
+    assert.equal(tournamentOf(state).table.buttonSeat, 3);
+    assert.equal(tournamentOf(state).heroPosition, 'CO');
+  });
+
+  test('a tap on a Button seat in step 2 removes the kept position', () => {
+    const state = taps(
+      heroAt5With('BB'),
+      (current) => selectSetupStep(current, 2),
+      (current) => tapSetupSeat(current, 6),
+      (current) => tapSetupSeat(current, 4),
+      finishSetup,
+    );
+    assert.equal(tournamentOf(state).table.buttonSeat, 6);
+    assert.equal(tournamentOf(state).heroPosition, 'CO');
+  });
+});
+
 describe('table events (M3-02, T06)', () => {
   test('M3-02-A1: seat 4, "Bust": the seat is empty, 8 players, and the page stays on P05 with "Undo"', () => {
     const menu = taps(onTablePage(), (current, nowMs) => tapTableSeat(current, 4, nowMs));
@@ -216,6 +288,31 @@ describe('Hero seat (P05-D, P05-H, P03-E)', () => {
     const setup = taps(heroMenu(), moveTable);
     assert.equal(modelOf(setup).kind, TABLE_PAGE_KIND.SETUP);
     assert.equal(modelOf(taps(setup, leaveTablePage)).kind, TABLE_PAGE_KIND.MAIN);
+  });
+
+  test('after "Move table", the earlier table keeps its events in the data, with the time and the hand (M3-02-R7)', () => {
+    const earlierTable = tournamentOf(heroMenu()).table;
+    const state = taps(heroMenu(), moveTable, (current) => tapSetupSeat(current, 2), (current) => tapSetupSeat(current, 8), finishSetup);
+    const tournament = tournamentOf(state);
+    assert.equal(tournament.earlierTables.length, 1);
+    assert.deepEqual(tournament.earlierTables[0], { time: clockTimeText(NOW), beforeHandNumber: tournament.nextHandNumber, table: earlierTable });
+    assert.equal(tournament.earlierTables[0].table.events.length, 2);
+    assert.deepEqual(tournament.table.events, []);
+    assert.equal(tournament.table.heroSeat, 2);
+  });
+
+  test('"Set up later" after "Move table" also keeps the earlier table', () => {
+    const state = taps(heroMenu(), moveTable, setUpLater);
+    assert.equal(tournamentOf(state).table.isSet, false);
+    assert.equal(tournamentOf(state).earlierTables[0].table.events.length, 2);
+  });
+
+  test('the set-up after "Re-buy" also keeps the earlier table', () => {
+    const setup = openSetupAfterReBuy(taps(heroMenu(), bustHero, reBuy));
+    const state = taps(setup, (current) => tapSetupSeat(current, 5), (current) => tapSetupSeat(current, 6), finishSetup);
+    assert.equal(tournamentOf(state).earlierTables.length, 1);
+    assert.equal(tournamentOf(state).earlierTables[0].table.events.length, 2);
+    assert.deepEqual(tournamentOf(state).table.events, []);
   });
 
   test('"Change seat": a tap on an empty seat moves Hero, and the position comes again from the seats (M3-02-R8)', () => {

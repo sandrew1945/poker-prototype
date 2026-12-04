@@ -5,9 +5,11 @@
  * Shape: { setup, menu, lastEventId, editEventId, isChangingSeat }
  * - setup: the set-up of a table (P05-A, P05-C), or null for the events and
  *   the calibration (P05-B): { seatCount, step, heroSeat, buttonSeat,
- *   emptySeats, sitOutSeats }. step is 1 ("Your seat"), 2 ("Button seat"), or
- *   3 ("Seat states"). If the player does not know the Button seat, the
- *   position of Hero gives the Button seat (M3-01-R4, P05-C).
+ *   selectedPosition, emptySeats, sitOutSeats }. step is 1 ("Your seat"), 2
+ *   ("Button seat"), or 3 ("Seat states"). If the player does not know the
+ *   Button seat, the position of Hero gives the Button seat (M3-01-R4, P05-C).
+ *   selectedPosition keeps that position (a name of positionsFor()), or null
+ *   when the player selected the Button seat.
  * - menu: the menu of a seat, or null: { kind, seat }. kind is "seat" (P05-B),
  *   "hero" (P05-D), or "all" (press and hold, P05-F).
  * - lastEventId: the event after which the page shows "Undo" and the hints (P05-E), or null.
@@ -43,6 +45,7 @@ export function createSetup(seatCount = DEFAULT_SEAT_COUNT) {
     step: SETUP_STEP.YOUR_SEAT,
     heroSeat: null,
     buttonSeat: null,
+    selectedPosition: null,
     emptySeats: [],
     sitOutSeats: [],
   };
@@ -92,6 +95,7 @@ function isValidSetup(setup) {
   return (
     (setup.heroSeat === null || isSeat(setup.heroSeat)) &&
     (setup.buttonSeat === null || isSeat(setup.buttonSeat)) &&
+    isPositionOrNull(setup.selectedPosition) &&
     Array.isArray(setup.emptySeats) &&
     setup.emptySeats.every(isSeat) &&
     Array.isArray(setup.sitOutSeats) &&
@@ -101,6 +105,11 @@ function isValidSetup(setup) {
 
 function isValidMenu(menu) {
   return isObject(menu) && Object.values(MENU_KIND).includes(menu.kind) && Number.isInteger(menu.seat) && menu.seat >= 1;
+}
+
+/** A set-up of an earlier shape has no selectedPosition. The rules use the name only to find it in a list. */
+function isPositionOrNull(value) {
+  return value === undefined || value === null || typeof value === 'string';
 }
 
 function isIdOrNull(value) {

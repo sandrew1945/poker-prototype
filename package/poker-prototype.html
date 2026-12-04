@@ -5775,6 +5775,22 @@ function buttonSeatForPosition(table, heroSeat, position) {
 }
 
 /**
+ * Gives the name of positionsFor() for a position of the options: "UTG+1" for "MP1" at a table of 9 players.
+ * A set-up keeps this name, so the position stays the same when the number of players changes (M3-01-R4).
+ * @param {object} table - the table, with its seat states
+ * @param {string} position - a name of positionsFor() or of displayPositionNames(), for example "CO" or "MP1"
+ * @returns {string | null} the name, or null if the position is not a position of the table
+ */
+function positionNameOf(table, position) {
+  const playerCount = rotationSeats(table).length;
+  if (playerCount < MIN_PLAYER_COUNT || playerCount > MAX_PLAYER_COUNT) {
+    return null;
+  }
+  const index = positionIndex(position, playerCount);
+  return index === -1 ? null : positionsFor(playerCount)[index];
+}
+
+/**
  * Moves the Button after a record of a hand, a fold, or a skip (M3-03-R2).
  * The SB and the BB of the next hand become the seats of the last hand.
  * @param {object} table - the table
@@ -5962,7 +5978,7 @@ function listOf(value) {
 function byNumber(first, second) {
   return first - second;
 }
-return Object.freeze({ SEAT_STATE, MIN_SEAT_COUNT, MAX_SEAT_COUNT, DEFAULT_SEAT_COUNT, createEmptyTable, isSeatCount, seatNumbers, seatStateOf, withSeatState, rotationSeats, nextHandSeats, heroPositionOf, blindsForButton, buttonSeatForPosition, advanceHand, undoAdvanceHand, calibrateTable, positionOptionsOf, optionNameOf, withButtonSeat, withTablePositions, hasSeatRotation, nextSeatInRotation });
+return Object.freeze({ SEAT_STATE, MIN_SEAT_COUNT, MAX_SEAT_COUNT, DEFAULT_SEAT_COUNT, createEmptyTable, isSeatCount, seatNumbers, seatStateOf, withSeatState, rotationSeats, nextHandSeats, heroPositionOf, blindsForButton, buttonSeatForPosition, positionNameOf, advanceHand, undoAdvanceHand, calibrateTable, positionOptionsOf, optionNameOf, withButtonSeat, withTablePositions, hasSeatRotation, nextSeatInRotation });
 })());
 
 // ---- js/structure.js
@@ -9374,9 +9390,11 @@ const { DEFAULT_SEAT_COUNT, isSeatCount } = __builtModules.get("js/table-rules.j
  * Shape: { setup, menu, lastEventId, editEventId, isChangingSeat }
  * - setup: the set-up of a table (P05-A, P05-C), or null for the events and
  *   the calibration (P05-B): { seatCount, step, heroSeat, buttonSeat,
- *   emptySeats, sitOutSeats }. step is 1 ("Your seat"), 2 ("Button seat"), or
- *   3 ("Seat states"). If the player does not know the Button seat, the
- *   position of Hero gives the Button seat (M3-01-R4, P05-C).
+ *   selectedPosition, emptySeats, sitOutSeats }. step is 1 ("Your seat"), 2
+ *   ("Button seat"), or 3 ("Seat states"). If the player does not know the
+ *   Button seat, the position of Hero gives the Button seat (M3-01-R4, P05-C).
+ *   selectedPosition keeps that position (a name of positionsFor()), or null
+ *   when the player selected the Button seat.
  * - menu: the menu of a seat, or null: { kind, seat }. kind is "seat" (P05-B),
  *   "hero" (P05-D), or "all" (press and hold, P05-F).
  * - lastEventId: the event after which the page shows "Undo" and the hints (P05-E), or null.
@@ -9410,6 +9428,7 @@ function createSetup(seatCount = DEFAULT_SEAT_COUNT) {
     step: SETUP_STEP.YOUR_SEAT,
     heroSeat: null,
     buttonSeat: null,
+    selectedPosition: null,
     emptySeats: [],
     sitOutSeats: [],
   };
@@ -9459,6 +9478,7 @@ function isValidSetup(setup) {
   return (
     (setup.heroSeat === null || isSeat(setup.heroSeat)) &&
     (setup.buttonSeat === null || isSeat(setup.buttonSeat)) &&
+    isPositionOrNull(setup.selectedPosition) &&
     Array.isArray(setup.emptySeats) &&
     setup.emptySeats.every(isSeat) &&
     Array.isArray(setup.sitOutSeats) &&
@@ -9468,6 +9488,11 @@ function isValidSetup(setup) {
 
 function isValidMenu(menu) {
   return isObject(menu) && Object.values(MENU_KIND).includes(menu.kind) && Number.isInteger(menu.seat) && menu.seat >= 1;
+}
+
+/** A set-up of an earlier shape has no selectedPosition. The rules use the name only to find it in a list. */
+function isPositionOrNull(value) {
+  return value === undefined || value === null || typeof value === 'string';
 }
 
 function isIdOrNull(value) {
@@ -10410,6 +10435,8 @@ const { SEAT_STATE, withSeatState } = __builtModules.get("js/table-rules.js");
  * Shape of an event: { id, kind, seat, time, beforeHandNumber }. A change of
  * Hero's seat also has fromSeat: the old seat of Hero becomes empty.
  * The table keeps { events, setupSeats: { heroSeat, emptySeats, sitOutSeats }, nextEventId }.
+ * After a move to a new table, the tournament keeps the earlier tables:
+ * earlierTables: [{ time, beforeHandNumber, table }].
  * All functions are pure.
  */
 
@@ -10528,6 +10555,22 @@ function deleteTableEvent(table, eventId) {
 }
 
 /**
+ * Keeps the table that the player leaves: the set-up after "Move table" or after "Re-buy" (M3-02-R7). The
+ * earlier table, with its seats and its events, stays in the data of the tournament (earlierTables, the
+ * newest last), with the time and the hand number of the move. P05 does not show it.
+ * @param {object} tournament - the tournament, with the table that the player leaves
+ * @param {{ time: string, beforeHandNumber: number }} move - the time and the next hand at the move
+ * @returns {object} the new tournament; the same tournament if its table is not set
+ */
+function keepEarlierTable(tournament, { time, beforeHandNumber }) {
+  const { table } = tournament;
+  if (!table || !table.isSet) {
+    return tournament;
+  }
+  return { ...tournament, earlierTables: [...listOf(tournament.earlierTables), { time, beforeHandNumber, table }] };
+}
+
+/**
  * Gives the events, the newest first, for the list "Recent events".
  * @param {object} table - the table
  * @param {number} [seat] - only the events of this seat (P05-F)
@@ -10568,7 +10611,7 @@ function nextIdOf(events) {
 function listOf(value) {
   return Array.isArray(value) ? value : [];
 }
-return Object.freeze({ TABLE_EVENT_KIND, isTableEventKind, eventKindsFor, withSetupSeats, addTableEvent, findTableEvent, editTableEvent, deleteTableEvent, recentEvents });
+return Object.freeze({ TABLE_EVENT_KIND, isTableEventKind, eventKindsFor, withSetupSeats, addTableEvent, findTableEvent, editTableEvent, deleteTableEvent, keepEarlierTable, recentEvents });
 })());
 
 // ---- js/situations.js
@@ -12992,7 +13035,9 @@ function tableState(stateId, name, { situationId = SITUATION_ID.IN_PROGRESS, cha
 }
 
 function setup(fields) {
-  return { seatCount: 9, step: SETUP_STEP.YOUR_SEAT, heroSeat: null, buttonSeat: null, emptySeats: [], sitOutSeats: [], ...fields };
+  return {
+    seatCount: 9, step: SETUP_STEP.YOUR_SEAT, heroSeat: null, buttonSeat: null, selectedPosition: null, emptySeats: [], sitOutSeats: [], ...fields,
+  };
 }
 
 const TABLE_PAGE_STATES = deepFreeze([
@@ -22707,9 +22752,9 @@ const { currentRoute, createRoute } = __builtModules.get("js/navigation.js");
 const { PAGE_ID } = __builtModules.get("js/page-map.js");
 const { activeTournament } = __builtModules.get("js/situations.js");
 const { clockTimeText } = __builtModules.get("js/structure.js");
-const { addTableEvent, deleteTableEvent, editTableEvent, eventKindsFor, findTableEvent, TABLE_EVENT_KIND, withSetupSeats } = __builtModules.get("js/table-events.js");
+const { addTableEvent, deleteTableEvent, editTableEvent, eventKindsFor, findTableEvent, keepEarlierTable, TABLE_EVENT_KIND, withSetupSeats } = __builtModules.get("js/table-events.js");
 const { eventName } = __builtModules.get("js/table-labels.js");
-const { blindsForButton, buttonSeatForPosition, calibrateTable, createEmptyTable, optionNameOf, SEAT_STATE, seatStateOf, withSeatState, withTablePositions } = __builtModules.get("js/table-rules.js");
+const { blindsForButton, buttonSeatForPosition, calibrateTable, createEmptyTable, optionNameOf, positionNameOf, SEAT_STATE, seatStateOf, withSeatState, withTablePositions } = __builtModules.get("js/table-rules.js");
 const { createSetup, effectiveSetup, MENU_KIND, SETUP_STEP, tableViewOf } = __builtModules.get("js/table-view.js");
 const { replaceTournament } = __builtModules.get("js/tournaments.js");
 /**
@@ -22751,7 +22796,8 @@ function tableTournament(state) {
 // ---- Set-up of a table (M3-01) ------------------------------------------------
 
 /**
- * Selects the table size (M3-01-R2). A seat that is not at the table any more is removed.
+ * Selects the table size (M3-01-R2). A seat that is not at the table any more is removed. A selected
+ * position gives the Button seat again.
  * @param {object} state - the state
  * @param {number} seatCount - the table size, 6 to 10
  * @returns {object} the new state
@@ -22763,7 +22809,7 @@ function selectSeatCount(state, seatCount) {
   }
   const isAtTable = (seat) => seat !== null && seat <= seatCount;
   const heroSeat = isAtTable(setup.heroSeat) ? setup.heroSeat : null;
-  return withSetup(state, {
+  return withSetup(state, withSelectedPosition({
     ...setup,
     seatCount,
     heroSeat,
@@ -22771,7 +22817,7 @@ function selectSeatCount(state, seatCount) {
     emptySeats: setup.emptySeats.filter(isAtTable),
     sitOutSeats: setup.sitOutSeats.filter(isAtTable),
     step: heroSeat === null ? SETUP_STEP.YOUR_SEAT : setup.step,
-  });
+  }));
 }
 
 /**
@@ -22788,6 +22834,7 @@ function selectSetupStep(state, step) {
 /**
  * A tap on a seat of the set-up: step 1 selects Hero's seat, step 2 the Button seat, and step 3 changes
  * the state of the seat. After steps 1 and 2, the page goes to the next step (P1-Q33).
+ * A Button seat removes the selected position. In steps 1 and 3, a selected position gives the Button seat again.
  * @param {object} state - the state
  * @param {number} seat - the seat
  * @returns {object} the new state
@@ -22799,20 +22846,21 @@ function tapSetupSeat(state, seat) {
   }
   if (setup.step === SETUP_STEP.YOUR_SEAT) {
     const occupied = setupTable({ ...setup, heroSeat: null }, SEAT_STATE.OCCUPIED, seat);
-    return withSetup(state, { ...setup, ...seatListsOf(occupied), heroSeat: seat, step: SETUP_STEP.BUTTON_SEAT });
+    return withSetup(state, withSelectedPosition({ ...setup, ...seatListsOf(occupied), heroSeat: seat, step: SETUP_STEP.BUTTON_SEAT }));
   }
   if (setup.step === SETUP_STEP.BUTTON_SEAT) {
-    return withSetup(state, { ...setup, buttonSeat: seat, step: SETUP_STEP.SEAT_STATES });
+    return withSetup(state, { ...setup, buttonSeat: seat, selectedPosition: null, step: SETUP_STEP.SEAT_STATES });
   }
   if (seat === setup.heroSeat) {
     return state;
   }
   const next = NEXT_SETUP_SEAT_STATE[seatStateOf(setup, seat)];
-  return withSetup(state, { ...setup, ...seatListsOf(setupTable(setup, next, seat)) });
+  return withSetup(state, withSelectedPosition({ ...setup, ...seatListsOf(setupTable(setup, next, seat)) }));
 }
 
 /**
- * "Button not known? Choose your position:": the position gives the Button seat (M3-01-R4, A2).
+ * "Button not known? Choose your position:": the position gives the Button seat (M3-01-R4, A2). The set-up
+ * keeps the position: a later change of the seats gives the Button seat again from it.
  * @param {object} state - the state
  * @param {string} position - the position, for example "CO" or "MP1"
  * @returns {object} the new state
@@ -22823,11 +22871,16 @@ function selectSetupPosition(state, position) {
     return state;
   }
   const buttonSeat = buttonSeatForPosition(setup, setup.heroSeat, position);
-  return buttonSeat === null ? state : withSetup(state, { ...setup, buttonSeat, step: SETUP_STEP.SEAT_STATES });
+  if (buttonSeat === null) {
+    return state;
+  }
+  const selectedPosition = positionNameOf(setup, position);
+  return withSetup(state, { ...setup, buttonSeat, selectedPosition, step: SETUP_STEP.SEAT_STATES });
 }
 
 /**
  * "Done": saves the table and goes back to the page before. The status bar then shows Hero's position (M3-01-R7).
+ * After "Move table" or "Re-buy", the earlier table and its events stay in the data (M3-02-R7).
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
@@ -22838,7 +22891,7 @@ function finishSetup(state, nowMs) {
   if (!setup || !tournament || setup.heroSeat === null || setup.buttonSeat === null) {
     return state;
   }
-  const changed = withTablePositions({ ...tournament, table: tableFromSetup(setup) });
+  const changed = withTablePositions({ ...keepEarlierTable(tournament, moveOf(tournament, nowMs)), table: tableFromSetup(setup) });
   const position = optionNameOf(changed.heroPosition, changed.playerCount);
   const event = createAppEvent(APP_EVENT.TABLE_SET, {
     seatCount: setup.seatCount,
@@ -22851,7 +22904,8 @@ function finishSetup(state, nowMs) {
 }
 
 /**
- * "Set up later": the App saves no table, and the position is "Unknown" (M3-01-R6, A4).
+ * "Set up later": the App saves no table, and the position is "Unknown" (M3-01-R6, A4). After "Move table"
+ * or "Re-buy", the earlier table and its events stay in the data (M3-02-R7).
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
@@ -22863,7 +22917,7 @@ function setUpLater(state, nowMs) {
   }
   const seatCount = tournament.table ? tournament.table.seatCount : undefined;
   const changed = tournament.table && tournament.table.isSet
-    ? withTablePositions({ ...tournament, table: createEmptyTable(seatCount) })
+    ? withTablePositions({ ...keepEarlierTable(tournament, moveOf(tournament, nowMs)), table: createEmptyTable(seatCount) })
     : tournament;
   return reportEvent(goBack(withTournament(state, changed)), createAppEvent(APP_EVENT.TABLE_PAGE_LEFT, { text: 'Set up later' }), nowMs);
 }
@@ -23146,6 +23200,23 @@ function withTournament(state, tournament) {
   return { ...state, data: replaceTournament(state.data, tournament) };
 }
 
+/**
+ * A set-up with a selected position gets its Button seat again from Hero's seat and the position (M3-01-R4).
+ * With no seat of Hero, it has no Button seat. If the position is not a position of the table any more,
+ * the set-up has no position and no Button seat: the player selects one again.
+ */
+function withSelectedPosition(setup) {
+  const selectedPosition = setup.selectedPosition ?? null;
+  if (selectedPosition === null) {
+    return setup;
+  }
+  if (setup.heroSeat === null) {
+    return { ...setup, buttonSeat: null };
+  }
+  const buttonSeat = buttonSeatForPosition(setup, setup.heroSeat, selectedPosition);
+  return buttonSeat === null ? { ...setup, buttonSeat: null, selectedPosition: null } : { ...setup, buttonSeat };
+}
+
 /** The set-up as a table, with one seat in a new state. */
 function setupTable(setup, seatState, seat) {
   return withSeatState({ ...setup, emptySeats: [...setup.emptySeats], sitOutSeats: [...setup.sitOutSeats] }, seat, seatState);
@@ -23153,6 +23224,11 @@ function setupTable(setup, seatState, seat) {
 
 function seatListsOf(table) {
   return { emptySeats: table.emptySeats, sitOutSeats: table.sitOutSeats };
+}
+
+/** The time and the next hand of a move to a new table: the same values as a table event. */
+function moveOf(tournament, nowMs) {
+  return { time: clockTimeText(nowMs), beforeHandNumber: tournament.nextHandNumber };
 }
 
 /** The table of a set-up: the next hand has the Button on the Button seat and the usual blinds (M3-01-R1). */

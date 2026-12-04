@@ -73,7 +73,9 @@ function tableState(stateId, name, { situationId = SITUATION_ID.IN_PROGRESS, cha
 }
 
 function setup(fields) {
-  return { seatCount: 9, step: SETUP_STEP.YOUR_SEAT, heroSeat: null, buttonSeat: null, emptySeats: [], sitOutSeats: [], ...fields };
+  return {
+    seatCount: 9, step: SETUP_STEP.YOUR_SEAT, heroSeat: null, buttonSeat: null, selectedPosition: null, emptySeats: [], sitOutSeats: [], ...fields,
+  };
 }
 
 export const TABLE_PAGE_STATES = deepFreeze([
