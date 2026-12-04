@@ -15,7 +15,8 @@
  * "chipsInput", and "chipNotice" (state-list-hands-chips.js). A state of P01,
  * P02, or P03 can have "accountView", "tournamentListView",
  * "tournamentInfoView", and "chipNotice" (state-list-tournaments.js). A state
- * of P04 can have "clockView" (state-list-clock.js). A later
+ * of P04 can have "clockView" (state-list-clock.js). A state of P05 can have
+ * "tableView" (state-list-table.js). A later
  * card adds the states of its pages with data only. All functions are pure.
  *
  * Sources: the drafts P01-account-v2-1 and -2, P02-tournament-list-v2-1 and
@@ -33,6 +34,7 @@ import { CLOCK_STATUS, SITUATION_ID } from './situations.js';
 import { AUTOMATIC_CHANGE_STATE, CLOCK_PAGE_STATES, STRUCTURE_ENDED_CHANGES } from './state-list-clock.js';
 import { HAND_DETAIL_STATES } from './state-list-hand-detail.js';
 import { HAND_LIST_AND_CHIPS_STATES } from './state-list-hands-chips.js';
+import { TABLE_PAGE_STATES } from './state-list-table.js';
 import { TOURNAMENT_PAGE_STATES } from './state-list-tournaments.js';
 import { RECORD_KIND } from './tournament.js';
 
@@ -125,6 +127,7 @@ function p07State(stateId, name, draft, { changes = [] } = {}) {
 export const STATE_LIST = deepFreeze([
   ...TOURNAMENT_PAGE_STATES,
   ...CLOCK_PAGE_STATES,
+  ...TABLE_PAGE_STATES,
 
   statusBarState('SB-1', 'Normal', SITUATION_ID.IN_PROGRESS),
   statusBarState('SB-2', 'Before the start', SITUATION_ID.BEFORE_START),

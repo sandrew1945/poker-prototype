@@ -16,8 +16,14 @@ import { createSessionData, isKnownSituation } from '../js/situations.js';
 import { applyChanges, groupStates, STATE_LIST } from '../js/state-list.js';
 
 describe('the tool "State list"', () => {
-  test('has the states of P01 to P04, the status bar, P06, P07, P08, P09, P10, and the save-failed notice of M8-01', () => {
-    const groups = groupStates().slice(4);
+  test('has the 8 states of the new drafts of P05 (Part 1, section 7.3)', () => {
+    const p05 = groupStates()[4];
+    assert.equal(p05.title, 'P05 Table and position');
+    assert.deepEqual(p05.states.map((state) => state.stateId), ['P05-A', 'P05-C', 'P05-B', 'P05-D', 'P05-E', 'P05-F', 'P05-G', 'P05-H']);
+  });
+
+  test('has the states of P01 to P05, the status bar, P06, P07, P08, P09, P10, and the save-failed notice of M8-01', () => {
+    const groups = groupStates().slice(5);
     assert.deepEqual(groups.map((group) => group.title), [
       'Status bar', 'P06 On-site main screen', 'P07 Hand input', 'P08 Hand detail', 'P09 Hand list and queue',
       'P10 Chips', 'M8-01 Save failed (no page of its own)',
