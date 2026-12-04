@@ -1,0 +1,344 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import { AI_REQUEST_STATUS, AI_WAIT_MS, RATING } from '../js/ai-request.js';
+import {
+  currentPageRoute, goBack, isValidAppState, navigateTo, openListedState, registerTap, setCondition, startFreeSession,
+  tickAppState,
+} from '../js/app-state.js';
+import { addSnapshot, reconcile } from '../js/chips.js';
+import { AI_RESULT, CONDITION_ID, NETWORK } from '../js/conditions.js';
+import { buildHandListModel, countStatistics } from '../js/hand-list-model.js';
+import { createRoute } from '../js/navigation.js';
+import { activeTournament, SITUATION_ID } from '../js/situations.js';
+import { buildStageData, STAGE_KIND, stageOptions } from '../js/stage-data.js';
+import { savedReviewsOf, stageFocus } from '../js/stage-review.js';
+import { buildSavedReviewModel, buildStageReviewModel, STAGE_AI_KIND, STAGE_SEGMENT } from '../js/stage-review-model.js';
+import {
+  backToMainFromStage, closeStageSheet, completeFromStage, leaveStageReview, openKeyHand, openSavedReview, rateStage,
+  recordChipsFromStage, requestStageReview, selectStage, selectStageSegment,
+} from '../js/stage-review-state.js';
+import { stageViewOf } from '../js/stage-view.js';
+import { findListedState } from '../js/state-list.js';
+import { clockTimeText } from '../js/structure.js';
+
+const NOW = new Date(2026, 10, 28, 17, 6, 0).getTime();
+
+/** A free session on P12 that came from P06. */
+function onStageReview(situationId = SITUATION_ID.BREAK) {
+  return navigateTo(startFreeSession(situationId), createRoute('P12'));
+}
+
+function tapAt(state, nowMs, transition) {
+  return transition(registerTap(state, nowMs), nowMs);
+}
+
+function modelOf(state) {
+  const route = currentPageRoute(state);
+  const tournament = state.data.tournament;
+  const canOpenMainScreen = activeTournament(state.data) !== null;
+  if (route.param !== null) {
+    return buildSavedReviewModel({ tournament, reviewId: route.param, canOpenMainScreen });
+  }
+  const outcome = state.conditions[CONDITION_ID.AI_RESULT];
+  return buildStageReviewModel({ tournament, view: stageViewOf(state.stageView), outcome, canOpenMainScreen });
+}
+
+function rowsOf(model) {
+  return Object.fromEntries(model.rows.map((row) => [row.label, row.value]));
+}
+
+function pageOf(state) {
+  const route = currentPageRoute(state);
+  return route.param === null ? route.page : `${route.page}/${route.param}`;
+}
+
+function generate(state, nowMs = NOW) {
+  return tapAt(state, nowMs, (current, time) => requestStageReview(current, time));
+}
+
+function afterWait(state, startMs = NOW) {
+  return tickAppState(state, startMs + AI_WAIT_MS);
+}
+
+describe('T13: the data of the stage show at once, with no AI (M6-02-R1 to R6, R12; P12-C)', () => {
+  const model = modelOf(onStageReview());
+
+  test('the default stage at the break after L6 is since the review of 15:30 (M6-02-R2, A11)', () => {
+    assert.deepEqual(model.segments.map((segment) => [segment.text, segment.isSelected]), [
+      ['Since last review', true], ['Tournament so far', false], ['Other stage', false],
+    ]);
+    assert.equal(model.stageLine, '15:30 to now · L4–L6 · after the review of 15:30');
+  });
+
+  test('the data agree with the draft P12-C', () => {
+    assert.deepEqual(rowsOf(model), {
+      Blinds: 'L4 150/300/300 → L6 300/600/600',
+      'Next level': 'L7 400/800/800 · 24,000 = 30BB',
+      Records: 'Recorded 12 · Skipped 2 · Coverage 86%',
+      Completeness: '50% · No missing items 3 of 6 · Drafts 3',
+      Unexplained: '−600 (−1.5BB) · 15:31 → 16:02',
+      Players: '148 / 412 left · 54 paid · 94 to the money',
+      'Avg stack': '31,200 · synced 15:58',
+    });
+    assert.deepEqual(model.curve.columns.map((column) => column.label), ['L4', 'L5', 'L6', 'Break']);
+    assert.deepEqual(model.curve.points.map((point) => [point.chips, point.bigBlind]), [[18400, 300], [24000, 400]]);
+  });
+
+  test('the key hands: "Important" or all-in first, then the largest known net (M6-02-R6)', () => {
+    assert.deepEqual(model.keyHands.rows.map((row) => [row.numberText, row.line, row.reason]), [
+      ['#22', 'QQ · L5 · MP2', 'Important · All-in'],
+      ['#19', 'A♠K♦ · L5 · CO', '+6,200 (+15.5BB)'],
+      ['#21', 'AQs · L5 · LJ', '−1,000 (−2.5BB)'],
+    ]);
+  });
+
+  test('the AI part waits for the tap of the player: "Not made yet" and "Generate review" (M6-02-R12, P3-C11)', () => {
+    assert.deepEqual([model.ai.kind, model.ai.text, model.ai.action.text], [
+      STAGE_AI_KIND.NOT_MADE, 'Not made yet. The App makes them when you ask.', 'Generate review',
+    ]);
+    assert.equal(onStageReview().data.tournament.stageRequest, null);
+    assert.deepEqual(model.recordKeys, { recordChipsText: 'Record chips', completeText: 'Complete · 3' });
+    assert.deepEqual(model.earlierReviews.rows.map((row) => row.text), ['15:30 · L1–L3']);
+    assert.equal(model.backToMain.isAccent, false);
+  });
+
+  test('the data agree with P09 and P10 (M6-02-R5, A2): the full tournament and the intervals', () => {
+    const tournament = onStageReview().data.tournament;
+    const full = buildStageData(tournament, stageFocus(tournament, { kind: STAGE_KIND.TOURNAMENT_SO_FAR, levelId: null }).stage);
+    assert.deepEqual(full.counts, countStatistics(tournament.records));
+    assert.equal(`${full.coverage}%`, buildHandListModel(tournament, null).statistics.coverage);
+    assert.deepEqual(full.intervals.map((interval) => interval.unexplained), reconcile(tournament).map((interval) => interval.unexplained));
+  });
+});
+
+describe('T13: "Generate review", the wait, and the result (M6-02-R7, R8, R12, R13; M6-03)', () => {
+  const waiting = generate(onStageReview());
+  const shown = afterWait(waiting);
+
+  test('the wait keeps the data on the page (P12-A)', () => {
+    const model = modelOf(waiting);
+    assert.deepEqual([model.ai.kind, model.ai.title, model.ai.lines], [
+      STAGE_AI_KIND.PROGRESS,
+      'Generating summary and advice…',
+      ['The data above do not need the network.', 'You can record chips or complete hands now.'],
+    ]);
+    assert.equal(rowsOf(model).Records, 'Recorded 12 · Skipped 2 · Coverage 86%');
+  });
+
+  test('after the wait, the summary and the advice of the draft P12-B show', () => {
+    const { ai } = modelOf(shown);
+    assert.equal(ai.head, 'Since last review · 15:30 to now · L4–L6');
+    assert.equal(ai.summary.length, 4);
+    assert.match(ai.summary[0], /^Chips went from 18,400 \(61BB\) to 24,000 \(60BB\)\./);
+    assert.deepEqual(ai.nextLevel, { isUnknown: false, text: 'Next level L7 400/800/800', detail: '24,000 = 30BB' });
+    assert.deepEqual(ai.advice.map((item) => item.basis), [
+      'Basis: #21 (fold to a re-raise) · 24,000 = 30BB at L7',
+      'Basis: L7 400/800/800 · #19 (open from CO)',
+    ]);
+    assert.deepEqual(ai.conditions, ['14 records · 6 hands with content · 3 Drafts', '2 chip snapshots · 148 players left (synced 15:58)']);
+    assert.equal(ai.limits[0], 'Hands with no record are not in the analysis.');
+    assert.equal(ai.generatedText, `Generated ${clockTimeText(NOW + AI_WAIT_MS)}`);
+    assert.doesNotMatch(JSON.stringify(ai), /GTO|ICM|Solver|VPIP|PFR/);
+    assert.equal(modelOf(shown).backToMain.isAccent, true);
+    assert.equal(modelOf(shown).recordKeys, null);
+  });
+
+  test('during the wait, the player records chips on P10; the result is ready after that (M6-02-A9)', () => {
+    const onChips = tapAt(waiting, NOW + 250, (current) => recordChipsFromStage(current));
+    assert.equal(pageOf(onChips), 'P10');
+    const tournament = addSnapshot(onChips.data.tournament, { chips: 23000, time: '17:07' });
+    const saved = tickAppState({ ...onChips, data: { ...onChips.data, tournament } }, NOW + AI_WAIT_MS);
+    assert.equal(savedReviewsOf(saved.data.tournament).length, 2);
+    assert.equal(pageOf(goBack(saved)), 'P12');
+  });
+
+  test('a saved review shows again with the same time when no data are new (M6-02-A10)', () => {
+    const again = navigateTo(navigateTo(shown, createRoute('P06')), createRoute('P12'));
+    assert.equal(modelOf(again).ai.generatedText, modelOf(shown).ai.generatedText);
+    assert.equal(modelOf(again).newDataBar, null);
+  });
+
+  test('the rating is one tap; the player can change it (M6-02-R16)', () => {
+    const reviewId = modelOf(shown).ai.reviewId;
+    const useful = rateStage(shown, reviewId, RATING.USEFUL);
+    assert.equal(modelOf(useful).ai.rating, RATING.USEFUL);
+    assert.equal(modelOf(rateStage(useful, reviewId, RATING.NOT_USEFUL)).ai.rating, RATING.NOT_USEFUL);
+    assert.equal(isValidAppState(JSON.parse(JSON.stringify(useful))), true);
+  });
+});
+
+describe('the stages of P12 (M6-02-R2, R18; P12-D, P12-E, P12-F)', () => {
+  test('"Tournament so far" is one tap; "Other stage" opens the sheet', () => {
+    const all = selectStageSegment(onStageReview(), STAGE_SEGMENT.TOURNAMENT_SO_FAR);
+    assert.equal(modelOf(all).stageLine, '14:00 to now · L1–L6');
+    const sheet = selectStageSegment(all, STAGE_SEGMENT.OTHER);
+    assert.ok(modelOf(sheet).sheet);
+    assert.equal(modelOf(closeStageSheet(sheet)).sheet, null);
+  });
+
+  test('at the first break, the sheet has the Levels, the registration, and the tournament so far (P12-D, P3-Q32)', () => {
+    const { sheet } = modelOf(selectStageSegment(onStageReview(), STAGE_SEGMENT.OTHER));
+    assert.deepEqual(sheet.levels.map((level) => level.levelId), ['L1', 'L2', 'L3', 'L4', 'L5', 'L6']);
+    assert.deepEqual(sheet.nodes.map((node) => [node.label, node.detail]), [
+      ['Before registration closed', '14:00–16:00 · L1–L4'],
+      ['After registration closed', '16:00 to now · L5–L6'],
+      ['Tournament so far', '14:00 to now · L1–L6'],
+    ]);
+  });
+
+  test('at 21:20 in L14, the sheet has all the options of the draft P12-E', () => {
+    const { sheet } = modelOf(openListedState(findListedState('P12-E')));
+    assert.equal(sheet.levels.length, 14);
+    assert.deepEqual(sheet.nodes.map((node) => [node.label, node.detail, node.isSelected]), [
+      ['Since last break', '20:30 to now · L13–L14', false],
+      ['Before registration closed', '14:00–16:00 · L1–L4', false],
+      ['After registration closed', '16:00 to now · L5–L14', false],
+      ['Before ITM', '14:00–21:10 · L1–L14', false],
+      ['After ITM', '21:10 to now · L14', true],
+      ['Tournament so far', '14:00 to now · L1–L14', false],
+    ]);
+    const tournament = openListedState(findListedState('P12-E')).data.tournament;
+    const focus = stageFocus(tournament, { kind: STAGE_KIND.SINCE_LAST_REVIEW, levelId: null });
+    assert.deepEqual([focus.stage.from, focus.reviewTime], ['17:06', '17:06']);
+  });
+
+  test('the stage L4 has only one-tap folds and skips: no AI part and no "Generate review" (P12-F, M6-02-A7)', () => {
+    const level = tapAt(onStageReview(), NOW, (current) => selectStage(current, { kind: STAGE_KIND.LEVEL, levelId: 'L4' }));
+    const model = modelOf(level);
+    assert.equal(model.segments[2].text, 'L4');
+    assert.equal(model.stageLine, '15:30–16:00 · L4');
+    assert.deepEqual(rowsOf(model), {
+      Blinds: 'L4 150/300/300',
+      'Next level': 'L7 400/800/800 · 24,000 = 30BB',
+      Records: 'Recorded 4 · Skipped 1 · Coverage 80%',
+      Completeness: '— · No hands with content · Drafts 0',
+      Unexplained: '— · needs two chip snapshots',
+      Players: '148 / 412 left · 54 paid · 94 to the money',
+      'Avg stack': '31,200 · synced 15:58',
+    });
+    assert.equal(model.keyHands.rows.length, 0);
+    assert.deepEqual([model.ai.title, model.ai.action], ['No hands to analyze', null]);
+  });
+
+  test('a node with a time that is not known gives no option (M6-02-R18, A14)', () => {
+    const tournament = onStageReview().data.tournament;
+    assert.deepEqual(stageOptions(tournament).nodes.map((node) => node.kind), [
+      STAGE_KIND.BEFORE_REGISTRATION, STAGE_KIND.AFTER_REGISTRATION, STAGE_KIND.TOURNAMENT_SO_FAR,
+    ]);
+    assert.equal(selectStage(onStageReview(), { kind: STAGE_KIND.AFTER_ITM }).stageView, null);
+  });
+});
+
+describe('the states of a request on P12 (M6-02-R14, R19)', () => {
+  test('with no network, "Generate review" keeps the request; the summary comes when the network is back (P12-G, A4)', () => {
+    const offline = setCondition(onStageReview(), CONDITION_ID.NETWORK, NETWORK.OFF);
+    const kept = tickAppState(generate(offline), NOW + 60_000);
+    assert.equal(modelOf(kept).ai.title, 'Needs network');
+    assert.equal(rowsOf(modelOf(kept)).Records, 'Recorded 12 · Skipped 2 · Coverage 86%');
+    const online = tickAppState(setCondition(kept, CONDITION_ID.NETWORK, NETWORK.ON), NOW + 61_000);
+    assert.equal(modelOf(online).ai.kind, STAGE_AI_KIND.PROGRESS);
+    assert.equal(modelOf(tickAppState(online, NOW + 61_000 + AI_WAIT_MS)).ai.kind, STAGE_AI_KIND.RESULT);
+  });
+
+  test('with no network and no tap, the App makes no summary when the network is back (P3-C11)', () => {
+    const offline = setCondition(onStageReview(), CONDITION_ID.NETWORK, NETWORK.OFF);
+    const online = tickAppState(setCondition(offline, CONDITION_ID.NETWORK, NETWORK.ON), NOW + 60_000);
+    assert.equal(modelOf(online).ai.kind, STAGE_AI_KIND.NOT_MADE);
+  });
+
+  test('"Time-out" and "Failure" keep the data and give "Retry"; "Retry" starts a new request (P12-H, P12-I)', () => {
+    const timedOut = afterWait(generate(setCondition(onStageReview(), CONDITION_ID.AI_RESULT, AI_RESULT.TIME_OUT)));
+    assert.deepEqual(modelOf(timedOut).ai.lines, ['The summary did not complete in 60 seconds.', 'The data stay on the page.']);
+    const failed = afterWait(generate(setCondition(onStageReview(), CONDITION_ID.AI_RESULT, AI_RESULT.FAILURE)));
+    assert.deepEqual([modelOf(failed).ai.title, modelOf(failed).ai.action.text], ['Review failed', 'Retry']);
+    const retried = generate(setCondition(failed, CONDITION_ID.AI_RESULT, AI_RESULT.RESULT), NOW + 10_000);
+    assert.equal(retried.data.tournament.stageRequest.request.status, AI_REQUEST_STATUS.IN_PROGRESS);
+  });
+});
+
+describe('saved reviews, new data, and the earlier reviews (M6-02-R12, R15; P12-J, P12-K)', () => {
+  test('a saved review with new data shows "New data" and "Regenerate" (P12-J)', () => {
+    const listed = openListedState(findListedState('P12-J'));
+    const model = modelOf(listed);
+    assert.deepEqual(model.newDataBar, { title: 'New data', text: '1 new record · 1 new chip snapshot', actionText: 'Regenerate' });
+    assert.equal(model.ai.head, 'Since last review · 15:30–17:06 · L4–L6');
+    assert.equal(model.ai.generatedText, 'Generated 17:06');
+    const regenerated = afterWait(generate(listed));
+    assert.equal(savedReviewsOf(regenerated.data.tournament).length, 3);
+    assert.equal(modelOf(regenerated).newDataBar, null);
+    assert.deepEqual(modelOf(regenerated).earlierReviews.rows.map((row) => row.text), ['17:06 · L4–L6', '15:30 · L1–L3']);
+  });
+
+  test('"View" opens an earlier review that the player cannot change (P12-K); the back control goes back', () => {
+    const opened = tapAt(onStageReview(), NOW, (current) => openSavedReview(current, 'review-1'));
+    assert.equal(pageOf(opened), 'P12/review-1');
+    const model = modelOf(opened);
+    assert.deepEqual(model.readOnlyBar, { title: 'Saved review · 15:30 · L1–L3', tag: 'Read only' });
+    assert.deepEqual(rowsOf(model), {
+      Blinds: 'L1 50/100/100 → L3 100/200/200',
+      Chips: '20,000 (200BB) → 21,500 (143BB)',
+      Records: 'Recorded 11 · Skipped 2 · Coverage 85%',
+    });
+    assert.deepEqual(model.ai.nextLevel, { isUnknown: false, text: 'Next level L4 150/300/300', detail: '21,500 = 72BB' });
+    assert.equal(model.ai.rating, RATING.USEFUL);
+    assert.equal(pageOf(tapAt(opened, NOW, (current, time) => leaveStageReview(current, time))), 'P12');
+  });
+
+  test('the next Level is unknown after the end of the structure, and the stage has no chip snapshot (P12-L)', () => {
+    const model = modelOf(openListedState(findListedState('P12-L')));
+    assert.deepEqual(model.ai.nextLevel, { isUnknown: true, text: 'Next level: unknown', detail: 'The structure in the App has ended.' });
+    assert.deepEqual(model.ai.noSnapshot, {
+      title: 'No chip snapshot in this stage',
+      lastText: 'Last: 18:20 · 41,000 (26BB)',
+      text: 'You can record chips first.',
+      actionText: 'Record chips',
+    });
+    assert.equal(model.ai.head, 'L10 · 18:45–19:15');
+    assert.equal(rowsOf(model)['Next level'], 'unknown');
+  });
+});
+
+describe('the entries of P12', () => {
+  test('a key hand opens P08, "Record chips" P10, "Complete" the segment "To complete" of P09, and "Back to main screen" P06', () => {
+    const state = onStageReview();
+    assert.equal(pageOf(openKeyHand(state, 22)), 'P08/22');
+    assert.equal(pageOf(recordChipsFromStage(state)), 'P10');
+    const queue = completeFromStage(state);
+    assert.deepEqual([pageOf(queue), queue.handList.segment], ['P09', 'toComplete']);
+    assert.equal(pageOf(backToMainFromStage(state, NOW)), 'P06');
+  });
+
+  test('P12 opens with the default stage again from P06; the back control from P08 keeps the stage', () => {
+    const level = selectStage(onStageReview(), { kind: STAGE_KIND.LEVEL, levelId: 'L4' });
+    const back = goBack(openKeyHand(level, 19));
+    assert.equal(stageViewOf(back.stageView).selection.levelId, 'L4');
+    const reopened = navigateTo(navigateTo(level, createRoute('P06')), createRoute('P12'));
+    assert.equal(stageViewOf(reopened.stageView).selection.kind, STAGE_KIND.SINCE_LAST_REVIEW);
+  });
+});
+
+describe('the states of P12 in the tool "State list"', () => {
+  test('each state opens a valid state of its page and shows its draft', () => {
+    const ids = ['P12-C', 'P12-A', 'P12-B', 'P12-D', 'P12-E', 'P12-F', 'P12-G', 'P12-H', 'P12-I', 'P12-J', 'P12-K', 'P12-L'];
+    const kinds = ids.map((id) => {
+      const state = tickAppState(openListedState(findListedState(id)), NOW);
+      assert.equal(isValidAppState(JSON.parse(JSON.stringify(state))), true, id);
+      return [id, modelOf(state).ai.kind];
+    });
+    assert.deepEqual(kinds, [
+      ['P12-C', STAGE_AI_KIND.NOT_MADE],
+      ['P12-A', STAGE_AI_KIND.PROGRESS],
+      ['P12-B', STAGE_AI_KIND.RESULT],
+      ['P12-D', STAGE_AI_KIND.NOT_MADE],
+      ['P12-E', STAGE_AI_KIND.NOTICE],
+      ['P12-F', STAGE_AI_KIND.NOTICE],
+      ['P12-G', STAGE_AI_KIND.NOTICE],
+      ['P12-H', STAGE_AI_KIND.NOTICE],
+      ['P12-I', STAGE_AI_KIND.NOTICE],
+      ['P12-J', STAGE_AI_KIND.RESULT],
+      ['P12-K', STAGE_AI_KIND.RESULT],
+      ['P12-L', STAGE_AI_KIND.RESULT],
+    ]);
+  });
+});

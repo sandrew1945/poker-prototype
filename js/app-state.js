@@ -16,19 +16,25 @@
  * - accountView, tournamentListView, tournamentInfoView: the page states of P01, P02, and P03, or null (part1-views.js).
  * - clockView: the page state of P04, or null (clock-view.js).
  * - tableView: the page state of P05, or null (table-view.js).
+ * - stageView: the page state of P12, or null (stage-view.js).
  * - test: the test session, or null.
+ *
+ * The AI results of P11 and P12 are in the tournament (hand-review.js,
+ * stage-review.js). Their requests continue on each page: tickAppState()
+ * keeps them current (ai-request.js).
  *
  * Sources: "Poker PRD Part 2", M4-04, M4-09, M4-10, and section 4.3 (the
  * interruption rules), "Poker PRD Part 3", M8-01-R7 (a save that failed), and
  * the measurement rules of the card POKER-13.
  */
+import { isAiRequestPending } from './ai-request.js';
 import { APP_EVENT, createAppEvent, DRAFT_SOURCE, oneTapResultText } from './app-events.js';
 import { applyCardKey, isCompleteHoleCards } from './card-keys.js';
 import { createChipsInput, enterChipsInput, isValidChipNotice, isValidChipsInput } from './chips-view.js';
 import { keepClockCurrent } from './clock.js';
 import { advanceClockView, clockViewOf, isValidClockView, withClockViewClosed } from './clock-view.js';
 import {
-  CONDITION_ID, conditionValue, defaultConditions, normalizeConditions, STORAGE, withCondition,
+  CONDITION_ID, conditionValue, defaultConditions, isNetworkOn, normalizeConditions, STORAGE, withCondition,
 } from './conditions.js';
 import { isObject } from './data-utils.js';
 import { isValidTableView, tableViewOf } from './table-view.js';
@@ -43,11 +49,16 @@ import {
 import { createDetailView, isValidDetailView } from './hand-detail-view.js';
 import { HAND_LIST_SEGMENT, handListViewOf, isValidHandListView } from './hand-list-model.js';
 import { findStandardRecord, missingItemsOf } from './hand-record.js';
+import { advanceHandReviews, handReviewOf, isValidHandReviews } from './hand-review.js';
 import { findAppPage, isAppPageId, PAGE_ID, TOOL_PAGE_ID } from './page-map.js';
 import { isValidPartOneViews, listedPartOneViews, withPartOneViewsClosed } from './part1-views.js';
 import { buildTaskRow, TASK_RESULT } from './results.js';
 import { findTestSet, findTestTask, matchesExpected, testTasksOfSet } from './session-plan.js';
 import { activeTournament, createSessionData, findSituation, isKnownSituation } from './situations.js';
+import {
+  advanceStageRequest, findSavedReview, isValidStageReviewData, stageFocus, stageRequestFor,
+} from './stage-review.js';
+import { isValidStageView, stageViewOf, withSheetClosed } from './stage-view.js';
 import { applyChanges, LISTED_DRAFT_KIND } from './state-list.js';
 import {
   buildHandContext, clearContinuation, findRecord, foldRecordText, pastHandContext, RECORD_KIND, recordOneTap,
@@ -56,10 +67,10 @@ import {
 import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
 
 /**
- * Version 8 (card POKER-32): the seats and the events of the table (table-rules.js, table-events.js) and the
- * page state of P05. A state of version 7 is not used.
+ * Version 9 (card POKER-33): the AI results of P11 and P12 in the tournament (hand-review.js, stage-review.js)
+ * and the page state of P12. A state of version 8 is not used.
  */
-export const STATE_VERSION = 8;
+export const STATE_VERSION = 9;
 
 export const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
@@ -74,6 +85,7 @@ export const CHIPS_FIELD_ID = Object.freeze({ CHIPS_NOW: 'chipsNow', SNAPSHOT_ED
 
 const HAND_INPUT_ROUTE = createRoute(PAGE_ID.HAND_INPUT);
 const HAND_LIST_ROUTE = createRoute(PAGE_ID.HAND_LIST);
+const LIVE_MAIN_ROUTE = createRoute(PAGE_ID.LIVE_MAIN);
 
 /**
  * Makes the state at the first start: the home page of the prototype.
@@ -97,6 +109,7 @@ export function createInitialAppState() {
     tournamentInfoView: null,
     clockView: null,
     tableView: null,
+    stageView: null,
     test: null,
   };
 }
@@ -123,12 +136,15 @@ export function currentPageRoute(state) {
  */
 export function navigateTo(state, route) {
   const closed = withPartOneViewsClosed(withCardKeysClosed(state));
+  const isNewStageReview = route.page === PAGE_ID.STAGE_REVIEW && route.param === null;
   const opened = {
     ...closed,
     handDetail: null,
     chipNotice: null,
     clockView: withClockViewClosed(state.clockView),
     tableView: null,
+    // P12 opens with the default stage; a different page keeps the stage for the back control (stage-view.js).
+    stageView: isNewStageReview ? null : withSheetClosed(state.stageView ?? null),
     trail: pushRoute(state.trail, route),
   };
   if (route.page === PAGE_ID.CHIPS) {
@@ -181,6 +197,7 @@ export function goBack(currentState) {
     chipNotice: null,
     clockView: withClockViewClosed(currentState.clockView),
     tableView: null,
+    stageView: withSheetClosed(currentState.stageView ?? null),
   };
   const trail = popToAvailableRoute(state, state.trail);
   if (trail !== null) {
@@ -224,6 +241,16 @@ export function isRouteAvailable(state, route) {
   }
   if (route.page === PAGE_ID.HAND_LIST || route.page === PAGE_ID.CHIPS) {
     return Boolean(state.data.tournament);
+  }
+  if (route.page === PAGE_ID.AI_HAND_REVIEW) {
+    // P11 opens from "AI review" of P08, which starts the request (M6-01-R1, R9).
+    const { tournament } = state.data;
+    const handNumber = Number(route.param);
+    return Boolean(tournament) && findRecord(tournament, handNumber) !== null && handReviewOf(tournament, handNumber) !== null;
+  }
+  if (route.page === PAGE_ID.STAGE_REVIEW) {
+    const { tournament } = state.data;
+    return Boolean(tournament) && (route.param === null || findSavedReview(tournament, route.param) !== null);
   }
   if (route.page === PAGE_ID.TOURNAMENT_INFO) {
     return route.param === NEW_TOURNAMENT_PARAM || findTournament(state.data, route.param) !== null;
@@ -317,6 +344,7 @@ export function openListedState(listedState) {
     ...listedPartOneViews(listedState),
     clockView: listedState.clockView ? clockViewOf(listedState.clockView) : null,
     tableView: listedState.tableView ? tableViewOf(listedState.tableView) : null,
+    stageView: listedState.stageView ? stageViewOf(listedState.stageView) : null,
   };
   const withDraft = listedState.draft ? { ...changed, draft: createListedDraft(changed.data.tournament, listedState.draft) } : changed;
   const session = listedState.detail
@@ -506,6 +534,7 @@ export function beginCurrentTask(state, nowMs) {
     tournamentInfoView: null,
     clockView: null,
     tableView: task.startTableView ? tableViewOf(task.startTableView) : null,
+    stageView: null,
     test: { ...state.test, measurement: startMeasurement(task.timerStart, nowMs) },
   };
   return { ...started, trail: startTrail(started, task.startRoute) };
@@ -883,11 +912,83 @@ export function tickAppState(state, nowMs) {
   const tournament = activeTournament(state.data);
   const kept = tournament ? keepClockCurrent(tournament, nowMs) : null;
   const withClock = kept && kept !== tournament ? withTournament(state, kept) : state;
-  if (!withClock.clockView) {
-    return withClock;
+  const withAi = reportShownAiResult(advanceAiResults(withClock, nowMs), nowMs);
+  if (!withAi.clockView) {
+    return withAi;
   }
-  const view = advanceClockView(withClock.clockView, activeTournament(withClock.data), nowMs);
-  return view === withClock.clockView ? withClock : { ...withClock, clockView: view };
+  const view = advanceClockView(withAi.clockView, activeTournament(withAi.data), nowMs);
+  return view === withAi.clockView ? withAi : { ...withAi, clockView: view };
+}
+
+/**
+ * Gives the input of an AI request: the time, the condition "Network", and the value of the condition
+ * "AI result" (ai-request.js). The pages P11 and P12 use it.
+ * @param {object} state - the state
+ * @param {number} nowMs - the present time
+ * @returns {{ nowMs: number, isNetworkOn: boolean, outcome: string }} the input
+ */
+export function aiRequestInput(state, nowMs) {
+  const outcome = conditionValue(state.conditions, CONDITION_ID.AI_RESULT);
+  return { nowMs, isNetworkOn: isNetworkOn(state.conditions), outcome };
+}
+
+/**
+ * "Back to main screen" of P11 and P12 (M6-01-R17): the App shows P06. The trail goes back to P06 if P06 is in
+ * it; else P06 opens.
+ * @param {object} state - the state
+ * @returns {object} the new state; the same state if P06 cannot show (no tournament in progress)
+ */
+export function returnToLiveMain(state) {
+  if (!isRouteAvailable(state, LIVE_MAIN_ROUTE)) {
+    return state;
+  }
+  const index = state.trail.findLastIndex((route) => routesEqual(route, LIVE_MAIN_ROUTE));
+  if (index === -1) {
+    return navigateTo(state, LIVE_MAIN_ROUTE);
+  }
+  return { ...goBack(state), trail: state.trail.slice(0, index + 1) };
+}
+
+/** The AI requests of the tournament continue on each page (M6-01-R10, M6-02-R13). */
+function advanceAiResults(state, nowMs) {
+  const tournament = state.data ? state.data.tournament : null;
+  if (!tournament) {
+    return state;
+  }
+  const input = aiRequestInput(state, nowMs);
+  const next = advanceStageRequest(advanceHandReviews(tournament, input), input);
+  return next === tournament ? state : withTournament(state, next);
+}
+
+/**
+ * Reports the event of an AI result that shows on the current page: the review of the hand on P11 (T12), or
+ * the summary and the advice of the selected stage on P12 (T13).
+ */
+function reportShownAiResult(state, nowMs) {
+  if (!isMeasuring(state)) {
+    return state;
+  }
+  const route = currentRoute(state.trail);
+  const { tournament } = state.data;
+  if (route.page === PAGE_ID.AI_HAND_REVIEW) {
+    const handNumber = Number(route.param);
+    const entry = handReviewOf(tournament, handNumber);
+    if (!entry || !entry.review) {
+      return state;
+    }
+    const text = `AI review of hand ${handNumber}`;
+    return reportEvent(state, createAppEvent(APP_EVENT.AI_REVIEW_SHOWN, { handNumber, text }), nowMs);
+  }
+  if (route.page === PAGE_ID.STAGE_REVIEW && route.param === null) {
+    const { selection } = stageViewOf(state.stageView);
+    const focus = stageFocus(tournament, selection);
+    if (!focus || !focus.shownReview || isAiRequestPending(stageRequestFor(tournament, focus.stage))) {
+      return state;
+    }
+    const text = `Stage review ${focus.shownReview.levelsText}`;
+    return reportEvent(state, createAppEvent(APP_EVENT.STAGE_REVIEW_SHOWN, { stageKind: selection.kind, text }), nowMs);
+  }
+  return state;
 }
 
 // ---- Reload and storage ----------------------------------------------------
@@ -938,7 +1039,7 @@ export function isValidAppState(value) {
   if (value.handDetail !== null && !isValidDetailView(value.handDetail)) {
     return false;
   }
-  if (!isValidPageViews(value)) {
+  if (!isValidPageViews(value) || !isValidAiResults(value.data)) {
     return false;
   }
   if (currentRoute(value.trail).page === PAGE_ID.HAND_INPUT && value.draft === null) {
@@ -957,8 +1058,18 @@ function isValidPageViews(value) {
     (value.chipNotice === null || isValidChipNotice(value.chipNotice)) &&
     (value.clockView === null || isValidClockView(value.clockView)) &&
     (value.tableView === null || isValidTableView(value.tableView)) &&
+    (value.stageView === null || isValidStageView(value.stageView)) &&
     isValidPartOneViews(value)
   );
+}
+
+/** The AI results in the tournament (hand-review.js, stage-review.js). The storage is not trusted. */
+function isValidAiResults(data) {
+  const tournament = isObject(data) ? data.tournament : null;
+  if (!isObject(tournament)) {
+    return true;
+  }
+  return isValidHandReviews(tournament.handReviews) && isValidStageReviewData(tournament.stageReviews, tournament.stageRequest);
 }
 
 /**

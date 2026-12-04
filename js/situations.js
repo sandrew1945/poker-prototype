@@ -11,8 +11,9 @@
  *
  * The tournament has the fields that the pages P06 and P07 use (level,
  * blinds, heroPosition, chips, records, counts, ...), the fields of the status
- * bar (clock, table; see clock.js), and the fields of the page P04
- * (structureSource, isStructureChanged, changeLog, milestones, clockStats).
+ * bar (clock, table; see clock.js), the fields of the page P04
+ * (structureSource, isStructureChanged, changeLog, milestones, clockStats),
+ * and the AI results of P11 and P12 (handReviews, stageReviews, stageRequest).
  * The clock of a situation starts when the App shows it first (clock.js,
  * anchorClock). All functions are pure.
  */
@@ -291,7 +292,19 @@ function inProgressTournament() {
     nextHandNumber: part2.records.nextHandNumber,
     records,
     counts: countRecords(records),
+    clockStats: sampleClockStats(SAMPLE_DATA.part3.clockSyncs.beforeHand19),
+    // The first stage review of the samples: 15:30, L1 to L3 (Part 3, M6-02-A11; card POKER-33).
+    stageReviews: [deepCopy(SAMPLE_DATA.part3.aiReviews.savedStageReviews.first)],
   };
+}
+
+/**
+ * The values of a clock sync that the App keeps for the stage review (M2-02-R12). A sample has the clock time
+ * of the sync ("time") and no time stamp.
+ */
+export function sampleClockStats(sync) {
+  const { time, playersLeft, entries, placesPaid, averageStack } = sync;
+  return { averageStack, playersLeft, entries, placesPaid, time, atMs: null };
 }
 
 function baseTournament(structure) {
@@ -321,6 +334,11 @@ function baseTournament(structure) {
     changeLog: deepCopy(SAMPLE_DATA.part1.changeLog),
     milestones: deepCopy(SAMPLE_DATA.part1.milestones),
     clockStats: null,
+    // The AI results (card POKER-33): the AI hand reviews by hand number, the saved stage reviews, and the
+    // request of a stage review (hand-review.js, stage-review.js).
+    handReviews: {},
+    stageReviews: [],
+    stageRequest: null,
   };
 }
 

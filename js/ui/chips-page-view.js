@@ -199,8 +199,11 @@ function buildSnapshotRow(row) {
  * Draws the chip curve as a line chart with SVG elements (no chart package):
  * one column for each Level with a dashed line at its start, a point for each
  * snapshot with its chips, and the BB depth below each point (M5-02-R1 to R4).
+ * The stage review (P12) uses it too: a column there has a label, for example "Break".
+ * @param {{ columns: { levelId?: string, label?: string, x: number }[], points: object[] }} curve - the curve
+ * @returns {SVGElement} the chart
  */
-function buildCurveSvg(curve) {
+export function buildCurveSvg(curve) {
   const plotWidth = CURVE.width - CURVE.left - CURVE.right;
   const plotHeight = CURVE.height - CURVE.top - CURVE.bottom;
   const toX = (x) => CURVE.left + x * plotWidth;
@@ -216,7 +219,7 @@ function buildCurveSvg(curve) {
     if (index > 0) {
       svg.append(svgElement('line', { class: 'curve-level-line', x1: x, y1: 4, x2: x, y2: CURVE.height - CURVE.bottom + 8 }));
     }
-    svg.append(svgText(column.levelId, { class: 'curve-level', x: x + 6, y: CURVE.levelLabelY }));
+    svg.append(svgText(column.label ?? column.levelId, { class: 'curve-level', x: x + 6, y: CURVE.levelLabelY }));
   });
   const baseline = CURVE.height - CURVE.bottom + 8;
   svg.append(svgElement('line', { class: 'curve-axis', x1: CURVE.left, y1: baseline, x2: CURVE.width - CURVE.right, y2: baseline }));

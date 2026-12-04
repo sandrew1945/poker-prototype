@@ -19,9 +19,13 @@ import { P07_PAGE } from './p07-hand-input.js';
 import { P08_PAGE } from './p08-hand-detail.js';
 import { P09_PAGE } from './p09-hand-list.js';
 import { P10_PAGE } from './p10-chips.js';
+import { P11_PAGE } from './p11-ai-hand-review.js';
+import { P12_PAGE } from './p12-stage-review.js';
 import { PLACEHOLDER_PAGE } from './placeholder-page.js';
 
-const PAGES = Object.freeze([P01_PAGE, P02_PAGE, P03_PAGE, P04_PAGE, P05_PAGE, P06_PAGE, P07_PAGE, P08_PAGE, P09_PAGE, P10_PAGE]);
+const PAGES = Object.freeze([
+  P01_PAGE, P02_PAGE, P03_PAGE, P04_PAGE, P05_PAGE, P06_PAGE, P07_PAGE, P08_PAGE, P09_PAGE, P10_PAGE, P11_PAGE, P12_PAGE,
+]);
 
 /**
  * Gives the page of an App page ID.
