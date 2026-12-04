@@ -52,6 +52,14 @@ function mikaMessages(state) {
   return state.data.social.friends.find((friend) => friend.nickname === MIKA).messages;
 }
 
+/** In the chat of the free mode, the message ID of the card of Mika and of the own card of hand 19. */
+const FRIEND_CARD_ID = 'Mika-2';
+const OWN_CARD_ID = 'Mika-4';
+
+function ownCardOf(state) {
+  return findMessage(state.data.social, OWN_CARD_ID).message.card;
+}
+
 describe('P14 messages and hand cards (P14-A, M7-02-R3, R4, M7-04-R6)', () => {
   const model = chatModelOf(listed('P14-A'));
 
@@ -122,7 +130,7 @@ describe('P14 send, queue, and the text that the player did not send (M7-02-R1, 
   test('"Send" puts the text in the chat with "Sent", and the chat goes to the top of the friend list (M7-02-A1)', () => {
     const sent = sendMessage(inChat(), MIKA, '  Should I bet the river?  ', NOW);
     const message = mikaMessages(sent).at(-1);
-    assert.deepEqual([message.text, message.status, message.id], ['Should I bet the river?', MESSAGE_STATUS.SENT, 'Mika-5']);
+    assert.deepEqual([message.text, message.status, message.id], ['Should I bet the river?', MESSAGE_STATUS.SENT, 'Mika-7']);
     assert.equal(chatModelOf(sent).messages.at(-1).timeLine, '16:30 · Sent');
     const toLeo = sendMessage(openChat(sent, 'Leo88'), 'Leo88', 'Hi', NOW);
     assert.equal(toLeo.data.social.friends[0].nickname, 'Leo88');
@@ -181,18 +189,19 @@ describe('P14 send, queue, and the text that the player did not send (M7-02-R1, 
 describe('P14 hand cards: full record, deleted record, and "+ Hand" (M7-03-R9, R14, M7-04-R7, R8, R10)', () => {
   test('a sent card does not change when the player changes the record on P08 (M7-03-R9, M7-03-A6)', () => {
     const state = inChat();
-    const before = buildHandCardModel(mikaMessages(state)[1].card);
+    const before = buildHandCardModel(ownCardOf(state));
+    assert.equal(before.tournamentName, '2026-11-28 MTT NLH');
     const tournament = state.data.tournament;
     const changedRecord = withActionEdit(findRecord(tournament, 19), 'preflop-0', { type: 'raiseTo', chips: 1200 });
     const records = tournament.records.map((record) => (record.handNumber === 19 ? changedRecord : record));
     const changed = { ...state, data: { ...state.data, tournament: { ...tournament, records } } };
-    assert.deepEqual(buildHandCardModel(mikaMessages(changed)[1].card), before);
-    assert.notDeepEqual(handCardFromRecord(changedRecord, tournament).record, mikaMessages(state)[1].card.record);
+    assert.deepEqual(buildHandCardModel(ownCardOf(changed)), before);
+    assert.notDeepEqual(handCardFromRecord(changedRecord, tournament).record, ownCardOf(state).record);
   });
 
   test('"View full record" of an own card opens the own P08 (M7-04-R8)', () => {
     const state = inChat();
-    const opened = openCardRecord(state, 'Mika-2');
+    const opened = openCardRecord(state, OWN_CARD_ID);
     assert.deepEqual(currentPageRoute(opened), createRoute('P08', 19));
     assert.deepEqual(currentPageRoute(goBack(opened)), createRoute('P14', MIKA));
   });
@@ -215,6 +224,32 @@ describe('P14 hand cards: full record, deleted record, and "+ Hand" (M7-03-R9, R
     ]);
     assert.ok(model.body.streets.flatMap((street) => street.actions).every((action) => action.isControl === false));
     assert.deepEqual(model.body.resultRow, { text: 'Hero lost', isUnknown: false });
+  });
+
+  test('the chat of the friend list has the card of Mika: it opens P14-E with no tool (P14-B, P14-E, M7-04-A4)', () => {
+    const state = inChat();
+    const friendCard = chatModelOf(state).messages[1];
+    assert.deepEqual([friendCard.id, friendCard.isOwn, friendCard.canOpenRecord, friendCard.timeLine], [FRIEND_CARD_ID, false, true, '16:10']);
+    assert.equal(friendCard.card.tournamentName, 'City Open Day 1');
+    const opened = openCardRecord(state, FRIEND_CARD_ID);
+    assert.deepEqual(currentPageRoute(opened), createRoute('P14', 'card-Mika-2'));
+    const model = buildCardRecordPageModel(opened.data.social, FRIEND_CARD_ID);
+    assert.deepEqual([model.title, model.tag, model.sentAtText], ['Hand of Mika', 'Read-only', 'The card as Mika sent it at 16:10']);
+    assert.deepEqual(currentPageRoute(goBack(opened)), createRoute('P14', MIKA));
+  });
+
+  test('the chat of the friend list shows its messages in the order of the time (M7-02-R3)', () => {
+    assert.deepEqual(
+      chatModelOf(inChat()).messages.map((message) => [message.isOwn, message.text ?? 'card', message.timeLine]),
+      [
+        [false, 'I lost a big one. Look:', null],
+        [false, 'card', '16:10'],
+        [false, 'How did you play that AK?', '16:18'],
+        [true, 'card', '16:19 · Sent'],
+        [true, 'Should I bet the river?', '16:20 · Sent'],
+        [false, 'I like the turn bet. Why no bet on the river?', '16:20'],
+      ],
+    );
   });
 
   test('a card of a deleted record shows the card as the player sent it, with "Record deleted" (P14-F, M7-03-R14)', () => {
@@ -305,6 +340,7 @@ describe('P14 routes and the tool "State list"', () => {
     const state = inChat();
     assert.ok(isRouteAvailable(state, createRoute('P14', MIKA)));
     assert.ok(isRouteAvailable(state, createRoute('P14', 'card-Mika-2')));
+    assert.ok(isRouteAvailable(state, createRoute('P14', 'card-Mika-4')));
     assert.equal(isRouteAvailable(state, createRoute('P14', 'Nobody')), false);
     assert.equal(isRouteAvailable(state, createRoute('P14', 'card-Mika-1')), false);
     assert.equal(isRouteAvailable(state, createRoute('P14')), false);

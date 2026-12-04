@@ -18,6 +18,8 @@
  * - P13-A gives the last message of Mika as "I like the turn bet. Why no bet on the river?" at 16:20 with 2 unread
  *   messages. P14-A gives a different chat. The chat of the sample data ends with the message of P13-A. The tool
  *   "State list" puts the chats of P14-A, P14-B, P14-C, and P14-I in their place for these states.
+ * - P14-B gives the card of Mika at 16:24, after the last message of P13-A. The chat of the sample data starts with
+ *   this card at 16:10, so the player can open the card of a friend with no tool (review 1 of POKER-34, F1).
  * - P13-A gives the last message of Leo88 as "You: Hand #15 · UTG · L4". In the sample records, #15 is a one-tap
  *   fold (records.js). The card of hand 15 uses the record of the drafts P08-J and P08-L at the time of the send
  *   (standard-records.js, HAND_DETAIL_STATE_RECORDS.hand15).
@@ -66,8 +68,8 @@ const HAND_CARDS = {
     },
   },
   /**
-   * The hand of Mika (P14-B, P14-E, P14-G to P14-I): QQ with no suits, all-in pre-flop, the board is not known,
-   * and Mika lost. "Hero" on this card is Mika (POKER-22, F37).
+   * The hand of Mika (P14-B, P14-E, P14-G to P14-I, and the chat of the friend list): QQ with no suits, all-in
+   * pre-flop, the board is not known, and Mika lost. "Hero" on this card is Mika (POKER-22, F37).
    */
   mikaQueens: {
     kind: 'friend',
@@ -94,8 +96,14 @@ const HAND_CARDS = {
   },
 };
 
-/** The messages of Mika that end with the last message of P13-A (16:20, 2 unread). */
+/**
+ * The messages of Mika that end with the last message of P13-A (16:20, 2 unread). The chat starts with the card of
+ * Mika of P14-B, so "View full record" of a card of a friend opens from the chat (P14-E, M7-04-R7). The messages
+ * show in the order of the time (M7-02-R3), so the card has a time before the messages of P13-A.
+ */
 const MIKA_LIST_CHAT = [
+  friendText('16:10', 'I lost a big one. Look:'),
+  friendCard('16:10', 'mikaQueens'),
   friendText('16:18', 'How did you play that AK?'),
   ownCard('16:19', 'hand19'),
   ownText('16:20', 'Should I bet the river?'),
