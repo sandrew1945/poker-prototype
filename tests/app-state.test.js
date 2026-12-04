@@ -15,6 +15,7 @@ import { pressChipsKey, saveSnapshot } from '../js/chips-state.js';
 import { confirmManual, confirmScan, pressShutter, selectClockSegment, stepManualLevel, tapNextLevel } from '../js/clock-page-state.js';
 import { CLOCK_READING_MS, CLOCK_SCREEN, SHEET_READING_MS } from '../js/clock-view.js';
 import { openSheetCapture, takeSheetImage, useSheetStructure } from '../js/structure-page-state.js';
+import { calibrateFromBar, calibrateOnPage, finishSetup, selectSeatEvent, tapSetupSeat, tapTableSeat } from '../js/table-page-state.js';
 import { CONDITION_ID, NETWORK } from '../js/conditions.js';
 import { addResult, openMissingItem } from '../js/hand-detail-state.js';
 import { buildHandListModel, HAND_LIST_SEGMENT } from '../js/hand-list-model.js';
@@ -238,7 +239,48 @@ const TASK_DOERS = Object.freeze({
   'T04-next-level': doNextLevelTask,
   'T04-after-end': doAfterEndTask,
   'M2-10-sheet': doStructureSheetTask,
+  'T05-setup': doTableSetupTask,
+  'T06-bust': doBustTask,
+  'T06-seat-filled': doSeatFilledTask,
+  'T07-bar': doCalibrationBarTask,
+  'T07-page': doCalibrationPageTask,
 });
+
+function openTablePage(state, clock) {
+  return tap(state, clock, (current) => navigateTo(current, createRoute('P05')));
+}
+
+/** Does the task T05: "Set up table", seat 5, seat 3 (the Button), then "Done" (M3-01-A1). */
+function doTableSetupTask(state, clock) {
+  const opened = openTablePage(beginCurrentTask(state, clock.next()), clock);
+  const hero = tap(opened, clock, (current) => tapSetupSeat(current, 5));
+  const button = tap(hero, clock, (current) => tapSetupSeat(current, 3));
+  return tap(button, clock, finishSetup);
+}
+
+/** Does the task T06 for a bust: the position zone, seat 4, then "Bust" (M3-02-A1). */
+function doBustTask(state, clock) {
+  const opened = openTablePage(beginCurrentTask(state, clock.next()), clock);
+  const menu = tap(opened, clock, (current, nowMs) => tapTableSeat(current, 4, nowMs));
+  return tap(menu, clock, (current, nowMs) => selectSeatEvent(current, 'bust', nowMs));
+}
+
+/** Does the task T06 for a seat filled: the position zone, then the empty seat 7 (M3-02-A9). */
+function doSeatFilledTask(state, clock) {
+  const opened = openTablePage(beginCurrentTask(state, clock.next()), clock);
+  return tap(opened, clock, (current, nowMs) => tapTableSeat(current, 7, nowMs));
+}
+
+/** Does the task T07 with the calibration bar: one tap on "CO" (M3-04-A1). */
+function doCalibrationBarTask(state, clock) {
+  return tap(beginCurrentTask(state, clock.next()), clock, (current, nowMs) => calibrateFromBar(current, 'CO', nowMs));
+}
+
+/** Does the task T07 without the bar: the position zone, then "BTN" (M3-04-A2). */
+function doCalibrationPageTask(state, clock) {
+  const opened = openTablePage(beginCurrentTask(state, clock.next()), clock);
+  return tap(opened, clock, (current, nowMs) => calibrateOnPage(current, 'BTN', nowMs));
+}
 
 function doTask(state, clock, testTaskId) {
   const doer = TASK_DOERS[testTaskId];
@@ -266,9 +308,25 @@ describe('a full test session with the set "All tasks"', () => {
   test('has one row for each test task, in order', () => {
     assert.deepEqual(rows.map((row) => row.testTaskId), [
       'T01-default', 'T01-buy-in-chips', 'T02-scan', 'M2-10-sheet', 'T03-structure', 'T03-not-in-structure', 'T04-next-level',
-      'T04-after-end', 'T08-fold', 'T08-cards', 'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records',
-      'T10-continuation-bar', 'T10-in-place', 'T10-shorthand', 'T10-past-hand', 'T11-snapshot',
+      'T04-after-end', 'T05-setup', 'T06-bust', 'T06-seat-filled', 'T07-bar', 'T07-page', 'T08-fold', 'T08-cards',
+      'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records', 'T10-continuation-bar', 'T10-in-place',
+      'T10-shorthand', 'T10-past-hand', 'T11-snapshot',
     ]);
+  });
+
+  test('the tasks of P05 give the numbers of Part 1, section 7.2, and agree with the expected result', () => {
+    const ids = ['T05-setup', 'T06-bust', 'T06-seat-filled', 'T07-bar', 'T07-page'];
+    assert.deepEqual(ids.map((id) => [id, ...rowNumbers(rowOf(id))]), [
+      ['T05-setup', 4, 0, 0],
+      ['T06-bust', 3, 0, 0],
+      ['T06-seat-filled', 2, 0, 0],
+      ['T07-bar', 1, 0, 0],
+      ['T07-page', 2, 0, 0],
+    ]);
+    for (const id of ids) {
+      assert.equal(rowOf(id).matchesExpected, true, id);
+      assert.equal(rowOf(id).result, TASK_RESULT.COMPLETED, id);
+    }
   });
 
   test('the tasks of P04 give the numbers of Part 1, sections 7.2 and 3.10, and agree with the expected result', () => {
@@ -398,7 +456,7 @@ describe('a full test session with the set "All tasks"', () => {
     assert.equal(pageOf(state), 'results');
     assert.equal(state.test.measurement, null);
     assert.ok(state.test.finishedAtMs > START);
-    assert.equal(sessionSnapshot(state).rows.length, 19);
+    assert.equal(sessionSnapshot(state).rows.length, 24);
     assert.equal(sessionSnapshot(state).setName, 'All tasks');
   });
 });

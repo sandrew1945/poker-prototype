@@ -12915,6 +12915,98 @@ function isRowWithinLimit(task, result, timeMs) {
 return Object.freeze({ TASK_RESULT, buildTaskRow, medianTimedTaskMs, formatSeconds, formatDateTime, sessionStatus, limitText, formatYesNo, formatResultsText });
 })());
 
+// ---- js/state-list-table.js
+__builtModules.set("js/state-list-table.js", (() => {
+const { deepFreeze } = __builtModules.get("js/data-utils.js");
+const { createRoute } = __builtModules.get("js/navigation.js");
+const { createSessionData, SITUATION_ID } = __builtModules.get("js/situations.js");
+const { addTableEvent, deleteTableEvent, TABLE_EVENT_KIND } = __builtModules.get("js/table-events.js");
+const { blindsForButton, withTablePositions } = __builtModules.get("js/table-rules.js");
+const { MENU_KIND, SETUP_STEP } = __builtModules.get("js/table-view.js");
+/**
+ * The states of the page P05 (Table and position) for the tool "State list":
+ * the 8 states of the drafts P05-table-position-v2-1 to -3 ("Poker PRD Part
+ * 1", section 7.3; card POKER-20). Each state is data (see state-list.js). A
+ * state of P05 can have "tableView": the page state of P05 (table-view.js).
+ *
+ * The drafts P05-E and P05-H show the event "15:20 · Before hand 25 · Seat 4
+ * bust". The sample tournament has the next hand 28, but the state keeps the
+ * values of the drafts. The states P05-A and P05-C use the situation "Before
+ * the start": its clock is not synced (draft SB-2).
+ */
+
+const P05 = createRoute('P05');
+
+/** The sample tournament after the bust of seat 4 (drafts P05-E and P05-H): 8 players in the rotation. */
+const AFTER_SEAT_4_BUST = (() => {
+  const tournament = createSessionData(SITUATION_ID.IN_PROGRESS).tournament;
+  const { table, lastEvent } = addTableEvent(tournament.table, {
+    kind: TABLE_EVENT_KIND.BUST,
+    seat: 4,
+    time: '15:20',
+    beforeHandNumber: 25,
+  });
+  return { tournament: withTablePositions({ ...tournament, table }), eventId: lastEvent.id };
+})();
+
+/**
+ * The data changes that give a tournament its table, its number of players, and Hero's position.
+ * @param {object} tournament - the tournament with the new table
+ * @returns {object[]} the changes
+ */
+function tableChanges(tournament) {
+  return [
+    { path: 'tournament.table', value: tournament.table },
+    { path: 'tournament.playerCount', value: tournament.playerCount },
+    { path: 'tournament.heroPosition', value: tournament.heroPosition },
+  ];
+}
+
+/** The data changes of the drafts P05-E and P05-H: seat 4 bust. */
+const SEAT_4_BUST_CHANGES = deepFreeze(tableChanges(AFTER_SEAT_4_BUST.tournament));
+
+/**
+ * The data changes of the test task T06 for a seat filled (M3-02-A9): seat 7 is empty. The sample table
+ * has no event "Seat 7 seat filled", and the Button stays on seat 6.
+ */
+const SEAT_7_EMPTY_CHANGES = deepFreeze((() => {
+  const tournament = createSessionData(SITUATION_ID.IN_PROGRESS).tournament;
+  const filledEvent = tournament.table.events.find((event) => event.kind === TABLE_EVENT_KIND.SEAT_FILLED && event.seat === 7);
+  const table = deleteTableEvent(tournament.table, filledEvent.id);
+  const withButton = { ...table, lastBlinds: blindsForButton(table, tournament.table.buttonSeat) };
+  return tableChanges(withTablePositions({ ...tournament, table: withButton }));
+})());
+
+function tableState(stateId, name, { situationId = SITUATION_ID.IN_PROGRESS, changes = [], tableView = {} } = {}) {
+  return { stateId, name, group: 'P05', route: P05, situationId, conditions: {}, changes, tableView };
+}
+
+function setup(fields) {
+  return { seatCount: 9, step: SETUP_STEP.YOUR_SEAT, heroSeat: null, buttonSeat: null, emptySeats: [], sitOutSeats: [], ...fields };
+}
+
+const TABLE_PAGE_STATES = deepFreeze([
+  tableState('P05-A', 'Set-up of a table with 9 seats', {
+    situationId: SITUATION_ID.BEFORE_START,
+    tableView: { setup: setup({ step: SETUP_STEP.SEAT_STATES, heroSeat: 5, buttonSeat: 6, emptySeats: [7], sitOutSeats: [3] }) },
+  }),
+  tableState('P05-C', 'Set-up of a table with 10 seats: position in place of the Button seat', {
+    situationId: SITUATION_ID.BEFORE_START,
+    tableView: { setup: setup({ seatCount: 10, step: SETUP_STEP.BUTTON_SEAT, heroSeat: 5 }) },
+  }),
+  tableState('P05-B', 'Events and calibration: menu of a seat', { tableView: { menu: { kind: MENU_KIND.SEAT, seat: 4 } } }),
+  tableState('P05-D', 'Menu of the Hero seat', { tableView: { menu: { kind: MENU_KIND.HERO, seat: 5 } } }),
+  tableState('P05-E', 'After an event: undo and quick input', {
+    changes: SEAT_4_BUST_CHANGES,
+    tableView: { lastEventId: AFTER_SEAT_4_BUST.eventId },
+  }),
+  tableState('P05-F', 'Press and hold: menu of a sit-out seat', { tableView: { menu: { kind: MENU_KIND.ALL, seat: 3 } } }),
+  tableState('P05-G', 'Edit of an event', { tableView: { editEventId: 2 } }),
+  tableState('P05-H', 'Change of the Hero seat', { changes: SEAT_4_BUST_CHANGES, tableView: { isChangingSeat: true } }),
+]);
+return Object.freeze({ tableChanges, SEAT_4_BUST_CHANGES, SEAT_7_EMPTY_CHANGES, TABLE_PAGE_STATES });
+})());
+
 // ---- js/session-plan.js
 __builtModules.set("js/session-plan.js", (() => {
 const { APP_EVENT } = __builtModules.get("js/app-events.js");
@@ -12923,6 +13015,8 @@ const { HAND_LIST_SEGMENT } = __builtModules.get("js/hand-list-model.js");
 const { TIMER_START, TIME_LIMIT_SECONDS } = __builtModules.get("js/measurement.js");
 const { createRoute } = __builtModules.get("js/navigation.js");
 const { CLOCK_STATUS, SITUATION_ID } = __builtModules.get("js/situations.js");
+const { SEAT_7_EMPTY_CHANGES } = __builtModules.get("js/state-list-table.js");
+const { TABLE_EVENT_KIND } = __builtModules.get("js/table-events.js");
 /**
  * The test tasks and the test sets of the test mode.
  *
@@ -12951,7 +13045,8 @@ const { CLOCK_STATUS, SITUATION_ID } = __builtModules.get("js/situations.js");
  * for a past hand, and T11), the card POKER-30 (T01 with the default values,
  * and with a Buy-in and starting chips; "Poker PRD Part 1", section 7.2), and
  * the card POKER-31 (T02, T03, T04, and the structure sheet; Part 1, sections
- * 7.2 and 3.10).
+ * 7.2 and 3.10), and the card POKER-32 (T05, T06, and T07; Part 1, section 7.2,
+ * with the values of M3-01-A1, M3-02-A1, M3-02-A9, M3-04-A1, and M3-04-A2).
  * All functions are pure.
  */
 
@@ -12986,6 +13081,12 @@ const T01_NAME = 'Make a tournament and open the on-site main screen';
 const CLOCK_EVENTS = [APP_EVENT.CLOCK_SYNCED, APP_EVENT.LEVEL_ADVANCED];
 const T03_NAME = 'Enter or calibrate the current Level';
 const T04_NAME = 'Change the Level';
+const T06_NAME = 'Report a table event';
+const T07_NAME = 'Calibrate the position';
+/** The events that end a task of P05. A wrong one gives "not as expected". */
+const TABLE_SET_EVENTS = [APP_EVENT.TABLE_SET];
+const TABLE_EVENT_EVENTS = [APP_EVENT.TABLE_EVENT_RECORDED];
+const CALIBRATION_EVENTS = [APP_EVENT.POSITION_CALIBRATED];
 const MS_PER_MINUTE = 60 * 1000;
 /** The start of T03 for a Level that is not in the structure: the structure ended, and the App runs L11 (drafts P04-L, SB-8). */
 const L11_STRUCTURE_ENDED = Object.freeze([
@@ -13293,6 +13394,61 @@ const TEST_TASKS = deepFreeze([
     endEvents: [APP_EVENT.STRUCTURE_REPLACED],
     expected: { type: APP_EVENT.STRUCTURE_REPLACED, source: 'sheet' },
   }),
+  tableTask({
+    id: 'T05-setup',
+    taskId: 'T05',
+    name: 'Set up the table',
+    variant: '9 seats, all occupied',
+    instruction:
+      'The table has 9 seats, and all seats are occupied. You sit in seat 5. The Button is in seat 3. ' +
+      'Tap the position zone of the status bar or "Set up table". Tap your seat, then the Button seat. Then tap "Done".',
+    situationId: SITUATION_ID.BEFORE_START,
+    endEvents: TABLE_SET_EVENTS,
+    expected: { type: APP_EVENT.TABLE_SET, seatCount: 9, heroSeat: 5, buttonSeat: 3 },
+    isInPaths: true,
+  }),
+  tableTask({
+    id: 'T06-bust',
+    taskId: 'T06',
+    name: T06_NAME,
+    variant: 'Bust of a player',
+    instruction: 'The player in seat 4 busts. Tap the position zone of the status bar. Tap seat 4. Then tap "Bust".',
+    situationId: SITUATION_ID.IN_PROGRESS,
+    endEvents: TABLE_EVENT_EVENTS,
+    expected: { type: APP_EVENT.TABLE_EVENT_RECORDED, kind: TABLE_EVENT_KIND.BUST, seat: 4 },
+  }),
+  tableTask({
+    id: 'T06-seat-filled',
+    taskId: 'T06',
+    name: T06_NAME,
+    variant: 'Seat filled',
+    instruction: 'Seat 7 is empty. A new player sits down in seat 7. Tap the position zone of the status bar. Then tap seat 7.',
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startChanges: SEAT_7_EMPTY_CHANGES,
+    endEvents: TABLE_EVENT_EVENTS,
+    expected: { type: APP_EVENT.TABLE_EVENT_RECORDED, kind: TABLE_EVENT_KIND.SEAT_FILLED, seat: 7 },
+  }),
+  tableTask({
+    id: 'T07-bar',
+    taskId: 'T07',
+    name: T07_NAME,
+    variant: 'With the calibration bar',
+    instruction: 'The App shows "CO ?" and the bar "Tap your position now:". Your position now is CO. Tap CO in the bar.',
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startChanges: [{ path: 'tournament.table.isPositionToCalibrate', value: true }],
+    endEvents: CALIBRATION_EVENTS,
+    expected: { type: APP_EVENT.POSITION_CALIBRATED, position: 'CO' },
+  }),
+  tableTask({
+    id: 'T07-page',
+    taskId: 'T07',
+    name: T07_NAME,
+    variant: 'Without the calibration bar',
+    instruction: 'The App shows CO, but your position now is BTN. Tap the position zone of the status bar. Then tap BTN below "My position now".',
+    situationId: SITUATION_ID.IN_PROGRESS,
+    endEvents: CALIBRATION_EVENTS,
+    expected: { type: APP_EVENT.POSITION_CALIBRATED, position: 'BTN' },
+  }),
 ]);
 
 /** The test sets. A set without taskIds has all test tasks. */
@@ -13354,6 +13510,30 @@ function clockTask({ id, taskId, name, variant, instruction, situationId, startC
     startEvents: [],
     endEvents,
     stopEvents: [APP_EVENT.CLOCK_PAGE_LEFT],
+    timeLimitSeconds: null,
+    expected,
+    isInPaths,
+  };
+}
+
+/** A test task of P05 or of the calibration bar: it starts on P06, and the time starts at the first tap. */
+function tableTask({ id, taskId, name, variant, instruction, situationId, startChanges = [], endEvents, expected, isInPaths = false }) {
+  return {
+    id,
+    taskId,
+    name,
+    variant,
+    instruction,
+    reference: null,
+    keySequence: [],
+    situationId,
+    startChanges,
+    startRoute: P06,
+    conditions: {},
+    timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
+    endEvents,
+    stopEvents: [APP_EVENT.TABLE_PAGE_LEFT],
     timeLimitSeconds: null,
     expected,
     isInPaths,
@@ -14478,86 +14658,6 @@ const HAND_LIST_AND_CHIPS_STATES = deepFreeze([
   },
 ]);
 return Object.freeze({ HAND_LIST_AND_CHIPS_STATES });
-})());
-
-// ---- js/state-list-table.js
-__builtModules.set("js/state-list-table.js", (() => {
-const { deepFreeze } = __builtModules.get("js/data-utils.js");
-const { createRoute } = __builtModules.get("js/navigation.js");
-const { createSessionData, SITUATION_ID } = __builtModules.get("js/situations.js");
-const { addTableEvent, TABLE_EVENT_KIND } = __builtModules.get("js/table-events.js");
-const { withTablePositions } = __builtModules.get("js/table-rules.js");
-const { MENU_KIND, SETUP_STEP } = __builtModules.get("js/table-view.js");
-/**
- * The states of the page P05 (Table and position) for the tool "State list":
- * the 8 states of the drafts P05-table-position-v2-1 to -3 ("Poker PRD Part
- * 1", section 7.3; card POKER-20). Each state is data (see state-list.js). A
- * state of P05 can have "tableView": the page state of P05 (table-view.js).
- *
- * The drafts P05-E and P05-H show the event "15:20 · Before hand 25 · Seat 4
- * bust". The sample tournament has the next hand 28, but the state keeps the
- * values of the drafts. The states P05-A and P05-C use the situation "Before
- * the start": its clock is not synced (draft SB-2).
- */
-
-const P05 = createRoute('P05');
-
-/** The sample tournament after the bust of seat 4 (drafts P05-E and P05-H): 8 players in the rotation. */
-const AFTER_SEAT_4_BUST = (() => {
-  const tournament = createSessionData(SITUATION_ID.IN_PROGRESS).tournament;
-  const { table, lastEvent } = addTableEvent(tournament.table, {
-    kind: TABLE_EVENT_KIND.BUST,
-    seat: 4,
-    time: '15:20',
-    beforeHandNumber: 25,
-  });
-  return { tournament: withTablePositions({ ...tournament, table }), eventId: lastEvent.id };
-})();
-
-/**
- * The data changes that give a tournament its table, its number of players, and Hero's position.
- * @param {object} tournament - the tournament with the new table
- * @returns {object[]} the changes
- */
-function tableChanges(tournament) {
-  return [
-    { path: 'tournament.table', value: tournament.table },
-    { path: 'tournament.playerCount', value: tournament.playerCount },
-    { path: 'tournament.heroPosition', value: tournament.heroPosition },
-  ];
-}
-
-/** The data changes of the drafts P05-E and P05-H: seat 4 bust. */
-const SEAT_4_BUST_CHANGES = deepFreeze(tableChanges(AFTER_SEAT_4_BUST.tournament));
-
-function tableState(stateId, name, { situationId = SITUATION_ID.IN_PROGRESS, changes = [], tableView = {} } = {}) {
-  return { stateId, name, group: 'P05', route: P05, situationId, conditions: {}, changes, tableView };
-}
-
-function setup(fields) {
-  return { seatCount: 9, step: SETUP_STEP.YOUR_SEAT, heroSeat: null, buttonSeat: null, emptySeats: [], sitOutSeats: [], ...fields };
-}
-
-const TABLE_PAGE_STATES = deepFreeze([
-  tableState('P05-A', 'Set-up of a table with 9 seats', {
-    situationId: SITUATION_ID.BEFORE_START,
-    tableView: { setup: setup({ step: SETUP_STEP.SEAT_STATES, heroSeat: 5, buttonSeat: 6, emptySeats: [7], sitOutSeats: [3] }) },
-  }),
-  tableState('P05-C', 'Set-up of a table with 10 seats: position in place of the Button seat', {
-    situationId: SITUATION_ID.BEFORE_START,
-    tableView: { setup: setup({ seatCount: 10, step: SETUP_STEP.BUTTON_SEAT, heroSeat: 5 }) },
-  }),
-  tableState('P05-B', 'Events and calibration: menu of a seat', { tableView: { menu: { kind: MENU_KIND.SEAT, seat: 4 } } }),
-  tableState('P05-D', 'Menu of the Hero seat', { tableView: { menu: { kind: MENU_KIND.HERO, seat: 5 } } }),
-  tableState('P05-E', 'After an event: undo and quick input', {
-    changes: SEAT_4_BUST_CHANGES,
-    tableView: { lastEventId: AFTER_SEAT_4_BUST.eventId },
-  }),
-  tableState('P05-F', 'Press and hold: menu of a sit-out seat', { tableView: { menu: { kind: MENU_KIND.ALL, seat: 3 } } }),
-  tableState('P05-G', 'Edit of an event', { tableView: { editEventId: 2 } }),
-  tableState('P05-H', 'Change of the Hero seat', { changes: SEAT_4_BUST_CHANGES, tableView: { isChangingSeat: true } }),
-]);
-return Object.freeze({ tableChanges, SEAT_4_BUST_CHANGES, TABLE_PAGE_STATES });
 })());
 
 // ---- js/state-list-tournaments.js

@@ -146,28 +146,39 @@ describe('the test tasks and the test sets', () => {
     assert.equal(new Set(TEST_TASKS.map((task) => task.id)).size, TEST_TASKS.length);
   });
 
-  test('the sets "All tasks", "Path 2", and "Path 3" show; Path 1 and Path 4 wait for T05, T14, and T15', () => {
-    assert.deepEqual(availableTestSets().map((set) => set.name), ['All tasks', 'Path 2', 'Path 3']);
+  test('the sets "All tasks", "Path 1", "Path 2", and "Path 3" show; Path 4 waits for T14 and T15', () => {
+    assert.deepEqual(availableTestSets().map((set) => set.name), ['All tasks', 'Path 1', 'Path 2', 'Path 3']);
     assert.deepEqual(TEST_SETS.map((set) => set.name), ['All tasks', 'Path 1', 'Path 2', 'Path 3', 'Path 4']);
   });
 
   test('a path shows when a later card adds a test task for each of its tasks', () => {
-    const t05 = { ...TEST_TASKS[0], id: 'T05-table', taskId: 'T05' };
-    const names = availableTestSets([...TEST_TASKS, t05]).map((set) => set.name);
-    assert.deepEqual(names, ['All tasks', 'Path 1', 'Path 2', 'Path 3']);
-    const all = testTasksOfSet(findTestSet('all'), [t05, ...TEST_TASKS]);
-    assert.deepEqual(all.map((task) => task.taskId), [
-      'T01', 'T01', 'T02', 'M2-10-sheet', 'T03', 'T03', 'T04', 'T04', 'T05', 'T08', 'T08-cards', 'T09', 'T09', 'T09',
-      'T10', 'T10', 'T10', 'T10', 'T10', 'T11',
+    const withoutT05 = TEST_TASKS.filter((task) => task.taskId !== 'T05');
+    assert.deepEqual(availableTestSets(withoutT05).map((set) => set.name), ['All tasks', 'Path 2', 'Path 3']);
+    const t14 = { ...TEST_TASKS[0], id: 'T14-share', taskId: 'T14' };
+    const t15 = { ...TEST_TASKS[0], id: 'T15-share', taskId: 'T15' };
+    assert.deepEqual(availableTestSets([...TEST_TASKS, t14, t15]).map((set) => set.name), ['All tasks', 'Path 1', 'Path 2', 'Path 3', 'Path 4']);
+  });
+
+  test('"All tasks" has the 24 test tasks of P03 to P10, in the order of the PRD tasks', () => {
+    assert.deepEqual(testTasksOfSet(findTestSet('all')).map((task) => task.id), [
+      'T01-default', 'T01-buy-in-chips', 'T02-scan', 'M2-10-sheet', 'T03-structure', 'T03-not-in-structure', 'T04-next-level',
+      'T04-after-end', 'T05-setup', 'T06-bust', 'T06-seat-filled', 'T07-bar', 'T07-page', 'T08-fold', 'T08-cards',
+      'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records', 'T10-continuation-bar', 'T10-in-place',
+      'T10-shorthand', 'T10-past-hand', 'T11-snapshot',
     ]);
   });
 
-  test('"All tasks" has the 19 test tasks of P03, P04, and P06 to P10, in the order of the PRD tasks', () => {
-    assert.deepEqual(testTasksOfSet(findTestSet('all')).map((task) => task.id), [
-      'T01-default', 'T01-buy-in-chips', 'T02-scan', 'M2-10-sheet', 'T03-structure', 'T03-not-in-structure', 'T04-next-level',
-      'T04-after-end', 'T08-fold', 'T08-cards', 'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records',
-      'T10-continuation-bar', 'T10-in-place', 'T10-shorthand', 'T10-past-hand', 'T11-snapshot',
-    ]);
+  test('"Path 1" has its four tasks: T01, T02, T05, and T09 (main page, section 9.2)', () => {
+    assert.deepEqual(testTasksOfSet(findTestSet('path-1')).map((task) => task.id), ['T01-default', 'T02-scan', 'T05-setup', 'T09-example-1']);
+  });
+
+  test('the tasks of P05 start on P06, have no time limit, and stop when the player leaves P05', () => {
+    for (const task of TEST_TASKS.filter((candidate) => /^T0[567]$/.test(candidate.taskId))) {
+      assert.equal(task.startRoute.page, 'P06', task.id);
+      assert.equal(task.timeLimitSeconds, null, task.id);
+      assert.deepEqual(task.stopEvents, [APP_EVENT.TABLE_PAGE_LEFT], task.id);
+      assert.doesNotThrow(() => applyChanges(createSessionData(task.situationId), task.startChanges), task.id);
+    }
   });
 
   test('"Path 3" has T02 and T04 with "Next level" (main page, section 9.2; Part 1, section 7.2)', () => {
@@ -194,10 +205,9 @@ describe('the test tasks and the test sets', () => {
   });
 
   test('a task of the prototype is only in "All tasks"', () => {
-    const t05 = { ...TEST_TASKS[0], id: 'T05-table', taskId: 'T05' };
-    const path1 = testTasksOfSet(findTestSet('path-1'), [...TEST_TASKS, t05]);
+    const path1 = testTasksOfSet(findTestSet('path-1'));
     // T01 with a Buy-in and starting chips is only in "All tasks"; Path 1 has T01 with the default values.
-    assert.deepEqual(path1.map((task) => task.id), ['T01-default', 'T02-scan', 'T05-table', 'T09-example-1']);
+    assert.ok(!path1.some((task) => task.id === 'T01-buy-in-chips'));
   });
 
   test('T01 starts on P02 of the situation "Ended" and has no time limit (Part 1, section 7.2)', () => {
