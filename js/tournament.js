@@ -13,6 +13,7 @@
  * finds a missing item (M4-09-R10).
  */
 import { positionAfterButtonMove, positionBeforeButtonMove } from './positions.js';
+import { advanceHand, hasSeatRotation, undoAdvanceHand, withTablePositions } from './table-rules.js';
 import { blindsOf, findLevel } from './structure.js';
 import { CLOCK_STATUS } from './tournament-status.js';
 
@@ -103,8 +104,7 @@ export function undoLastOneTap(tournament) {
     return tournament;
   }
   return {
-    ...tournament,
-    heroPosition: moveHero(tournament, positionBeforeButtonMove),
+    ...moveButton(tournament, undoAdvanceHand, positionBeforeButtonMove),
     nextHandNumber: tournament.nextHandNumber - 1,
     records: tournament.records.slice(0, -1),
     counts: subtractCounts(tournament.counts, ONE_TAP_COUNT_CHANGES[lastRecord.kind]),
@@ -365,8 +365,7 @@ function createRecord(tournament, { kind, text, isImportant, isDraft, time }) {
 /** A new record of the current hand: the Button moves, and the bars of the last record close. */
 function afterNewRecord(tournament, record, countChange) {
   return {
-    ...tournament,
-    heroPosition: moveHero(tournament, positionAfterButtonMove),
+    ...moveButton(tournament, advanceHand, positionAfterButtonMove),
     nextHandNumber: tournament.nextHandNumber + 1,
     records: [...tournament.records, record],
     counts: addCounts(tournament.counts, countChange),
@@ -423,6 +422,18 @@ function subtractCounts(counts, change) {
     skipped: -change.skipped,
     pending: -change.pending,
   });
+}
+
+/**
+ * Moves the Button (M3-03-R2). A table with seats moves its Button seat and
+ * gives Hero's position (table-rules.js). A tournament with no seats moves
+ * Hero's position by its name.
+ */
+function moveButton(tournament, moveTable, movePosition) {
+  if (hasSeatRotation(tournament.table)) {
+    return withTablePositions({ ...tournament, table: moveTable(tournament.table) });
+  }
+  return { ...tournament, heroPosition: moveHero(tournament, movePosition) };
 }
 
 /** Hero's position stays unknown (null) until the player sets up the table. */
