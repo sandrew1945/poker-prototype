@@ -581,7 +581,7 @@ The prototype has no chat server and no second user. The friends, the friend req
 - The friend list (P13-A): the requests with "Accept", "Decline", and the key with three dots; the friends with the last message, the time, the unread count, and "Muted"; the two switches; and "Block list". A tap on a friend opens the chat. The chat of the newest message is at the top.
 - Press and hold on a friend, or the key with three dots of a request, opens the menu "Block" and "Report" (P13-C; P3-Q33). The menu of the browser does not open. "Block" asks first (P13-D). The person goes to the block list. The App does not tell the person.
 - "Report" opens the reasons and the details (P13-M). "Send report" needs a reason. The App then shows "Report received" and asks about a block (P13-N). The prototype has no operator: the report stays in the browser.
-- The block list (P13-O): "Unblock" gives the relation back. Dan77 was a friend before the block, so he goes back to the friend list. A blocked request goes back to the requests.
+- The block list (P13-O): "Unblock" gives the relation back. A friend goes back to the place in the friend list that the time of the last message gives (M7-01-R9). Dan77 was a friend before the block and has no chat, so he goes back to the end of the friend list. A blocked request goes back to the requests.
 - "+ Add friend" has the tabs "Nickname", "QR code", and "Invite link". "Find" finds a player only with the full nickname (M7-01-R3). Upper and lower case letters are the same. The sample player is Nina_P. "Nina", Dan77, and RiverKid give "No player has this nickname" (P13-E). The own nickname gives the message of P13-F. A friend gives "Leo88 is your friend already" (M7-01-R10).
 - "Send friend request" changes to "Request sent", and the key is not available. Nina_P does not accept in the prototype.
 - "QR code" shows the own code (P13-G). The code is a sample pattern, not a real QR code. "Scan a QR code" opens the scan view with a sample picture (P13-H). A tap on the picture simulates the scan: the panel of P13-J shows Nina_P with "Send friend request". The prototype does not use the camera and does not ask for the permission.
@@ -610,14 +610,15 @@ The prototype has no chat server and no second user. The friends, the friend req
 - The card in the chat shows the name of the tournament, the hole cards, the position, the Level and the blinds, the chips with the BB, the board, the result, and "View full record" (M7-04-R6). A hidden field "Tournament name and date" does not show (P14-C, M7-04-R6).
 - A card is a copy of the hand at the time of the send. A later change of the record does not change the card (M7-03-R9).
 - The stage of a card comes from the last clock sync before the hand and from the close of the registration and ITM (M7-03-R13). An item with no data does not show.
-- "View full record" of an own card opens the own P08 (M7-04-R8). If the player deleted the record, the App shows the card as the player sent it, with "Record deleted" (P14-F, M7-03-R14). The route is `#/P14/card-Mika-2`.
-- "View full record" of a card of a friend opens the full record that the player cannot change (P14-E, M7-04-R7). It has no control. On this card, "Hero" is the friend.
+- "View full record" of an own card opens the own P08 (M7-04-R8). If the player deleted the record, the App shows the card as the player sent it, with "Record deleted" (P14-F, M7-03-R14). In the chat with Mika, the route of the card of hand 19 is `#/P14/card-Mika-4`. In the state P14-F, it is `#/P14/card-Mika-2`.
+- "View full record" of a card of a friend opens the full record that the player cannot change (P14-E, M7-04-R7). It has no control. On this card, "Hero" is the friend. The chat with Mika starts with a card of Mika: its route is `#/P14/card-Mika-2`.
 - A card of a hand that waits for the parse shows only the context and "Parsing…", with "Queued · goes automatically" and "Cancel" (P14-A, M7-04-R9).
 
 ### Sample data of P13 and P14
 
 - The friends Mika, Leo88, Ana_R, and TomK, the request of RiverKid, and the blocked Dan77 come from the card POKER-22. The search finds Nina_P.
 - The drafts P13-A and P14-A give different chats with Mika. The chat of the sample data ends with the last message of P13-A ("I like the turn bet. Why no bet on the river?", 16:20, 2 unread). The tool "State list" puts the chats of P14-A, P14-B, P14-C, and P14-I in the place of the chat with Mika for these states.
+- The chat of the sample data starts with the card of Mika of P14-B ("I lost a big one. Look:" and the card). The draft gives 16:24, after the last message of P13-A. The chat has 16:10, because the messages show in the order of the time (M7-02-R3). Thus the player can open the card of a friend (P14-E) with no tool.
 - Leo88 has the card of hand 15 (P13-A: "You: Hand #15 · UTG · L4"). In the sample records, #15 is a one-tap fold. The card uses the side-pot hand of P08-J and P08-L as the record at the time of the send.
 - The friend card of Mika is QQ with no suits, all-in pre-flop, the board unknown, and a loss of 14,000 (35BB), in "City Open Day 1".
 
