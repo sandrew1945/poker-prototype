@@ -1,16 +1,19 @@
 /**
  * The table events of P05 ("Poker PRD Part 1", M3-02): a bust, a sit-out, a
- * player who left (the seat is empty), a seat that a new player filled, and a
- * player who is back in the seat. The player reports only a change of the
- * table. The seats, the rotation, and Hero's position follow (table-rules.js).
+ * player who left (the seat is empty), a seat that a new player filled, a
+ * player who is back in the seat, and a change of Hero's seat. The player
+ * reports only a change of the table. The seats, the rotation, and Hero's
+ * position follow (table-rules.js). A bust of Hero is not a table event: it
+ * shows the question of P03-E (M3-02-R11).
  *
  * The seat states of a table come from the seat states of its set-up and from
  * its events, in the order of the events. Thus an edit or a delete of an older
  * event gives the correct seats. An event changes the table from the time of
  * the event: the hands that the player recorded before do not change.
  *
- * Shape of an event: { id, kind, seat, time, beforeHandNumber }.
- * The table keeps { events, setupSeats: { emptySeats, sitOutSeats }, nextEventId }.
+ * Shape of an event: { id, kind, seat, time, beforeHandNumber }. A change of
+ * Hero's seat also has fromSeat: the old seat of Hero becomes empty.
+ * The table keeps { events, setupSeats: { heroSeat, emptySeats, sitOutSeats }, nextEventId }.
  * All functions are pure.
  */
 import { SEAT_STATE, withSeatState } from './table-rules.js';
@@ -22,6 +25,7 @@ export const TABLE_EVENT_KIND = Object.freeze({
   LEFT: 'left',
   SEAT_FILLED: 'seatFilled',
   BACK_IN_SEAT: 'backInSeat',
+  CHANGE_SEAT: 'changeSeat',
 });
 
 /** The seat state after each kind of event. */
@@ -31,13 +35,17 @@ const SEAT_STATE_AFTER = Object.freeze({
   [TABLE_EVENT_KIND.LEFT]: SEAT_STATE.EMPTY,
   [TABLE_EVENT_KIND.SEAT_FILLED]: SEAT_STATE.OCCUPIED,
   [TABLE_EVENT_KIND.BACK_IN_SEAT]: SEAT_STATE.OCCUPIED,
+  [TABLE_EVENT_KIND.CHANGE_SEAT]: SEAT_STATE.OCCUPIED,
 });
 
-/** The events of a seat menu for each seat state (M3-02-R12: one tap on an empty or a sit-out seat). */
+/**
+ * The events of a seat for each seat state (M3-02-R2, R12, A4). The first event is the event of one tap
+ * on an empty or a sit-out seat. A press and hold shows all of them (P05-F).
+ */
 const EVENT_KINDS_FOR_STATE = Object.freeze({
   [SEAT_STATE.OCCUPIED]: Object.freeze([TABLE_EVENT_KIND.BUST, TABLE_EVENT_KIND.SIT_OUT, TABLE_EVENT_KIND.LEFT]),
   [SEAT_STATE.EMPTY]: Object.freeze([TABLE_EVENT_KIND.SEAT_FILLED]),
-  [SEAT_STATE.SIT_OUT]: Object.freeze([TABLE_EVENT_KIND.BACK_IN_SEAT, TABLE_EVENT_KIND.BUST, TABLE_EVENT_KIND.LEFT]),
+  [SEAT_STATE.SIT_OUT]: Object.freeze([TABLE_EVENT_KIND.BACK_IN_SEAT, TABLE_EVENT_KIND.BUST]),
 });
 
 /**
@@ -66,7 +74,7 @@ export function eventKindsFor(seatState) {
 export function withSetupSeats(table) {
   return {
     ...table,
-    setupSeats: { emptySeats: [...listOf(table.emptySeats)], sitOutSeats: [...listOf(table.sitOutSeats)] },
+    setupSeats: { heroSeat: table.heroSeat, emptySeats: [...listOf(table.emptySeats)], sitOutSeats: [...listOf(table.sitOutSeats)] },
     events: [],
     nextEventId: 1,
   };
@@ -75,16 +83,16 @@ export function withSetupSeats(table) {
 /**
  * Adds an event. The seat gets the state of the event.
  * @param {object} table - the table
- * @param {{ kind: string, seat: number, time: string, beforeHandNumber: number }} event - the event
- * @returns {object} the new table, and the event with its ID in "lastEvent"
+ * @param {{ kind: string, seat: number, time: string, beforeHandNumber: number, fromSeat?: number }} event
+ *   the event; fromSeat only for a change of Hero's seat
+ * @returns {{ table: object, lastEvent: object }} the new table, and the event with its ID
  */
-export function addTableEvent(table, { kind, seat, time, beforeHandNumber }) {
+export function addTableEvent(table, { kind, seat, time, beforeHandNumber, fromSeat }) {
   const id = Number.isInteger(table.nextEventId) ? table.nextEventId : nextIdOf(listOf(table.events));
-  const event = { id, kind, seat, time, beforeHandNumber };
-  return {
-    table: withSeatState({ ...table, events: [...listOf(table.events), event], nextEventId: id + 1 }, seat, SEAT_STATE_AFTER[kind]),
-    lastEvent: event,
-  };
+  const event = kind === TABLE_EVENT_KIND.CHANGE_SEAT
+    ? { id, kind, seat, fromSeat, time, beforeHandNumber }
+    : { id, kind, seat, time, beforeHandNumber };
+  return { table: applyEvent({ ...table, events: [...listOf(table.events), event], nextEventId: id + 1 }, event), lastEvent: event };
 }
 
 /**
@@ -98,18 +106,17 @@ export function findTableEvent(table, eventId) {
 }
 
 /**
- * Changes the kind of an event (P05-G). The seats come again from the set-up and the events.
+ * Changes the time and the hand number of an event (P05-G, M3-02-R3). The seats do not change.
  * @param {object} table - the table
  * @param {number} eventId - the ID of the event
- * @param {string} kind - the new TABLE_EVENT_KIND value
- * @returns {object} the new table; the same table if the event or the kind is not known
+ * @param {{ time: string, beforeHandNumber: number }} details - the new values
+ * @returns {object} the new table; the same table if the event is not known
  */
-export function changeTableEvent(table, eventId, kind) {
-  if (!findTableEvent(table, eventId) || !isTableEventKind(kind)) {
+export function editTableEvent(table, eventId, { time, beforeHandNumber }) {
+  if (!findTableEvent(table, eventId)) {
     return table;
   }
-  const events = table.events.map((event) => (event.id === eventId ? { ...event, kind } : event));
-  return withEventSeats({ ...table, events });
+  return { ...table, events: table.events.map((event) => (event.id === eventId ? { ...event, time, beforeHandNumber } : event)) };
 }
 
 /**
@@ -140,9 +147,23 @@ export function recentEvents(table, seat = null) {
 
 /** The seats of the set-up, then each event in its order. */
 function withEventSeats(table) {
-  const setup = table.setupSeats ?? { emptySeats: [], sitOutSeats: [] };
-  const start = { ...table, emptySeats: [...listOf(setup.emptySeats)], sitOutSeats: [...listOf(setup.sitOutSeats)] };
-  return listOf(table.events).reduce((current, event) => withSeatState(current, event.seat, SEAT_STATE_AFTER[event.kind]), start);
+  const setup = table.setupSeats ?? { heroSeat: table.heroSeat, emptySeats: [], sitOutSeats: [] };
+  const start = {
+    ...table,
+    heroSeat: setup.heroSeat ?? table.heroSeat,
+    emptySeats: [...listOf(setup.emptySeats)],
+    sitOutSeats: [...listOf(setup.sitOutSeats)],
+  };
+  return listOf(table.events).reduce(applyEvent, start);
+}
+
+/** The seat of the event gets its state. A change of Hero's seat also empties the old seat (M3-02-R8). */
+function applyEvent(table, event) {
+  if (event.kind !== TABLE_EVENT_KIND.CHANGE_SEAT) {
+    return withSeatState(table, event.seat, SEAT_STATE_AFTER[event.kind]);
+  }
+  const left = withSeatState(table, event.fromSeat, SEAT_STATE.EMPTY);
+  return { ...withSeatState(left, event.seat, SEAT_STATE.OCCUPIED), heroSeat: event.seat };
 }
 
 function nextIdOf(events) {

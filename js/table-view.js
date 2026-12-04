@@ -4,10 +4,10 @@
  *
  * Shape: { setup, menu, lastEventId, editEventId, isChangingSeat }
  * - setup: the set-up of a table (P05-A, P05-C), or null for the events and
- *   the calibration (P05-B): { seatCount, step, heroSeat, buttonSeat, heroPosition,
- *   isPositionMode, emptySeats, sitOutSeats }. step is 1 ("Your seat"),
- *   2 ("Button seat"), or 3 ("Seat states"). isPositionMode: the player does
- *   not know the Button seat and selects Hero's position (P05-C).
+ *   the calibration (P05-B): { seatCount, step, heroSeat, buttonSeat,
+ *   emptySeats, sitOutSeats }. step is 1 ("Your seat"), 2 ("Button seat"), or
+ *   3 ("Seat states"). If the player does not know the Button seat, the
+ *   position of Hero gives the Button seat (M3-01-R4, P05-C).
  * - menu: the menu of a seat, or null: { kind, seat }. kind is "seat" (P05-B),
  *   "hero" (P05-D), or "all" (press and hold, P05-F).
  * - lastEventId: the event after which the page shows "Undo" and the hints (P05-E), or null.
@@ -22,7 +22,6 @@ export const SETUP_STEP = Object.freeze({ YOUR_SEAT: 1, BUTTON_SEAT: 2, SEAT_STA
 export const MENU_KIND = Object.freeze({ SEAT: 'seat', HERO: 'hero', ALL: 'all' });
 
 const EMPTY_VIEW = Object.freeze({ setup: null, menu: null, lastEventId: null, editEventId: null, isChangingSeat: false });
-const MAX_POSITION_LENGTH = 6;
 
 /**
  * Gives the page state of P05 with a value for each field.
@@ -44,8 +43,6 @@ export function createSetup(seatCount = DEFAULT_SEAT_COUNT) {
     step: SETUP_STEP.YOUR_SEAT,
     heroSeat: null,
     buttonSeat: null,
-    heroPosition: null,
-    isPositionMode: false,
     emptySeats: [],
     sitOutSeats: [],
   };
@@ -78,8 +75,6 @@ function isValidSetup(setup) {
   return (
     (setup.heroSeat === null || isSeat(setup.heroSeat)) &&
     (setup.buttonSeat === null || isSeat(setup.buttonSeat)) &&
-    (setup.heroPosition === null || (typeof setup.heroPosition === 'string' && setup.heroPosition.length <= MAX_POSITION_LENGTH)) &&
-    typeof setup.isPositionMode === 'boolean' &&
     Array.isArray(setup.emptySeats) &&
     setup.emptySeats.every(isSeat) &&
     Array.isArray(setup.sitOutSeats) &&

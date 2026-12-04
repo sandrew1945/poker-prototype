@@ -6,7 +6,7 @@ import {
   optionNameOf, positionOptionsOf, rotationSeats, SEAT_STATE, seatStateOf, undoAdvanceHand, withSeatState,
 } from '../js/table-rules.js';
 import {
-  addTableEvent, changeTableEvent, deleteTableEvent, findTableEvent, recentEvents, TABLE_EVENT_KIND, withSetupSeats,
+  addTableEvent, deleteTableEvent, editTableEvent, eventKindsFor, findTableEvent, recentEvents, TABLE_EVENT_KIND, withSetupSeats,
 } from '../js/table-events.js';
 
 /**
@@ -160,11 +160,28 @@ describe('table events (M3-02)', () => {
     assert.deepEqual(recentEvents(deleted).map((item) => item.id), [3, 2]);
   });
 
-  test('an edit changes the kind of an event and the seat', () => {
+  test('an edit changes the time and the hand number of an event, not the seats (P05-G)', () => {
     const { table: changed, lastEvent } = addTableEvent(table, event(TABLE_EVENT_KIND.SIT_OUT, 2));
-    const edited = changeTableEvent(changed, lastEvent.id, TABLE_EVENT_KIND.BUST);
-    assert.equal(seatStateOf(edited, 2), SEAT_STATE.EMPTY);
-    assert.equal(findTableEvent(edited, lastEvent.id).kind, TABLE_EVENT_KIND.BUST);
+    const edited = editTableEvent(changed, lastEvent.id, { time: '14:58', beforeHandNumber: 19 });
+    assert.deepEqual([findTableEvent(edited, lastEvent.id).time, findTableEvent(edited, lastEvent.id).beforeHandNumber], ['14:58', 19]);
+    assert.equal(seatStateOf(edited, 2), SEAT_STATE.SIT_OUT);
+  });
+
+  test('the events of each seat state: one tap on an empty or a sit-out seat, all events with a press and hold', () => {
+    assert.deepEqual(eventKindsFor(SEAT_STATE.OCCUPIED), [TABLE_EVENT_KIND.BUST, TABLE_EVENT_KIND.SIT_OUT, TABLE_EVENT_KIND.LEFT]);
+    assert.deepEqual(eventKindsFor(SEAT_STATE.EMPTY), [TABLE_EVENT_KIND.SEAT_FILLED]);
+    assert.deepEqual(eventKindsFor(SEAT_STATE.SIT_OUT), [TABLE_EVENT_KIND.BACK_IN_SEAT, TABLE_EVENT_KIND.BUST]);
+  });
+
+  test('a change of Hero seat: the old seat is empty, and the position comes from the new seat (M3-02-R8)', () => {
+    const withEmpty = addTableEvent(table, event(TABLE_EVENT_KIND.BUST, 4)).table;
+    const { table: moved, lastEvent } = addTableEvent(withEmpty, { ...event(TABLE_EVENT_KIND.CHANGE_SEAT, 4), fromSeat: 5 });
+    assert.equal(moved.heroSeat, 4);
+    assert.equal(seatStateOf(moved, 5), SEAT_STATE.EMPTY);
+    // Seat 5 is empty now: Hero in seat 4 is the last player before the Button (seat 6).
+    assert.equal(heroPositionOf(moved), 'CO');
+    const undone = deleteTableEvent(moved, lastEvent.id);
+    assert.deepEqual([undone.heroSeat, seatStateOf(undone, 4), seatStateOf(undone, 5)], [5, SEAT_STATE.EMPTY, SEAT_STATE.OCCUPIED]);
   });
 
   test('an event changes the table from its time: the next hand uses the new rotation', () => {
@@ -173,5 +190,75 @@ describe('table events (M3-02)', () => {
     const next = nextHandSeats(changed);
     assert.deepEqual([next.buttonSeat, next.smallBlindSeat, next.bigBlindSeat, next.playerCount], [6, 8, 9, 9]);
     assert.equal(nextHandSeats(advanceHand(changed)).bigBlindSeat, 1);
+  });
+});
+
+describe('acceptance examples of section 4.3 of Part 1 (M3-03)', () => {
+  /** The Button seat, the SB seat (null for a Dead SB), and the BB seat of the next hand. */
+  function handSeats(table) {
+    const hand = nextHandSeats(table);
+    return [hand.buttonSeat, hand.isSmallBlindDead ? null : hand.smallBlindSeat, hand.bigBlindSeat];
+  }
+
+  test('A1: 9 seats, Button seat 3, Hero seat 5: BB, then SB, then BTN', () => {
+    const table = setUpTable({ heroSeat: 5, buttonSeat: 3 });
+    assert.equal(heroPositionOf(table), 'BB');
+    assert.equal(heroPositionOf(advanceHand(table)), 'SB');
+    assert.equal(heroPositionOf(advanceHand(advanceHand(table))), 'BTN');
+  });
+
+  test('A2: 9 one-tap folds: Hero goes through all 9 positions and back to the start position', () => {
+    let table = setUpTable({ heroSeat: 5, buttonSeat: 3 });
+    const positions = [];
+    for (let hand = 0; hand < 9; hand += 1) {
+      positions.push(heroPositionOf(table));
+      table = advanceHand(table);
+    }
+    assert.deepEqual([...positions].sort(), ['BB', 'BTN', 'CO', 'HJ', 'LJ', 'SB', 'UTG', 'UTG+1', 'UTG+2']);
+    assert.equal(heroPositionOf(table), 'BB');
+  });
+
+  test('A3: after a bust of seat 4, the positions use the names of 8 players', () => {
+    const table = afterHandWithEmptySeat(setUpTable({ heroSeat: 5, buttonSeat: 6 }), 4);
+    assert.equal(nextHandSeats(table).playerCount, 8);
+    assert.deepEqual(positionOptionsOf(table), ['UTG', 'MP', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB']);
+  });
+
+  // A10 to A13: 6 seated players (seats 1 to 6). The last hand: BTN 1, SB 2, BB 3.
+  const sixPlayers = setUpTable({ seatCount: 6, heroSeat: 5, buttonSeat: 1 });
+
+  test('A10: a bust of the BB (seat 3): BB 4, no SB, Button 2; then BB 5, SB 4, the Button stays on seat 3', () => {
+    const lastHand = advanceHand(sixPlayers);
+    assert.deepEqual(handSeats(sixPlayers), [1, 2, 3]);
+    const afterBust = withSeatState(lastHand, 3, SEAT_STATE.EMPTY);
+    assert.deepEqual(handSeats(afterBust), [2, null, 4]);
+    const secondHand = advanceHand(afterBust);
+    assert.deepEqual(handSeats(secondHand), [3, 4, 5]);
+    assert.equal(nextHandSeats(secondHand).isButtonDead, true);
+    // A13: Hero in seat 5 is the BB of the second hand.
+    assert.equal(heroPositionOf(secondHand), 'BB');
+  });
+
+  test('A11: a bust of the SB (seat 2): BB 4, SB 3, the Button stays on the empty seat 2', () => {
+    const afterBust = withSeatState(advanceHand(sixPlayers), 2, SEAT_STATE.EMPTY);
+    assert.deepEqual(handSeats(afterBust), [2, 3, 4]);
+    assert.equal(nextHandSeats(afterBust).isButtonDead, true);
+  });
+
+  test('A12: a bust of the BTN (seat 1): BB 4, SB 3, Button 2', () => {
+    const afterBust = withSeatState(advanceHand(sixPlayers), 1, SEAT_STATE.EMPTY);
+    assert.deepEqual(handSeats(afterBust), [2, 3, 4]);
+    assert.equal(nextHandSeats(afterBust).isButtonDead, false);
+  });
+
+  test('A13: no player is the BB two times in a row after a bust', () => {
+    let table = withSeatState(advanceHand(sixPlayers), 3, SEAT_STATE.EMPTY);
+    let lastBigBlind = 3;
+    for (let hand = 0; hand < 6; hand += 1) {
+      const { bigBlindSeat } = nextHandSeats(table);
+      assert.notEqual(bigBlindSeat, lastBigBlind);
+      lastBigBlind = bigBlindSeat;
+      table = advanceHand(table);
+    }
   });
 });
