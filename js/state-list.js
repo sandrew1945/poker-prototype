@@ -34,7 +34,7 @@ import { CLOCK_STATUS, SITUATION_ID } from './situations.js';
 import { AUTOMATIC_CHANGE_STATE, CLOCK_PAGE_STATES, STRUCTURE_ENDED_CHANGES } from './state-list-clock.js';
 import { HAND_DETAIL_STATES } from './state-list-hand-detail.js';
 import { HAND_LIST_AND_CHIPS_STATES } from './state-list-hands-chips.js';
-import { TABLE_PAGE_STATES } from './state-list-table.js';
+import { SEAT_4_BUST_CHANGES, TABLE_PAGE_STATES, TEN_SEATS_CHANGES } from './state-list-table.js';
 import { TOURNAMENT_PAGE_STATES } from './state-list-tournaments.js';
 import { RECORD_KIND } from './tournament.js';
 
@@ -184,12 +184,9 @@ export const STATE_LIST = deepFreeze([
   p07State('P07-H', 'BB not known', newDraft('AKo b4000'), {
     changes: [{ path: 'tournament.clock.status', value: CLOCK_STATUS.NOT_SYNCED }],
   }),
-  p07State('P07-E', 'Position keys for 8 players', newDraft('KQs r2.5bb MP c'), {
-    changes: [{ path: 'tournament.playerCount', value: 8 }],
-  }),
-  p07State('P07-F', 'Position keys for 10 players', newDraft('QQ r1k MP3 c'), {
-    changes: [{ path: 'tournament.playerCount', value: 10 }],
-  }),
+  // The number of players comes from the table: seat 4 is empty (8 players), or the table has 10 seats (P07-E, P07-F).
+  p07State('P07-E', 'Position keys for 8 players', newDraft('KQs r2.5bb MP c'), { changes: SEAT_4_BUST_CHANGES }),
+  p07State('P07-F', 'Position keys for 10 players', newDraft('QQ r1k MP3 c'), { changes: TEN_SEATS_CHANGES }),
   p07State('P07-I', 'Past hand', { kind: LISTED_DRAFT_KIND.PAST_HAND, time: HAND_28_TIME, text: 'QQ r1k BTN c' }),
   p07State('P07-J', 'Past hand: selection of the record before it', {
     kind: LISTED_DRAFT_KIND.PAST_HAND,

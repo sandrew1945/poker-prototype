@@ -12920,8 +12920,8 @@ __builtModules.set("js/state-list-table.js", (() => {
 const { deepFreeze } = __builtModules.get("js/data-utils.js");
 const { createRoute } = __builtModules.get("js/navigation.js");
 const { createSessionData, SITUATION_ID } = __builtModules.get("js/situations.js");
-const { addTableEvent, deleteTableEvent, TABLE_EVENT_KIND } = __builtModules.get("js/table-events.js");
-const { blindsForButton, withTablePositions } = __builtModules.get("js/table-rules.js");
+const { addTableEvent, deleteTableEvent, TABLE_EVENT_KIND, withSetupSeats } = __builtModules.get("js/table-events.js");
+const { blindsForButton, createEmptyTable, withTablePositions } = __builtModules.get("js/table-rules.js");
 const { MENU_KIND, SETUP_STEP } = __builtModules.get("js/table-view.js");
 /**
  * The states of the page P05 (Table and position) for the tool "State list":
@@ -12977,6 +12977,16 @@ const SEAT_7_EMPTY_CHANGES = deepFreeze((() => {
   return tableChanges(withTablePositions({ ...tournament, table: withButton }));
 })());
 
+/**
+ * The data changes of the state P07-F: a table with 10 seats, all occupied, Hero in seat 5, and the
+ * Button in seat 6. The position keys then have 10 keys (draft P07-F).
+ */
+const TEN_SEATS_CHANGES = deepFreeze((() => {
+  const tournament = createSessionData(SITUATION_ID.IN_PROGRESS).tournament;
+  const seats = withSetupSeats({ ...createEmptyTable(10), isSet: true, heroSeat: 5 });
+  return tableChanges(withTablePositions({ ...tournament, table: { ...seats, lastBlinds: blindsForButton(seats, 6) } }));
+})());
+
 function tableState(stateId, name, { situationId = SITUATION_ID.IN_PROGRESS, changes = [], tableView = {} } = {}) {
   return { stateId, name, group: 'P05', route: P05, situationId, conditions: {}, changes, tableView };
 }
@@ -13004,7 +13014,7 @@ const TABLE_PAGE_STATES = deepFreeze([
   tableState('P05-G', 'Edit of an event', { tableView: { editEventId: 2 } }),
   tableState('P05-H', 'Change of the Hero seat', { changes: SEAT_4_BUST_CHANGES, tableView: { isChangingSeat: true } }),
 ]);
-return Object.freeze({ tableChanges, SEAT_4_BUST_CHANGES, SEAT_7_EMPTY_CHANGES, TABLE_PAGE_STATES });
+return Object.freeze({ tableChanges, SEAT_4_BUST_CHANGES, SEAT_7_EMPTY_CHANGES, TEN_SEATS_CHANGES, TABLE_PAGE_STATES });
 })());
 
 // ---- js/session-plan.js
@@ -14781,7 +14791,7 @@ const { CLOCK_STATUS, SITUATION_ID } = __builtModules.get("js/situations.js");
 const { AUTOMATIC_CHANGE_STATE, CLOCK_PAGE_STATES, STRUCTURE_ENDED_CHANGES } = __builtModules.get("js/state-list-clock.js");
 const { HAND_DETAIL_STATES } = __builtModules.get("js/state-list-hand-detail.js");
 const { HAND_LIST_AND_CHIPS_STATES } = __builtModules.get("js/state-list-hands-chips.js");
-const { TABLE_PAGE_STATES } = __builtModules.get("js/state-list-table.js");
+const { SEAT_4_BUST_CHANGES, TABLE_PAGE_STATES, TEN_SEATS_CHANGES } = __builtModules.get("js/state-list-table.js");
 const { TOURNAMENT_PAGE_STATES } = __builtModules.get("js/state-list-tournaments.js");
 const { RECORD_KIND } = __builtModules.get("js/tournament.js");
 /**
@@ -14958,12 +14968,9 @@ const STATE_LIST = deepFreeze([
   p07State('P07-H', 'BB not known', newDraft('AKo b4000'), {
     changes: [{ path: 'tournament.clock.status', value: CLOCK_STATUS.NOT_SYNCED }],
   }),
-  p07State('P07-E', 'Position keys for 8 players', newDraft('KQs r2.5bb MP c'), {
-    changes: [{ path: 'tournament.playerCount', value: 8 }],
-  }),
-  p07State('P07-F', 'Position keys for 10 players', newDraft('QQ r1k MP3 c'), {
-    changes: [{ path: 'tournament.playerCount', value: 10 }],
-  }),
+  // The number of players comes from the table: seat 4 is empty (8 players), or the table has 10 seats (P07-E, P07-F).
+  p07State('P07-E', 'Position keys for 8 players', newDraft('KQs r2.5bb MP c'), { changes: SEAT_4_BUST_CHANGES }),
+  p07State('P07-F', 'Position keys for 10 players', newDraft('QQ r1k MP3 c'), { changes: TEN_SEATS_CHANGES }),
   p07State('P07-I', 'Past hand', { kind: LISTED_DRAFT_KIND.PAST_HAND, time: HAND_28_TIME, text: 'QQ r1k BTN c' }),
   p07State('P07-J', 'Past hand: selection of the record before it', {
     kind: LISTED_DRAFT_KIND.PAST_HAND,

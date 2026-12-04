@@ -12,8 +12,8 @@
 import { deepFreeze } from './data-utils.js';
 import { createRoute } from './navigation.js';
 import { createSessionData, SITUATION_ID } from './situations.js';
-import { addTableEvent, deleteTableEvent, TABLE_EVENT_KIND } from './table-events.js';
-import { blindsForButton, withTablePositions } from './table-rules.js';
+import { addTableEvent, deleteTableEvent, TABLE_EVENT_KIND, withSetupSeats } from './table-events.js';
+import { blindsForButton, createEmptyTable, withTablePositions } from './table-rules.js';
 import { MENU_KIND, SETUP_STEP } from './table-view.js';
 
 const P05 = createRoute('P05');
@@ -56,6 +56,16 @@ export const SEAT_7_EMPTY_CHANGES = deepFreeze((() => {
   const table = deleteTableEvent(tournament.table, filledEvent.id);
   const withButton = { ...table, lastBlinds: blindsForButton(table, tournament.table.buttonSeat) };
   return tableChanges(withTablePositions({ ...tournament, table: withButton }));
+})());
+
+/**
+ * The data changes of the state P07-F: a table with 10 seats, all occupied, Hero in seat 5, and the
+ * Button in seat 6. The position keys then have 10 keys (draft P07-F).
+ */
+export const TEN_SEATS_CHANGES = deepFreeze((() => {
+  const tournament = createSessionData(SITUATION_ID.IN_PROGRESS).tournament;
+  const seats = withSetupSeats({ ...createEmptyTable(10), isSet: true, heroSeat: 5 });
+  return tableChanges(withTablePositions({ ...tournament, table: { ...seats, lastBlinds: blindsForButton(seats, 6) } }));
 })());
 
 function tableState(stateId, name, { situationId = SITUATION_ID.IN_PROGRESS, changes = [], tableView = {} } = {}) {
