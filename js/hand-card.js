@@ -28,7 +28,7 @@
 import { deepCopy, isObject } from './data-utils.js';
 import { STAGE_MILESTONE } from './hand-card-labels.js';
 import { isValidShownFields, withShownFields } from './share-fields.js';
-import { findStandardRecord, resolveStandardRecord } from './hand-record.js';
+import { resolveStandardRecord, standardRecordOf } from './hand-record.js';
 import { milestonesOf } from './milestones.js';
 import { clockTimeText, minutesOf } from './structure.js';
 import { findRecord } from './tournament.js';
@@ -75,7 +75,7 @@ export function handCardFromRecord(record, tournament, { isTournamentNameShown =
   if (!isShareableRecord(record)) {
     throw new RangeError(`The record ${record.handNumber} has no content to share.`);
   }
-  const standard = findStandardRecord(record.text);
+  const standard = standardRecordOf(record);
   const { context } = record;
   return {
     handNumber: record.handNumber,

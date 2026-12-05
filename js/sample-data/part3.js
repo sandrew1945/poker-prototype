@@ -9,6 +9,7 @@
  * to -4 and P12-stage-review-v2-1 to -4 with no change. They are examples, not
  * output of an AI model. The prototype has no AI service.
  */
+import { SAMPLE_REF } from './sample-refs.js';
 
 /** The blinds of a Level of the sample structure (Ante = BB). */
 function blinds(smallBlind, bigBlind) {
@@ -110,8 +111,8 @@ const OTHER_ENDED_TOURNAMENTS = {
       { time: '22:30', levelId: 'L19', chips: 180000 },
     ],
     keyHands: [
-      { handNumber: 81, time: '22:35', position: 'BTN', text: 'K♠K♥ ai', net: -180000 },
-      { handNumber: 77, time: '22:05', position: 'CO', text: 'A♦Q♦ ai', net: 325000 },
+      { handNumber: 81, time: '22:35', position: 'BTN', text: 'K♠K♥ ai', net: -180000, sampleRef: SAMPLE_REF.MAIN_EVENT_HAND_81 },
+      { handNumber: 77, time: '22:05', position: 'CO', text: 'A♦Q♦ ai', net: 325000, sampleRef: SAMPLE_REF.MAIN_EVENT_HAND_77 },
       { handNumber: 52, time: '18:45', position: 'BB', text: '99', isImportant: true },
     ],
   },
@@ -380,10 +381,13 @@ export const PART3 = {
       { time: '23:05', levelId: 'L18', chips: 310000 },
     ],
     keyHands: [
-      { handNumber: 102, time: '23:18', levelId: 'L18', position: 'HJ', text: 'A♦J♦ ai', net: -310000 },
-      { handNumber: 89, time: '22:36', levelId: 'L17', position: 'CO', text: 'A♣K♣ ai', net: 298000 },
-      { handNumber: 71, time: '21:02', levelId: 'L14', position: 'SB', text: 'JJ', isImportant: true, net: -38000 },
-      { handNumber: 44, time: '18:32', levelId: 'L9', position: 'BTN', text: 'A♥Q♥ ai', net: 43000 },
+      { handNumber: 102, time: '23:18', levelId: 'L18', position: 'HJ', text: 'A♦J♦ ai', net: -310000, sampleRef: SAMPLE_REF.ENDED_HAND_102 },
+      { handNumber: 89, time: '22:36', levelId: 'L17', position: 'CO', text: 'A♣K♣ ai', net: 298000, sampleRef: SAMPLE_REF.ENDED_HAND_89 },
+      {
+        handNumber: 71, time: '21:02', levelId: 'L14', position: 'SB', text: 'JJ', isImportant: true, net: -38000,
+        sampleRef: SAMPLE_REF.ENDED_HAND_71,
+      },
+      { handNumber: 44, time: '18:32', levelId: 'L9', position: 'BTN', text: 'A♥Q♥ ai', net: 43000, sampleRef: SAMPLE_REF.ENDED_HAND_44 },
       { handNumber: 22, time: '16:05', levelId: 'L5', position: 'MP2', text: 'QQ ai', isImportant: true, isDraft: true, net: null },
     ],
     /**

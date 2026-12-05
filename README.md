@@ -345,6 +345,7 @@ Each control saves at once. Each tap is one user action.
 
 - The prototype has no AI parse and no hand evaluator. The file `js/sample-data/standard-records.js` has the standard record of each text that the drafts of P08 show, of the example hands 1, 2, and 3 of section 4.3, of the completed Draft #26 (M4-10-A5), and of "72o f".
 - A hand whose text is in the file shows its standard record. Example: the hand that a player saves with the text of example hand 1 shows the standard record of example hand 1.
+- The standard records of the key hands of P18 and P19 are not for a typed text. They apply only to their sample records (see "Sample data of P18 and P19").
 - A hand whose text is not in the file shows the page of P08-G with the mark "To parse". With a network, the line "The prototype has no parse for this text." takes the place of the network text.
 - Without network, a hand with the mark "To parse" shows the page of P08-G.
 - The drafts P08-J to P08-N use the hands #15, #9, #17, #10, and #7 with showdowns. In the sample data these hands are other records. The tool "State list" puts the records of the drafts in their place only for these states.
@@ -777,6 +778,8 @@ The route has the ID of the ended tournament, for example `#/P18/tournament-2026
 - The situation "Ended" has the tournament "2026-11-28 MTT NLH" of the drafts: 14:00 to 23:20, L1 to L18, records #1 to #102, 12 chip snapshots, registration closed at 16:00 (end of L4), ITM at 21:10 (L14), the last clock sync of 23:02 (412 entries, 54 places paid, 9 players left, average stack 915,556), and the stage reviews of 15:30 and 17:06.
 - The AI summary of P18-B (23:41) and the message of P19-B (23:44) are the texts of the drafts with no change. The conditions come from the data.
 - The key hands #102, #89, #71, and #44 have a standard record with the hole cards, the all-in, and the net of the drafts. Each other value of these records is "Unknown". #22 keeps its record of Part 2.
+- The key hands #81 and #77 of "Main Event Day 1" have parse facts with the nets of the draft P19-C (`js/sample-data/records.js`).
+- These standard records and parse facts have a sample reference (`js/sample-data/sample-refs.js`). They apply only to their sample record, while its text does not change. A hand that the player types with the same text, for example "JJ", gets no values of a key hand. It waits for the parse, as each text with no standard record.
 - Two sample texts changed, so that the key hands are the key hands of the drafts: #96 is a call of a large river bet with second pair, as the AI summary says, and the example text of #62 and #66 has no all-in.
 - The drafts give an unexplained difference of −38,400 in 11 intervals for this tournament. The late sample records have no known net, so the reconciliation of P10 gives a different total. P18 shows the values of the drafts while the chip snapshots of the sample tournament do not change (the card POKER-36: the values of the data part of this tournament are sample data).
 - "2026-11-20 MTT NLH" (P18-H, P19-H) and "Main Event Day 1" (P19-C) have the values of their drafts only in their listed states. In these states, the other tournament is the tournament of the session, so that its key hands open P08. The list of P02 still has "2026-11-28 MTT NLH".

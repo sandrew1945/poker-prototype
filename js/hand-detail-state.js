@@ -21,8 +21,8 @@ import {
   PANEL_KIND, REVIEW_TARGET,
 } from './hand-detail-view.js';
 import {
-  actionHasAmount, findField, findStandardRecord, isHandOver, MISSING_ITEM, missingItemsOf, OUTCOME,
-  resolveStandardRecord, withActionEdit, withCardEdit, withContextEdit, withNet, withReading, withResult,
+  actionHasAmount, findField, isHandOver, MISSING_ITEM, missingItemsOf, OUTCOME, resolveStandardRecord,
+  standardRecordOf, withActionEdit, withCardEdit, withContextEdit, withNet, withReading, withResult,
 } from './hand-record.js';
 import { openHandReview } from './hand-review-state.js';
 import { createRoute, popRoute, pushRoute } from './navigation.js';
@@ -468,7 +468,7 @@ function locate(state, handNumber) {
 
 function resolvedOf(state, handNumber) {
   const located = locate(state, handNumber);
-  const standard = located ? findStandardRecord(located.record.text) : null;
+  const standard = located ? standardRecordOf(located.record) : null;
   return standard ? resolveStandardRecord(standard, located.record) : null;
 }
 
@@ -508,7 +508,7 @@ function changeRecord(state, handNumber, change) {
 
 /** A Draft that has no more missing items after a change in place is no longer a Draft (M4-09-R10, M4-10-R8). */
 function completeIfNoMissingItems(record) {
-  const standard = findStandardRecord(record.text);
+  const standard = standardRecordOf(record);
   if (!record.isDraft || !standard || missingItemsOf(standard, record).length > 0) {
     return record;
   }

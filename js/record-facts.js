@@ -9,7 +9,7 @@
  * Sources: "Poker PRD Part 2", M4-10-R1, R4 (missing items), M5-03-R1, R2, R7
  * (the ledger), and M5-04-R4 (a hand with content).
  */
-import { editsOf, findStandardRecord, MISSING_ITEM, resolveStandardRecord } from './hand-record.js';
+import { editsOf, findBySampleRef, MISSING_ITEM, resolveStandardRecord, standardRecordOf } from './hand-record.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { RECORD_KIND } from './tournament.js';
 
@@ -31,14 +31,25 @@ export function hasContent(record) {
 }
 
 /**
- * Finds the parse facts of a sample text that has no standard record.
+ * Finds the parse facts of a sample text that has no standard record. Parse facts with a sample reference belong
+ * to one sample record only (parseFactsOf), so this function does not give them.
  * @param {string} text - the text of the record
  * @param {object[]} [facts] - the parse facts
  * @returns {object | null} the facts, or null
  */
 export function findParseFacts(text, facts = SAMPLE_DATA.parseFacts) {
   const trimmed = typeof text === 'string' ? text.trim() : '';
-  return trimmed ? facts.find((candidate) => candidate.text === trimmed) ?? null : null;
+  return trimmed ? facts.find((candidate) => !candidate.sampleRef && candidate.text === trimmed) ?? null : null;
+}
+
+/**
+ * Finds the parse facts of a record of a tournament: the facts of its sample reference, else the facts of its text.
+ * @param {object} record - the record
+ * @param {object[]} [facts] - the parse facts
+ * @returns {object | null} the facts, or null
+ */
+export function parseFactsOf(record, facts = SAMPLE_DATA.parseFacts) {
+  return findBySampleRef(record, facts) ?? findParseFacts(record.text, facts);
 }
 
 /**
@@ -48,11 +59,11 @@ export function findParseFacts(text, facts = SAMPLE_DATA.parseFacts) {
  * @returns {string[] | null} the texts; null when the prototype does not know them (no parse)
  */
 export function missingItemTextsOf(record) {
-  const standard = findStandardRecord(record.text);
+  const standard = standardRecordOf(record);
   if (standard) {
     return resolveStandardRecord(standard, record).missingItems.map((item) => MISSING_ITEM_TEXTS[item]);
   }
-  const facts = findParseFacts(record.text);
+  const facts = parseFactsOf(record);
   return facts && facts.missingItemTexts ? [...facts.missingItemTexts] : null;
 }
 
@@ -69,11 +80,11 @@ export function knownNetOf(record) {
   if (edits.net !== null) {
     return { net: edits.net, isUnsure: false };
   }
-  const standard = findStandardRecord(record.text);
+  const standard = standardRecordOf(record);
   if (standard) {
     return standardNet(resolveStandardRecord(standard, record));
   }
-  const facts = findParseFacts(record.text);
+  const facts = parseFactsOf(record);
   return facts && Number.isFinite(facts.net) ? { net: facts.net, isUnsure: Boolean(facts.isNetUnsure) } : null;
 }
 

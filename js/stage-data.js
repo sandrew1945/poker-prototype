@@ -22,7 +22,7 @@
 import { reconcile, snapshotBigBlind } from './chips.js';
 import { isObject } from './data-utils.js';
 import { countStatistics, percentOf } from './hand-list-model.js';
-import { ACTION_TYPE, findStandardRecord, resolveStandardRecord } from './hand-record.js';
+import { ACTION_TYPE, resolveStandardRecord, standardRecordOf } from './hand-record.js';
 import { milestonesOf } from './milestones.js';
 import { knownNetOf, hasContent } from './record-facts.js';
 import {
@@ -393,7 +393,7 @@ function intervalsInside(tournament, snapshots) {
 }
 
 function hasAllIn(record) {
-  const standard = findStandardRecord(record.text);
+  const standard = standardRecordOf(record);
   if (standard) {
     const resolved = resolveStandardRecord(standard, record);
     return resolved.streets.some((street) => street.actions.some((action) => action.type === ACTION_TYPE.ALL_IN));

@@ -163,6 +163,16 @@ export function countRecords(records) {
   );
 }
 
+/**
+ * Gives the field "sampleRef" of a sample record that has its own sample values: a key hand of the drafts of P18
+ * and P19 (sample-data/sample-refs.js). A different record gets no field, so its shape does not change.
+ * @param {string | null | undefined} sampleRef - the reference, or no reference
+ * @returns {{ sampleRef?: string }} the field, or an empty object
+ */
+export function sampleRefField(sampleRef) {
+  return sampleRef ? { sampleRef } : {};
+}
+
 function newPlayerData() {
   const social = createSocialData({ hasSampleFriends: false, cardTournament: null });
   return { account: null, tournament: null, pastTournaments: [], social, share: createShareData(social) };
@@ -410,6 +420,7 @@ function lateRows() {
       text: sourceHand.text ?? (isHand ? exampleTexts[handNumber % exampleTexts.length] : ''),
       isDraft,
       isImportant: Boolean(sourceHand.isImportant),
+      sampleRef: sourceHand.sampleRef ?? null,
     });
   }
   return rows;
@@ -440,6 +451,7 @@ function interpolateTime(anchors, handNumber) {
 function buildRecord(row, structure, snapshots) {
   const level = levelAtTime(structure, SAMPLE_DATA.part1.tournament.startTime, row.time);
   return {
+    ...sampleRefField(row.sampleRef),
     handNumber: row.handNumber,
     kind: row.kind,
     text: row.text ?? '',

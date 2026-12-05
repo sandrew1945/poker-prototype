@@ -51,17 +51,49 @@ const MISSING_ITEM_ORDER = Object.freeze([MISSING_ITEM.HOLE_CARDS, MISSING_ITEM.
 const AMOUNT_TYPES = Object.freeze([ACTION_TYPE.CALL, ACTION_TYPE.BET, ACTION_TYPE.RAISE_TO, ACTION_TYPE.RAISE_BY, ACTION_TYPE.ALL_IN]);
 
 /**
- * Finds the standard record of a shorthand text: the "parse" of the prototype.
+ * Finds the standard record of a shorthand text: the "parse" of the prototype. A standard record with a sample
+ * reference belongs to one sample record only (standardRecordOf), so this function does not give it.
  * @param {string} text - the text of the record
  * @param {object[]} [records] - the standard records
  * @returns {object | null} the standard record, or null if the sample data have none for the text
  */
 export function findStandardRecord(text, records = SAMPLE_DATA.standardRecords) {
-  const trimmed = typeof text === 'string' ? text.trim() : '';
+  const trimmed = trimmedText(text);
   if (!trimmed) {
     return null;
   }
-  return records.find((record) => record.text === trimmed) ?? null;
+  return records.find((record) => !record.sampleRef && record.text === trimmed) ?? null;
+}
+
+/**
+ * Finds the standard record of a record of a tournament: the standard record of its sample reference, else the
+ * standard record of its text (findStandardRecord).
+ * @param {object} record - the record
+ * @param {object[]} [records] - the standard records
+ * @returns {object | null} the standard record, or null if the sample data have none for the record
+ */
+export function standardRecordOf(record, records = SAMPLE_DATA.standardRecords) {
+  return findBySampleRef(record, records) ?? findStandardRecord(record.text, records);
+}
+
+/**
+ * Finds the sample entry (a standard record or parse facts) of a sample record (sample-data/sample-refs.js). The
+ * entry applies only while the text of the record is the text of the entry: after a change of the text, the record
+ * gets the parse of its new text.
+ * @param {object} record - the record
+ * @param {object[]} entries - the entries; an entry has a text and an optional sampleRef
+ * @returns {object | null} the entry, or null if the record has no sample reference or a different text
+ */
+export function findBySampleRef(record, entries) {
+  if (!record || !record.sampleRef) {
+    return null;
+  }
+  const trimmed = trimmedText(record.text);
+  return entries.find((entry) => entry.sampleRef === record.sampleRef && entry.text === trimmed) ?? null;
+}
+
+function trimmedText(text) {
+  return typeof text === 'string' ? text.trim() : '';
 }
 
 /**
@@ -267,7 +299,7 @@ export function isHandOver(record, tournament) {
   if (tournament.status === TOURNAMENT_STATUS.ENDED || hasNewerRecord(record, tournament)) {
     return true;
   }
-  const standard = findStandardRecord(record.text);
+  const standard = standardRecordOf(record);
   if (!standard) {
     return false;
   }

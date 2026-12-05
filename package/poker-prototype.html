@@ -7612,8 +7612,9 @@ const CONDITIONS = deepFreeze([
     id: CONDITION_ID.AI_RESULT,
     name: 'AI result',
     description:
-      'Simulates the result of an AI request on P11 and P12 after the short wait: the sample result (P11-B, P12-B), ' +
-      'not sufficient data (P11-E, P12-F), a failure (P11-G, P12-I), or the limit of the wait (P11-F, P12-H).',
+      'Simulates the result of an AI request on P11, P12, P18, and P19 after the short wait: the sample result ' +
+      '(P11-B, P12-B, P18-B, P19-B), not sufficient data (P11-E, P12-F, P18-H, P19-H), a failure (P11-G, P12-I, ' +
+      'P18-F, P19-F), or the limit of the wait (P11-F, P12-H, P18-E, P19-E).',
     values: [
       { id: AI_RESULT.RESULT, label: 'Result' },
       { id: AI_RESULT.NOT_ENOUGH_DATA, label: 'Not sufficient data' },
@@ -8922,8 +8923,28 @@ const PART2 = {
 return Object.freeze({ PART2 });
 })());
 
+// ---- js/sample-data/sample-refs.js
+__builtModules.set("js/sample-data/sample-refs.js", (() => {
+/**
+ * The references of the sample records that have their own sample values: the key hands of the drafts of P18 and
+ * P19 (card POKER-36). A standard record (standard-records.js) or parse facts (records.js) with a reference apply
+ * only to the sample record with the same reference and the same text (hand-record.js, standardRecordOf). A record
+ * that the player types has no reference. Thus a typed text such as "JJ" never gets the values of a key hand.
+ */
+const SAMPLE_REF = Object.freeze({
+  ENDED_HAND_102: 'tournament-2026-11-28#102',
+  ENDED_HAND_89: 'tournament-2026-11-28#89',
+  ENDED_HAND_71: 'tournament-2026-11-28#71',
+  ENDED_HAND_44: 'tournament-2026-11-28#44',
+  MAIN_EVENT_HAND_81: 'main-event-day-1#81',
+  MAIN_EVENT_HAND_77: 'main-event-day-1#77',
+});
+return Object.freeze({ SAMPLE_REF });
+})());
+
 // ---- js/sample-data/part3.js
 __builtModules.set("js/sample-data/part3.js", (() => {
+const { SAMPLE_REF } = __builtModules.get("js/sample-data/sample-refs.js");
 /**
  * The sample data of "Poker PRD Part 3 - AI Review, Friends, and Export".
  *
@@ -9036,8 +9057,8 @@ const OTHER_ENDED_TOURNAMENTS = {
       { time: '22:30', levelId: 'L19', chips: 180000 },
     ],
     keyHands: [
-      { handNumber: 81, time: '22:35', position: 'BTN', text: 'K♠K♥ ai', net: -180000 },
-      { handNumber: 77, time: '22:05', position: 'CO', text: 'A♦Q♦ ai', net: 325000 },
+      { handNumber: 81, time: '22:35', position: 'BTN', text: 'K♠K♥ ai', net: -180000, sampleRef: SAMPLE_REF.MAIN_EVENT_HAND_81 },
+      { handNumber: 77, time: '22:05', position: 'CO', text: 'A♦Q♦ ai', net: 325000, sampleRef: SAMPLE_REF.MAIN_EVENT_HAND_77 },
       { handNumber: 52, time: '18:45', position: 'BB', text: '99', isImportant: true },
     ],
   },
@@ -9306,10 +9327,13 @@ const PART3 = {
       { time: '23:05', levelId: 'L18', chips: 310000 },
     ],
     keyHands: [
-      { handNumber: 102, time: '23:18', levelId: 'L18', position: 'HJ', text: 'A♦J♦ ai', net: -310000 },
-      { handNumber: 89, time: '22:36', levelId: 'L17', position: 'CO', text: 'A♣K♣ ai', net: 298000 },
-      { handNumber: 71, time: '21:02', levelId: 'L14', position: 'SB', text: 'JJ', isImportant: true, net: -38000 },
-      { handNumber: 44, time: '18:32', levelId: 'L9', position: 'BTN', text: 'A♥Q♥ ai', net: 43000 },
+      { handNumber: 102, time: '23:18', levelId: 'L18', position: 'HJ', text: 'A♦J♦ ai', net: -310000, sampleRef: SAMPLE_REF.ENDED_HAND_102 },
+      { handNumber: 89, time: '22:36', levelId: 'L17', position: 'CO', text: 'A♣K♣ ai', net: 298000, sampleRef: SAMPLE_REF.ENDED_HAND_89 },
+      {
+        handNumber: 71, time: '21:02', levelId: 'L14', position: 'SB', text: 'JJ', isImportant: true, net: -38000,
+        sampleRef: SAMPLE_REF.ENDED_HAND_71,
+      },
+      { handNumber: 44, time: '18:32', levelId: 'L9', position: 'BTN', text: 'A♥Q♥ ai', net: 43000, sampleRef: SAMPLE_REF.ENDED_HAND_44 },
       { handNumber: 22, time: '16:05', levelId: 'L5', position: 'MP2', text: 'QQ ai', isImportant: true, isDraft: true, net: null },
     ],
     /**
@@ -9341,6 +9365,7 @@ return Object.freeze({ PART3 });
 
 // ---- js/sample-data/records.js
 __builtModules.set("js/sample-data/records.js", (() => {
+const { SAMPLE_REF } = __builtModules.get("js/sample-data/sample-refs.js");
 /**
  * Records that the page drafts do not give. The Developer of POKER-25 chose
  * them so that the counts of Part 2 and Part 3 agree:
@@ -9448,15 +9473,17 @@ const SAMPLE_PARSE_FACTS = [
   { text: 'A? r BB c / K72', missingItemTexts: ['hole cards', 'actions after the flop', 'result'] },
   { text: 'KQs BTN r375 c / Q83 b400 BTN f', net: 1900 },
   { text: 'AKo r500 BTN c / K♠7♠2♠ x BTN x / 5♦ x BTN x / 9♥ b2000 BTN c / BTN JTs', net: -2400, isNetUnsure: true },
-  // The key hands of "Main Event Day 1" (draft P19-C, card POKER-36).
-  { text: 'K♠K♥ ai', net: -180000 },
-  { text: 'A♦Q♦ ai', net: 325000 },
+  // The key hands of "Main Event Day 1" (draft P19-C, card POKER-36). The sample reference keeps these facts on the
+  // sample records: a record that the player types with the same text does not get them (sample-refs.js).
+  { sampleRef: SAMPLE_REF.MAIN_EVENT_HAND_81, text: 'K♠K♥ ai', net: -180000 },
+  { sampleRef: SAMPLE_REF.MAIN_EVENT_HAND_77, text: 'A♦Q♦ ai', net: 325000 },
 ];
 return Object.freeze({ EARLY_RECORDS, LATE_RECORD_KINDS, LATE_HAND_TEXTS, LATE_DRAFT_TEXTS, LATE_TIME_ANCHORS, SAMPLE_PARSE_FACTS });
 })());
 
 // ---- js/sample-data/standard-records.js
 __builtModules.set("js/sample-data/standard-records.js", (() => {
+const { SAMPLE_REF } = __builtModules.get("js/sample-data/sample-refs.js");
 /**
  * The standard records of the sample hands (P08; "Poker PRD Part 2", M4-03-R12
  * to R17, and the drafts P08-hand-detail-v2-1 to -6).
@@ -9466,6 +9493,8 @@ __builtModules.set("js/sample-data/standard-records.js", (() => {
  * of the text. A text that is not in this list has no standard record.
  *
  * Shape of a standard record:
+ * - sampleRef: optional. The reference of the one sample record that gets this record (sample-refs.js). A
+ *   standard record with no sampleRef applies to each record with its text.
  * - text: the shorthand text of the player.
  * - heroCards: two cards, for example ["A♠", "K♦"], ["A", "K"], or ["A", "?"] (see cards.js).
  * - heroCardKind: "o", "s", or null. It shows next to cards that have no suit (M4-05-R9).
@@ -9500,7 +9529,8 @@ __builtModules.set("js/sample-data/standard-records.js", (() => {
  *   streets so that the pot of the river agrees with the draft (POKER-21, D12).
  * - Two more texts of the flows of Part 2: the completed Draft #26 (M4-10-A5) and "72o f"
  *   (a fold with the hole cards, M4-04-A9).
- * - The key hands #102, #89, #71, and #44 of the ended tournament (Part 3, P18 and P19; card POKER-36).
+ * - The key hands #102, #89, #71, and #44 of the ended tournament (Part 3, P18 and P19; card POKER-36). Each has a
+ *   sample reference (sampleRef): it applies only to its sample record, not to a typed text (sample-refs.js).
  */
 
 function action(actor, type, chips) {
@@ -9805,10 +9835,12 @@ const HAND_7_ONE_CARD_UNKNOWN = {
 /**
  * A key hand of the ended tournament (drafts P18-tournament-review-v2-1 and P19-result-card-v2-1; card POKER-36):
  * the hole cards, an all-in before the flop, and the net of the draft. Each other value is "Unknown". The
- * hand has no missing items, as records.js says.
+ * hand has no missing items, as records.js says. The sample reference keeps these values on the sample record:
+ * a record that the player types with the same text does not get them.
  */
-function keyHandRecord(text, heroCards, { isAllIn, net }) {
+function keyHandRecord(sampleRef, text, heroCards, { isAllIn, net }) {
   return {
+    sampleRef,
     text,
     heroCards,
     heroCardKind: null,
@@ -9825,10 +9857,10 @@ function keyHandRecord(text, heroCards, { isAllIn, net }) {
 }
 
 const KEY_HANDS_OF_ENDED_TOURNAMENT = [
-  keyHandRecord('A♦J♦ ai', ['A♦', 'J♦'], { isAllIn: true, net: -310000 }),
-  keyHandRecord('A♣K♣ ai', ['A♣', 'K♣'], { isAllIn: true, net: 298000 }),
-  keyHandRecord('JJ', ['J', 'J'], { isAllIn: false, net: -38000 }),
-  keyHandRecord('A♥Q♥ ai', ['A♥', 'Q♥'], { isAllIn: true, net: 43000 }),
+  keyHandRecord(SAMPLE_REF.ENDED_HAND_102, 'A♦J♦ ai', ['A♦', 'J♦'], { isAllIn: true, net: -310000 }),
+  keyHandRecord(SAMPLE_REF.ENDED_HAND_89, 'A♣K♣ ai', ['A♣', 'K♣'], { isAllIn: true, net: 298000 }),
+  keyHandRecord(SAMPLE_REF.ENDED_HAND_71, 'JJ', ['J', 'J'], { isAllIn: false, net: -38000 }),
+  keyHandRecord(SAMPLE_REF.ENDED_HAND_44, 'A♥Q♥ ai', ['A♥', 'Q♥'], { isAllIn: true, net: 43000 }),
 ];
 
 const STANDARD_RECORDS = [
@@ -11371,17 +11403,49 @@ const MISSING_ITEM_ORDER = Object.freeze([MISSING_ITEM.HOLE_CARDS, MISSING_ITEM.
 const AMOUNT_TYPES = Object.freeze([ACTION_TYPE.CALL, ACTION_TYPE.BET, ACTION_TYPE.RAISE_TO, ACTION_TYPE.RAISE_BY, ACTION_TYPE.ALL_IN]);
 
 /**
- * Finds the standard record of a shorthand text: the "parse" of the prototype.
+ * Finds the standard record of a shorthand text: the "parse" of the prototype. A standard record with a sample
+ * reference belongs to one sample record only (standardRecordOf), so this function does not give it.
  * @param {string} text - the text of the record
  * @param {object[]} [records] - the standard records
  * @returns {object | null} the standard record, or null if the sample data have none for the text
  */
 function findStandardRecord(text, records = SAMPLE_DATA.standardRecords) {
-  const trimmed = typeof text === 'string' ? text.trim() : '';
+  const trimmed = trimmedText(text);
   if (!trimmed) {
     return null;
   }
-  return records.find((record) => record.text === trimmed) ?? null;
+  return records.find((record) => !record.sampleRef && record.text === trimmed) ?? null;
+}
+
+/**
+ * Finds the standard record of a record of a tournament: the standard record of its sample reference, else the
+ * standard record of its text (findStandardRecord).
+ * @param {object} record - the record
+ * @param {object[]} [records] - the standard records
+ * @returns {object | null} the standard record, or null if the sample data have none for the record
+ */
+function standardRecordOf(record, records = SAMPLE_DATA.standardRecords) {
+  return findBySampleRef(record, records) ?? findStandardRecord(record.text, records);
+}
+
+/**
+ * Finds the sample entry (a standard record or parse facts) of a sample record (sample-data/sample-refs.js). The
+ * entry applies only while the text of the record is the text of the entry: after a change of the text, the record
+ * gets the parse of its new text.
+ * @param {object} record - the record
+ * @param {object[]} entries - the entries; an entry has a text and an optional sampleRef
+ * @returns {object | null} the entry, or null if the record has no sample reference or a different text
+ */
+function findBySampleRef(record, entries) {
+  if (!record || !record.sampleRef) {
+    return null;
+  }
+  const trimmed = trimmedText(record.text);
+  return entries.find((entry) => entry.sampleRef === record.sampleRef && entry.text === trimmed) ?? null;
+}
+
+function trimmedText(text) {
+  return typeof text === 'string' ? text.trim() : '';
 }
 
 /**
@@ -11587,7 +11651,7 @@ function isHandOver(record, tournament) {
   if (tournament.status === TOURNAMENT_STATUS.ENDED || hasNewerRecord(record, tournament)) {
     return true;
   }
-  const standard = findStandardRecord(record.text);
+  const standard = standardRecordOf(record);
   if (!standard) {
     return false;
   }
@@ -11717,12 +11781,12 @@ function hasNewerRecord(record, tournament) {
   const index = tournament.records.findIndex((candidate) => candidate.handNumber === record.handNumber);
   return index !== -1 && index < tournament.records.length - 1;
 }
-return Object.freeze({ STREET, ACTION_TYPE, ACTION_TYPES, MISSING_ITEM, OUTCOME, findStandardRecord, actionHasAmount, actionFieldId, editsOf, resolveStandardRecord, missingItemsOf, findField, withActionEdit, withReading, withCardEdit, withResult, withNet, withContextEdit, isHandOver });
+return Object.freeze({ STREET, ACTION_TYPE, ACTION_TYPES, MISSING_ITEM, OUTCOME, findStandardRecord, standardRecordOf, findBySampleRef, actionHasAmount, actionFieldId, editsOf, resolveStandardRecord, missingItemsOf, findField, withActionEdit, withReading, withCardEdit, withResult, withNet, withContextEdit, isHandOver });
 })());
 
 // ---- js/record-facts.js
 __builtModules.set("js/record-facts.js", (() => {
-const { editsOf, findStandardRecord, MISSING_ITEM, resolveStandardRecord } = __builtModules.get("js/hand-record.js");
+const { editsOf, findBySampleRef, MISSING_ITEM, resolveStandardRecord, standardRecordOf } = __builtModules.get("js/hand-record.js");
 const { SAMPLE_DATA } = __builtModules.get("js/sample-data/index.js");
 const { RECORD_KIND } = __builtModules.get("js/tournament.js");
 /**
@@ -11755,14 +11819,25 @@ function hasContent(record) {
 }
 
 /**
- * Finds the parse facts of a sample text that has no standard record.
+ * Finds the parse facts of a sample text that has no standard record. Parse facts with a sample reference belong
+ * to one sample record only (parseFactsOf), so this function does not give them.
  * @param {string} text - the text of the record
  * @param {object[]} [facts] - the parse facts
  * @returns {object | null} the facts, or null
  */
 function findParseFacts(text, facts = SAMPLE_DATA.parseFacts) {
   const trimmed = typeof text === 'string' ? text.trim() : '';
-  return trimmed ? facts.find((candidate) => candidate.text === trimmed) ?? null : null;
+  return trimmed ? facts.find((candidate) => !candidate.sampleRef && candidate.text === trimmed) ?? null : null;
+}
+
+/**
+ * Finds the parse facts of a record of a tournament: the facts of its sample reference, else the facts of its text.
+ * @param {object} record - the record
+ * @param {object[]} [facts] - the parse facts
+ * @returns {object | null} the facts, or null
+ */
+function parseFactsOf(record, facts = SAMPLE_DATA.parseFacts) {
+  return findBySampleRef(record, facts) ?? findParseFacts(record.text, facts);
 }
 
 /**
@@ -11772,11 +11847,11 @@ function findParseFacts(text, facts = SAMPLE_DATA.parseFacts) {
  * @returns {string[] | null} the texts; null when the prototype does not know them (no parse)
  */
 function missingItemTextsOf(record) {
-  const standard = findStandardRecord(record.text);
+  const standard = standardRecordOf(record);
   if (standard) {
     return resolveStandardRecord(standard, record).missingItems.map((item) => MISSING_ITEM_TEXTS[item]);
   }
-  const facts = findParseFacts(record.text);
+  const facts = parseFactsOf(record);
   return facts && facts.missingItemTexts ? [...facts.missingItemTexts] : null;
 }
 
@@ -11793,11 +11868,11 @@ function knownNetOf(record) {
   if (edits.net !== null) {
     return { net: edits.net, isUnsure: false };
   }
-  const standard = findStandardRecord(record.text);
+  const standard = standardRecordOf(record);
   if (standard) {
     return standardNet(resolveStandardRecord(standard, record));
   }
-  const facts = findParseFacts(record.text);
+  const facts = parseFactsOf(record);
   return facts && Number.isFinite(facts.net) ? { net: facts.net, isUnsure: Boolean(facts.isNetUnsure) } : null;
 }
 
@@ -11808,7 +11883,7 @@ function standardNet(resolved) {
   const isUnsure = Boolean(resolved.showdown && resolved.showdown.decision.isUnsure);
   return { net: resolved.actual.net, isUnsure };
 }
-return Object.freeze({ hasContent, findParseFacts, missingItemTextsOf, knownNetOf });
+return Object.freeze({ hasContent, findParseFacts, parseFactsOf, missingItemTextsOf, knownNetOf });
 })());
 
 // ---- js/chips.js
@@ -13879,7 +13954,7 @@ return Object.freeze({ CLOCK_SEGMENT, CLOCK_SCREEN, SCAN_PHASE, CLOCK_PANEL, SCR
 
 // ---- js/export-data.js
 __builtModules.set("js/export-data.js", (() => {
-const { findStandardRecord, resolveStandardRecord } = __builtModules.get("js/hand-record.js");
+const { resolveStandardRecord, standardRecordOf } = __builtModules.get("js/hand-record.js");
 const { missingItemTextsOf } = __builtModules.get("js/record-facts.js");
 const { RECORD_KIND } = __builtModules.get("js/tournament.js");
 /**
@@ -13956,7 +14031,7 @@ function hasFieldsToCheck(record) {
   if (record.isPastHand && !record.isContextConfirmed) {
     return true;
   }
-  const standard = record.text ? findStandardRecord(record.text) : null;
+  const standard = record.text ? standardRecordOf(record) : null;
   if (!standard) {
     return false;
   }
@@ -14947,7 +15022,7 @@ __builtModules.set("js/hand-card.js", (() => {
 const { deepCopy, isObject } = __builtModules.get("js/data-utils.js");
 const { STAGE_MILESTONE } = __builtModules.get("js/hand-card-labels.js");
 const { isValidShownFields, withShownFields } = __builtModules.get("js/share-fields.js");
-const { findStandardRecord, resolveStandardRecord } = __builtModules.get("js/hand-record.js");
+const { resolveStandardRecord, standardRecordOf } = __builtModules.get("js/hand-record.js");
 const { milestonesOf } = __builtModules.get("js/milestones.js");
 const { clockTimeText, minutesOf } = __builtModules.get("js/structure.js");
 const { findRecord } = __builtModules.get("js/tournament.js");
@@ -15021,7 +15096,7 @@ function handCardFromRecord(record, tournament, { isTournamentNameShown = true }
   if (!isShareableRecord(record)) {
     throw new RangeError(`The record ${record.handNumber} has no content to share.`);
   }
-  const standard = findStandardRecord(record.text);
+  const standard = standardRecordOf(record);
   const { context } = record;
   return {
     handNumber: record.handNumber,
@@ -18009,6 +18084,16 @@ function countRecords(records) {
   );
 }
 
+/**
+ * Gives the field "sampleRef" of a sample record that has its own sample values: a key hand of the drafts of P18
+ * and P19 (sample-data/sample-refs.js). A different record gets no field, so its shape does not change.
+ * @param {string | null | undefined} sampleRef - the reference, or no reference
+ * @returns {{ sampleRef?: string }} the field, or an empty object
+ */
+function sampleRefField(sampleRef) {
+  return sampleRef ? { sampleRef } : {};
+}
+
 function newPlayerData() {
   const social = createSocialData({ hasSampleFriends: false, cardTournament: null });
   return { account: null, tournament: null, pastTournaments: [], social, share: createShareData(social) };
@@ -18256,6 +18341,7 @@ function lateRows() {
       text: sourceHand.text ?? (isHand ? exampleTexts[handNumber % exampleTexts.length] : ''),
       isDraft,
       isImportant: Boolean(sourceHand.isImportant),
+      sampleRef: sourceHand.sampleRef ?? null,
     });
   }
   return rows;
@@ -18286,6 +18372,7 @@ function interpolateTime(anchors, handNumber) {
 function buildRecord(row, structure, snapshots) {
   const level = levelAtTime(structure, SAMPLE_DATA.part1.tournament.startTime, row.time);
   return {
+    ...sampleRefField(row.sampleRef),
     handNumber: row.handNumber,
     kind: row.kind,
     text: row.text ?? '',
@@ -18311,7 +18398,7 @@ function chipsAt(snapshots, time) {
   const earlier = snapshots.filter((snapshot) => minutesOf(snapshot.time) <= minutes);
   return earlier.length > 0 ? earlier[earlier.length - 1].chips : null;
 }
-return Object.freeze({ CLOCK_STATUS, TOURNAMENT_STATUS, SITUATION_ID, DEFAULT_SITUATION_ID, SITUATIONS, TOURNAMENT_ID, findSituation, isKnownSituation, createSessionData, activeTournament, sessionFacts, countRecords, sampleClockStats });
+return Object.freeze({ CLOCK_STATUS, TOURNAMENT_STATUS, SITUATION_ID, DEFAULT_SITUATION_ID, SITUATIONS, TOURNAMENT_ID, findSituation, isKnownSituation, createSessionData, activeTournament, sessionFacts, countRecords, sampleRefField, sampleClockStats });
 })());
 
 // ---- js/status-bar.js
@@ -19585,7 +19672,7 @@ __builtModules.set("js/stage-data.js", (() => {
 const { reconcile, snapshotBigBlind } = __builtModules.get("js/chips.js");
 const { isObject } = __builtModules.get("js/data-utils.js");
 const { countStatistics, percentOf } = __builtModules.get("js/hand-list-model.js");
-const { ACTION_TYPE, findStandardRecord, resolveStandardRecord } = __builtModules.get("js/hand-record.js");
+const { ACTION_TYPE, resolveStandardRecord, standardRecordOf } = __builtModules.get("js/hand-record.js");
 const { milestonesOf } = __builtModules.get("js/milestones.js");
 const { knownNetOf, hasContent } = __builtModules.get("js/record-facts.js");
 const { breakAfter, breakKeyOf, clockTimeOf, findLevel, levelAtTime, levelMinutesOf, levelNumberOf, levelStartMinutes, minutesOf, nextLevel } = __builtModules.get("js/structure.js");
@@ -19974,7 +20061,7 @@ function intervalsInside(tournament, snapshots) {
 }
 
 function hasAllIn(record) {
-  const standard = findStandardRecord(record.text);
+  const standard = standardRecordOf(record);
   if (standard) {
     const resolved = resolveStandardRecord(standard, record);
     return resolved.streets.some((street) => street.actions.some((action) => action.type === ACTION_TYPE.ALL_IN));
@@ -24287,7 +24374,7 @@ const { deepCopy, deepFreeze } = __builtModules.get("js/data-utils.js");
 const { POST_RESULT_KIND } = __builtModules.get("js/post-tournament-ai.js");
 const { resultCardRoute, tournamentReviewRoute } = __builtModules.get("js/post-tournament-route.js");
 const { SAMPLE_DATA } = __builtModules.get("js/sample-data/index.js");
-const { countRecords, createSessionData, SITUATION_ID } = __builtModules.get("js/situations.js");
+const { countRecords, createSessionData, sampleRefField, SITUATION_ID } = __builtModules.get("js/situations.js");
 const { blindsOf, clockTimeOf, levelAtTime, levelIdOf, minutesOf } = __builtModules.get("js/structure.js");
 const { RECORD_KIND } = __builtModules.get("js/tournament.js");
 const { tournamentBasis } = __builtModules.get("js/tournament-facts.js");
@@ -24385,9 +24472,10 @@ function endedBase(name) {
   };
 }
 
-function recordOf({ handNumber, kind, text = '', time, position, isImportant = false }, structure, startTime) {
+function recordOf({ handNumber, kind, text = '', time, position, isImportant = false, sampleRef = null }, structure, startTime) {
   const level = levelAtTime(structure, startTime, time);
   return {
+    ...sampleRefField(sampleRef),
     handNumber,
     kind,
     text,
@@ -24463,7 +24551,8 @@ function mainEventTournament() {
     const time = key ? key.time : timeOf(anchors, handNumber);
     const position = key ? key.position : POSITIONS[index % POSITIONS.length];
     if (key) {
-      return recordOf({ handNumber, kind: RECORD_KIND.HAND, text: key.text, time, position, isImportant: Boolean(key.isImportant) }, structure, sample.startTime);
+      const keyHand = { text: key.text, isImportant: Boolean(key.isImportant), sampleRef: key.sampleRef ?? null };
+      return recordOf({ handNumber, kind: RECORD_KIND.HAND, time, position, ...keyHand }, structure, sample.startTime);
     }
     if (MAIN_EVENT_HANDS.includes(handNumber)) {
       const text = MAIN_EVENT_TEXTS[handNumber % MAIN_EVENT_TEXTS.length];
@@ -24654,7 +24743,7 @@ __builtModules.set("js/hand-detail-model.js", (() => {
 const { RANKS, SUITS } = __builtModules.get("js/cards.js");
 const { actionPanelTitleText, actionText, amountConversionText, amountParts, amountSemanticText, cardPanelTitleText, contextPanelNoteText, contextPanelTitleText, DETAIL_TEXT, deleteTitleText, detailTitleText, missingItemText, netParts, oneTapResultText, outcomeChoiceText, outcomeText, pastHandAddedText, readingDetailText, readingsTitleText, showdownMarkText, streetLabel } = __builtModules.get("js/hand-detail-labels.js");
 const { AMOUNT_INPUT_UNIT, canSaveCard, OPEN_ITEM, PANEL_KIND } = __builtModules.get("js/hand-detail-view.js");
-const { ACTION_TYPES, actionHasAmount, findField, findStandardRecord, MISSING_ITEM, OUTCOME, resolveStandardRecord, STREET } = __builtModules.get("js/hand-record.js");
+const { ACTION_TYPES, actionHasAmount, findField, MISSING_ITEM, OUTCOME, resolveStandardRecord, standardRecordOf, STREET } = __builtModules.get("js/hand-record.js");
 const { readTypedAmount } = __builtModules.get("js/amount.js");
 const { isShareableRecord } = __builtModules.get("js/hand-card.js");
 const { REVIEW_KEY_STATE, reviewKeyState } = __builtModules.get("js/hand-review.js");
@@ -24702,7 +24791,7 @@ function detailContentOf(record, isNetworkOn) {
   if (!record.text && record.kind !== RECORD_KIND.HAND) {
     return DETAIL_CONTENT.ONE_TAP;
   }
-  const standard = findStandardRecord(record.text);
+  const standard = standardRecordOf(record);
   const isWaitingForNetwork = Boolean(record.isToParse) && !isNetworkOn;
   return standard && !record.isParseFailed && !isWaitingForNetwork ? DETAIL_CONTENT.RECORD : DETAIL_CONTENT.WAITING;
 }
@@ -24715,7 +24804,7 @@ function detailContentOf(record, isNetworkOn) {
  */
 function buildHandDetailModel({ record, tournament, isNetworkOn, view }) {
   const content = detailContentOf(record, isNetworkOn);
-  const resolved = content === DETAIL_CONTENT.RECORD ? resolveStandardRecord(findStandardRecord(record.text), record) : null;
+  const resolved = content === DETAIL_CONTENT.RECORD ? resolveStandardRecord(standardRecordOf(record), record) : null;
   const bigBlind = record.context.blinds ? record.context.blinds.bigBlind : null;
   const isContextUnsure = Boolean(record.isPastHand) && !record.isContextConfirmed;
   const shared = {
@@ -26617,8 +26706,9 @@ const { findTournament, NEW_TOURNAMENT_PARAM } = __builtModules.get("js/tourname
  */
 
 /**
- * Version 11 (card POKER-35): the share data of P15 and P17 in the session data (share-data.js), and the page states
- * of P15 and P16. A state of version 10 is not used.
+ * Version 12 (card POKER-36): the facts of the ended tournament and the AI results of P18 and P19, the page state
+ * "postView" of P18, and the sample references of the key hands (sample-data/sample-refs.js). A state of version 11
+ * is not used.
  */
 const STATE_VERSION = 12;
 
@@ -36331,7 +36421,7 @@ const { navigateTo, openRecordInput, reportEvent } = __builtModules.get("js/app-
 const { outcomeChoiceText } = __builtModules.get("js/hand-detail-labels.js");
 const { formatCard, hasRank } = __builtModules.get("js/cards.js");
 const { AMOUNT_INPUT_UNIT, canSaveCard, createActionPanel, createCardPanel, createContextPanel, detailViewFor, OPEN_ITEM, PANEL_KIND, REVIEW_TARGET } = __builtModules.get("js/hand-detail-view.js");
-const { actionHasAmount, findField, findStandardRecord, isHandOver, MISSING_ITEM, missingItemsOf, OUTCOME, resolveStandardRecord, withActionEdit, withCardEdit, withContextEdit, withNet, withReading, withResult } = __builtModules.get("js/hand-record.js");
+const { actionHasAmount, findField, isHandOver, MISSING_ITEM, missingItemsOf, OUTCOME, resolveStandardRecord, standardRecordOf, withActionEdit, withCardEdit, withContextEdit, withNet, withReading, withResult } = __builtModules.get("js/hand-record.js");
 const { openHandReview } = __builtModules.get("js/hand-review-state.js");
 const { createRoute, popRoute, pushRoute } = __builtModules.get("js/navigation.js");
 const { PAGE_ID } = __builtModules.get("js/page-map.js");
@@ -36789,7 +36879,7 @@ function locate(state, handNumber) {
 
 function resolvedOf(state, handNumber) {
   const located = locate(state, handNumber);
-  const standard = located ? findStandardRecord(located.record.text) : null;
+  const standard = located ? standardRecordOf(located.record) : null;
   return standard ? resolveStandardRecord(standard, located.record) : null;
 }
 
@@ -36829,7 +36919,7 @@ function changeRecord(state, handNumber, change) {
 
 /** A Draft that has no more missing items after a change in place is no longer a Draft (M4-09-R10, M4-10-R8). */
 function completeIfNoMissingItems(record) {
-  const standard = findStandardRecord(record.text);
+  const standard = standardRecordOf(record);
   if (!record.isDraft || !standard || missingItemsOf(standard, record).length > 0) {
     return record;
   }
@@ -39282,7 +39372,7 @@ __builtModules.set("js/hand-review-model.js", (() => {
 const { AI_REQUEST_STATUS } = __builtModules.get("js/ai-request.js");
 const { AI_RESULT_TEXT, generatedText, timedOutText } = __builtModules.get("js/ai-result-labels.js");
 const { netText, oneTapResultText } = __builtModules.get("js/hand-detail-labels.js");
-const { findStandardRecord, resolveStandardRecord, STREET } = __builtModules.get("js/hand-record.js");
+const { resolveStandardRecord, standardRecordOf, STREET } = __builtModules.get("js/hand-record.js");
 const { canReviewRecord, isRecordChanged, sampleHandReview } = __builtModules.get("js/hand-review.js");
 const { HAND_REVIEW_TEXT, handReviewTitleText, handSummaryTitleText, reviewContextText } = __builtModules.get("js/hand-review-labels.js");
 const { contextParts } = __builtModules.get("js/labels.js");
@@ -39340,7 +39430,7 @@ function buildHandReviewModel({ record, tournament, entry, canOpenMainScreen }) 
  * the net result. A one-tap record shows unknown cards and its result (P11-E). A Draft has the mark "Draft" (P11-I).
  */
 function buildSummary(record) {
-  const standard = findStandardRecord(record.text);
+  const standard = standardRecordOf(record);
   const resolved = standard ? resolveStandardRecord(standard, record) : null;
   const [level, blinds, position, chips] = contextParts(record.context);
   return {
@@ -45298,7 +45388,7 @@ const { AI_REQUEST_STATUS } = __builtModules.get("js/ai-request.js");
 const { AI_RESULT_TEXT, generatedText } = __builtModules.get("js/ai-result-labels.js");
 const { depthText } = __builtModules.get("js/chips-labels.js");
 const { isCard } = __builtModules.get("js/cards.js");
-const { findStandardRecord } = __builtModules.get("js/hand-record.js");
+const { standardRecordOf } = __builtModules.get("js/hand-record.js");
 const { hasEnoughPostData, postResultOf } = __builtModules.get("js/post-tournament-ai.js");
 const { changedHandsText, keyHandNetText, POST_TEXT } = __builtModules.get("js/post-tournament-labels.js");
 const { holeCardsTextOf } = __builtModules.get("js/stage-data.js");
@@ -45418,7 +45508,7 @@ function buildPostAiPart({ tournament, kind, facts, isNetworkOn, texts }) {
  * @returns {string[]} the cards, or an empty list if the record has no hole cards
  */
 function holeCardsOf(record) {
-  const standard = findStandardRecord(record.text);
+  const standard = standardRecordOf(record);
   if (standard && Array.isArray(standard.heroCards)) {
     return standard.heroCards.filter(isCard);
   }

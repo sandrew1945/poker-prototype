@@ -21,7 +21,7 @@ import { deepCopy, deepFreeze } from './data-utils.js';
 import { POST_RESULT_KIND } from './post-tournament-ai.js';
 import { resultCardRoute, tournamentReviewRoute } from './post-tournament-route.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
-import { countRecords, createSessionData, SITUATION_ID } from './situations.js';
+import { countRecords, createSessionData, sampleRefField, SITUATION_ID } from './situations.js';
 import { blindsOf, clockTimeOf, levelAtTime, levelIdOf, minutesOf } from './structure.js';
 import { RECORD_KIND } from './tournament.js';
 import { tournamentBasis } from './tournament-facts.js';
@@ -102,9 +102,10 @@ function endedBase(name) {
   };
 }
 
-function recordOf({ handNumber, kind, text = '', time, position, isImportant = false }, structure, startTime) {
+function recordOf({ handNumber, kind, text = '', time, position, isImportant = false, sampleRef = null }, structure, startTime) {
   const level = levelAtTime(structure, startTime, time);
   return {
+    ...sampleRefField(sampleRef),
     handNumber,
     kind,
     text,
@@ -180,7 +181,8 @@ function mainEventTournament() {
     const time = key ? key.time : timeOf(anchors, handNumber);
     const position = key ? key.position : POSITIONS[index % POSITIONS.length];
     if (key) {
-      return recordOf({ handNumber, kind: RECORD_KIND.HAND, text: key.text, time, position, isImportant: Boolean(key.isImportant) }, structure, sample.startTime);
+      const keyHand = { text: key.text, isImportant: Boolean(key.isImportant), sampleRef: key.sampleRef ?? null };
+      return recordOf({ handNumber, kind: RECORD_KIND.HAND, time, position, ...keyHand }, structure, sample.startTime);
     }
     if (MAIN_EVENT_HANDS.includes(handNumber)) {
       const text = MAIN_EVENT_TEXTS[handNumber % MAIN_EVENT_TEXTS.length];

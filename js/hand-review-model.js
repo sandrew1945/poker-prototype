@@ -14,7 +14,7 @@
 import { AI_REQUEST_STATUS } from './ai-request.js';
 import { AI_RESULT_TEXT, generatedText, timedOutText } from './ai-result-labels.js';
 import { netText, oneTapResultText } from './hand-detail-labels.js';
-import { findStandardRecord, resolveStandardRecord, STREET } from './hand-record.js';
+import { resolveStandardRecord, standardRecordOf, STREET } from './hand-record.js';
 import { canReviewRecord, isRecordChanged, sampleHandReview } from './hand-review.js';
 import {
   HAND_REVIEW_TEXT, handReviewTitleText, handSummaryTitleText, reviewContextText,
@@ -61,7 +61,7 @@ export function buildHandReviewModel({ record, tournament, entry, canOpenMainScr
  * the net result. A one-tap record shows unknown cards and its result (P11-E). A Draft has the mark "Draft" (P11-I).
  */
 function buildSummary(record) {
-  const standard = findStandardRecord(record.text);
+  const standard = standardRecordOf(record);
   const resolved = standard ? resolveStandardRecord(standard, record) : null;
   const [level, blinds, position, chips] = contextParts(record.context);
   return {

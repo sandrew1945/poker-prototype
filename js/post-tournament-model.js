@@ -9,7 +9,7 @@ import { AI_REQUEST_STATUS } from './ai-request.js';
 import { AI_RESULT_TEXT, generatedText } from './ai-result-labels.js';
 import { depthText } from './chips-labels.js';
 import { isCard } from './cards.js';
-import { findStandardRecord } from './hand-record.js';
+import { standardRecordOf } from './hand-record.js';
 import { hasEnoughPostData, postResultOf } from './post-tournament-ai.js';
 import { changedHandsText, keyHandNetText, POST_TEXT } from './post-tournament-labels.js';
 import { holeCardsTextOf } from './stage-data.js';
@@ -122,7 +122,7 @@ export function buildPostAiPart({ tournament, kind, facts, isNetworkOn, texts })
  * @returns {string[]} the cards, or an empty list if the record has no hole cards
  */
 export function holeCardsOf(record) {
-  const standard = findStandardRecord(record.text);
+  const standard = standardRecordOf(record);
   if (standard && Array.isArray(standard.heroCards)) {
     return standard.heroCards.filter(isCard);
   }

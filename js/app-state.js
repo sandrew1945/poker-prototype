@@ -85,8 +85,9 @@ import {
 import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
 
 /**
- * Version 11 (card POKER-35): the share data of P15 and P17 in the session data (share-data.js), and the page states
- * of P15 and P16. A state of version 10 is not used.
+ * Version 12 (card POKER-36): the facts of the ended tournament and the AI results of P18 and P19, the page state
+ * "postView" of P18, and the sample references of the key hands (sample-data/sample-refs.js). A state of version 11
+ * is not used.
  */
 export const STATE_VERSION = 12;
 

@@ -23,7 +23,7 @@ import {
 } from './hand-detail-labels.js';
 import { AMOUNT_INPUT_UNIT, canSaveCard, OPEN_ITEM, PANEL_KIND } from './hand-detail-view.js';
 import {
-  ACTION_TYPES, actionHasAmount, findField, findStandardRecord, MISSING_ITEM, OUTCOME, resolveStandardRecord, STREET,
+  ACTION_TYPES, actionHasAmount, findField, MISSING_ITEM, OUTCOME, resolveStandardRecord, standardRecordOf, STREET,
 } from './hand-record.js';
 import { readTypedAmount } from './amount.js';
 import { isShareableRecord } from './hand-card.js';
@@ -56,7 +56,7 @@ export function detailContentOf(record, isNetworkOn) {
   if (!record.text && record.kind !== RECORD_KIND.HAND) {
     return DETAIL_CONTENT.ONE_TAP;
   }
-  const standard = findStandardRecord(record.text);
+  const standard = standardRecordOf(record);
   const isWaitingForNetwork = Boolean(record.isToParse) && !isNetworkOn;
   return standard && !record.isParseFailed && !isWaitingForNetwork ? DETAIL_CONTENT.RECORD : DETAIL_CONTENT.WAITING;
 }
@@ -69,7 +69,7 @@ export function detailContentOf(record, isNetworkOn) {
  */
 export function buildHandDetailModel({ record, tournament, isNetworkOn, view }) {
   const content = detailContentOf(record, isNetworkOn);
-  const resolved = content === DETAIL_CONTENT.RECORD ? resolveStandardRecord(findStandardRecord(record.text), record) : null;
+  const resolved = content === DETAIL_CONTENT.RECORD ? resolveStandardRecord(standardRecordOf(record), record) : null;
   const bigBlind = record.context.blinds ? record.context.blinds.bigBlind : null;
   const isContextUnsure = Boolean(record.isPastHand) && !record.isContextConfirmed;
   const shared = {

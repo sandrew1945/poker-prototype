@@ -4,10 +4,12 @@ import { describe, test } from 'node:test';
 import { AI_REQUEST_STATUS, AI_WAIT_MS, RATING } from '../js/ai-request.js';
 import { APP_EVENT } from '../js/app-events.js';
 import {
-  currentPageRoute, goBack, isRouteAvailable, isValidAppState, navigateTo, openListedState, registerTap, setCondition,
-  startFreeSession, tickAppState,
+  currentPageRoute, goBack, isRouteAvailable, isValidAppState, navigateTo, openListedState, openNewDraft, pressDraftKey,
+  registerTap, saveDraft, setCondition, startFreeSession, tickAppState,
 } from '../js/app-state.js';
 import { AI_RESULT, CONDITION_ID, NETWORK } from '../js/conditions.js';
+import { DETAIL_CONTENT, detailContentOf } from '../js/hand-detail-model.js';
+import { findStandardRecord, standardRecordOf } from '../js/hand-record.js';
 import { createRoute } from '../js/navigation.js';
 import { APP_PAGES, PAGE_ID } from '../js/page-map.js';
 import { appPageFor } from '../js/pages/index.js';
@@ -20,11 +22,15 @@ import {
   leaveResultCard, leaveTournamentReview, openPostKeyHand, openResultCard, openSavedStageReview, openTournamentReview,
   ratePostTournamentResult, requestPostMessage, requestTournamentSummary,
 } from '../js/post-tournament-state.js';
+import { findParseFacts, knownNetOf, missingItemTextsOf } from '../js/record-facts.js';
 import { buildResultCardModel } from '../js/result-card-model.js';
+import { SAMPLE_REF } from '../js/sample-data/sample-refs.js';
 import { SITUATION_ID } from '../js/situations.js';
+import { keyHandsOf } from '../js/stage-data.js';
 import { findListedState } from '../js/state-list.js';
 import { buildTournamentFacts } from '../js/tournament-facts.js';
 import { buildSavedStageReviewModel, buildTournamentReviewModel } from '../js/tournament-review-model.js';
+import { findRecord } from '../js/tournament.js';
 import { findTournament } from '../js/tournaments.js';
 
 const NOW = new Date(2026, 10, 28, 23, 38, 0).getTime();
@@ -420,5 +426,66 @@ describe('the facts of a past sample tournament with no records', () => {
     assert.equal(model.ai.noSampleText, 'The prototype has no sample review for this tournament.');
     assert.deepEqual(model.ai.limits, ['Hands with no record are not in the analysis.']);
     assert.equal(PAGE_ID.TOURNAMENT_REVIEW, 'P18');
+  });
+});
+
+describe('the sample values of the key hands apply only to their sample records (review 1, finding F1)', () => {
+  const KEY_HAND_TEXTS = ['A♦J♦ ai', 'A♣K♣ ai', 'JJ', 'A♥Q♥ ai', 'K♠K♥ ai', 'A♦Q♦ ai'];
+
+  /** Free mode, situation "In progress": "Record hand", type the keys, "Save". The new record is hand 28. */
+  function typedRecord(keyIds) {
+    const opened = openNewDraft(startFreeSession(SITUATION_ID.IN_PROGRESS), NOW);
+    const typed = keyIds.reduce((current, keyId) => pressDraftKey(current, keyId, null, NOW), opened);
+    const saved = saveDraft(typed, NOW);
+    return { tournament: saved.data.tournament, record: findRecord(saved.data.tournament, 28) };
+  }
+
+  function assertNoSampleValues(record) {
+    assert.equal(standardRecordOf(record), null, record.text);
+    assert.equal(detailContentOf(record, true), DETAIL_CONTENT.WAITING, `P08 of "${record.text}": no parse`);
+    assert.equal(knownNetOf(record), null, `"${record.text}": no known net, so not in the ledger of P10`);
+    assert.equal(missingItemTextsOf(record), null, `"${record.text}": the missing items are not known on P09`);
+  }
+
+  test('a typed "JJ" in a different tournament waits for the parse, as before the card: no net and no key hand', () => {
+    const { tournament, record } = typedRecord(['J', 'J']);
+    assert.deepEqual([record.text, record.isToParse, 'sampleRef' in record], ['JJ', true, false]);
+    assertNoSampleValues(record);
+    assert.equal(keyHandsOf(tournament.records).some((hand) => hand.record.handNumber === 28), false);
+  });
+
+  test('each text of a key hand, typed by the player, gets no standard record and no parse facts', () => {
+    const { record } = typedRecord(['J', 'J']);
+    for (const text of KEY_HAND_TEXTS) {
+      assert.equal(findStandardRecord(text), null, text);
+      assert.equal(findParseFacts(text), null, text);
+      assertNoSampleValues({ ...record, text });
+    }
+  });
+
+  test('the key hands of "2026-11-28 MTT NLH" keep the values of the drafts P18-C and P19-A', () => {
+    const { tournament } = startFreeSession(SITUATION_ID.ENDED).data;
+    const expected = [[102, -310000, ['A♦', 'J♦']], [89, 298000, ['A♣', 'K♣']], [71, -38000, ['J', 'J']], [44, 43000, ['A♥', 'Q♥']]];
+    for (const [handNumber, net, heroCards] of expected) {
+      const record = findRecord(tournament, handNumber);
+      assert.equal(record.sampleRef, SAMPLE_REF[`ENDED_HAND_${handNumber}`]);
+      assert.deepEqual(standardRecordOf(record).heroCards, heroCards, `#${handNumber}`);
+      assert.equal(knownNetOf(record).net, net, `#${handNumber}`);
+      assert.equal(detailContentOf(record, true), DETAIL_CONTENT.RECORD, `#${handNumber}`);
+    }
+    assert.equal('sampleRef' in findRecord(tournament, 96), false, 'a different record has no sample reference');
+  });
+
+  test('the key hands of "Main Event Day 1" (P19-C) keep their nets; #52 has no sample values', () => {
+    const tournament = routeTournament(listed('P19-C'));
+    assert.equal(knownNetOf(findRecord(tournament, 81)).net, -180000);
+    assert.equal(knownNetOf(findRecord(tournament, 77)).net, 325000);
+    assert.equal(knownNetOf(findRecord(tournament, 52)), null);
+  });
+
+  test('a key hand with a changed text gets the parse of its new text, not the values of the draft', () => {
+    const record = findRecord(startFreeSession(SITUATION_ID.ENDED).data.tournament, 71);
+    assertNoSampleValues({ ...record, text: 'JJ r BB c' });
+    assert.equal(standardRecordOf({ ...record, sampleRef: SAMPLE_REF.ENDED_HAND_102 }), null, 'a reference needs its own text');
   });
 });
