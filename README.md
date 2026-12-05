@@ -306,7 +306,7 @@ Each control saves at once. Each tap is one user action.
 | "Stop completing" | The hand leaves the queue "To complete". The content does not change. |
 | "Retry" (P08-H) | The failure goes. The page then shows what the sample data give for the text. |
 | "Delete" | The confirmation (P08-P). "Delete" removes the record and shows P09. The number of the hand is not used again. |
-| "AI review", "Share" | P11 and P15. For a hand that is not over (Part 3, M6-01-R20), the question "Is this hand over?" shows first (P08-Q, P11-C). "Hand is over" saves the answer: the question does not show again for this hand. "AI review" starts the review of a hand that has none (see "Pages P11 and P12"). Without network, "Share" is not available. A one-tap fold or skip has no content, so "Share" is not available for it (Part 3, M7-03-R10). "AI review" stays available and opens P11 with "Needs network" (P11-D, M6-01-A7). "AI review" is not available for a failed parse (P08-H), or for a hand with the mark "To parse" without network (P08-G). A review that waits or is ready always opens P11. |
+| "AI review", "Share" | P11 and P15. For a hand that is not over (Part 3, M6-01-R20), the question "Is this hand over?" shows first (P08-Q, P11-C). "Hand is over" saves the answer: the question does not show again for this hand. "AI review" starts the review of a hand that has none (see "Pages P11 and P12"). Without network, "Share" is not available. A one-tap fold or skip has no content, so "Share" is not available for it (Part 3, M7-03-R10). A line below the controls gives the reason: "Nothing to share: no hole cards and no actions." (M7-03-A5). "AI review" stays available and opens P11 with "Needs network" (P11-D, M6-01-A7). "AI review" is not available for a failed parse (P08-H), or for a hand with the mark "To parse" without network (P08-G). A review that waits or is ready always opens P11. |
 
 ### Standard records of the sample hands
 
@@ -323,7 +323,7 @@ Each control saves at once. Each tap is one user action.
 - After a change of the text in P07, the page shows the standard record of the new text, if the file has one. The changes of the player stay for the fields that the new record also has.
 - P06 keeps the mark "To parse" for a hand that the player saved, also when P08 shows its standard record.
 - After "Send to Mika" on P15, P08 shows the strip "Sent to Mika" with "Go to chat" below the title bar (P15-N). After a system share, it shows "Shared" (P15-O). A different page removes the strip.
-- P08 shows no reason when "Share" is not available for a record with no content: Part 2 has no draft for the reason.
+- The text of the reason "Nothing to share: no hole cards and no actions." is a text of the prototype. Part 2 and Part 3 have no draft for it.
 - The key "AI review" shows the state of the review of the hand: "AI review", "AI review · in progress" with a spinner (P11-J), or "AI review · ready" with a check mark (P11-K). After a failure or a time-out, the key is "AI review" again (M6-01-R22).
 - After the end of the tournament, "Complete" and "Edit text" show "This control is not in the prototype yet.", because P07 shows only during a tournament.
 
@@ -657,9 +657,10 @@ The prototype has no server. It makes no real share link, saves no file, and put
 - The line "Shown: 8 of 10 fields" and "Hidden: Notes, My nickname" shows the selection. "Edit" opens the 10 switches in the lower half (P15-B). Each switch changes the card at once. "Done" closes the panel.
 - The first share shows all fields but "Notes" and "My nickname" (M7-07-R2). A send or a system share keeps the selection as the default of the next share (M7-07-R3). When the player goes back with no send, the App does not keep the change. The note stays for the hand.
 - A hidden field is not in the card: not as a value and not as "Unknown". Hero's position and the number of players go with "Actions and amounts" (M7-07-R10). The cards that an opponent showed go with "Result". The name of a hand does not show when "Board" is hidden (P3-Q38). With "Level and SB/BB/Ante" hidden, the card has no BB, so the amounts show in chips only.
+- The same rules apply to the card in the chat and to its full record ("View full record"; M7-04-R6, R7). With "Board" hidden, the card in the chat has no board line. With "Result" hidden, the card and the full record have no result. In the full record, a street with no shown part does not show.
 - "Send to" shows the friends that got a hand card, the newest card first, then the other friends. The App selects the friend that got the last card (Mika). From "+ Hand" of P14, the App selects the friend of the chat. "All friends" opens the list (P15-F). A friend from the list shows in the row.
-- "Send to Mika" puts the card into the chat with Mika. Then the note goes as a text message (a maximum of 200 characters). The App goes back to the page before P15. P08 shows "Sent to Mika" with "Go to chat" (P15-N). A later change of the record does not change the card (M7-03-R9).
-- "System share (image and link)" shows "Making the image and the link…" with "Cancel" for 1.5 seconds (P15-J). Then the example of the system share sheet shows (P15-K). A target goes back to P08 with "Shared" (P15-O). The close control stays on P15. The control of the prototype "Open the link (share page P17)" opens P17 of the new link.
+- "Send to Mika" puts the card into the chat with Mika. Then the note goes as a text message (a maximum of 200 characters) directly after the card (M7-04-R5). While the card waits in the queue, the note also waits. It goes only after the card (M7-04-A5). The App goes back to the page before P15. P08 shows "Sent to Mika" with "Go to chat" (P15-N). A later change of the record does not change the card (M7-03-R9).
+- "System share (image and link)" shows "Making the image and the link…" with "Cancel" for 1.5 seconds (P15-J). Then the image card shows above the example of the system share sheet (P15-K). The image card is the same card as the preview. A target goes back to P08 with "Shared" (P15-O). The close control stays on P15. The control of the prototype "Open the link (share page P17)" opens P17 of the new link.
 - A hand with an active link shows "Link is active", the time of the link, and "Stop sharing" (P15-L). "Stop sharing" asks first (P15-M). Then all the links of the hand stop.
 - With no friends, "Send" is not available, and the page shows "Add friend" (P15-G). "Add friend" opens "+ Add friend" of P13.
 - With no hole cards, no board, and no actions, the page shows "Nothing to send" with "Edit the shown fields" (P15-H).
@@ -703,7 +704,7 @@ The prototype has no server. It makes no real share link, saves no file, and put
 
 - The prototype has no server and no second user. A card goes to no one, a link is not on the Internet, and nobody opens it. The prototype saves no file.
 - The sample records have no notes. The switch "Notes" changes nothing on the card.
-- A note that follows a card that waits for the parse goes at once. The card waits, because the prototype has no parse.
+- A card that waits for the parse stays in the queue, because the prototype has no parse. Its note also stays in the queue. If the player cancels the card, the note waits only for the network.
 - P17 is not a web page on a host, so it does not ask the search engines to leave it out (M7-06-R7).
 - The examples of the system screens are not the real screens of iOS or Android.
 - The previews of the export are fixed sample texts. They do not change with the range or the records.
