@@ -1391,6 +1391,14 @@ button.card:active {
   min-height: 44px;
 }
 
+.detail-action-reason {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+  text-align: right;
+}
+
 /* Panels (P08-E, P08-F, P08-O, P2-Q34) and dialogs (P08-P, P08-Q) over the dark page. */
 
 .detail-layer {
@@ -6281,6 +6289,22 @@ button.card:active {
   border-width: 3px;
 }
 
+/* P15-K: the image card shows above the dark layer, at the place of the card of the page (below the title bar). */
+.share-image-card {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 52px var(--side-space) 8px;
+}
+
+.share-card-image {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+}
+
+.share-system-sheet {
+  flex-shrink: 0;
+}
+
 .share-system-item {
   display: flex;
   align-items: center;
@@ -7446,12 +7470,15 @@ const { isObject } = __builtModules.get("js/data-utils.js");
  * - from: MESSAGE_FROM. kind: MESSAGE_KIND. card: a hand card (hand-card.js) or null.
  * - status: MESSAGE_STATUS of an own message (M7-02-R4), or null for a message of the friend.
  * - id: unique in all chats: the nickname of the friend and a number, for example "Mika-5".
+ * - followsMessageId: only on the note of a hand card (P15, M7-04-R5): the ID of the card that the note follows.
  *
  * The prototype has no chat server and no second user: the friend does not
  * answer, and a message that the player sends goes to no one. Without a
  * network, a message waits ("queued") and goes when the network is back
  * (M7-02-R5). A hand card that waits for the parse also waits (M7-04-R9).
- * All functions are pure: each returns new data.
+ * The note of a hand card goes directly after its card: while the card waits,
+ * the note also waits (M7-04-R5, M7-04-A5). All functions are pure: each
+ * returns new data.
  */
 
 const MESSAGE_FROM = Object.freeze({ ME: 'me', FRIEND: 'friend' });
@@ -7506,16 +7533,18 @@ function findMessage(social, messageId) {
  * @param {object} social - the social data
  * @param {string} nickname - the nickname of the friend
  * @param {unknown} text - the typed text
- * @param {{ time: string, isNetworkOn: boolean, keepsUnsentText?: boolean }} context - the clock time of the send,
- *   the condition "Network", and true to keep the text in the box of the chat (a note of P15, M7-04-R5)
+ * @param {{ time: string, isNetworkOn: boolean, keepsUnsentText?: boolean, followsMessageId?: string | null }} context
+ *   the clock time of the send, the condition "Network", true to keep the text in the box of the chat, and for the
+ *   note of a hand card (P15, M7-04-R5) the ID of its card: the note waits while the card waits
  * @returns {{ social: object, message: object } | null} the new data and the message; null for an empty text or no friend
  */
-function sendTextMessage(social, nickname, text, { time, isNetworkOn, keepsUnsentText = false }) {
+function sendTextMessage(social, nickname, text, { time, isNetworkOn, keepsUnsentText = false, followsMessageId = null }) {
   const friend = findFriend(social, nickname);
   const messageText = messageTextOf(text);
   if (!friend || messageText === null) {
     return null;
   }
+  const isCardWaiting = followsMessageId !== null && waitingMessageIds(friend.messages).has(followsMessageId);
   const message = {
     id: `${friend.nickname}-${friend.nextMessageNumber}`,
     from: MESSAGE_FROM.ME,
@@ -7524,7 +7553,8 @@ function sendTextMessage(social, nickname, text, { time, isNetworkOn, keepsUnsen
     dateLabel: null,
     text: messageText,
     card: null,
-    status: isNetworkOn ? MESSAGE_STATUS.SENT : MESSAGE_STATUS.QUEUED,
+    status: isNetworkOn && !isCardWaiting ? MESSAGE_STATUS.SENT : MESSAGE_STATUS.QUEUED,
+    ...(followsMessageId !== null ? { followsMessageId } : {}),
   };
   const changed = {
     ...friend,
@@ -7597,18 +7627,20 @@ function cancelQueuedMessage(social, nickname, messageId) {
 
 /**
  * Sends the messages that wait for the network, when the network is back (M7-02-R5, M7-02-A3). The player does
- * nothing. A hand card that waits for the parse stays: the prototype has no parse (M7-04-R9).
+ * nothing. A hand card that waits for the parse stays: the prototype has no parse (M7-04-R9). The note of a card
+ * that stays also stays: it goes only after its card (M7-04-R5, M7-04-A5).
  * @param {object} social - the social data
  * @returns {object} the new data; the same data if no message changed
  */
 function deliverQueuedMessages(social) {
   let isChanged = false;
   const friends = social.friends.map((friend) => {
-    if (!friend.messages.some(isDeliverable)) {
+    const messages = deliveredMessages(friend.messages);
+    if (messages === friend.messages) {
       return friend;
     }
     isChanged = true;
-    return { ...friend, messages: friend.messages.map((message) => (isDeliverable(message) ? { ...message, status: MESSAGE_STATUS.SENT } : message)) };
+    return { ...friend, messages };
   });
   return isChanged ? { ...social, friends } : social;
 }
@@ -7619,7 +7651,7 @@ function deliverQueuedMessages(social) {
  * @returns {boolean} true if a message waits only for the network
  */
 function hasDeliverableMessages(social) {
-  return social.friends.some((friend) => friend.messages.some(isDeliverable));
+  return social.friends.some((friend) => deliveredMessages(friend.messages) !== friend.messages);
 }
 
 /**
@@ -7702,12 +7734,37 @@ function isValidMessage(value, isValidCard) {
   const isOwn = value.from === MESSAGE_FROM.ME;
   const isStatusValid = isOwn ? Object.values(MESSAGE_STATUS).includes(value.status) : value.status === null;
   const isContentValid = value.kind === MESSAGE_KIND.TEXT ? typeof value.text === 'string' : isValidCard(value.card);
-  return isStatusValid && isContentValid;
+  const isFollowValid = value.followsMessageId === undefined || typeof value.followsMessageId === 'string';
+  return isStatusValid && isContentValid && isFollowValid;
 }
 
-/** A message that waits only for the network. A hand card that waits for the parse stays. */
-function isDeliverable(message) {
-  return message.status === MESSAGE_STATUS.QUEUED && !(message.card && message.card.isParsing);
+/**
+ * The messages of one chat after the delivery, in their order. A message that waits only for the network goes. A
+ * hand card that waits for the parse stays, and so does the note that follows a card that stays.
+ * @param {object[]} messages - the messages of the chat
+ * @returns {object[]} the new messages; the same list if no message goes
+ */
+function deliveredMessages(messages) {
+  const stayingIds = new Set();
+  let isChanged = false;
+  const delivered = messages.map((message) => {
+    if (message.status !== MESSAGE_STATUS.QUEUED) {
+      return message;
+    }
+    const isParsingCard = Boolean(message.card && message.card.isParsing);
+    if (isParsingCard || stayingIds.has(message.followsMessageId)) {
+      stayingIds.add(message.id);
+      return message;
+    }
+    isChanged = true;
+    return { ...message, status: MESSAGE_STATUS.SENT };
+  });
+  return isChanged ? delivered : messages;
+}
+
+/** The IDs of the own messages that wait: queued for the network or for the parse. */
+function waitingMessageIds(messages) {
+  return new Set(messages.filter((message) => message.status === MESSAGE_STATUS.QUEUED).map((message) => message.id));
 }
 
 function changeOwnMessage(social, nickname, messageId, expectedStatus, change) {
@@ -13342,6 +13399,8 @@ const DETAIL_TEXT = Object.freeze({
   DELETE: 'Delete',
   AI_REVIEW: 'AI review',
   SHARE: 'Share',
+  /** Prototype: the reason when "Share" is not available for a record with no content ("Poker PRD Part 3", M7-03-R10, A5). */
+  SHARE_NO_CONTENT: 'Nothing to share: no hole cards and no actions.',
   NO_NETWORK: 'No network',
   PARSE_WHEN_NETWORK: 'The App parses this hand when the network is back.',
   PARSE_FAILED: 'Parse failed',
@@ -13891,15 +13950,26 @@ function stageMilestoneText(milestone) {
  * @param {string | null} resultText - for example "Hero wins"; null if not known
  * @param {number | null} net - the net result in chips; null if not known
  * @param {number | null} bigBlind - the BB of the hand
- * @returns {string} for example "Hero wins · +6,200 (+15.5BB)", or "Result: Unknown"
+ * @param {{ isShareCard?: boolean }} [options] - true for the card of a share: with no BB, the amount shows in chips
+ *   only, because a hidden field does not show as "Unknown" (M7-07-R7)
+ * @returns {string} for example "Hero wins · +6,200 (+15.5BB)", "Hero wins · +6,200", or "Result: Unknown"
  */
-function cardResultText(resultText, net, bigBlind) {
-  const parts = netParts(net, bigBlind);
-  const amount = parts ? `${parts.chipsText.slice(NET_PREFIX.length)} ${parts.bigBlindsText}` : null;
+function cardResultText(resultText, net, bigBlind, { isShareCard = false } = {}) {
+  const amount = cardNetAmountText(net, bigBlind, isShareCard);
   if (resultText && amount) {
     return `${resultText}${SEPARATOR}${amount}`;
   }
   return resultText ?? amount ?? HAND_CARD_TEXT.RESULT_UNKNOWN;
+}
+
+/** The net amount of the result line, for example "+6,200 (+15.5BB)"; null if the net is not known. */
+function cardNetAmountText(net, bigBlind, isShareCard) {
+  const parts = netParts(net, bigBlind);
+  if (!parts) {
+    return null;
+  }
+  const chipsText = parts.chipsText.slice(NET_PREFIX.length);
+  return isShareCard && !Number.isFinite(bigBlind) ? chipsText : `${chipsText} ${parts.bigBlindsText}`;
 }
 
 /**
@@ -22975,7 +23045,13 @@ function buildHandDetailModel({ record, tournament, isNetworkOn, view }) {
   const resolved = content === DETAIL_CONTENT.RECORD ? resolveStandardRecord(findStandardRecord(record.text), record) : null;
   const bigBlind = record.context.blinds ? record.context.blinds.bigBlind : null;
   const isContextUnsure = Boolean(record.isPastHand) && !record.isContextConfirmed;
-  const shared = { record, bigBlind, isBigBlindsUnsure: isContextUnsure, isControl: content === DETAIL_CONTENT.RECORD };
+  const shared = {
+    record,
+    bigBlind,
+    isBigBlindsUnsure: isContextUnsure,
+    isControl: content === DETAIL_CONTENT.RECORD,
+    actionTextOf: actionText,
+  };
   const context = buildContext(record, isContextUnsure);
   const body = resolved ? buildRecordBody(resolved, shared, view) : buildOtherBody(record, content, isNetworkOn);
   const missingItems = resolved ? resolved.missingItems : [];
@@ -23002,14 +23078,17 @@ function buildHandDetailModel({ record, tournament, isNetworkOn, view }) {
  * the showdown, and the result row.
  * @param {object} resolved - the standard record with the changes of the player (resolveStandardRecord)
  * @param {{ heroPosition: string | null, blinds: object | null }} context - the context of the hand
+ * @param {{ actionTextOf?: (value: object, bigBlind: number | null) => string }} [options] - the text of an action.
+ *   The card of a share gives its own text: with no BB, the amount shows in chips only (M7-07-R7).
  * @returns {{ streets: object[], showdown: object | null, resultRow: object | null, hasUnsureField: boolean }} the body
  */
-function buildReadOnlyRecordBody(resolved, context) {
+function buildReadOnlyRecordBody(resolved, context, { actionTextOf = actionText } = {}) {
   const shared = {
     record: { context },
     bigBlind: context.blinds ? context.blinds.bigBlind : null,
     isBigBlindsUnsure: false,
     isControl: false,
+    actionTextOf,
   };
   const body = buildRecordBody(resolved, shared, { openItem: null });
   return { streets: body.streets, showdown: body.showdown, resultRow: body.resultRow, hasUnsureField: hasUnsureField(body) };
@@ -23048,7 +23127,8 @@ function buildMarks(record, content) {
 
 /**
  * The two rows of controls. "Complete" for a Draft or a hand with missing items, else
- * "Edit text" (P2-Q33). "Share" needs the network (P08-G) and a record with content. The key "AI review" shows the state
+ * "Edit text" (P2-Q33). "Share" needs the network (P08-G) and a record with content; for a record with no content,
+ * P08 gives the reason below the controls (Part 3, M7-03-R10, M7-03-A5). The key "AI review" shows the state
  * of the review of the hand (Part 3, M6-01-R11; P11-J, P11-K): a review that waits or is ready
  * opens with no network.
  */
@@ -23063,8 +23143,16 @@ function buildButtons(record, content, missingItems, { isNetworkOn, keyState }) 
       isEnabled: hasReview || canRequestReview(record, content, isNetworkOn),
       isAccent: !isComplete && !hasReview,
     },
-    // A record with no content cannot be shared (Part 3, M7-03-R10, M7-03-A5).
-    share: { isEnabled: isNetworkOn && isShareableRecord(record) },
+    share: shareButtonOf(record, isNetworkOn),
+  };
+}
+
+/** A record with no content cannot be shared, and P08 says why (Part 3, M7-03-R10, M7-03-A5). */
+function shareButtonOf(record, isNetworkOn) {
+  const hasContent = isShareableRecord(record);
+  return {
+    isEnabled: isNetworkOn && hasContent,
+    reasonText: hasContent ? null : DETAIL_TEXT.SHARE_NO_CONTENT,
   };
 }
 
@@ -23197,7 +23285,7 @@ function buildAction(value, shared) {
 }
 
 function actionSegments(value, shared) {
-  const fullText = actionText(value, shared.bigBlind);
+  const fullText = shared.actionTextOf(value, shared.bigBlind);
   const parts = 'chips' in value ? amountParts(value.chips, shared.bigBlind) : null;
   if (value.isUnsure || !parts || !shared.isBigBlindsUnsure) {
     return [{ text: fullText, isUnsure: value.isUnsure }];
@@ -23439,7 +23527,9 @@ const { SHARE_FIELD, SHARE_FIELD_ORDER } = __builtModules.get("js/share-fields.j
  *
  * The card uses the card shapes and the texts of P08 (M7-03-R15). It shows
  * only the data of the card: it never adds data (M7-03-R4). A hidden field does
- * not show as "Unknown" (M7-07-R7). The positions UTG+1 to UTG+3 show as "MP",
+ * not show as "Unknown" (M7-07-R7): a card of a share (with "shownFields") shows
+ * no part of a hidden field, also in the chat and in its full record. With no
+ * BB, its amounts show in chips only. The positions UTG+1 to UTG+3 show as "MP",
  * as on P08 and in the status bar (decisions.md, POKER-16, P1-C17).
  * All functions are pure.
  */
@@ -23463,8 +23553,8 @@ function buildHandCardModel(card) {
     heroCardKind: record ? record.heroCardKind : null,
     contextText: cardContextText(context),
     stackText: stackTextOf(card, context),
-    board: record ? boardOf(record) : null,
-    result: record ? resultOf(record, context) : null,
+    board: record && isFieldShown(card, SHARE_FIELD.BOARD) ? boardOf(record) : null,
+    result: record && isFieldShown(card, SHARE_FIELD.RESULT) ? resultOf(record, context, isShareCard(card)) : null,
   };
 }
 
@@ -23478,7 +23568,7 @@ function buildHandCardModel(card) {
  */
 function buildCardRecordModel(card, { friendNickname, sentAt }) {
   const context = shownContext(card.context);
-  const body = card.record ? buildReadOnlyRecordBody(card.record, context) : null;
+  const body = card.record ? readOnlyBodyOf(card, context) : null;
   return {
     title: cardRecordTitleText(card, friendNickname),
     tag: friendNickname ? HAND_CARD_TEXT.READ_ONLY : HAND_CARD_TEXT.RECORD_DELETED,
@@ -23487,11 +23577,46 @@ function buildCardRecordModel(card, { friendNickname, sentAt }) {
     contextText: recordContextOf(card, context),
     stageLines: stageLinesOf(card.stage),
     body,
-    actualText: card.record && card.record.actual ? netText(card.record.actual.net, bigBlindOf(context)) : null,
+    actualText: card.record && card.record.actual ? actualTextOf(card, context) : null,
     // A friend sees the legend of the highlight (the note below the draft P14-chat-v2-2); an own card shows it with a highlight.
     hasLegend: Boolean(friendNickname) || Boolean(body && body.hasUnsureField),
     isParsing: card.isParsing,
   };
+}
+
+/**
+ * The body of the full record. The body of a card of a share has no part of a hidden field (M7-07-R6, R7): no
+ * result row when "Result" is hidden, no street that has no shown part, and with no BB the amounts in chips only.
+ */
+function readOnlyBodyOf(card, context) {
+  if (!isShareCard(card)) {
+    return buildReadOnlyRecordBody(card.record, context);
+  }
+  const body = buildReadOnlyRecordBody(card.record, context, { actionTextOf: shareActionText });
+  return {
+    ...body,
+    streets: body.streets.filter((street) => hasShownPart(street, card)),
+    resultRow: isFieldShown(card, SHARE_FIELD.RESULT) ? body.resultRow : null,
+  };
+}
+
+/**
+ * Tells if a street of the full record of a card of a share has a shown part: cards, actions, or "Unknown" for a
+ * street with no data. A street with no data shows "Unknown" only when "Board" or "Actions and amounts" shows, as
+ * on the card of a share (buildShareCardModel).
+ */
+function hasShownPart(street, card) {
+  const cards = street.hero ? street.hero.cards : street.board;
+  const isUnknownShown = !street.isKnown && (isFieldShown(card, SHARE_FIELD.BOARD) || isFieldShown(card, SHARE_FIELD.ACTIONS));
+  return cards.length > 0 || street.actions.length > 0 || isUnknownShown;
+}
+
+/** The net result of the full record. A card of a share with no BB shows the net in chips only (M7-07-R7). */
+function actualTextOf(card, context) {
+  const { net } = card.record.actual;
+  const bigBlind = bigBlindOf(context);
+  const shareText = isShareCard(card) ? shareNetText(net, bigBlind) : null;
+  return shareText ?? netText(net, bigBlind);
 }
 
 /**
@@ -23621,11 +23746,20 @@ function shareResultOf(record, bigBlind) {
 
 /** A card of a share with the field "Level and SB/BB/Ante" hidden has no BB: its chips show with no BB. */
 function stackTextOf(card, context) {
-  return card.shownFields ? shareStackText(context) : cardStackText(context);
+  return isShareCard(card) ? shareStackText(context) : cardStackText(context);
+}
+
+/** A card of a share has the list of its shown fields (share-fields.js). A card of a friend has all fields. */
+function isShareCard(card) {
+  return Array.isArray(card.shownFields);
+}
+
+function isFieldShown(card, field) {
+  return !isShareCard(card) || card.shownFields.includes(field);
 }
 
 function recordContextOf(card, context) {
-  if (!card.shownFields) {
+  if (!isShareCard(card)) {
     return recordContextText(context);
   }
   return [shareContextText(context), shareStackText(context)].filter((part) => part).join(' · ');
@@ -23649,11 +23783,11 @@ function boardOf(record) {
 }
 
 /** The result line: the system decision of a showdown, the result that the player selected, or the result of the record. */
-function resultOf(record, context) {
+function resultOf(record, context, isShare) {
   const net = record.actual ? record.actual.net : null;
   const text = record.showdown ? record.showdown.decision.text : outcomeOrResultText(record);
   return {
-    text: cardResultText(text, net, bigBlindOf(context)),
+    text: cardResultText(text, net, bigBlindOf(context), { isShareCard: isShare }),
     isUnsure: Boolean(record.showdown && record.showdown.decision.isUnsure),
   };
 }
@@ -35497,7 +35631,9 @@ function sendHandCard(state, noteText, nowMs) {
   const send = { time: clockTimeText(nowMs), isNetworkOn: isSocialNetworkOn(state) };
   const sent = sendCardMessage(state.data.social, nickname, shareCardFromRecord(record, tournament, fields), send);
   const note = noteTextOf(noteText);
-  const withNoteMessage = note ? sendTextMessage(sent.social, nickname, note, { ...send, keepsUnsentText: true }) : null;
+  // The note goes directly after the card: while the card waits, the note waits (M7-04-R5, M7-04-A5).
+  const noteSend = { ...send, keepsUnsentText: true, followsMessageId: sent.message.id };
+  const withNoteMessage = note ? sendTextMessage(sent.social, nickname, note, noteSend) : null;
   const social = withNoteMessage ? withNoteMessage.social : sent.social;
   const share = withNote(withCardRecipient(withRememberedFields(state.data.share, fields), nickname), tournament.id, record.handNumber, '');
   const event = createAppEvent(APP_EVENT.HAND_CARD_SENT, {
@@ -36019,6 +36155,9 @@ const { buildElement } = __builtModules.get("js/ui/dom.js");
 /** The ID of the box "Type your net result". */
 const NET_INPUT_ID = 'detail-net-input';
 
+/** The ID of the line that says why "Share" is not available. */
+const SHARE_REASON_ID = 'detail-share-reason';
+
 /**
  * The keyboard of the box "Type your net result". A net result can be
  * negative (M4-12-R8). The number pads of Safari on iOS ("numeric",
@@ -36368,14 +36507,25 @@ function buildChoices(choices) {
 
 // ---- Controls --------------------------------------------------------------
 
-/** The two rows of controls (P08-A and P08-B): "Complete" or "Edit text", "Delete", "AI review", "Share". */
+/**
+ * The two rows of controls (P08-A and P08-B): "Complete" or "Edit text", "Delete", "AI review", "Share". When "Share"
+ * is not available for a record with no content, a line below the controls gives the reason (Part 3, M7-03-R10, A5).
+ */
 function buildActions(buttons) {
+  const shareButton = actionButton(DETAIL_TEXT.SHARE, 'share', buttons.share);
+  const reason = buttons.share.reasonText
+    ? buildElement('p', { className: 'detail-action-reason', text: buttons.share.reasonText, attributes: { id: SHARE_REASON_ID } })
+    : null;
+  if (reason) {
+    shareButton.setAttribute('aria-describedby', SHARE_REASON_ID);
+  }
   return [
     actionButton(buttons.first.text, 'complete', { isAccent: buttons.first.isAccent }),
     actionButton(DETAIL_TEXT.DELETE, 'delete'),
     buildReviewKey(buttons.aiReview),
-    actionButton(DETAIL_TEXT.SHARE, 'share', buttons.share),
-  ];
+    shareButton,
+    reason,
+  ].filter((element) => element !== null);
 }
 
 /**
@@ -41284,7 +41434,7 @@ return Object.freeze({ P14_PAGE });
 // ---- js/ui/share-page-view.js
 __builtModules.set("js/ui/share-page-view.js", (() => {
 const { SHARE_SHEET } = __builtModules.get("js/share-view.js");
-const { SHARE_TEXT } = __builtModules.get("js/share-labels.js");
+const { SHARE_PAGE_TEXT, SHARE_TEXT } = __builtModules.get("js/share-labels.js");
 const { buildButton, buildElement } = __builtModules.get("js/ui/dom.js");
 const { buildShareCard } = __builtModules.get("js/ui/hand-card-view.js");
 const { buildTitleBar } = __builtModules.get("js/ui/part1-view.js");
@@ -41341,7 +41491,7 @@ function buildSharePage(model, noteText) {
       model.hasHandContent ? null : buildNothingToSend(),
     ]),
     buildControls(model, noteText),
-    buildLayer(model.sheet),
+    buildLayer(model.sheet, model.card),
   ];
 }
 
@@ -41466,14 +41616,27 @@ const SHEET_BUILDERS = Object.freeze({
   [SHARE_SHEET.STOP_CONFIRM]: buildStopDialog,
 });
 
-function buildLayer(sheet) {
+function buildLayer(sheet, card) {
   const layer = buildElement('div', { className: 'social-layer', attributes: { id: 'share-layer' } });
   layer.hidden = sheet === null;
   if (sheet) {
     layer.className = LAYER_CLASSES[sheet.kind];
+    if (sheet.kind === SHARE_SHEET.SYSTEM_SHARE) {
+      layer.append(buildImageCard(card));
+    }
     layer.append(SHEET_BUILDERS[sheet.kind](sheet));
   }
   return layer;
+}
+
+/**
+ * P15-K: the image card above the dark layer and above the example of the system share sheet. It is the same card
+ * as the preview (M7-05-R3, M7-03-R6, R7), at the place of the card of the page.
+ */
+function buildImageCard(card) {
+  return buildElement('div', { className: 'share-image-card', attributes: { role: 'group', 'aria-label': SHARE_PAGE_TEXT.IMAGE_CARD } }, [
+    buildShareCard(card, { className: 'share-card-image' }),
+  ]);
 }
 
 /** P15-B: the 10 switches. The card above the panel changes at each tap (M7-07-R5). */
