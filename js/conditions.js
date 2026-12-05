@@ -15,6 +15,7 @@ export const CONDITION_ID = Object.freeze({
   SIGN_IN: 'signIn',
   CLOCK_SCAN: 'clockScan',
   AI_RESULT: 'aiResult',
+  CAMERA: 'camera',
 });
 export const NETWORK = Object.freeze({ ON: 'on', OFF: 'off' });
 /** The values of the condition "Phone storage" (card POKER-29; "Poker PRD Part 3", M8-01-R7). */
@@ -31,6 +32,11 @@ export const CLOCK_SCAN = Object.freeze({ RESULT: 'result', UNKNOWN_BB: 'unknown
  * no AI service: the condition gives the result of an AI request after the short wait of the prototype.
  */
 export const AI_RESULT = Object.freeze({ RESULT: 'result', NOT_ENOUGH_DATA: 'notEnoughData', FAILURE: 'failure', TIME_OUT: 'timeOut' });
+/**
+ * The values of the condition "Camera access" (card POKER-34; "Poker PRD Part 3", M7-01-R4, drafts P13-H and P13-I).
+ * The prototype does not use the camera and does not ask for the permission: the condition gives the answer of the phone.
+ */
+export const CAMERA = Object.freeze({ ALLOWED: 'allowed', NONE: 'none' });
 
 export const CONDITIONS = deepFreeze([
   {
@@ -90,6 +96,18 @@ export const CONDITIONS = deepFreeze([
       { id: AI_RESULT.TIME_OUT, label: 'Time-out' },
     ],
     defaultValue: AI_RESULT.RESULT,
+  },
+  {
+    id: CONDITION_ID.CAMERA,
+    name: 'Camera access',
+    description:
+      'Simulates the camera permission of the App for "Scan a QR code" on P13: the simulated scan (P13-H), or no ' +
+      'camera permission (P13-I). The prototype does not use the camera.',
+    values: [
+      { id: CAMERA.ALLOWED, label: 'Allowed' },
+      { id: CAMERA.NONE, label: 'None' },
+    ],
+    defaultValue: CAMERA.ALLOWED,
   },
 ]);
 

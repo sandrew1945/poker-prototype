@@ -16,6 +16,7 @@ import { undoLevelChange } from './clock-page-state.js';
 import { saveReBuyAmount, skipReBuyAmount } from './tournament-info-state.js';
 import { buildChipNoticeModel } from './chips-model.js';
 import { CHIP_NOTICE_REASON } from './chips-view.js';
+import { friendsBadgeCount } from './friends.js';
 import {
   createRoute, formatRoute, HOME_ROUTE, parseRoute, planHistorySync, previousRoute, routesEqual,
 } from './navigation.js';
@@ -286,7 +287,8 @@ function renderShell(route) {
   const showsToolsStrip = isAppPage && appState.mode === MODE.FREE;
   renderToolsStrip(showsToolsStrip ? findSituation(appState.situationId).name : null);
   renderStatusBar(statusBarModel(route));
-  renderTabBar(showsTabBar(route.page, facts.hasAccount) && shellBarsOf(route).tabBar ? route.page : null);
+  const tabBadges = { [PAGE_ID.FRIENDS]: friendsBadgeCount(appState.data ? appState.data.social : null) };
+  renderTabBar(showsTabBar(route.page, facts.hasAccount) && shellBarsOf(route).tabBar ? route.page : null, tabBadges);
   const tournament = isAppPage && appState.data ? appState.data.tournament : null;
   renderShellChipNotice(buildChipNoticeModel(tournament, appState.chipNotice), { isLiveMain: route.page === PAGE_ID.LIVE_MAIN });
 }

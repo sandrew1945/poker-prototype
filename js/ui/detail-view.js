@@ -156,7 +156,13 @@ function buildParsePlaceholder() {
   ]);
 }
 
-function buildStreet(street) {
+/**
+ * Makes one street of the standard record: the cards, the pot, and the actions. The full record of a hand card
+ * uses it too (P14-E, P14-F).
+ * @param {object} street - the street of the model
+ * @returns {HTMLElement} the street
+ */
+export function buildStreet(street) {
   const cards = street.hero
     ? [
         buildElement('span', { className: 'street-hero', text: street.hero.label }),
@@ -196,7 +202,12 @@ function buildSegments(segments) {
   );
 }
 
-function buildShowdown(showdown) {
+/**
+ * Makes the showdown: the board, the cards and the hand of each player, and the system decision.
+ * @param {object} showdown - the showdown of the model
+ * @returns {HTMLElement} the showdown
+ */
+export function buildShowdown(showdown) {
   const decisionValue = buildElement('span', {
     className: showdown.decision.isUnsure ? 'showdown-decision is-unsure' : 'showdown-decision',
     text: showdown.decision.text,
@@ -222,7 +233,12 @@ function buildShowdown(showdown) {
   ]);
 }
 
-function buildResultRow(row) {
+/**
+ * Makes the row "Result" of a hand with no showdown.
+ * @param {{ text: string, isUnknown: boolean }} row - the row
+ * @returns {HTMLElement} the row
+ */
+export function buildResultRow(row) {
   return buildElement('div', { className: 'result-line' }, [
     buildElement('span', { className: 'result-line-label', text: DETAIL_TEXT.RESULT }),
     buildElement('span', { className: row.isUnknown ? 'result-line-value muted' : 'result-line-value', text: row.text }),

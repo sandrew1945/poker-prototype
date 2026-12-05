@@ -32,6 +32,8 @@ import { startTournament } from '../js/tournament-info-state.js';
 import { defaultNewForm } from '../js/tournament-info-model.js';
 import { tapNewTournament } from '../js/tournament-list-state.js';
 import { dateOfTime } from '../js/tournaments.js';
+import { findPlayer, openAddFriend, openChat, sendRequestToFoundPlayer } from '../js/friends-state.js';
+import { sendMessage, typeMessage } from '../js/chat-state.js';
 
 const START = 1_700_000_000_000;
 const P06 = createRoute('P06');
@@ -250,7 +252,28 @@ const TASK_DOERS = Object.freeze({
   'T12-hand-over': (state, clock) => doAiReviewTask(state, clock, 19, false),
   'T12-question': (state, clock) => doAiReviewTask(state, clock, 28, true),
   'T13-generate': doStageReviewTask,
+  'M7-01-nickname': doFriendRequestTask,
+  'M7-02-message': doTextMessageTask,
 });
+
+/** Does the task of a friend request (M7-01-A1): the tab "Friends", "+ Add friend", the nickname, "Find", the request. */
+function doFriendRequestTask(state, clock) {
+  const started = beginCurrentTask(state, clock.next());
+  const friends = tap(started, clock, (current) => navigateTo(current, createRoute('P13')));
+  const adding = tap(friends, clock, openAddFriend);
+  const typed = typeInBox(adding, clock, 'friendNickname', 'Nina_P');
+  const found = tap(typed, clock, (current) => findPlayer(current, 'Nina_P'));
+  return tap(found, clock, (current, nowMs) => sendRequestToFoundPlayer(current, nowMs));
+}
+
+/** Does the task of a text message (M7-02-A1): the row of Mika, the text, then "Send". */
+function doTextMessageTask(state, clock) {
+  const text = 'I was afraid of a better king.';
+  const started = beginCurrentTask(state, clock.next());
+  const chat = tap(started, clock, (current) => openChat(current, 'Mika'));
+  const typed = [...text].reduce((current, character, index) => typeMessage(current, 'Mika', text.slice(0, index + 1), clock.next()), chat);
+  return tap(typed, clock, (current, nowMs) => sendMessage(current, 'Mika', text, nowMs));
+}
 
 /** The simulated wait of an AI result: the clock moves on, and the shell keeps the state current (tickAppState). */
 function waitForAiResult(state, clock) {
@@ -338,7 +361,8 @@ describe('a full test session with the set "All tasks"', () => {
   test('has one row for each test task, in order', () => {
     assert.deepEqual(rows.map((row) => row.testTaskId), [
       'T01-default', 'T01-buy-in-chips', 'T02-scan', 'M2-10-sheet', 'T03-structure', 'T03-not-in-structure', 'T04-next-level',
-      'T04-after-end', 'T05-setup', 'T06-bust', 'T06-seat-filled', 'T07-bar', 'T07-page', 'T08-fold', 'T08-cards',
+      'T04-after-end', 'T05-setup', 'T06-bust', 'T06-seat-filled', 'T07-bar', 'T07-page', 'M7-01-nickname', 'M7-02-message',
+      'T08-fold', 'T08-cards',
       'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records', 'T10-continuation-bar', 'T10-in-place',
       'T10-shorthand', 'T10-past-hand', 'T11-snapshot', 'T12-hand-over', 'T12-question', 'T13-generate',
     ]);
@@ -358,6 +382,21 @@ describe('a full test session with the set "All tasks"', () => {
       assert.ok(rowOf(id).timeMs >= AI_WAIT_MS, id);
     }
     assert.deepEqual(ids.map((id) => rowOf(id).resultText), ['AI review of hand 19', 'AI review of hand 28', 'Stage review L4–L6']);
+  });
+
+  test('the tasks of P13 and P14 give the numbers of the flows of the card POKER-34 (M7-01-A1, M7-02-A1)', () => {
+    const ids = ['M7-01-nickname', 'M7-02-message'];
+    assert.deepEqual(ids.map((id) => [id, ...rowNumbers(rowOf(id))]), [
+      ['M7-01-nickname', 5, 1, 6],
+      ['M7-02-message', 3, 1, 30],
+    ]);
+    for (const id of ids) {
+      assert.equal(rowOf(id).result, TASK_RESULT.COMPLETED, id);
+      assert.equal(rowOf(id).matchesExpected, true, id);
+      assert.equal(rowOf(id).isWithinLimit, null, id);
+    }
+    // The results have no text of a chat (M7-02-R12): only the number of characters.
+    assert.deepEqual(ids.map((id) => rowOf(id).resultText), ['Friend request to Nina_P', 'Message to Mika (30 characters)']);
   });
 
   test('the tasks of P05 give the numbers of Part 1, section 7.2, and agree with the expected result', () => {
@@ -502,7 +541,7 @@ describe('a full test session with the set "All tasks"', () => {
     assert.equal(pageOf(state), 'results');
     assert.equal(state.test.measurement, null);
     assert.ok(state.test.finishedAtMs > START);
-    assert.equal(sessionSnapshot(state).rows.length, 27);
+    assert.equal(sessionSnapshot(state).rows.length, 29);
     assert.equal(sessionSnapshot(state).setName, 'All tasks');
   });
 });

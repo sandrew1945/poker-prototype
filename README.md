@@ -14,7 +14,7 @@ The card POKER-25 made the base of the full prototype:
 - The sample data of the three PRD parts in one place, and five sample situations.
 - The status bar with the states SB-1, SB-2, SB-5, SB-6, SB-7, and SB-8 of the new drafts of Part 1.
 - The prototype tools: the home page, the state list, the conditions, and the results.
-- The general test mode. The card POKER-27 added three test tasks to the four test tasks of the card POKER-13. The card POKER-29 added four test tasks: three tasks T10 and the task T11. The card POKER-30 added two test tasks T01. The card POKER-31 added six test tasks of P04. The card POKER-32 added five test tasks of P05 and of the calibration bar. The card POKER-33 added two test tasks T12 and the task T13 (see "Test sets").
+- The general test mode. The card POKER-27 added three test tasks to the four test tasks of the card POKER-13. The card POKER-29 added four test tasks: three tasks T10 and the task T11. The card POKER-30 added two test tasks T01. The card POKER-31 added six test tasks of P04. The card POKER-32 added five test tasks of P05 and of the calibration bar. The card POKER-33 added two test tasks T12 and the task T13. The card POKER-34 added a friend request and a text message (see "Test sets").
 
 The card POKER-27 changed the pages P06 and P07 to the revised Part 2 and its new drafts (see "Pages P06 and P07"). Their text is in English.
 
@@ -29,6 +29,8 @@ The card POKER-32 added the page P05, the position rules of the table, and the c
 The card POKER-31 added the page P04 and the local clock of the tournament (see "Page P04"). The scan of the clock and the scan of a structure sheet are simulated.
 
 The card POKER-33 added the pages P11 and P12, and the shared parts of the AI results (see "Pages P11 and P12"). The prototype has no AI service: an AI result is the sample text of a page draft.
+
+The card POKER-34 added the pages P13 and P14, and the hand card as a shared part (see "Pages P13 and P14"). The prototype has no chat server and no second user: the friends, the requests, and the messages of the friends are sample data.
 
 Each other page shows its page ID, its name, and the text "This page is not in the prototype yet." The later cards add these pages.
 
@@ -112,9 +114,19 @@ Rules of the build:
 | `js/stage-review.js` | The saved stage reviews, the request of a stage review, the review that P12 shows for a stage, and "New data" |
 | `js/stage-view.js`, `js/stage-review-model.js`, `js/stage-review-labels.js`, `js/stage-review-state.js` | P12: the page state (the stage and the sheet), the content of the page, its English texts, and the transitions of its controls |
 | `js/state-list-ai.js` | The 23 states of P11 and P12 for the tool "State list" |
+| `js/social-data.js`, `js/sample-data/social.js` | The friends and the chats of a session ("social" in the session data), and their sample data |
+| `js/friends.js` | The friends: the search, the friend requests, "Accept", "Decline", the block, "Unblock", the report, the notification control, and the number on the entry "Friends" |
+| `js/chat.js` | The chats: the messages and their states, the queue without a network, the unread messages, the text that the player did not send, and "Mute messages" |
+| `js/hand-card.js`, `js/hand-card-model.js`, `js/hand-card-labels.js` | The hand card (shared with the cards for P15 and P17): the copy of a hand at the time of the send, its stage, the content of the compact card and of the full record, and their English texts |
+| `js/social-view.js` | The page state of P13 and P14 (the method of "+ Add friend", the search, and the panels), and the routes of their screens |
+| `js/friends-model.js`, `js/friends-state.js` | P13: the content of the page and the transitions of its controls |
+| `js/chat-model.js`, `js/chat-state.js` | P14: the content of the page and the transitions of its controls |
+| `js/social-sheets-model.js`, `js/social-state.js`, `js/social-labels.js` | The panels and the dialogs that P13 and P14 share (menu, block, report), their transitions, and the English texts of P13 and P14 |
+| `js/qr-pattern.js` | The sample pattern of a QR code (not a real QR code) |
+| `js/state-list-social.js` | The 26 states of P13 and P14 for the tool "State list" |
 | `js/status-bar.js` | The content of the status bar and of the bars below it |
 | `js/conditions.js` | The simulated conditions, for example "Network" |
-| `js/state-list.js` | The states of the tool "State list": the status bar, P06, and P07. It also adds the states of `js/state-list-tournaments.js` (P01, P02, P03), of `js/state-list-clock.js` (P04), of `js/state-list-table.js` (P05), of `js/state-list-hand-detail.js` (P08), of `js/state-list-hands-chips.js` (P09, P10, and the save-failed notice), and of `js/state-list-ai.js` (P11, P12). |
+| `js/state-list.js` | The states of the tool "State list": the status bar, P06, and P07. It also adds the states of `js/state-list-tournaments.js` (P01, P02, P03), of `js/state-list-clock.js` (P04), of `js/state-list-table.js` (P05), of `js/state-list-hand-detail.js` (P08), of `js/state-list-hands-chips.js` (P09, P10, and the save-failed notice), of `js/state-list-ai.js` (P11, P12), and of `js/state-list-social.js` (P13, P14). |
 | `js/session-plan.js` | The test tasks and the test sets |
 | `js/app-events.js` | The events that the pages report |
 | `js/measurement.js`, `js/results.js` | The measurement and the result rows |
@@ -137,9 +149,9 @@ Rules of the build:
 | `js/part1-views.js`, `js/part1-labels.js` | The page states of P01, P02, and P03, and their English texts and formats |
 | `js/state-list-tournaments.js` | The 21 states of P01, P02, and P03 for the tool "State list" |
 | `js/storage.js` | The browser storage. If the browser does not keep a value, the value stays in memory until the page closes. |
-| `js/pages/` | The App pages. One file for each page, and `index.js` with the list of the pages. |
+| `js/pages/` | The App pages. One file for each page, and `index.js` with the list of the pages. `social-sheets.js` connects the panels that P13 and P14 share. |
 | `js/tools/` | The pages of the prototype tools |
-| `js/ui/` | The code that shows the parts of the pages. `key-press.js` gives the keys that act at the touch start. `notice-view.js` gives the notice with the mark "!". `part1-view.js` gives the parts that P01, P02, and P03 share. `clock-page-view.js` and `structure-page-view.js` show P04. `table-page-view.js` shows P05, and `press-hold.js` gives the press and hold on a seat. `ai-result-view.js` gives the parts that each AI result shares. `hand-review-view.js` shows P11, and `stage-review-view.js` shows P12. |
+| `js/ui/` | The code that shows the parts of the pages. `key-press.js` gives the keys that act at the touch start. `notice-view.js` gives the notice with the mark "!". `part1-view.js` gives the parts that P01, P02, and P03 share. `clock-page-view.js` and `structure-page-view.js` show P04. `table-page-view.js` shows P05, and `press-hold.js` gives the press and hold on a seat. `ai-result-view.js` gives the parts that each AI result shares. `hand-review-view.js` shows P11, and `stage-review-view.js` shows P12. `friends-page-view.js` shows P13, `chat-page-view.js` shows P14, `social-sheets-view.js` gives their panels, and `hand-card-view.js` gives the hand card. |
 | `tools/build.js` | The build command |
 | `tools/single-file-build.js` | The build: it joins the page, the styles, and the modules into one HTML file |
 | `package/poker-prototype.html` | The one HTML file. The build makes it. Do not change it by hand. |
@@ -152,7 +164,7 @@ Rules of the build:
 ### Add a page, a state, a test task, or a condition
 
 - Page: add a file in `js/pages/` and one line in `js/pages/index.js`. The page makes its section with `context.ensureSection()`. A page can hide the status bar or the tab bar in a state with `shellBars()`, for example P03 of an ended tournament.
-- State of the state list: add one entry in `STATE_LIST` of `js/state-list.js`. A state of P01, P02, or P03 can have `accountView`, `tournamentListView`, or `tournamentInfoView` (`js/part1-views.js`). A state of P07 also has `draft`: the input of the page (`LISTED_DRAFT_KIND`). A state of P08 can have `detail`: the panel or the dialog (`js/hand-detail-view.js`). A state of P09 can have `handList` (the segment), and a state of P10 can have `chipsInput` (the input) and `chipNotice` (the notice after "Save snapshot"). A state of P04 can have `clockView` (`js/clock-view.js`). A state of P05 can have `tableView` (`js/table-view.js`). A state of P12 can have `stageView` (`js/stage-view.js`). A data change can set a field (`{ path, value }`), add an item to a list (`{ path, insertAt, value }`), or remove one (`{ path, removeAt }`).
+- State of the state list: add one entry in `STATE_LIST` of `js/state-list.js`. A state of P01, P02, or P03 can have `accountView`, `tournamentListView`, or `tournamentInfoView` (`js/part1-views.js`). A state of P07 also has `draft`: the input of the page (`LISTED_DRAFT_KIND`). A state of P08 can have `detail`: the panel or the dialog (`js/hand-detail-view.js`). A state of P09 can have `handList` (the segment), and a state of P10 can have `chipsInput` (the input) and `chipNotice` (the notice after "Save snapshot"). A state of P04 can have `clockView` (`js/clock-view.js`). A state of P05 can have `tableView` (`js/table-view.js`). A state of P12 can have `stageView` (`js/stage-view.js`). A state of P13 or P14 can have `socialView` (`js/social-view.js`). A data change can set a field (`{ path, value }`), add an item to a list (`{ path, insertAt, value }`), or remove one (`{ path, removeAt }`).
 - AI result: use the shared parts of `js/ai-request.js`, `js/ai-result-labels.js`, and `js/ui/ai-result-view.js`. Keep the requests in the tournament, and advance them in `tickAppState()` of `js/app-state.js`, as P11 and P12 do.
 - Test task: add one entry in `TEST_TASKS` of `js/session-plan.js`. If the page reports a new event, add it in `js/app-events.js` and call `reportEvent()` from the page. A test task can have `startHandList`: the segment that P09 showed last at the start of the task. It can also have `startChanges`: data changes of its sample situation, with the form of the tool "State list".
 - Condition: add one entry in `CONDITIONS` of `js/conditions.js`.
@@ -256,7 +268,7 @@ The page uses the revised "Poker PRD Part 2" and its new drafts `P08-hand-detail
 
 ### P08 Hand detail
 
-- Entries: a record of "Last records" on P06 that is not a Draft, a row of P09, and the links of the pages that no card made yet (P14, P18, P19).
+- Entries: a record of "Last records" on P06 that is not a Draft, a row of P09, "View full record" of an own hand card on P14, and the links of the pages that no card made yet (P18, P19).
 - The title shows the hand number and "Important". The context line shows the time, the Level, the blinds, the position, and the chips with the number of BB. "Edit" opens the context of this hand (P08-O).
 - The body shows the marks ("Draft", "To parse", "Added later"), the legend "Check this", the text of the player ("Your text"), and the standard record by street: Pre-flop, Flop, Turn, River. Each street has its cards, its pot, and its actions with the chips, the BB, and "total bet" or "added".
 - A card has three shapes: rank and suit; rank only, with a dashed line; and an unknown card, with a dashed frame and "?". A fuzzy hand has "o" or "s" next to its cards.
@@ -556,6 +568,70 @@ The pages use the revised "Poker PRD Part 3" and its new drafts `P11-ai-hand-rev
 - An earlier review (P12-K) shows the data that the prototype calculates now for its stage.
 - The question "Is this hand over?" keeps the text of P08-Q ("AI review and share use only a hand that is over."). The draft P11-C shows "AI review uses only a hand that is over.".
 
+## Pages P13 and P14
+
+The pages use the revised "Poker PRD Part 3" and its new drafts `P13-friends-v2-1` to `-6` and `P14-chat-v2-1` to `-3`. The text of the pages comes from the tables of the texts below the drafts.
+
+The prototype has no chat server and no second user. The friends, the friend requests, the messages of the friends, and their hand cards are sample data. Nobody answers a request or a message of the player. The browser keeps the messages of the player with the data of the free mode. "Reset data" deletes them.
+
+### P13 Friends
+
+- Entry: the tab "Friends" (a first-level page). The tab shows the number of the new friend requests and the unread messages, for example 1 + 2 = 3 (M7-01-R13, M7-02-R7). P13 has no status bar.
+- The routes: `#/P13` is the friend list, `#/P13/add` is "+ Add friend", `#/P13/scan` is the scan of a QR code, and `#/P13/blocked` is the block list. The tab bar shows only on the friend list, and not while a panel covers it.
+- The friend list (P13-A): the requests with "Accept", "Decline", and the key with three dots; the friends with the last message, the time, the unread count, and "Muted"; the two switches; and "Block list". A tap on a friend opens the chat. The chat of the newest message is at the top.
+- Press and hold on a friend, or the key with three dots of a request, opens the menu "Block" and "Report" (P13-C; P3-Q33). The menu of the browser does not open. "Block" asks first (P13-D). The person goes to the block list. The App does not tell the person.
+- "Report" opens the reasons and the details (P13-M). "Send report" needs a reason. The App then shows "Report received" and asks about a block (P13-N). The prototype has no operator: the report stays in the browser.
+- The block list (P13-O): "Unblock" gives the relation back. A friend goes back to the place in the friend list that the time of the last message gives (M7-01-R9). Dan77 was a friend before the block and has no chat, so he goes back to the end of the friend list. A blocked request goes back to the requests.
+- "+ Add friend" has the tabs "Nickname", "QR code", and "Invite link". "Find" finds a player only with the full nickname (M7-01-R3). Upper and lower case letters are the same. The sample player is Nina_P. "Nina", Dan77, and RiverKid give "No player has this nickname" (P13-E). The own nickname gives the message of P13-F. A friend gives "Leo88 is your friend already" (M7-01-R10).
+- "Send friend request" changes to "Request sent", and the key is not available. Nina_P does not accept in the prototype.
+- "QR code" shows the own code (P13-G). The code is a sample pattern, not a real QR code. "Scan a QR code" opens the scan view with a sample picture (P13-H). A tap on the picture simulates the scan: the panel of P13-J shows Nina_P with "Send friend request". The prototype does not use the camera and does not ask for the permission.
+- The condition "Camera access: None" of the prototype tools: "Scan a QR code" shows "No camera permission" on the tab (P13-I). "Open settings" shows "This control is not in the prototype yet."
+- "Make invite link and share" opens an example of the system share sheet with the mark "System screen (example)". A target closes the sheet. The prototype sends nothing.
+- The two switches "All message notifications" and "Silent during a tournament" save at once. The prototype sends no notification.
+- With the condition "Network: Off", the page shows "No network" (P13-L). The friend list stays. "Accept", "Decline", "Send friend request", "Make invite link and share", "Block", "Report", "Unblock", and the switches are not available (M7-01-R12, M7-08-R14).
+- P13-P (the lock screen of the phone) and P13-Q (notifications off in the settings of the phone) open only from the tool "State list". They have the mark "System screen (example)". A tap on a notification of P13-P opens the chat of Mika (M7-02-R8), or the friend list for the request.
+
+### P14 Chat
+
+- Entries: a row of a friend on P13, and a notification of P13-P. The route has the nickname, for example `#/P14/Mika`. The chat opens with its messages read.
+- The page shows the status bar while a tournament is in progress. With no tournament in progress, it shows no status bar (P14-I, M7-02-R9).
+- The messages of the friend are at the left, and the own messages at the right. A time shows below the last message of a group of the same sender at the same time. An own message shows "Sent".
+- "Send" adds the text of the player with the state "Sent". The chat goes to the top of the friend list. An empty box sends nothing. A message has a maximum of 500 characters. The text goes into the page only as text.
+- With the condition "Network: Off", the page shows "No network. Messages go when the network is back." A new message has the state "Queued" with "Cancel" (M7-02-R5). When the network is on again, the message changes to "Sent" with no tap (M7-02-A3).
+- A message that was not sent shows "Not sent" with "Send again" (M7-02-R4). The state P14-C shows it. "Send again" sends the message, or puts it in the queue without a network.
+- A text that the player typed and did not send stays in the box of the chat when the player leaves the page (M7-02-R10).
+- The key with three dots opens the menu: the switch "Mute messages", "Block", and "Report" (P14-B). "Block" asks first (P14-H). After the block, the App shows the friend list.
+- Press and hold on a message of the friend opens "Report this message" (P14-G; P3-Q37). The menu of the browser does not open.
+- "+ Hand" opens "Recent hands" (P14-D): the records that the player can share, the newest first. Folds with no cards and skipped hands are not in the list (M7-03-R10). A tap on a hand opens the route of P15 (`#/P15/26`). The chat is the page before it in the trail. Until the card for P15, the route shows "This page is not in the prototype yet."
+
+### Hand card
+
+- The hand card is a shared part for P14, P15, and P17 (`js/hand-card.js`, `js/hand-card-model.js`, `js/ui/hand-card-view.js`). It uses the card shapes and the texts of P08 in the compact layout of the drafts (POKER-22, F28).
+- The card in the chat shows the name of the tournament, the hole cards, the position, the Level and the blinds, the chips with the BB, the board, the result, and "View full record" (M7-04-R6). A hidden field "Tournament name and date" does not show (P14-C, M7-04-R6).
+- A card is a copy of the hand at the time of the send. A later change of the record does not change the card (M7-03-R9).
+- The stage of a card comes from the last clock sync before the hand and from the close of the registration and ITM (M7-03-R13). An item with no data does not show.
+- "View full record" of an own card opens the own P08 (M7-04-R8). If the player deleted the record, the App shows the card as the player sent it, with "Record deleted" (P14-F, M7-03-R14). In the chat with Mika, the route of the card of hand 19 is `#/P14/card-Mika-4`. In the state P14-F, it is `#/P14/card-Mika-2`.
+- "View full record" of a card of a friend opens the full record that the player cannot change (P14-E, M7-04-R7). It has no control. On this card, "Hero" is the friend. The chat with Mika starts with a card of Mika: its route is `#/P14/card-Mika-2`.
+- A card of a hand that waits for the parse shows only the context and "Parsing…", with "Queued · goes automatically" and "Cancel" (P14-A, M7-04-R9).
+
+### Sample data of P13 and P14
+
+- The friends Mika, Leo88, Ana_R, and TomK, the request of RiverKid, and the blocked Dan77 come from the card POKER-22. The search finds Nina_P.
+- The drafts P13-A and P14-A give different chats with Mika. The chat of the sample data ends with the last message of P13-A ("I like the turn bet. Why no bet on the river?", 16:20, 2 unread). The tool "State list" puts the chats of P14-A, P14-B, P14-C, and P14-I in the place of the chat with Mika for these states.
+- The chat of the sample data starts with the card of Mika of P14-B ("I lost a big one. Look:" and the card). The draft gives 16:24, after the last message of P13-A. The chat has 16:10, because the messages show in the order of the time (M7-02-R3). Thus the player can open the card of a friend (P14-E) with no tool.
+- Leo88 has the card of hand 15 (P13-A: "You: Hand #15 · UTG · L4"). In the sample records, #15 is a one-tap fold. The card uses the side-pot hand of P08-J and P08-L as the record at the time of the send.
+- The friend card of Mika is QQ with no suits, all-in pre-flop, the board unknown, and a loss of 14,000 (35BB), in "City Open Day 1".
+
+### Limits of P13 and P14
+
+- The prototype has no second user: no new message, no new request, and no answer arrive. The unread counts and the time of a message of a friend are sample data.
+- The texts of the drafts show "MP2" on the cards of P14. The prototype shows "MP" for UTG+1 to UTG+3, as P08 and the status bar do (decisions.md, POKER-16, P1-C17).
+- A hand card that waits for the parse stays "Queued": the prototype has no parse.
+- The selection of the shown fields of a card (M7-07) is the work of the card for P15. In this card, only the field "Tournament name and date" can be hidden (P14-C).
+- The situation "New player" has no friends. A new account and the sample sign-in "Jay" start with an empty friend list.
+- The hand cards of the sample chats are copies of the records of the situation "In progress". In the situation "Before the start", the tournament has no records, so "View full record" of an own card shows "Record deleted".
+- A system notification (P13-P), the settings of the phone, and the share sheet are examples. The prototype sends no notification and opens no system page.
+
 ## Prototype tools
 
 The prototype tools are not pages of the App. Each tool has the mark "Prototype tool", an amber color, and a dashed border.
@@ -565,7 +641,7 @@ The prototype tools are not pages of the App. Each tool has the mark "Prototype 
 | Home page | Select a sample situation for the free mode, or a test set for the test mode. Open the other tools. |
 | Strip "Tools" | In the free mode, the strip at the top of each App page has the control "Tools". It opens the home page. |
 | State list | A tap on a state opens its page in that state, with a new copy of the sample data. |
-| Conditions | Set a simulated condition of the free mode: "Network" ("On" or "Off"), "Phone storage" ("Available" or "Full"), "Sign-in" ("Succeeds" or "Fails"), "Clock scan" ("Result", "Result with unknown BB", "Scan failed", or "No camera access"), and "AI result" ("Result", "Not sufficient data", "Failure", or "Time-out"). |
+| Conditions | Set a simulated condition of the free mode: "Network" ("On" or "Off"), "Phone storage" ("Available" or "Full"), "Sign-in" ("Succeeds" or "Fails"), "Clock scan" ("Result", "Result with unknown BB", "Scan failed", or "No camera access"), "AI result" ("Result", "Not sufficient data", "Failure", or "Time-out"), and "Camera access" ("Allowed" or "None"). |
 | Results | The results of the test sessions. |
 
 ### Sample situations
@@ -598,7 +674,7 @@ A test set shows on the home page when the prototype has its test tasks.
 
 | Set | PRD tasks | Shows now |
 |---|---|---|
-| All tasks | Each test task of the prototype | Yes: 27 test tasks |
+| All tasks | Each test task of the prototype | Yes: 29 test tasks |
 | Path 1 | T01, T02, T05, T09 | Yes: T01 with the default values, T02, T05, and T09 with example hand 1 |
 | Path 2 | T08, T09 | Yes: T08 and T09 with example hand 1 |
 | Path 3 | T02, T04 | Yes: T02 and T04 with "Next level" |
@@ -606,7 +682,7 @@ A test set shows on the home page when the prototype has its test tasks.
 
 A path has only the test tasks of section 4.3 of Part 2: T09 with example hand 1. Path 1 has T01 with the default values. Path 3 has T02 and T04 with "Next level". A test task with an ID of the prototype, the task T01 with a Buy-in and starting chips, the two T03 tasks, T04 after the end of the structure, and T12 with the question are only in "All tasks".
 
-The 27 test tasks at this time:
+The 29 test tasks at this time:
 
 | No. | Test task | Flow | User actions / typed fields / key presses | Time limit |
 |---|---|---|---|---|
@@ -623,20 +699,22 @@ The 27 test tasks at this time:
 | 11 | T06: report a seat filled | In progress, seat 7 empty: the position zone, seat 7 (M3-02-A9). | 2 / 0 / 0 | None |
 | 12 | T07: calibrate with the bar | In progress, position to calibrate ("CO ?"): "CO" in the bar "Tap your position now:" (M3-04-A1). | 1 / 0 / 0 | None |
 | 13 | T07: calibrate on P05 | In progress: the position zone, "BTN" below "My position now" (M3-04-A2). | 2 / 0 / 0 | None |
-| 14 | T08: record a fold or skip a hand | Tap "Fold". The hole cards are not known. | 1 / 0 / 0 | None |
-| 15 | T08-cards (ID of the prototype): record a fold and add the hole cards | Tap "Fold", tap "+ Add cards", press 7, 2, o (M4-04-A9). | 3 / 1 / 3 | None |
-| 16 | T09: quick record of a hand and save | "Record hand", example hand 1 `AKo r2.5bb BB c`, "Save". | 3 / 1 / 10 | 30 seconds |
-| 17 | T09 | Example hand 2: `AQs r BB c / Q72 BB x b1200 BB f` | 3 / 1 / 19 | 30 seconds (data only) |
-| 18 | T09 | Example hand 3: `A♠K♦ r1k BTN c / K♥7♠2♦ b1200 BTN c / 5♣ b3k BTN c / 9♥ x BTN x / BTN K♣Q♣` | 3 / 1 / 43 | 30 seconds (data only) |
-| 19 | T10: complete a hand, from the last records | Tap the Draft #26, type `/ K72 x BB b1200 f`, "Save" (M4-10-A10). | 3 / 1 / 12 | None |
-| 20 | T10: complete a hand, from the continuation bar | Preparation: "Record hand", type `AKo r2.5bb`, back control. Measured part: "Continue", type `BB c`, "Save". | 3 / 1 / 2 (measured part) | None |
-| 21 | T10: complete one item in place | "Hands", the Draft #26 in "To complete", "+ Result", "Lost" (M4-10-A4). | 4 / 0 / 0 | None |
-| 22 | T10: complete a hand with shorthand | "Hands", the Draft #26, "Complete", type `/ K72 x BB b1200 f`, "Save" (M4-10-A5). | 5 / 1 / 12 | None |
-| 23 | T10: add a past hand | "Hands", "Add a past hand", type `QQ r1k BTN c`, "Save" (M4-10-A12). | 4 / 1 / 7 | None |
-| 24 | T11: record a chip snapshot | "Chips" or the chip zone of the status bar, type `21.3k`, "Save snapshot" (M5-01-A2). | 3 / 1 / 5 | 30 seconds |
-| 25 | T12: view the AI review of a hand | In progress, on P08 of hand 19: "AI review". The task ends when the review shows (M6-01-A1). | 1 / 0 / 0 | None |
-| 26 | T12 with the question | In progress, hand 28 "AKo r2.5bb BB c" is the newest record: on P08 of hand 28, "AI review", "Hand is over" (M6-01-A15). | 2 / 0 / 0 | None |
-| 27 | T13: view the stage review and the advice | Break: "Stage review" on P06, "Generate review". The task ends when the AI summary shows (M6-02-A13). | 2 / 0 / 0 | None |
+| 14 | M7-01-nickname (ID of the prototype): add a friend by nickname | On P02 of the situation "Ended": the tab "Friends", "+ Add friend", type `Nina_P`, "Find", "Send friend request" (M7-01-A1). | 5 / 1 / 6 | None |
+| 15 | M7-02-message (ID of the prototype): send a text message | In progress, on P13: the row of Mika, type `I was afraid of a better king.`, "Send" (M7-02-A1). | 3 / 1 / 30 | None |
+| 16 | T08: record a fold or skip a hand | Tap "Fold". The hole cards are not known. | 1 / 0 / 0 | None |
+| 17 | T08-cards (ID of the prototype): record a fold and add the hole cards | Tap "Fold", tap "+ Add cards", press 7, 2, o (M4-04-A9). | 3 / 1 / 3 | None |
+| 18 | T09: quick record of a hand and save | "Record hand", example hand 1 `AKo r2.5bb BB c`, "Save". | 3 / 1 / 10 | 30 seconds |
+| 19 | T09 | Example hand 2: `AQs r BB c / Q72 BB x b1200 BB f` | 3 / 1 / 19 | 30 seconds (data only) |
+| 20 | T09 | Example hand 3: `A♠K♦ r1k BTN c / K♥7♠2♦ b1200 BTN c / 5♣ b3k BTN c / 9♥ x BTN x / BTN K♣Q♣` | 3 / 1 / 43 | 30 seconds (data only) |
+| 21 | T10: complete a hand, from the last records | Tap the Draft #26, type `/ K72 x BB b1200 f`, "Save" (M4-10-A10). | 3 / 1 / 12 | None |
+| 22 | T10: complete a hand, from the continuation bar | Preparation: "Record hand", type `AKo r2.5bb`, back control. Measured part: "Continue", type `BB c`, "Save". | 3 / 1 / 2 (measured part) | None |
+| 23 | T10: complete one item in place | "Hands", the Draft #26 in "To complete", "+ Result", "Lost" (M4-10-A4). | 4 / 0 / 0 | None |
+| 24 | T10: complete a hand with shorthand | "Hands", the Draft #26, "Complete", type `/ K72 x BB b1200 f`, "Save" (M4-10-A5). | 5 / 1 / 12 | None |
+| 25 | T10: add a past hand | "Hands", "Add a past hand", type `QQ r1k BTN c`, "Save" (M4-10-A12). | 4 / 1 / 7 | None |
+| 26 | T11: record a chip snapshot | "Chips" or the chip zone of the status bar, type `21.3k`, "Save snapshot" (M5-01-A2). | 3 / 1 / 5 | 30 seconds |
+| 27 | T12: view the AI review of a hand | In progress, on P08 of hand 19: "AI review". The task ends when the review shows (M6-01-A1). | 1 / 0 / 0 | None |
+| 28 | T12 with the question | In progress, hand 28 "AKo r2.5bb BB c" is the newest record: on P08 of hand 28, "AI review", "Hand is over" (M6-01-A15). | 2 / 0 / 0 | None |
+| 29 | T13: view the stage review and the advice | Break: "Stage review" on P06, "Generate review". The task ends when the AI summary shows (M6-02-A13). | 2 / 0 / 0 | None |
 
 - The tasks T05 to T07 have the numbers of section 7.2 of Part 1, with the values of its acceptance examples. They have no time limit.
 - The tasks T01 to T04 and M2-10-sheet have the numbers of sections 7.2 and 3.10 of Part 1. A tap in a box to type is not a user action: the typed field is the user action. Part 1 gives no number of key presses.
@@ -644,6 +722,7 @@ The 27 test tasks at this time:
 - The numbers of T08-cards are the fold (1 / 0 / 0) and the option of section 4.3 of Part 2 (2 / 1 / 3).
 - The preparation of T10 from the continuation bar is not measured. The time and the counts start at the tap on "Continue".
 - The tasks T12 and T13 have the numbers of section 5.2 of Part 3. They have no time limit. The time of the simulated wait of the prototype is a part of the task time.
+- Part 3 gives no task number and no numbers for a friend request and a text message (card POKER-34). Their IDs start with the function IDs M7-01 and M7-02, so they come after the tasks of M3 (T07) in "All tasks". They have no time limit. The tap on the tab "Friends" is a user action. The results show "Message to Mika (30 characters)": the results keep no text of a chat (M7-02-R12).
 - T10 in place: at the start of the task, "To complete" is the segment that P09 showed last. Thus "Hands" opens "To complete", and the player taps the Draft #26 in the queue. Part 2 (section 4.3) gives 1 more tap when the player changes the segment.
 - The tasks T10 from the last records, from the continuation bar, and in place have the numbers of section 4.3 of Part 2.
 
@@ -669,6 +748,7 @@ Do one practice session before the measured session:
 ### Measurement
 
 - The time of a task starts when the start page shows (T08 and T08-cards), at the first user action (T01 to T07, M2-10-sheet, T09, T11, and each T10 task that starts on P06 with a tap), or at the tap on "Continue" (T10 from the continuation bar).
+- The time of the friend request and of the text message starts at the first user action. It stops at "Send friend request" (P13) or at "Send" (P14).
 - The time stops at the end of the task: "Start tournament" on P03-A (T01), "Confirm and start timer" or "Next level" on P04 (T02 to T04), "Use this structure" (M2-10-sheet), "Done" on P05 (T05), a table event on P05 (T06), a calibration on P05 or in the bar SB-5 (T07), a record on P06, the complete hole cards of the card keys (T08-cards), "Save" on P07, a value of "+ Result" on P08 (T10 in place), or "Save snapshot" on P10 (T11).
 - If the player leaves P04 with the back control before the end, a task of P04 gets the result "stopped".
 - If the player leaves P05 with the back control or "Set up later" before the end, a task of P05 gets the result "stopped".

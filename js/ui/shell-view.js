@@ -58,18 +58,25 @@ function buildNotice(notice) {
 }
 
 /**
- * Shows the tab bar of the three first-level entries, or hides it.
+ * Shows the tab bar of the three first-level entries, or hides it. An entry can have a number: the entry
+ * "Friends" shows the new friend requests and the unread messages ("Poker PRD Part 3", M7-01-R13, M7-02-R7).
  * @param {string | null} activePageId - the page of the active tab, or null to hide the bar
+ * @param {Record<string, number>} [badges] - the number of each entry by page ID; 0 shows no number
  */
-export function renderTabBar(activePageId) {
+export function renderTabBar(activePageId, badges = {}) {
   const bar = getElement('tab-bar');
   setVisible(bar, activePageId !== null);
   if (activePageId === null) {
     return;
   }
   const tabs = TAB_ENTRIES.map((entry) => {
+    const count = badges[entry.pageId] ?? 0;
     const tab = buildButton(entry.label, { className: 'tab', data: { tab: entry.pageId } });
     tab.setAttribute('aria-current', entry.pageId === activePageId ? 'page' : 'false');
+    if (count > 0) {
+      tab.append(buildElement('span', { className: 'count-badge tab-badge', text: String(count) }));
+      tab.setAttribute('aria-label', `${entry.label}, ${count} new`);
+    }
     return tab;
   });
   bar.replaceChildren(...tabs);

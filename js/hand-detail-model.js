@@ -92,6 +92,25 @@ export function buildHandDetailModel({ record, tournament, isNetworkOn, view }) 
   };
 }
 
+/**
+ * Builds the body of a record that the player cannot change: the full record of a hand card ("Poker PRD
+ * Part 3", M7-04-R7; drafts P14-E and P14-F). It is the standard record of P08 with no control: the streets,
+ * the showdown, and the result row.
+ * @param {object} resolved - the standard record with the changes of the player (resolveStandardRecord)
+ * @param {{ heroPosition: string | null, blinds: object | null }} context - the context of the hand
+ * @returns {{ streets: object[], showdown: object | null, resultRow: object | null, hasUnsureField: boolean }} the body
+ */
+export function buildReadOnlyRecordBody(resolved, context) {
+  const shared = {
+    record: { context },
+    bigBlind: context.blinds ? context.blinds.bigBlind : null,
+    isBigBlindsUnsure: false,
+    isControl: false,
+  };
+  const body = buildRecordBody(resolved, shared, { openItem: null });
+  return { streets: body.streets, showdown: body.showdown, resultRow: body.resultRow, hasUnsureField: hasUnsureField(body) };
+}
+
 // ---- Context, marks, and buttons -------------------------------------------
 
 function buildContext(record, isUnsure) {

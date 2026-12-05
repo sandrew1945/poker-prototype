@@ -57,6 +57,15 @@ export const APP_EVENT = Object.freeze({
   STAGE_REVIEW_SHOWN: 'stageReviewShown',
   /** P12: the player left the page while the summary waits (T13, abandon). Details: stageKind, text (""). */
   STAGE_REVIEW_LEFT: 'stageReviewLeft',
+  /**
+   * P13: "Send friend request" sent a request (M7-01-R2). Details: nickname, method ("nickname" or "qrCode"), text.
+   */
+  FRIEND_REQUEST_SENT: 'friendRequestSent',
+  /**
+   * P14: "Send" sent a text message or put it in the queue (M7-02-R1, R5). Details: nickname, status, text. The text
+   * of the event has the number of characters, not the text of the message (M7-02-R12).
+   */
+  CHAT_MESSAGE_SENT: 'chatMessageSent',
 });
 
 /** Where the player opened a Draft (the detail "source" of DRAFT_OPENED). */

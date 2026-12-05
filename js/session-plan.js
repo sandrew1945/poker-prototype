@@ -16,7 +16,8 @@
  * A test task that is not a task of the PRD has an ID of the prototype that
  * starts with the PRD task that it extends, for example "T08-cards". The
  * structure sheet has no PRD task (Part 1, P1-Q22): its ID starts with its
- * function ID, "M2-10-sheet".
+ * function ID, "M2-10-sheet". Part 3 gives no task number for a friend request
+ * and a text message: their IDs start with M7-01 and M7-02.
  *
  * A test set is a list of PRD task IDs. Sources: section 9.2 of the main page
  * "Poker PRD" (the four paths), section 4.3 of "Poker PRD Part 2" (the paths 1
@@ -28,9 +29,10 @@
  * the card POKER-31 (T02, T03, T04, and the structure sheet; Part 1, sections
  * 7.2 and 3.10), the card POKER-32 (T05, T06, and T07; Part 1, section 7.2,
  * with the values of M3-01-A1, M3-02-A1, M3-02-A9, M3-04-A1, and M3-04-A2),
- * and the card POKER-33 (T12 and T13; Part 3, section 5.2, with the values of
- * M6-01-A1, M6-01-A15, and M6-02-A13). The time of the simulated wait of an AI
- * result is a part of the task time.
+ * the card POKER-33 (T12 and T13; Part 3, section 5.2, with the values of
+ * M6-01-A1, M6-01-A15, and M6-02-A13), and the card POKER-34 (a friend request
+ * by nickname and a text message; Part 3, M7-01-A1 and M7-02-A1). The time of
+ * the simulated wait of an AI result is a part of the task time.
  * All functions are pure.
  */
 import { APP_EVENT } from './app-events.js';
@@ -45,7 +47,10 @@ import { TABLE_EVENT_KIND } from './table-events.js';
 
 const P02 = createRoute('P02');
 const P06 = createRoute('P06');
+const P13 = createRoute('P13');
 const T12_NAME = 'View the AI review of a hand';
+/** The text of the test task of a text message (M7-02-A1 gives a question about the river). */
+const CHAT_EXAMPLE_TEXT = 'I was afraid of a better king.';
 /** The chips of the example of T11: "21.3k" (M5-01-A2). */
 const T11_CHIPS = 21300;
 const PAST_HAND_TEXT = 'QQ r1k BTN c';
@@ -481,6 +486,48 @@ export const TEST_TASKS = deepFreeze([
     endEvents: CALIBRATION_EVENTS,
     expected: { type: APP_EVENT.POSITION_CALIBRATED, position: 'BTN' },
   }),
+  {
+    id: 'M7-01-nickname',
+    taskId: 'M7-01-nickname',
+    name: 'Add a friend by nickname',
+    variant: 'Full nickname "Nina_P"',
+    instruction:
+      'Your friend has the nickname Nina_P. Tap the tab "Friends", then "+ Add friend". Type Nina_P, then tap "Find". ' +
+      'Then tap "Send friend request".',
+    reference: null,
+    keySequence: [],
+    situationId: SITUATION_ID.ENDED,
+    startChanges: [],
+    startRoute: P02,
+    conditions: {},
+    timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
+    endEvents: [APP_EVENT.FRIEND_REQUEST_SENT],
+    stopEvents: [],
+    timeLimitSeconds: null,
+    expected: { type: APP_EVENT.FRIEND_REQUEST_SENT, nickname: 'Nina_P', method: 'nickname' },
+    isInPaths: false,
+  },
+  {
+    id: 'M7-02-message',
+    taskId: 'M7-02-message',
+    name: 'Send a text message',
+    variant: 'To Mika',
+    instruction: `Mika asks about the river of your hand. Tap Mika. Type: ${CHAT_EXAMPLE_TEXT} Then tap "Send".`,
+    reference: null,
+    keySequence: [],
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startChanges: [],
+    startRoute: P13,
+    conditions: {},
+    timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
+    endEvents: [APP_EVENT.CHAT_MESSAGE_SENT],
+    stopEvents: [],
+    timeLimitSeconds: null,
+    expected: { type: APP_EVENT.CHAT_MESSAGE_SENT, nickname: 'Mika' },
+    isInPaths: false,
+  },
 ]);
 
 /** The test sets. A set without taskIds has all test tasks. */

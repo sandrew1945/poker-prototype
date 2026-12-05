@@ -17,11 +17,14 @@
  * - clockView: the page state of P04, or null (clock-view.js).
  * - tableView: the page state of P05, or null (table-view.js).
  * - stageView: the page state of P12, or null (stage-view.js).
+ * - socialView: the page state of P13 and P14, or null (social-view.js).
  * - test: the test session, or null.
  *
  * The AI results of P11 and P12 are in the tournament (hand-review.js,
  * stage-review.js). Their requests continue on each page: tickAppState()
- * keeps them current (ai-request.js).
+ * keeps them current (ai-request.js). The friends and the chats of P13 and
+ * P14 are in "social" of the session data (social-data.js). A message that
+ * waits for the network goes when the network is back: tickAppState() sends it.
  *
  * Sources: "Poker PRD Part 2", M4-04, M4-09, M4-10, and section 4.3 (the
  * interruption rules), "Poker PRD Part 3", M8-01-R7 (a save that failed), and
@@ -30,6 +33,7 @@
 import { isAiRequestPending } from './ai-request.js';
 import { APP_EVENT, createAppEvent, DRAFT_SOURCE, oneTapResultText } from './app-events.js';
 import { applyCardKey, isCompleteHoleCards } from './card-keys.js';
+import { deliverQueuedMessages, findFriend, findMessage, hasDeliverableMessages } from './chat.js';
 import { createChipsInput, enterChipsInput, isValidChipNotice, isValidChipsInput } from './chips-view.js';
 import { keepClockCurrent } from './clock.js';
 import { advanceClockView, clockViewOf, isValidClockView, withClockViewClosed } from './clock-view.js';
@@ -55,6 +59,10 @@ import { isValidPartOneViews, listedPartOneViews, withPartOneViewsClosed } from 
 import { buildTaskRow, TASK_RESULT } from './results.js';
 import { findTestSet, findTestTask, matchesExpected, testTasksOfSet } from './session-plan.js';
 import { activeTournament, createSessionData, findSituation, isKnownSituation } from './situations.js';
+import { isValidSocialData } from './social-data.js';
+import {
+  cardMessageIdOf, isFriendsScreen, isValidSocialView, socialViewOf, withSocialSheetClosed,
+} from './social-view.js';
 import {
   advanceStageRequest, findSavedReview, isValidStageReviewData, stageFocus, stageRequestFor,
 } from './stage-review.js';
@@ -67,10 +75,10 @@ import {
 import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
 
 /**
- * Version 9 (card POKER-33): the AI results of P11 and P12 in the tournament (hand-review.js, stage-review.js)
- * and the page state of P12. A state of version 8 is not used.
+ * Version 10 (card POKER-34): the friends and the chats of P13 and P14 in the session data (social-data.js) and
+ * the page state of P13 and P14. A state of version 9 is not used.
  */
-export const STATE_VERSION = 9;
+export const STATE_VERSION = 10;
 
 export const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
@@ -110,6 +118,7 @@ export function createInitialAppState() {
     clockView: null,
     tableView: null,
     stageView: null,
+    socialView: null,
     test: null,
   };
 }
@@ -145,6 +154,7 @@ export function navigateTo(state, route) {
     tableView: null,
     // P12 opens with the default stage; a different page keeps the stage for the back control (stage-view.js).
     stageView: isNewStageReview ? null : withSheetClosed(state.stageView ?? null),
+    socialView: withSocialSheetClosed(state.socialView ?? null),
     trail: pushRoute(state.trail, route),
   };
   if (route.page === PAGE_ID.CHIPS) {
@@ -198,6 +208,7 @@ export function goBack(currentState) {
     clockView: withClockViewClosed(currentState.clockView),
     tableView: null,
     stageView: withSheetClosed(currentState.stageView ?? null),
+    socialView: withSocialSheetClosed(currentState.socialView ?? null),
   };
   const trail = popToAvailableRoute(state, state.trail);
   if (trail !== null) {
@@ -255,7 +266,26 @@ export function isRouteAvailable(state, route) {
   if (route.page === PAGE_ID.TOURNAMENT_INFO) {
     return route.param === NEW_TOURNAMENT_PARAM || findTournament(state.data, route.param) !== null;
   }
+  if (route.page === PAGE_ID.FRIENDS) {
+    return Boolean(state.data.social) && isFriendsScreen(route.param);
+  }
+  if (route.page === PAGE_ID.CHAT) {
+    return isChatRouteAvailable(state.data.social, route.param);
+  }
   return true;
+}
+
+/** P14 shows the chat with a friend, or the full record of a card message (social-view.js). */
+function isChatRouteAvailable(social, param) {
+  if (!social || param === null) {
+    return false;
+  }
+  const messageId = cardMessageIdOf(param);
+  if (messageId === null) {
+    return findFriend(social, param) !== null;
+  }
+  const found = findMessage(social, messageId);
+  return Boolean(found && found.message.card);
 }
 
 /**
@@ -345,6 +375,7 @@ export function openListedState(listedState) {
     clockView: listedState.clockView ? clockViewOf(listedState.clockView) : null,
     tableView: listedState.tableView ? tableViewOf(listedState.tableView) : null,
     stageView: listedState.stageView ? stageViewOf(listedState.stageView) : null,
+    socialView: listedState.socialView ? socialViewOf(listedState.socialView) : null,
   };
   const withDraft = listedState.draft ? { ...changed, draft: createListedDraft(changed.data.tournament, listedState.draft) } : changed;
   const session = listedState.detail
@@ -535,6 +566,7 @@ export function beginCurrentTask(state, nowMs) {
     clockView: null,
     tableView: task.startTableView ? tableViewOf(task.startTableView) : null,
     stageView: null,
+    socialView: null,
     test: { ...state.test, measurement: startMeasurement(task.timerStart, nowMs) },
   };
   return { ...started, trail: startTrail(started, task.startRoute) };
@@ -912,7 +944,7 @@ export function tickAppState(state, nowMs) {
   const tournament = activeTournament(state.data);
   const kept = tournament ? keepClockCurrent(tournament, nowMs) : null;
   const withClock = kept && kept !== tournament ? withTournament(state, kept) : state;
-  const withAi = reportShownAiResult(advanceAiResults(withClock, nowMs), nowMs);
+  const withAi = deliverChatMessages(reportShownAiResult(advanceAiResults(withClock, nowMs), nowMs));
   if (!withAi.clockView) {
     return withAi;
   }
@@ -947,6 +979,15 @@ export function returnToLiveMain(state) {
     return navigateTo(state, LIVE_MAIN_ROUTE);
   }
   return { ...goBack(state), trail: state.trail.slice(0, index + 1) };
+}
+
+/** The messages that wait for the network go when the network is back, with no action of the player (M7-02-R5, A3). */
+function deliverChatMessages(state) {
+  const social = state.data ? state.data.social : null;
+  if (!social || !isNetworkOn(state.conditions) || !hasDeliverableMessages(social)) {
+    return state;
+  }
+  return { ...state, data: { ...state.data, social: deliverQueuedMessages(social) } };
 }
 
 /** The AI requests of the tournament continue on each page (M6-01-R10, M6-02-R13). */
@@ -1039,7 +1080,7 @@ export function isValidAppState(value) {
   if (value.handDetail !== null && !isValidDetailView(value.handDetail)) {
     return false;
   }
-  if (!isValidPageViews(value) || !isValidAiResults(value.data)) {
+  if (!isValidPageViews(value) || !isValidAiResults(value.data) || !isValidSocialOf(value.data)) {
     return false;
   }
   if (currentRoute(value.trail).page === PAGE_ID.HAND_INPUT && value.draft === null) {
@@ -1050,7 +1091,7 @@ export function isValidAppState(value) {
 
 // ---- Helpers ---------------------------------------------------------------
 
-/** The page states of P01 to P05, P09, and P10, and the notice after "Save snapshot". */
+/** The page states of P01 to P05, P09, P10, P12, P13, and P14, and the notice after "Save snapshot". */
 function isValidPageViews(value) {
   return (
     (value.handList === null || isValidHandListView(value.handList)) &&
@@ -1059,8 +1100,14 @@ function isValidPageViews(value) {
     (value.clockView === null || isValidClockView(value.clockView)) &&
     (value.tableView === null || isValidTableView(value.tableView)) &&
     (value.stageView === null || isValidStageView(value.stageView)) &&
+    (value.socialView === null || isValidSocialView(value.socialView)) &&
     isValidPartOneViews(value)
   );
+}
+
+/** The friends and the chats of a session (social-data.js). The storage is not trusted. */
+function isValidSocialOf(data) {
+  return !isObject(data) || isValidSocialData(data.social);
 }
 
 /** The AI results in the tournament (hand-review.js, stage-review.js). The storage is not trusted. */

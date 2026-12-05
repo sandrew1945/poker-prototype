@@ -192,11 +192,15 @@ const SAVED_STAGE_REVIEWS = {
 };
 
 export const PART3 = {
+  /**
+   * The friends of the player, the newest chat first (P13-A, M7-01-R9). The last message of each friend comes from
+   * the chat (sample-data/social.js). "unread" is the number of unread messages, and "isMuted" is "Mute messages".
+   */
   friends: [
-    { nickname: 'Mika', lastMessage: 'I like the turn bet. Why no bet on the river?', time: '16:20', unread: 2 },
-    { nickname: 'Leo88', lastMessage: 'You: Hand #15 · UTG · L4', time: '15:50', unread: 0 },
-    { nickname: 'Ana_R', lastMessage: 'See you at the break', time: '15:05', unread: 0, isMuted: true },
-    { nickname: 'TomK', lastMessage: 'Good luck today', time: 'Nov 27', unread: 0 },
+    { nickname: 'Mika', unread: 2, isMuted: false },
+    { nickname: 'Leo88', unread: 0, isMuted: false },
+    { nickname: 'Ana_R', unread: 0, isMuted: true },
+    { nickname: 'TomK', unread: 0, isMuted: false },
   ],
   friendRequests: ['RiverKid'],
   blockedPlayers: ['Dan77'],
