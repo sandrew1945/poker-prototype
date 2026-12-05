@@ -16,7 +16,7 @@
  * The prototype makes no file: the previews are the sample texts of the
  * drafts (sample-data/export-files.js). All functions are pure.
  */
-import { findStandardRecord, resolveStandardRecord } from './hand-record.js';
+import { resolveStandardRecord, standardRecordOf } from './hand-record.js';
 import { missingItemTextsOf } from './record-facts.js';
 import { RECORD_KIND } from './tournament.js';
 
@@ -75,7 +75,7 @@ export function hasFieldsToCheck(record) {
   if (record.isPastHand && !record.isContextConfirmed) {
     return true;
   }
-  const standard = record.text ? findStandardRecord(record.text) : null;
+  const standard = record.text ? standardRecordOf(record) : null;
   if (!standard) {
     return false;
   }

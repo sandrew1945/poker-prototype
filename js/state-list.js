@@ -20,7 +20,8 @@
  * (state-list-ai.js, with the states of P11). A state of P13 or P14 can have
  * "socialView" (state-list-social.js). A state of P15 can have "shareView", and
  * a state of P16 "exportView" (state-list-share.js, with the states of P17). A
- * later card adds the states of its pages with data only. All functions are pure.
+ * state of P18 can have "postView" (state-list-post.js, with the states of P19).
+ * All functions are pure.
  *
  * Sources: the drafts P01-account-v2-1 and -2, P02-tournament-list-v2-1 and
  * -2, P03-tournament-info-v2-1 to -3, SB-status-bar-v2-1 and -2 (Part 1), the drafts
@@ -28,7 +29,8 @@
  * to -6, P09-hand-list-v2-1 and -2, and P10-chips-v2-1 to -3 (Part 2,
  * section 4.4), the draft M8-01-save-failed-v2-1, and the drafts
  * P11-ai-hand-review-v2-1 to -4, P12-stage-review-v2-1 to -4, P13-friends-v2-1 to -6, P14-chat-v2-1 to -3,
- * P15-card-share-v2-1 to -5, P16-export-v2-1 to -3, and P17-share-page-v2-1 and -2 (Part 3, section 5.3).
+ * P15-card-share-v2-1 to -5, P16-export-v2-1 to -3, P17-share-page-v2-1 and -2, P18-tournament-review-v2-1 to -4,
+ * and P19-result-card-v2-1 to -3 (Part 3, section 5.3).
  */
 import { MS_PER_MINUTE } from './clock.js';
 import { deepCopy, deepFreeze, isObject } from './data-utils.js';
@@ -40,6 +42,7 @@ import { AI_REVIEW_STATES } from './state-list-ai.js';
 import { AUTOMATIC_CHANGE_STATE, CLOCK_PAGE_STATES, STRUCTURE_ENDED_CHANGES } from './state-list-clock.js';
 import { HAND_DETAIL_STATES } from './state-list-hand-detail.js';
 import { HAND_LIST_AND_CHIPS_STATES } from './state-list-hands-chips.js';
+import { POST_TOURNAMENT_STATES } from './state-list-post.js';
 import { SHARE_STATES } from './state-list-share.js';
 import { SOCIAL_STATES } from './state-list-social.js';
 import { SEAT_4_BUST_CHANGES, TABLE_PAGE_STATES, TEN_SEATS_CHANGES } from './state-list-table.js';
@@ -208,6 +211,7 @@ export const STATE_LIST = deepFreeze([
   ...AI_REVIEW_STATES,
   ...SOCIAL_STATES,
   ...SHARE_STATES,
+  ...POST_TOURNAMENT_STATES,
 ]);
 
 /**

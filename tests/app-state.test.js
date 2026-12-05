@@ -21,6 +21,8 @@ import { AI_WAIT_MS } from '../js/ai-request.js';
 import { addResult, confirmHandOver, openMissingItem, requestReview } from '../js/hand-detail-state.js';
 import { REVIEW_TARGET } from '../js/hand-detail-view.js';
 import { requestStageReview } from '../js/stage-review-state.js';
+import { requestPostMessage, requestTournamentSummary } from '../js/post-tournament-state.js';
+import { resultCardRoute, tournamentReviewRoute } from '../js/post-tournament-route.js';
 import { buildHandListModel, HAND_LIST_SEGMENT } from '../js/hand-list-model.js';
 import { createRoute, HOME_ROUTE } from '../js/navigation.js';
 import { TASK_RESULT } from '../js/results.js';
@@ -260,7 +262,20 @@ const TASK_DOERS = Object.freeze({
   'T14-send': doSendCardTask,
   'T15-system-share': doSystemShareTask,
   'M8-02-export': doExportTask,
+  'T16-generate': (state, clock) => doPostTournamentTask(state, clock, tournamentReviewRoute, requestTournamentSummary),
+  'T17-generate': (state, clock) => doPostTournamentTask(state, clock, resultCardRoute, requestPostMessage),
 });
+
+/**
+ * Does the task T16 or T17 (Part 3, section 5.2): on P03 of the ended tournament, "Tournament review" or "Result
+ * card", then "Generate review" or "Generate message". The task ends when the AI result shows.
+ */
+function doPostTournamentTask(state, clock, routeOf, request) {
+  const started = beginCurrentTask(state, clock.next());
+  const opened = tap(started, clock, (current) => navigateTo(current, routeOf('tournament-2026-11-28')));
+  const requested = tap(opened, clock, (current, nowMs) => request(current, nowMs));
+  return waitForAiResult(requested, clock);
+}
 
 /** Does the task T14 (M7-04-A1): "Share" on P08 of hand 19, then "Send to Mika". */
 function doSendCardTask(state, clock) {
@@ -394,15 +409,30 @@ describe('a full test session with the set "All tasks"', () => {
   const rows = state.test.rows;
   const rowOf = (testTaskId) => rows.find((row) => row.testTaskId === testTaskId);
 
-  test('has one row for each test task, in order', () => {
+  test('has one row for each test task, in order: T01 to T17, then the tasks with an ID of the prototype', () => {
     assert.deepEqual(rows.map((row) => row.testTaskId), [
-      'T01-default', 'T01-buy-in-chips', 'T02-scan', 'M2-10-sheet', 'T03-structure', 'T03-not-in-structure', 'T04-next-level',
-      'T04-after-end', 'T05-setup', 'T06-bust', 'T06-seat-filled', 'T07-bar', 'T07-page', 'M7-01-nickname', 'M7-02-message',
-      'T08-fold', 'T08-cards',
+      'T01-default', 'T01-buy-in-chips', 'T02-scan', 'T03-structure', 'T03-not-in-structure', 'T04-next-level',
+      'T04-after-end', 'T05-setup', 'T06-bust', 'T06-seat-filled', 'T07-bar', 'T07-page', 'T08-fold',
       'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records', 'T10-continuation-bar', 'T10-in-place',
       'T10-shorthand', 'T10-past-hand', 'T11-snapshot', 'T12-hand-over', 'T12-question', 'T13-generate',
-      'T14-send', 'T15-system-share',
-    ].flatMap((id) => (id === 'T08-cards' ? [id, 'M8-02-export'] : [id])));
+      'T14-send', 'T15-system-share', 'T16-generate', 'T17-generate',
+      'M2-10-sheet', 'M7-01-nickname', 'M7-02-message', 'T08-cards', 'M8-02-export',
+    ]);
+  });
+
+  test('T16 and T17 give the numbers of Part 3, section 5.2, and the time includes the simulated wait', () => {
+    const ids = ['T16-generate', 'T17-generate'];
+    assert.deepEqual(ids.map((id) => [id, ...rowNumbers(rowOf(id))]), [
+      ['T16-generate', 2, 0, 0],
+      ['T17-generate', 2, 0, 0],
+    ]);
+    for (const id of ids) {
+      assert.equal(rowOf(id).result, TASK_RESULT.COMPLETED, id);
+      assert.equal(rowOf(id).matchesExpected, true, id);
+      assert.equal(rowOf(id).isWithinLimit, null, id);
+      assert.ok(rowOf(id).timeMs >= AI_WAIT_MS, id);
+    }
+    assert.deepEqual(ids.map((id) => rowOf(id).resultText), ['AI summary of 2026-11-28 MTT NLH', 'Message of 2026-11-28 MTT NLH']);
   });
 
   test('T14, T15, and the export give the numbers of Part 3, section 5.2, and of the prototype (card POKER-35)', () => {
@@ -595,7 +625,7 @@ describe('a full test session with the set "All tasks"', () => {
     assert.equal(pageOf(state), 'results');
     assert.equal(state.test.measurement, null);
     assert.ok(state.test.finishedAtMs > START);
-    assert.equal(sessionSnapshot(state).rows.length, 32);
+    assert.equal(sessionSnapshot(state).rows.length, 34);
     assert.equal(sessionSnapshot(state).setName, 'All tasks');
   });
 });

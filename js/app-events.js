@@ -81,6 +81,14 @@ export const APP_EVENT = Object.freeze({
   EXPORT_SAVED: 'exportSaved',
   /** P16: the player left the page before a save. Details: text (""). */
   EXPORT_LEFT: 'exportLeft',
+  /** P18: the AI summary of the tournament shows on the page (T16). Details: text. */
+  TOURNAMENT_REVIEW_SHOWN: 'tournamentReviewShown',
+  /** P18: the player left the page with the back control while the summary waits (T16, abandon). Details: text (""). */
+  TOURNAMENT_REVIEW_LEFT: 'tournamentReviewLeft',
+  /** P19: the post-tournament message shows on the page (T17). Details: text. */
+  POST_MESSAGE_SHOWN: 'postMessageShown',
+  /** P19: the player left the page with the back control while the message waits (T17, abandon). Details: text (""). */
+  RESULT_CARD_LEFT: 'resultCardLeft',
 });
 
 /** Where the player opened a Draft (the detail "source" of DRAFT_OPENED). */

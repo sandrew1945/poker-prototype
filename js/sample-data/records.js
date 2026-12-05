@@ -20,6 +20,7 @@
  * The hands #28, #44, #58, #71, #89, #96, and #102 use the values of Part 3
  * (part3.js). The other records follow the rotation of 9 seats.
  */
+import { SAMPLE_REF } from './sample-refs.js';
 
 /** Records #1 to #18 of the sample tournament. The time is the time of the record. */
 export const EARLY_RECORDS = [
@@ -65,7 +66,8 @@ export const LATE_RECORD_KINDS = {
 export const LATE_HAND_TEXTS = [
   'TT r BB c / 852 x b BB f',
   'AJo r BTN c / J74 b BTN c / 2♣ x x / 9♦ b BTN f',
-  'KK r BB ai BB f',
+  // No all-in: the drafts of P18 and P19 give the key hands of the tournament (card POKER-36).
+  'KK r BB c / Q84 b BB f',
   '99 BTN r c / A62 x x / 4♥ x b BTN f',
 ];
 
@@ -104,4 +106,8 @@ export const SAMPLE_PARSE_FACTS = [
   { text: 'A? r BB c / K72', missingItemTexts: ['hole cards', 'actions after the flop', 'result'] },
   { text: 'KQs BTN r375 c / Q83 b400 BTN f', net: 1900 },
   { text: 'AKo r500 BTN c / K♠7♠2♠ x BTN x / 5♦ x BTN x / 9♥ b2000 BTN c / BTN JTs', net: -2400, isNetUnsure: true },
+  // The key hands of "Main Event Day 1" (draft P19-C, card POKER-36). The sample reference keeps these facts on the
+  // sample records: a record that the player types with the same text does not get them (sample-refs.js).
+  { sampleRef: SAMPLE_REF.MAIN_EVENT_HAND_81, text: 'K♠K♥ ai', net: -180000 },
+  { sampleRef: SAMPLE_REF.MAIN_EVENT_HAND_77, text: 'A♦Q♦ ai', net: 325000 },
 ];

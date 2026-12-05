@@ -9,11 +9,114 @@
  * to -4 and P12-stage-review-v2-1 to -4 with no change. They are examples, not
  * output of an AI model. The prototype has no AI service.
  */
+import { SAMPLE_REF } from './sample-refs.js';
 
 /** The blinds of a Level of the sample structure (Ante = BB). */
 function blinds(smallBlind, bigBlind) {
   return { smallBlind, bigBlind, ante: bigBlind };
 }
+
+/**
+ * The AI summary of the full tournament (P18-B) and the post-tournament message (P19-B) of the ended tournament
+ * "2026-11-28 MTT NLH" (drafts P18-tournament-review-v2-2 and P19-result-card-v2-2). The texts are examples of the
+ * drafts with no change. The conditions of a result come from the data (M6-04-R7, M6-07-R7).
+ */
+const POST_TOURNAMENT_TEXTS = {
+  summary: {
+    generatedAt: '23:41',
+    stages: [
+      {
+        title: 'Before registration closed',
+        line: 'L1 to L4 · 14:00 to 16:00 · 20,000 (200BB) to 18,400 (61BB)',
+        text: '2 hands with content: #7 and #12. No clear problem. The depth went from 200BB to 61BB, because the blinds went up.',
+      },
+      {
+        title: 'After registration closed, before ITM',
+        line: 'L5 to L14 · 16:00 to 21:10 · 18,400 (61BB) to 150,000 (25BB)',
+        text:
+          '#44 (L9, BTN): all-in with A♥Q♥ and 34BB, and you won. #58 (L12, BB): you called a large river bet with top pair ' +
+          'and lost 21,000 (7BB). #71 (L14, SB): the same call with JJ lost 38,000 (6.3BB).',
+      },
+      {
+        title: 'After ITM',
+        line: 'L14 to L18 · 21:10 to 23:20 · 150,000 (25BB), peak 612,000 (51BB)',
+        text:
+          '#89 (L17, CO): all-in with A♣K♣ and 26BB, and you won. #96 (L18, BB): a call of a large river bet with second pair ' +
+          'lost 48,000 (3BB). #102 (L18, HJ): all-in with A♦J♦ and 19BB. This is a usual all-in at this depth.',
+      },
+    ],
+    repeatedProblem: 'Calls of large river bets with one pair: #58, #71, and #96. These calls usually lose against a large bet.',
+    nextTournament:
+      'Before you call a large river bet, think about the hands that usually make this bet. Your all-in decisions with ' +
+      '19BB to 34BB follow usual ranges. Keep them.',
+    limits: [
+      'Hands with no record are not in the analysis.',
+      '10 hands are Drafts. They have missing items.',
+      'Most records do not have the stacks of the opponents.',
+    ],
+  },
+  message: {
+    generatedAt: '23:44',
+    text:
+      'You played 9 h 20 min and reached the final table. Your stack went from 20,000 (200BB) to a peak of 612,000 (51BB) ' +
+      'in L17. In #44 and #89 you went all-in with 34BB and 26BB, and you won the two hands. #102 lost with A♦J♦ and 19BB. ' +
+      'A correct decision can lose. One point to improve: #71 (L14), a call of a large river bet with JJ that lost 38,000 (6.3BB).',
+  },
+};
+
+/**
+ * Two ended tournaments of the list of P02 with the values of the drafts (POKER-22, "Sample data of Part 3"). The
+ * prototype has no records for them (sample-data/part1.js). The tool "State list" gives them these records for the
+ * states of their drafts (state-list-post.js).
+ * - "2026-11-20 MTT NLH" (P18-H, P19-H): 14 one-tap folds and 3 skips, no chip snapshot, no clock sync.
+ * - "Main Event Day 1" (P19-C): entries unknown, registration close unknown, ITM at 20:15. The Levels after L10, the
+ *   records, and the snapshots are examples that give the values of the draft.
+ */
+const OTHER_ENDED_TOURNAMENTS = {
+  noHands: {
+    name: '2026-11-20 MTT NLH',
+    startTime: '13:00',
+    endTime: '15:05',
+    oneTapFolds: 14,
+    skips: 3,
+  },
+  mainEvent: {
+    name: 'Main Event Day 1',
+    startTime: '12:00',
+    endTime: '22:40',
+    startChips: 30000,
+    /**
+     * L1 to L19 of 30 minutes, with a break of 15 minutes after L6 and after L12 (examples). L14 has 70 minutes, so
+     * that the times of the snapshots and of the key hands agree with their Levels.
+     */
+    levels: [
+      blinds(50, 100), blinds(100, 200), blinds(150, 300), blinds(200, 400), blinds(300, 600), blinds(400, 800),
+      blinds(500, 1000), blinds(600, 1200), blinds(800, 1600), blinds(1000, 2000), blinds(1500, 3000), blinds(2000, 4000),
+      blinds(3000, 6000), blinds(4000, 8000), blinds(5000, 10000), blinds(6000, 12000), blinds(7000, 14000),
+      blinds(7500, 15000), blinds(10000, 20000),
+    ],
+    longLevel: { levelId: 'L14', minutes: 70 },
+    breakAfterLevelIds: ['L6', 'L12'],
+    itmAt: '20:15',
+    itmLevelId: 'L15',
+    recorded: 64,
+    skipped: 26,
+    handsWithContent: 21,
+    chipSnapshots: [
+      { time: '12:00', levelId: 'L1', chips: 30000, isStartingChips: true },
+      { time: '15:40', levelId: 'L7', chips: 62000 },
+      { time: '18:10', levelId: 'L12', chips: 150000 },
+      { time: '20:05', levelId: 'L14', chips: 264000 },
+      { time: '21:55', levelId: 'L18', chips: 845000 },
+      { time: '22:30', levelId: 'L19', chips: 180000 },
+    ],
+    keyHands: [
+      { handNumber: 81, time: '22:35', position: 'BTN', text: 'K♠K♥ ai', net: -180000, sampleRef: SAMPLE_REF.MAIN_EVENT_HAND_81 },
+      { handNumber: 77, time: '22:05', position: 'CO', text: 'A♦Q♦ ai', net: 325000, sampleRef: SAMPLE_REF.MAIN_EVENT_HAND_77 },
+      { handNumber: 52, time: '18:45', position: 'BB', text: '99', isImportant: true },
+    ],
+  },
+};
 
 /** The line of a stage review that each sample has (M6-02-R8). */
 const NO_RECORD_LIMIT = 'Hands with no record are not in the analysis.';
@@ -278,10 +381,13 @@ export const PART3 = {
       { time: '23:05', levelId: 'L18', chips: 310000 },
     ],
     keyHands: [
-      { handNumber: 102, time: '23:18', levelId: 'L18', position: 'HJ', text: 'A♦J♦ ai', net: -310000 },
-      { handNumber: 89, time: '22:36', levelId: 'L17', position: 'CO', text: 'A♣K♣ ai', net: 298000 },
-      { handNumber: 71, time: '21:02', levelId: 'L14', position: 'SB', text: 'JJ', isImportant: true, net: -38000 },
-      { handNumber: 44, time: '18:32', levelId: 'L9', position: 'BTN', text: 'A♥Q♥ ai', net: 43000 },
+      { handNumber: 102, time: '23:18', levelId: 'L18', position: 'HJ', text: 'A♦J♦ ai', net: -310000, sampleRef: SAMPLE_REF.ENDED_HAND_102 },
+      { handNumber: 89, time: '22:36', levelId: 'L17', position: 'CO', text: 'A♣K♣ ai', net: 298000, sampleRef: SAMPLE_REF.ENDED_HAND_89 },
+      {
+        handNumber: 71, time: '21:02', levelId: 'L14', position: 'SB', text: 'JJ', isImportant: true, net: -38000,
+        sampleRef: SAMPLE_REF.ENDED_HAND_71,
+      },
+      { handNumber: 44, time: '18:32', levelId: 'L9', position: 'BTN', text: 'A♥Q♥ ai', net: 43000, sampleRef: SAMPLE_REF.ENDED_HAND_44 },
       { handNumber: 22, time: '16:05', levelId: 'L5', position: 'MP2', text: 'QQ ai', isImportant: true, isDraft: true, net: null },
     ],
     /**
@@ -298,8 +404,13 @@ export const PART3 = {
         text: 'AJo BTN r c / J72 x BTN b c / 5♦ x x / K♠ x BTN b c / BTN AK',
         net: -21000,
       },
-      { handNumber: 96, levelId: 'L18', position: 'BB', text: 'Q9o BTN ai c / 8♣5♦2♥ / K♠ / 3♦ / BTN A7', net: -48000 },
+      // The AI summary says: "a call of a large river bet with second pair" (card POKER-36). Thus the text has no all-in.
+      { handNumber: 96, levelId: 'L18', position: 'BB', text: 'Q9o BTN r c / 9♣5♦2♥ x BTN b c / K♠ x x / 3♦ x BTN b c / BTN AK', net: -48000 },
     ],
     aiResults: { tournamentSummaryAt: '23:41', messageAt: '23:44' },
   },
+  /** The AI results of P18 and P19 (card POKER-36): the texts of the drafts with no change. */
+  postTournament: POST_TOURNAMENT_TEXTS,
+  /** The other ended tournaments of the drafts P18-H, P19-H, and P19-C (card POKER-36). */
+  otherEndedTournaments: OTHER_ENDED_TOURNAMENTS,
 };
