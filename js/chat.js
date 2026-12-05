@@ -8,12 +8,15 @@
  * - from: MESSAGE_FROM. kind: MESSAGE_KIND. card: a hand card (hand-card.js) or null.
  * - status: MESSAGE_STATUS of an own message (M7-02-R4), or null for a message of the friend.
  * - id: unique in all chats: the nickname of the friend and a number, for example "Mika-5".
+ * - followsMessageId: only on the note of a hand card (P15, M7-04-R5): the ID of the card that the note follows.
  *
  * The prototype has no chat server and no second user: the friend does not
  * answer, and a message that the player sends goes to no one. Without a
  * network, a message waits ("queued") and goes when the network is back
  * (M7-02-R5). A hand card that waits for the parse also waits (M7-04-R9).
- * All functions are pure: each returns new data.
+ * The note of a hand card goes directly after its card: while the card waits,
+ * the note also waits (M7-04-R5, M7-04-A5). All functions are pure: each
+ * returns new data.
  */
 import { isObject } from './data-utils.js';
 
@@ -69,16 +72,18 @@ export function findMessage(social, messageId) {
  * @param {object} social - the social data
  * @param {string} nickname - the nickname of the friend
  * @param {unknown} text - the typed text
- * @param {{ time: string, isNetworkOn: boolean, keepsUnsentText?: boolean }} context - the clock time of the send,
- *   the condition "Network", and true to keep the text in the box of the chat (a note of P15, M7-04-R5)
+ * @param {{ time: string, isNetworkOn: boolean, keepsUnsentText?: boolean, followsMessageId?: string | null }} context
+ *   the clock time of the send, the condition "Network", true to keep the text in the box of the chat, and for the
+ *   note of a hand card (P15, M7-04-R5) the ID of its card: the note waits while the card waits
  * @returns {{ social: object, message: object } | null} the new data and the message; null for an empty text or no friend
  */
-export function sendTextMessage(social, nickname, text, { time, isNetworkOn, keepsUnsentText = false }) {
+export function sendTextMessage(social, nickname, text, { time, isNetworkOn, keepsUnsentText = false, followsMessageId = null }) {
   const friend = findFriend(social, nickname);
   const messageText = messageTextOf(text);
   if (!friend || messageText === null) {
     return null;
   }
+  const isCardWaiting = followsMessageId !== null && waitingMessageIds(friend.messages).has(followsMessageId);
   const message = {
     id: `${friend.nickname}-${friend.nextMessageNumber}`,
     from: MESSAGE_FROM.ME,
@@ -87,7 +92,8 @@ export function sendTextMessage(social, nickname, text, { time, isNetworkOn, kee
     dateLabel: null,
     text: messageText,
     card: null,
-    status: isNetworkOn ? MESSAGE_STATUS.SENT : MESSAGE_STATUS.QUEUED,
+    status: isNetworkOn && !isCardWaiting ? MESSAGE_STATUS.SENT : MESSAGE_STATUS.QUEUED,
+    ...(followsMessageId !== null ? { followsMessageId } : {}),
   };
   const changed = {
     ...friend,
@@ -160,18 +166,20 @@ export function cancelQueuedMessage(social, nickname, messageId) {
 
 /**
  * Sends the messages that wait for the network, when the network is back (M7-02-R5, M7-02-A3). The player does
- * nothing. A hand card that waits for the parse stays: the prototype has no parse (M7-04-R9).
+ * nothing. A hand card that waits for the parse stays: the prototype has no parse (M7-04-R9). The note of a card
+ * that stays also stays: it goes only after its card (M7-04-R5, M7-04-A5).
  * @param {object} social - the social data
  * @returns {object} the new data; the same data if no message changed
  */
 export function deliverQueuedMessages(social) {
   let isChanged = false;
   const friends = social.friends.map((friend) => {
-    if (!friend.messages.some(isDeliverable)) {
+    const messages = deliveredMessages(friend.messages);
+    if (messages === friend.messages) {
       return friend;
     }
     isChanged = true;
-    return { ...friend, messages: friend.messages.map((message) => (isDeliverable(message) ? { ...message, status: MESSAGE_STATUS.SENT } : message)) };
+    return { ...friend, messages };
   });
   return isChanged ? { ...social, friends } : social;
 }
@@ -182,7 +190,7 @@ export function deliverQueuedMessages(social) {
  * @returns {boolean} true if a message waits only for the network
  */
 export function hasDeliverableMessages(social) {
-  return social.friends.some((friend) => friend.messages.some(isDeliverable));
+  return social.friends.some((friend) => deliveredMessages(friend.messages) !== friend.messages);
 }
 
 /**
@@ -265,12 +273,37 @@ function isValidMessage(value, isValidCard) {
   const isOwn = value.from === MESSAGE_FROM.ME;
   const isStatusValid = isOwn ? Object.values(MESSAGE_STATUS).includes(value.status) : value.status === null;
   const isContentValid = value.kind === MESSAGE_KIND.TEXT ? typeof value.text === 'string' : isValidCard(value.card);
-  return isStatusValid && isContentValid;
+  const isFollowValid = value.followsMessageId === undefined || typeof value.followsMessageId === 'string';
+  return isStatusValid && isContentValid && isFollowValid;
 }
 
-/** A message that waits only for the network. A hand card that waits for the parse stays. */
-function isDeliverable(message) {
-  return message.status === MESSAGE_STATUS.QUEUED && !(message.card && message.card.isParsing);
+/**
+ * The messages of one chat after the delivery, in their order. A message that waits only for the network goes. A
+ * hand card that waits for the parse stays, and so does the note that follows a card that stays.
+ * @param {object[]} messages - the messages of the chat
+ * @returns {object[]} the new messages; the same list if no message goes
+ */
+function deliveredMessages(messages) {
+  const stayingIds = new Set();
+  let isChanged = false;
+  const delivered = messages.map((message) => {
+    if (message.status !== MESSAGE_STATUS.QUEUED) {
+      return message;
+    }
+    const isParsingCard = Boolean(message.card && message.card.isParsing);
+    if (isParsingCard || stayingIds.has(message.followsMessageId)) {
+      stayingIds.add(message.id);
+      return message;
+    }
+    isChanged = true;
+    return { ...message, status: MESSAGE_STATUS.SENT };
+  });
+  return isChanged ? delivered : messages;
+}
+
+/** The IDs of the own messages that wait: queued for the network or for the parse. */
+function waitingMessageIds(messages) {
+  return new Set(messages.filter((message) => message.status === MESSAGE_STATUS.QUEUED).map((message) => message.id));
 }
 
 function changeOwnMessage(social, nickname, messageId, expectedStatus, change) {

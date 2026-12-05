@@ -11,7 +11,7 @@
  * that pages/p15-hand-card-share.js reads. Text goes into the page only as text.
  */
 import { SHARE_SHEET } from '../share-view.js';
-import { SHARE_TEXT } from '../share-labels.js';
+import { SHARE_PAGE_TEXT, SHARE_TEXT } from '../share-labels.js';
 import { buildButton, buildElement } from './dom.js';
 import { buildShareCard } from './hand-card-view.js';
 import { buildTitleBar } from './part1-view.js';
@@ -56,7 +56,7 @@ export function buildSharePage(model, noteText) {
       model.hasHandContent ? null : buildNothingToSend(),
     ]),
     buildControls(model, noteText),
-    buildLayer(model.sheet),
+    buildLayer(model.sheet, model.card),
   ];
 }
 
@@ -181,14 +181,27 @@ const SHEET_BUILDERS = Object.freeze({
   [SHARE_SHEET.STOP_CONFIRM]: buildStopDialog,
 });
 
-function buildLayer(sheet) {
+function buildLayer(sheet, card) {
   const layer = buildElement('div', { className: 'social-layer', attributes: { id: 'share-layer' } });
   layer.hidden = sheet === null;
   if (sheet) {
     layer.className = LAYER_CLASSES[sheet.kind];
+    if (sheet.kind === SHARE_SHEET.SYSTEM_SHARE) {
+      layer.append(buildImageCard(card));
+    }
     layer.append(SHEET_BUILDERS[sheet.kind](sheet));
   }
   return layer;
+}
+
+/**
+ * P15-K: the image card above the dark layer and above the example of the system share sheet. It is the same card
+ * as the preview (M7-05-R3, M7-03-R6, R7), at the place of the card of the page.
+ */
+function buildImageCard(card) {
+  return buildElement('div', { className: 'share-image-card', attributes: { role: 'group', 'aria-label': SHARE_PAGE_TEXT.IMAGE_CARD } }, [
+    buildShareCard(card, { className: 'share-card-image' }),
+  ]);
 }
 
 /** P15-B: the 10 switches. The card above the panel changes at each tap (M7-07-R5). */

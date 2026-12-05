@@ -7,7 +7,9 @@
  *
  * The card uses the card shapes and the texts of P08 (M7-03-R15). It shows
  * only the data of the card: it never adds data (M7-03-R4). A hidden field does
- * not show as "Unknown" (M7-07-R7). The positions UTG+1 to UTG+3 show as "MP",
+ * not show as "Unknown" (M7-07-R7): a card of a share (with "shownFields") shows
+ * no part of a hidden field, also in the chat and in its full record. With no
+ * BB, its amounts show in chips only. The positions UTG+1 to UTG+3 show as "MP",
  * as on P08 and in the status bar (decisions.md, POKER-16, P1-C17).
  * All functions are pure.
  */
@@ -41,8 +43,8 @@ export function buildHandCardModel(card) {
     heroCardKind: record ? record.heroCardKind : null,
     contextText: cardContextText(context),
     stackText: stackTextOf(card, context),
-    board: record ? boardOf(record) : null,
-    result: record ? resultOf(record, context) : null,
+    board: record && isFieldShown(card, SHARE_FIELD.BOARD) ? boardOf(record) : null,
+    result: record && isFieldShown(card, SHARE_FIELD.RESULT) ? resultOf(record, context, isShareCard(card)) : null,
   };
 }
 
@@ -56,7 +58,7 @@ export function buildHandCardModel(card) {
  */
 export function buildCardRecordModel(card, { friendNickname, sentAt }) {
   const context = shownContext(card.context);
-  const body = card.record ? buildReadOnlyRecordBody(card.record, context) : null;
+  const body = card.record ? readOnlyBodyOf(card, context) : null;
   return {
     title: cardRecordTitleText(card, friendNickname),
     tag: friendNickname ? HAND_CARD_TEXT.READ_ONLY : HAND_CARD_TEXT.RECORD_DELETED,
@@ -65,11 +67,46 @@ export function buildCardRecordModel(card, { friendNickname, sentAt }) {
     contextText: recordContextOf(card, context),
     stageLines: stageLinesOf(card.stage),
     body,
-    actualText: card.record && card.record.actual ? netText(card.record.actual.net, bigBlindOf(context)) : null,
+    actualText: card.record && card.record.actual ? actualTextOf(card, context) : null,
     // A friend sees the legend of the highlight (the note below the draft P14-chat-v2-2); an own card shows it with a highlight.
     hasLegend: Boolean(friendNickname) || Boolean(body && body.hasUnsureField),
     isParsing: card.isParsing,
   };
+}
+
+/**
+ * The body of the full record. The body of a card of a share has no part of a hidden field (M7-07-R6, R7): no
+ * result row when "Result" is hidden, no street that has no shown part, and with no BB the amounts in chips only.
+ */
+function readOnlyBodyOf(card, context) {
+  if (!isShareCard(card)) {
+    return buildReadOnlyRecordBody(card.record, context);
+  }
+  const body = buildReadOnlyRecordBody(card.record, context, { actionTextOf: shareActionText });
+  return {
+    ...body,
+    streets: body.streets.filter((street) => hasShownPart(street, card)),
+    resultRow: isFieldShown(card, SHARE_FIELD.RESULT) ? body.resultRow : null,
+  };
+}
+
+/**
+ * Tells if a street of the full record of a card of a share has a shown part: cards, actions, or "Unknown" for a
+ * street with no data. A street with no data shows "Unknown" only when "Board" or "Actions and amounts" shows, as
+ * on the card of a share (buildShareCardModel).
+ */
+function hasShownPart(street, card) {
+  const cards = street.hero ? street.hero.cards : street.board;
+  const isUnknownShown = !street.isKnown && (isFieldShown(card, SHARE_FIELD.BOARD) || isFieldShown(card, SHARE_FIELD.ACTIONS));
+  return cards.length > 0 || street.actions.length > 0 || isUnknownShown;
+}
+
+/** The net result of the full record. A card of a share with no BB shows the net in chips only (M7-07-R7). */
+function actualTextOf(card, context) {
+  const { net } = card.record.actual;
+  const bigBlind = bigBlindOf(context);
+  const shareText = isShareCard(card) ? shareNetText(net, bigBlind) : null;
+  return shareText ?? netText(net, bigBlind);
 }
 
 /**
@@ -199,11 +236,20 @@ function shareResultOf(record, bigBlind) {
 
 /** A card of a share with the field "Level and SB/BB/Ante" hidden has no BB: its chips show with no BB. */
 function stackTextOf(card, context) {
-  return card.shownFields ? shareStackText(context) : cardStackText(context);
+  return isShareCard(card) ? shareStackText(context) : cardStackText(context);
+}
+
+/** A card of a share has the list of its shown fields (share-fields.js). A card of a friend has all fields. */
+function isShareCard(card) {
+  return Array.isArray(card.shownFields);
+}
+
+function isFieldShown(card, field) {
+  return !isShareCard(card) || card.shownFields.includes(field);
 }
 
 function recordContextOf(card, context) {
-  if (!card.shownFields) {
+  if (!isShareCard(card)) {
     return recordContextText(context);
   }
   return [shareContextText(context), shareStackText(context)].filter((part) => part).join(' · ');
@@ -227,11 +273,11 @@ function boardOf(record) {
 }
 
 /** The result line: the system decision of a showdown, the result that the player selected, or the result of the record. */
-function resultOf(record, context) {
+function resultOf(record, context, isShare) {
   const net = record.actual ? record.actual.net : null;
   const text = record.showdown ? record.showdown.decision.text : outcomeOrResultText(record);
   return {
-    text: cardResultText(text, net, bigBlindOf(context)),
+    text: cardResultText(text, net, bigBlindOf(context), { isShareCard: isShare }),
     isUnsure: Boolean(record.showdown && record.showdown.decision.isUnsure),
   };
 }

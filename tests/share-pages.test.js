@@ -7,7 +7,8 @@ import {
   startFreeSession, startTestSession, tickAppState,
 } from '../js/app-state.js';
 import { MESSAGE_STATUS } from '../js/chat.js';
-import { selectRecentHand } from '../js/chat-state.js';
+import { buildCardRecordPageModel } from '../js/chat-model.js';
+import { cancelMessage, selectRecentHand } from '../js/chat-state.js';
 import { CONDITION_ID, NETWORK } from '../js/conditions.js';
 import { confirmDelete, requestReview } from '../js/hand-detail-state.js';
 import { actionFieldId, STREET, withActionEdit } from '../js/hand-record.js';
@@ -29,6 +30,7 @@ import { buildSharedHandModel, SHARED_PAGE_KIND } from '../js/shared-hand-model.
 import { SITUATION_ID } from '../js/situations.js';
 import { findListedState } from '../js/state-list.js';
 import { handCardFromRecord } from '../js/hand-card.js';
+import { buildHandCardModel } from '../js/hand-card-model.js';
 import { findRecord } from '../js/tournament.js';
 
 const NOW = new Date(2026, 10, 28, 16, 30, 0).getTime();
@@ -57,6 +59,29 @@ function offline(state) {
 
 function mikaMessages(state) {
   return state.data.social.friends.find((friend) => friend.nickname === MIKA).messages;
+}
+
+/** Sends hand 19 to Mika with one field more hidden (null: the default fields), and gives the state and the card message. */
+function sendWithHidden(field) {
+  const opened = openFieldsSheet(onShare());
+  const sent = sendHandCard(field ? toggleField(opened, field) : opened, '', NOW);
+  return { sent, message: mikaMessages(sent).at(-1) };
+}
+
+/** All the texts of a model, to find a text that a page shows. */
+function textsOf(value) {
+  if (typeof value === 'string') {
+    return [value];
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap(textsOf);
+  }
+  return value && typeof value === 'object' ? Object.values(value).flatMap(textsOf) : [];
+}
+
+/** The texts of the compact card in the chat and of the full record of a card message. */
+function sentCardTexts(state, message) {
+  return [...textsOf(buildHandCardModel(message.card)), ...textsOf(buildCardRecordPageModel(state.data.social, message.id))];
 }
 
 /** The system share up to the example of the share sheet (P15-J, P15-K). */
@@ -136,11 +161,16 @@ describe('P15 default: card, friend, and send (P15-A, M7-03, M7-04-R2)', () => {
     assert.equal(model.networkNotice, null);
   });
 
-  test('a record with no content cannot be shared: P08 "Share" is not available (M7-03-R10, A5)', () => {
+  test('a record with no content cannot be shared: P08 "Share" is not available, with the reason (M7-03-R10, A5)', () => {
     const state = startFreeSession(SITUATION_ID.IN_PROGRESS);
     const { tournament } = state.data;
-    const fold = buildHandDetailModel({ record: findRecord(tournament, 27), tournament, isNetworkOn: true, view: detailViewFor(null, 27) });
-    assert.equal(fold.buttons.share.isEnabled, false);
+    const detailOf = (handNumber, isNetworkOn) =>
+      buildHandDetailModel({ record: findRecord(tournament, handNumber), tournament, isNetworkOn, view: detailViewFor(null, handNumber) });
+    const fold = detailOf(27, true);
+    assert.deepEqual(fold.buttons.share, { isEnabled: false, reasonText: 'Nothing to share: no hole cards and no actions.' });
+    assert.deepEqual(detailOf(19, true).buttons.share, { isEnabled: true, reasonText: null });
+    // With no network, "Share" is not available (P08-G), but the record has content: P08 gives no reason.
+    assert.deepEqual(detailOf(19, false).buttons.share, { isEnabled: false, reasonText: null });
     assert.equal(isRouteAvailable(state, createRoute('P15', 27)), false);
     assert.equal(isRouteAvailable(state, createRoute('P15', 19)), true);
   });
@@ -189,7 +219,36 @@ describe('P15 send to a friend (T14, M7-04)', () => {
     assert.equal(card.status, MESSAGE_STATUS.SENT);
     assert.deepEqual(card.card.shownFields, [...DEFAULT_SHOWN_FIELDS]);
     assert.equal(note.text, 'Was the turn bet OK?');
+    assert.equal(note.followsMessageId, card.id);
+    assert.equal(note.status, MESSAGE_STATUS.SENT);
     assert.deepEqual(sent.data.share.notes, []);
+    assert.ok(isValidAppState(sent));
+  });
+
+  test('without a network, the note waits after the card and goes after it when the network is back (M7-04-R5, A5)', () => {
+    const queued = sendHandCard(offline(onShare()), 'Was the turn bet OK?', NOW);
+    assert.deepEqual(mikaMessages(queued).slice(-2).map((message) => message.status), [MESSAGE_STATUS.QUEUED, MESSAGE_STATUS.QUEUED]);
+    const back = tickAppState(setCondition(queued, CONDITION_ID.NETWORK, NETWORK.ON), NOW + 1000);
+    const [card, note] = mikaMessages(back).slice(-2);
+    assert.deepEqual([card.card.handNumber, card.status], [19, MESSAGE_STATUS.SENT]);
+    assert.deepEqual([note.text, note.status], ['Was the turn bet OK?', MESSAGE_STATUS.SENT]);
+  });
+
+  test('the note of a card that waits for the parse waits after the card, also with a network (M7-04-R5, R9, A5)', () => {
+    const queued = sendHandCard(listed('P15-E'), 'Was the turn bet OK?', NOW);
+    const later = tickAppState(queued, NOW + 1000);
+    const [card, note] = mikaMessages(later).slice(-2);
+    assert.deepEqual([card.card.isParsing, card.status], [true, MESSAGE_STATUS.QUEUED]);
+    assert.deepEqual([note.text, note.status], ['Was the turn bet OK?', MESSAGE_STATUS.QUEUED]);
+    assert.ok(isValidAppState(later));
+  });
+
+  test('after "Cancel" of the waiting card, its note waits only for the network (M7-04-R9)', () => {
+    const queued = sendHandCard(listed('P15-E'), 'Was the turn bet OK?', NOW);
+    const [card] = mikaMessages(queued).slice(-2);
+    const cancelled = tickAppState(cancelMessage(queued, MIKA, card.id), NOW + 1000);
+    const note = mikaMessages(cancelled).at(-1);
+    assert.deepEqual([note.text, note.status], ['Was the turn bet OK?', MESSAGE_STATUS.SENT]);
   });
 
   test('the App goes back to P08 with "Sent to Mika" and "Go to chat" (P15-N)', () => {
@@ -254,6 +313,52 @@ describe('P15 send to a friend (T14, M7-04)', () => {
     assert.equal(model.friends.selected, 'Ana_R');
     assert.equal(currentPageRoute(sendHandCard(selectRecentHand(chat, 19), '', NOW)).param, 'Ana_R');
   });
+});
+
+describe('a sent card shows no part of a hidden field (M7-07-R6, R7, M7-04-R6, R7)', () => {
+  test('with "Result" hidden, the full record has no result, also after the delete of the hand (M7-03-R14)', () => {
+    const { sent, message } = sendWithHidden(SHARE_FIELD.RESULT);
+    const deleted = confirmDelete(sent, 19);
+    const model = buildCardRecordPageModel(deleted.data.social, message.id);
+    assert.equal(model.tag, 'Record deleted');
+    assert.deepEqual([model.body.resultRow, model.body.showdown, model.actualText], [null, null, null]);
+    assert.equal(buildHandCardModel(message.card).result, null);
+  });
+
+  test('with "Board" hidden, the chat card has no board line and the full record has no board cards', () => {
+    const { sent, message } = sendWithHidden(SHARE_FIELD.BOARD);
+    assert.equal(buildHandCardModel(message.card).board, null);
+    const model = buildCardRecordPageModel(sent.data.social, message.id);
+    assert.deepEqual(model.body.streets.map((street) => street.board.length), [0, 0, 0, 0]);
+    assert.deepEqual(model.body.showdown.board, []);
+  });
+
+  test('with "Level and SB/BB/Ante" hidden, the amounts show in chips only', () => {
+    const { sent, message } = sendWithHidden(SHARE_FIELD.LEVEL);
+    assert.equal(buildHandCardModel(message.card).result.text, 'Hero wins · +6,200');
+    const model = buildCardRecordPageModel(sent.data.social, message.id);
+    assert.deepEqual(model.body.streets[0].actions.map((action) => action.segments.map((segment) => segment.text).join('')), [
+      'Raise to 1,000', 'Call 1,000',
+    ]);
+    assert.equal(model.actualText, 'Net +6,200');
+  });
+
+  test('with "Hole cards" and "Actions and amounts" hidden, the full record has no empty pre-flop row', () => {
+    const opened = openFieldsSheet(onShare());
+    const sent = sendHandCard(toggleField(toggleField(opened, SHARE_FIELD.HOLE_CARDS), SHARE_FIELD.ACTIONS), '', NOW);
+    const message = mikaMessages(sent).at(-1);
+    const model = buildCardRecordPageModel(sent.data.social, message.id);
+    assert.deepEqual(model.body.streets.map((street) => street.label), ['Flop', 'Turn', 'River']);
+  });
+
+  for (const field of [null, ...DEFAULT_SHOWN_FIELDS]) {
+    const name = field ?? 'the default ("Notes" and "My nickname")';
+    test(`with ${name} hidden, the chat card and the full record show no "Unknown" and no unknown BB`, () => {
+      const { sent, message } = sendWithHidden(field);
+      const unknownTexts = sentCardTexts(sent, message).filter((text) => text.includes('Unknown') || text.includes('(—)'));
+      assert.deepEqual(unknownTexts, []);
+    });
+  }
 });
 
 describe('P15 system share and the share link (T15, M7-05, M7-06)', () => {

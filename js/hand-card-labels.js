@@ -196,15 +196,26 @@ export function stageMilestoneText(milestone) {
  * @param {string | null} resultText - for example "Hero wins"; null if not known
  * @param {number | null} net - the net result in chips; null if not known
  * @param {number | null} bigBlind - the BB of the hand
- * @returns {string} for example "Hero wins · +6,200 (+15.5BB)", or "Result: Unknown"
+ * @param {{ isShareCard?: boolean }} [options] - true for the card of a share: with no BB, the amount shows in chips
+ *   only, because a hidden field does not show as "Unknown" (M7-07-R7)
+ * @returns {string} for example "Hero wins · +6,200 (+15.5BB)", "Hero wins · +6,200", or "Result: Unknown"
  */
-export function cardResultText(resultText, net, bigBlind) {
-  const parts = netParts(net, bigBlind);
-  const amount = parts ? `${parts.chipsText.slice(NET_PREFIX.length)} ${parts.bigBlindsText}` : null;
+export function cardResultText(resultText, net, bigBlind, { isShareCard = false } = {}) {
+  const amount = cardNetAmountText(net, bigBlind, isShareCard);
   if (resultText && amount) {
     return `${resultText}${SEPARATOR}${amount}`;
   }
   return resultText ?? amount ?? HAND_CARD_TEXT.RESULT_UNKNOWN;
+}
+
+/** The net amount of the result line, for example "+6,200 (+15.5BB)"; null if the net is not known. */
+function cardNetAmountText(net, bigBlind, isShareCard) {
+  const parts = netParts(net, bigBlind);
+  if (!parts) {
+    return null;
+  }
+  const chipsText = parts.chipsText.slice(NET_PREFIX.length);
+  return isShareCard && !Number.isFinite(bigBlind) ? chipsText : `${chipsText} ${parts.bigBlindsText}`;
 }
 
 /**
