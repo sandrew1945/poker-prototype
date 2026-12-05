@@ -120,7 +120,7 @@ export function formatResultsText(sessions, copiedAtMs) {
   const header = [
     'Poker APP prototype test results',
     `Copied at: ${formatDateTime(copiedAtMs)}`,
-    `Pass condition (decision D8): T09 example hand 1 and T11 each in ${TIME_LIMIT_SECONDS} s or less.`,
+    `Pass condition (decision D8): T09 example hand 1, T11, and T14 each in ${TIME_LIMIT_SECONDS} s or less.`,
     `Sessions: ${sessions.length}`,
   ];
   const blocks = sessions.map((session, index) => formatSessionText(session, index + 1));

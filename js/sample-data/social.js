@@ -156,6 +156,14 @@ export const SOCIAL = {
   requestTime: '16:12',
   /** Dan77 was a friend before the block (P13-O: "After Unblock, you are friends again as before."). */
   blockedRelation: 'friend',
+  /**
+   * The sample share links of P15 and P17 (POKER-22: "Share link made at 16:21: share.example/h/7Fq2x9"). The link of
+   * hand 10 (P17-C) is an example of the prototype: the draft gives no address and no time.
+   */
+  shareLinks: {
+    hand19: { id: '7Fq2x9', madeAt: '16:21' },
+    hand10: { id: 'Kp4Wz2', madeAt: '16:25' },
+  },
   /** The sample link of "Make invite link and share" (P13-K). The address is an example. */
   inviteLink: 'share.example/f/4Tx8Lm',
   /** The lock screen of P13-P: the clock, the date, and three system notifications (M7-08-R11). */

@@ -31,8 +31,13 @@ function blindsOfLevel(levelId) {
   return blindsOf(findLevel(SAMPLE_DATA.part1.structure, levelId));
 }
 
-/** A hand of a showdown draft, with the context of the draft. */
-function showdownRecord({ handNumber, time, level, position, chips, text, isDraft = false }) {
+/**
+ * A hand of a showdown draft, with the context of the draft. The states of P15 and P17 use the hand of P08-M too.
+ * @param {{ handNumber: number, time: string, level: string, position: string, chips: number, text: string,
+ *   isDraft?: boolean }} row - a record of HAND_DETAIL_STATE_RECORDS
+ * @returns {object} the record
+ */
+export function showdownRecord({ handNumber, time, level, position, chips, text, isDraft = false }) {
   return {
     handNumber,
     kind: RECORD_KIND.HAND,
