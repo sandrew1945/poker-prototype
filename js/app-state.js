@@ -63,6 +63,8 @@ import { HAND_LIST_SEGMENT, handListViewOf, isValidHandListView } from './hand-l
 import { findStandardRecord, missingItemsOf } from './hand-record.js';
 import { advanceHandReviews, handReviewOf, isValidHandReviews } from './hand-review.js';
 import { findAppPage, isAppPageId, PAGE_ID, TOOL_PAGE_ID } from './page-map.js';
+import { advancePostResultsOfData, isPostResultPending, isValidPostResults, postResultOf, POST_RESULT_KIND } from './post-tournament-ai.js';
+import { endedTournamentOf, isValidPostView, postViewOf, readPostTournamentParam } from './post-tournament-route.js';
 import { isValidPartOneViews, listedPartOneViews, withPartOneViewsClosed } from './part1-views.js';
 import { buildTaskRow, TASK_RESULT } from './results.js';
 import { findTestSet, findTestTask, matchesExpected, testTasksOfSet } from './session-plan.js';
@@ -86,7 +88,7 @@ import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
  * Version 11 (card POKER-35): the share data of P15 and P17 in the session data (share-data.js), and the page states
  * of P15 and P16. A state of version 10 is not used.
  */
-export const STATE_VERSION = 11;
+export const STATE_VERSION = 12;
 
 export const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
@@ -129,6 +131,7 @@ export function createInitialAppState() {
     socialView: null,
     shareView: null,
     exportView: null,
+    postView: null,
     test: null,
   };
 }
@@ -168,6 +171,8 @@ export function navigateTo(state, route) {
     // P15 and P16 open with a new page state; a different page keeps it for the back control, with no panel.
     shareView: route.page === PAGE_ID.HAND_CARD_SHARE ? null : withShareSheetClosed(state.shareView ?? null),
     exportView: route.page === PAGE_ID.EXPORT ? null : withExportSheetClosed(state.exportView ?? null),
+    // The scroll of a listed state of P18 applies only when the state opens (P18-C).
+    postView: null,
     trail: pushRoute(state.trail, route),
   };
   if (route.page === PAGE_ID.CHIPS) {
@@ -300,7 +305,23 @@ export function isRouteAvailable(state, route) {
     // A link that is not correct shows "Sharing has stopped" (P17-B).
     return route.param !== null && Boolean(state.data.share);
   }
+  if (route.page === PAGE_ID.TOURNAMENT_REVIEW || route.page === PAGE_ID.RESULT_CARD) {
+    return isPostTournamentRouteAvailable(state.data, route);
+  }
   return true;
+}
+
+/**
+ * P18 and P19 show an ended tournament (M6-04-R1, M6-05-R1). A saved stage review of P18 (P18-J) must exist in
+ * the tournament (M6-04-R11).
+ */
+function isPostTournamentRouteAvailable(data, route) {
+  const { tournamentId, reviewId } = readPostTournamentParam(route.param);
+  const tournament = endedTournamentOf(data, tournamentId);
+  if (!tournament || (reviewId && route.page !== PAGE_ID.TOURNAMENT_REVIEW)) {
+    return false;
+  }
+  return !reviewId || findSavedReview(tournament, reviewId) !== null;
 }
 
 /** P14 shows the chat with a friend, or the full record of a card message (social-view.js). */
@@ -406,6 +427,7 @@ export function openListedState(listedState) {
     socialView: listedState.socialView ? socialViewOf(listedState.socialView) : null,
     shareView: listedState.shareView ? shareViewOf(listedState.shareView) : null,
     exportView: listedState.exportView ? exportViewOf(listedState.exportView) : null,
+    postView: listedState.postView ? postViewOf(listedState.postView) : null,
   };
   const withDraft = listedState.draft ? { ...changed, draft: createListedDraft(changed.data.tournament, listedState.draft) } : changed;
   const session = listedState.detail
@@ -1025,13 +1047,19 @@ function deliverChatMessages(state) {
 
 /** The AI requests of the tournament continue on each page (M6-01-R10, M6-02-R13). */
 function advanceAiResults(state, nowMs) {
-  const tournament = state.data ? state.data.tournament : null;
-  if (!tournament) {
+  if (!state.data) {
     return state;
   }
   const input = aiRequestInput(state, nowMs);
+  // The AI summary and the message of an ended tournament continue on each page too (M6-04-R4, M6-07-R9).
+  const withPost = advancePostResultsOfData(state.data, input);
+  const after = withPost === state.data ? state : { ...state, data: withPost };
+  const tournament = after.data.tournament;
+  if (!tournament) {
+    return after;
+  }
   const next = advanceStageRequest(advanceHandReviews(tournament, input), input);
-  return next === tournament ? state : withTournament(state, next);
+  return next === tournament ? after : withTournament(after, next);
 }
 
 /**
@@ -1062,7 +1090,26 @@ function reportShownAiResult(state, nowMs) {
     const text = `Stage review ${focus.shownReview.levelsText}`;
     return reportEvent(state, createAppEvent(APP_EVENT.STAGE_REVIEW_SHOWN, { stageKind: selection.kind, text }), nowMs);
   }
+  if (route.page === PAGE_ID.TOURNAMENT_REVIEW || route.page === PAGE_ID.RESULT_CARD) {
+    return reportShownPostResult(state, route, nowMs);
+  }
   return state;
+}
+
+/** The AI summary on P18 (T16) or the message on P19 (T17) shows on the page. */
+function reportShownPostResult(state, route, nowMs) {
+  const { tournamentId, reviewId } = readPostTournamentParam(route.param);
+  const tournament = endedTournamentOf(state.data, tournamentId);
+  const isReview = route.page === PAGE_ID.TOURNAMENT_REVIEW;
+  const kind = isReview ? POST_RESULT_KIND.SUMMARY : POST_RESULT_KIND.MESSAGE;
+  const entry = tournament && !reviewId ? postResultOf(tournament, kind) : null;
+  if (!entry || !entry.result || isPostResultPending(tournament, kind)) {
+    return state;
+  }
+  const event = isReview
+    ? createAppEvent(APP_EVENT.TOURNAMENT_REVIEW_SHOWN, { text: `AI summary of ${tournament.name}` })
+    : createAppEvent(APP_EVENT.POST_MESSAGE_SHOWN, { text: `Message of ${tournament.name}` });
+  return reportEvent(state, event, nowMs);
 }
 
 // ---- Reload and storage ----------------------------------------------------
@@ -1139,6 +1186,7 @@ function isValidPageViews(value) {
     (value.socialView === null || isValidSocialView(value.socialView)) &&
     (value.shareView === null || isValidShareView(value.shareView)) &&
     (value.exportView === null || isValidExportView(value.exportView)) &&
+    (value.postView === null || isValidPostView(value.postView)) &&
     isValidPartOneViews(value)
   );
 }
@@ -1153,13 +1201,24 @@ function isValidShareOf(data) {
   return !isObject(data) || isValidShareData(data.share);
 }
 
-/** The AI results in the tournament (hand-review.js, stage-review.js). The storage is not trusted. */
+/** The AI results of the tournaments (hand-review.js, stage-review.js, post-tournament-ai.js). The storage is not trusted. */
 function isValidAiResults(data) {
-  const tournament = isObject(data) ? data.tournament : null;
+  if (!isObject(data)) {
+    return true;
+  }
+  const past = Array.isArray(data.pastTournaments) ? data.pastTournaments : [];
+  if (!past.every((candidate) => isObject(candidate) && isValidPostResults(candidate))) {
+    return false;
+  }
+  const { tournament } = data;
   if (!isObject(tournament)) {
     return true;
   }
-  return isValidHandReviews(tournament.handReviews) && isValidStageReviewData(tournament.stageReviews, tournament.stageRequest);
+  return (
+    isValidHandReviews(tournament.handReviews) &&
+    isValidStageReviewData(tournament.stageReviews, tournament.stageRequest) &&
+    isValidPostResults(tournament)
+  );
 }
 
 /**

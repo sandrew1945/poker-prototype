@@ -27,7 +27,8 @@ describe('the tool "State list"', () => {
     assert.deepEqual(groups.map((group) => group.title), [
       'Status bar', 'P06 On-site main screen', 'P07 Hand input', 'P08 Hand detail', 'P09 Hand list and queue',
       'P10 Chips', 'M8-01 Save failed (no page of its own)', 'P11 AI hand review', 'P12 Stage review', 'P13 Friends', 'P14 Chat',
-      'P15 Hand card and share', 'P16 Data export', 'P17 Read-only share page',
+      'P15 Hand card and share', 'P16 Data export', 'P17 Read-only share page', 'P18 Tournament review',
+      'P19 Result card and message',
     ]);
     assert.deepEqual(groups[0].states.map((state) => state.stateId), ['SB-1', 'SB-2', 'SB-5', 'SB-6', 'SB-7', 'SB-8', 'L5-5s']);
     assert.deepEqual(groups[1].states.map((state) => state.stateId), [
@@ -84,10 +85,12 @@ describe('the tool "State list"', () => {
     }
   });
 
-  test('a later card can add a state with data only', () => {
-    const extra = { stateId: 'P18-A', name: 'Data', group: 'P18', route: { page: 'P18', param: null } };
-    const groups = groupStates([...STATE_LIST, { ...extra, situationId: 'ended', conditions: {}, changes: [] }]);
-    assert.deepEqual(groups.map((group) => group.title).at(-1), 'P18 Tournament review');
+  test('has the 19 states of the new drafts of P18 and P19 (Part 3, section 5.3)', () => {
+    const [p18, p19] = groupStates().slice(19);
+    assert.deepEqual(p18.states.map((state) => state.stateId), [
+      'P18-A', 'P18-C', 'P18-D', 'P18-B', 'P18-E', 'P18-F', 'P18-G', 'P18-H', 'P18-I', 'P18-J',
+    ]);
+    assert.deepEqual(p19.states.map((state) => state.stateId), ['P19-A', 'P19-C', 'P19-D', 'P19-B', 'P19-E', 'P19-F', 'P19-G', 'P19-H', 'P19-I']);
   });
 
   test('has the 27 states of the new drafts of P15, P16, and P17 (Part 3, section 5.3)', () => {
@@ -205,14 +208,30 @@ describe('the test tasks and the test sets', () => {
     assert.deepEqual(task.expected, { type: APP_EVENT.EXPORT_SAVED, range: 'full', formatsText: 'TXT' });
   });
 
-  test('"All tasks" has the 32 test tasks of P03 to P16, in the order of the PRD tasks', () => {
-    assert.deepEqual(testTasksOfSet(findTestSet('all')).map((task) => task.id), [
-      'T01-default', 'T01-buy-in-chips', 'T02-scan', 'M2-10-sheet', 'T03-structure', 'T03-not-in-structure', 'T04-next-level',
-      'T04-after-end', 'T05-setup', 'T06-bust', 'T06-seat-filled', 'T07-bar', 'T07-page', 'M7-01-nickname', 'M7-02-message',
-      'T08-fold', 'T08-cards', 'M8-02-export',
+  test('"All tasks" has the 34 test tasks: T01 to T17 in their order, then the tasks with an ID of the prototype', () => {
+    const tasks = testTasksOfSet(findTestSet('all'));
+    assert.deepEqual(tasks.map((task) => task.id), [
+      'T01-default', 'T01-buy-in-chips', 'T02-scan', 'T03-structure', 'T03-not-in-structure', 'T04-next-level',
+      'T04-after-end', 'T05-setup', 'T06-bust', 'T06-seat-filled', 'T07-bar', 'T07-page', 'T08-fold',
       'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records', 'T10-continuation-bar', 'T10-in-place',
       'T10-shorthand', 'T10-past-hand', 'T11-snapshot', 'T12-hand-over', 'T12-question', 'T13-generate',
-      'T14-send', 'T15-system-share',
+      'T14-send', 'T15-system-share', 'T16-generate', 'T17-generate',
+      'M2-10-sheet', 'M7-01-nickname', 'M7-02-message', 'T08-cards', 'M8-02-export',
+    ]);
+    // Each PRD task T01 to T17 has a test task, but the automatic change of the Level (T04 has "Next level" only).
+    const prdTaskIds = new Set(tasks.map((task) => task.taskId).filter((taskId) => /^T\d{2}$/.test(taskId)));
+    assert.deepEqual([...prdTaskIds], Array.from({ length: 17 }, (_, index) => `T${String(index + 1).padStart(2, '0')}`));
+  });
+
+  test('T16 and T17 start on P03 of the ended tournament, have no time limit, and stop at the back control (Part 3, 5.2)', () => {
+    const tasks = TEST_TASKS.filter((task) => task.taskId === 'T16' || task.taskId === 'T17');
+    assert.deepEqual(tasks.map((task) => [task.id, task.startRoute.page, task.startRoute.param, task.situationId, task.timeLimitSeconds]), [
+      ['T16-generate', 'P03', 'tournament-2026-11-28', 'ended', null],
+      ['T17-generate', 'P03', 'tournament-2026-11-28', 'ended', null],
+    ]);
+    assert.deepEqual(tasks.map((task) => [task.endEvents, task.stopEvents]), [
+      [[APP_EVENT.TOURNAMENT_REVIEW_SHOWN], [APP_EVENT.TOURNAMENT_REVIEW_LEFT]],
+      [[APP_EVENT.POST_MESSAGE_SHOWN], [APP_EVENT.RESULT_CARD_LEFT]],
     ]);
   });
 

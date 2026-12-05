@@ -43,7 +43,7 @@ import { deepFreeze } from './data-utils.js';
 import { HAND_LIST_SEGMENT } from './hand-list-model.js';
 import { TIMER_START, TIME_LIMIT_SECONDS } from './measurement.js';
 import { createRoute } from './navigation.js';
-import { CLOCK_STATUS, SITUATION_ID } from './situations.js';
+import { CLOCK_STATUS, SITUATION_ID, TOURNAMENT_ID } from './situations.js';
 import { HAND_28_QUESTION_CHANGES } from './state-list-ai.js';
 import { SEAT_7_EMPTY_CHANGES } from './state-list-table.js';
 import { TABLE_EVENT_KIND } from './table-events.js';
@@ -94,6 +94,7 @@ const TABLE_SET_EVENTS = [APP_EVENT.TABLE_SET];
 const TABLE_EVENT_EVENTS = [APP_EVENT.TABLE_EVENT_RECORDED];
 const CALIBRATION_EVENTS = [APP_EVENT.POSITION_CALIBRATED];
 const MS_PER_MINUTE = 60 * 1000;
+const PRD_TASK_ID_PATTERN = /^T\d{2}$/;
 /** The start of T03 for a Level that is not in the structure: the structure ended, and the App runs L11 (drafts P04-L, SB-8). */
 const L11_STRUCTURE_ENDED = Object.freeze([
   { path: 'tournament.level', value: 'L11' },
@@ -577,6 +578,28 @@ export const TEST_TASKS = deepFreeze([
     expected: { type: APP_EVENT.HAND_CARD_SHARED },
     isInPaths: true,
   },
+  postTournamentTask({
+    id: 'T16-generate',
+    taskId: 'T16',
+    name: 'View the tournament review',
+    variant: 'New AI summary of the ended tournament',
+    instruction:
+      'The tournament "2026-11-28 MTT NLH" is over. Tap "Tournament review". Then tap "Generate review". ' +
+      'The task ends when the AI summary shows.',
+    endEvent: APP_EVENT.TOURNAMENT_REVIEW_SHOWN,
+    stopEvent: APP_EVENT.TOURNAMENT_REVIEW_LEFT,
+  }),
+  postTournamentTask({
+    id: 'T17-generate',
+    taskId: 'T17',
+    name: 'View the result card and the post-tournament message',
+    variant: 'New message of the ended tournament',
+    instruction:
+      'The tournament "2026-11-28 MTT NLH" is over. Tap "Result card". Then tap "Generate message". ' +
+      'The task ends when the message shows.',
+    endEvent: APP_EVENT.POST_MESSAGE_SHOWN,
+    stopEvent: APP_EVENT.RESULT_CARD_LEFT,
+  }),
   {
     id: 'M8-02-export',
     taskId: 'M8-02-export',
@@ -694,6 +717,34 @@ function aiReviewTask({ id, variant, instruction, handNumber, startChanges = [],
   };
 }
 
+/**
+ * A task after the tournament (T16, T17; Part 3, section 5.2): it starts on P03 of the ended tournament of the
+ * situation "Ended", and the time starts at the first tap. The task ends when the AI result shows. The back
+ * control of P18 or P19 while the result waits stops the task (G1, abandon). The tasks have no time limit.
+ */
+function postTournamentTask({ id, taskId, name, variant, instruction, endEvent, stopEvent }) {
+  return {
+    id,
+    taskId,
+    name,
+    variant,
+    instruction,
+    reference: null,
+    keySequence: [],
+    situationId: SITUATION_ID.ENDED,
+    startChanges: [],
+    startRoute: createRoute('P03', TOURNAMENT_ID),
+    conditions: {},
+    timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
+    endEvents: [endEvent],
+    stopEvents: [stopEvent],
+    timeLimitSeconds: null,
+    expected: { type: endEvent },
+    isInPaths: true,
+  };
+}
+
 /** A test task of P05 or of the calibration bar: it starts on P06, and the time starts at the first tap. */
 function tableTask({ id, taskId, name, variant, instruction, situationId, startChanges = [], endEvents, expected, isInPaths = false }) {
   return {
@@ -770,7 +821,7 @@ export function findTestSet(setId, sets = TEST_SETS) {
  */
 export function testTasksOfSet(set, tasks = TEST_TASKS) {
   if (set.taskIds === null) {
-    return [...tasks].sort((first, second) => taskNumber(first.taskId) - taskNumber(second.taskId));
+    return [...tasks].sort((first, second) => sortRank(first.taskId) - sortRank(second.taskId) || taskNumber(first.taskId) - taskNumber(second.taskId));
   }
   return set.taskIds.flatMap((taskId) => tasks.filter((task) => isPathTaskOf(task, taskId)));
 }
@@ -827,9 +878,17 @@ function isPathTaskOf(task, taskId) {
 }
 
 /**
+ * The place of a group of tasks in "All tasks": the PRD tasks T01 to T17 first, then the tasks with an ID of the
+ * prototype, for example "T08-cards" or "M2-10-sheet" (card POKER-36).
+ */
+function sortRank(taskId) {
+  return PRD_TASK_ID_PATTERN.test(taskId) ? 0 : 1;
+}
+
+/**
  * The number of the PRD task, also for an ID of the prototype: "T08-cards" gives 8. A function ID of
- * the prototype gives the number of its module: "M2-10-sheet" gives 2, so it comes with T02 in the
- * order of TEST_TASKS.
+ * the prototype gives the number of its module: "M2-10-sheet" gives 2, so it is the first task with an
+ * ID of the prototype.
  */
 function taskNumber(taskId) {
   return Number(/\d+/.exec(taskId)[0]);

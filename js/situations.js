@@ -77,7 +77,8 @@ export const SITUATIONS = deepFreeze([
   },
 ]);
 
-const TOURNAMENT_ID = 'tournament-2026-11-28';
+/** The ID of the sample tournament "2026-11-28 MTT NLH" (in progress, or ended in the situation "Ended"). */
+export const TOURNAMENT_ID = 'tournament-2026-11-28';
 const BREAK_TIME_LEFT = '09:58';
 /** Hero's positions in the order of the hands at a table of 9 players: the Button moves one seat each hand. */
 const POSITION_CYCLE = Object.freeze(['CO', 'HJ', 'LJ', 'MP2', 'MP1', 'UTG', 'BB', 'SB', 'BTN']);
@@ -280,7 +281,27 @@ function endedData() {
     nextHandNumber: part3.endedTournament.records.lastHandNumber + 1,
     records,
     counts: countRecords(records),
+    ...endedReviewFacts(),
   });
+}
+
+/**
+ * The facts of the ended tournament that P18 and P19 show (card POKER-36; POKER-22, "Sample data of Part 3"): ITM at
+ * 21:10 in L14, the last clock sync of 23:02, and the two stage reviews that the player made on-site (15:30 and 17:06).
+ */
+function endedReviewFacts() {
+  const { part1, part3 } = SAMPLE_DATA;
+  const { lastClockSync } = part3.endedTournament;
+  const { savedStageReviews } = part3.aiReviews;
+  return {
+    milestones: {
+      ...deepCopy(part1.milestones),
+      inTheMoneyAt: part3.milestones.itmAt,
+      inTheMoneyLevelId: part3.milestones.itmLevelId,
+    },
+    clockStats: sampleClockStats({ ...part3.clockSyncs.beforeHand19, ...lastClockSync }),
+    stageReviews: [deepCopy(savedStageReviews.first), deepCopy(savedStageReviews.second)],
+  };
 }
 
 function inProgressTournament() {

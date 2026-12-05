@@ -41,6 +41,7 @@
  *   streets so that the pot of the river agrees with the draft (POKER-21, D12).
  * - Two more texts of the flows of Part 2: the completed Draft #26 (M4-10-A5) and "72o f"
  *   (a fold with the hole cards, M4-04-A9).
+ * - The key hands #102, #89, #71, and #44 of the ended tournament (Part 3, P18 and P19; card POKER-36).
  */
 
 function action(actor, type, chips) {
@@ -342,7 +343,37 @@ const HAND_7_ONE_CARD_UNKNOWN = {
   missingItems: ['holeCards', 'result'],
 };
 
+/**
+ * A key hand of the ended tournament (drafts P18-tournament-review-v2-1 and P19-result-card-v2-1; card POKER-36):
+ * the hole cards, an all-in before the flop, and the net of the draft. Each other value is "Unknown". The
+ * hand has no missing items, as records.js says.
+ */
+function keyHandRecord(text, heroCards, { isAllIn, net }) {
+  return {
+    text,
+    heroCards,
+    heroCardKind: null,
+    streets: [
+      { street: 'preflop', board: isAllIn ? [] : null, actions: isAllIn ? [action('Hero', 'allIn')] : [] },
+      { street: 'flop', board: null, actions: [] },
+      { street: 'turn', board: null, actions: [] },
+      { street: 'river', board: null, actions: [] },
+    ],
+    result: null,
+    actual: { net },
+    missingItems: [],
+  };
+}
+
+const KEY_HANDS_OF_ENDED_TOURNAMENT = [
+  keyHandRecord('A♦J♦ ai', ['A♦', 'J♦'], { isAllIn: true, net: -310000 }),
+  keyHandRecord('A♣K♣ ai', ['A♣', 'K♣'], { isAllIn: true, net: 298000 }),
+  keyHandRecord('JJ', ['J', 'J'], { isAllIn: false, net: -38000 }),
+  keyHandRecord('A♥Q♥ ai', ['A♥', 'Q♥'], { isAllIn: true, net: 43000 }),
+];
+
 export const STANDARD_RECORDS = [
+  ...KEY_HANDS_OF_ENDED_TOURNAMENT,
   EXAMPLE_HAND_3,
   EXAMPLE_HAND_1,
   EXAMPLE_HAND_2,

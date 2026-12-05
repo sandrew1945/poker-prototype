@@ -17,6 +17,7 @@ import { goBack, navigateTo, registerKeyPress, registerTap } from '../app-state.
 import { createRoute } from '../navigation.js';
 import { PAGE_ID } from '../page-map.js';
 import { INFO_TEXT, numberInputText } from '../part1-labels.js';
+import { resultCardRoute, tournamentReviewRoute } from '../post-tournament-route.js';
 import { tournamentInfoViewOf } from '../part1-views.js';
 import {
   closeDeleteDialog, closeEdit, closePanel, confirmDelete, deleteBuyInOfPanel, endWithoutPrize, endWithPrize,
@@ -37,8 +38,9 @@ const INPUT_IDS = Object.freeze(Object.values(INFO_INPUT_ID));
 /** The routes of the entries of an ended tournament and of "Export". "Export" opens P16 of this tournament. */
 const ENTRY_ROUTES = Object.freeze({
   export: (tournament) => createRoute(PAGE_ID.EXPORT, tournament ? tournament.id : null),
-  review: () => createRoute(PAGE_ID.TOURNAMENT_REVIEW),
-  'result-card': () => createRoute(PAGE_ID.RESULT_CARD),
+  // P18 and P19 show the data of this tournament (M6-04-R1, M6-05-R1).
+  review: (tournament) => (tournament ? tournamentReviewRoute(tournament.id) : null),
+  'result-card': (tournament) => (tournament ? resultCardRoute(tournament.id) : null),
 });
 
 /** The controls of P03. Each gets the state after the tap, the time of the tap, and the section. */
@@ -142,7 +144,10 @@ function handleControl(context, section, control) {
     return;
   }
   if (ENTRY_ROUTES[control]) {
-    tap(context, (state) => navigateTo(state, ENTRY_ROUTES[control](routeTournament(state))));
+    tap(context, (state) => {
+      const route = ENTRY_ROUTES[control](routeTournament(state));
+      return route ? navigateTo(state, route) : state;
+    });
     return;
   }
   if (control === 'open-again') {

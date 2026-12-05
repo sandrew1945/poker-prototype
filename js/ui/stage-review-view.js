@@ -106,7 +106,12 @@ function buildSegments(segments) {
   );
 }
 
-function buildDataTable(rows) {
+/**
+ * The rows of the data of a stage, for example "Blinds", "Chips", and "Records" (P12, P18-J).
+ * @param {{ label: string, value: string }[]} rows - the rows
+ * @returns {HTMLElement} the list
+ */
+export function buildDataTable(rows) {
   return buildElement(
     'dl',
     { className: 'stage-data' },
@@ -170,8 +175,13 @@ function buildNetworkNote(note) {
   ]);
 }
 
-/** The result (P12-B, P12-J, P12-K, P12-L): the AI summary, the advice, the conditions and limits, the time, and the rating. */
-function buildResult(result) {
+/**
+ * The result (P12-B, P12-J, P12-K, P12-L, and P18-J): the AI summary, the advice, the conditions and limits, the
+ * time, and the rating.
+ * @param {object} result - the AI part of a model with a result
+ * @returns {HTMLElement[]} the elements
+ */
+export function buildResult(result) {
   return [
     result.head ? buildElement('p', { className: 'stage-result-head', text: result.head }) : null,
     buildElement('h3', { className: 'stage-section-title', text: result.summaryTitle }),
@@ -190,8 +200,11 @@ function buildResult(result) {
       ]),
     ),
     buildConditionsBox(result),
-    buildGeneratedLine(result.generatedText),
-    buildElement('div', { attributes: { 'data-review-id': result.reviewId } }, [buildRatingRow(result.rating)]),
+    result.generatedText ? buildGeneratedLine(result.generatedText) : null,
+    // A stage review that P18 opens (P18-J) shows its saved rating as text (card POKER-36).
+    result.ratingText
+      ? buildElement('p', { className: 'stage-rating-text', text: result.ratingText })
+      : buildElement('div', { attributes: { 'data-review-id': result.reviewId } }, [buildRatingRow(result.rating)]),
   ].filter((element) => element !== null);
 }
 
