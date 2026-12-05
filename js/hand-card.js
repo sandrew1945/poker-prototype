@@ -18,13 +18,16 @@
  * - isParsing: the hand waits for the parse; the card has only the context (M7-03-R11).
  * - record: the standard record with the changes of the player (hand-record.js,
  *   resolveStandardRecord), or null while the hand waits for the parse.
+ * - notes: the notes of the player for the hand, or null (M7-03-R12).
+ * - A card of a share (P15) also has shownFields, the shown fields of the share,
+ *   and sharedBy, the nickname of the player or null (share-fields.js). A hidden
+ *   field has no value in the card (M7-07-R6).
  *
- * The selection of the fields of a share (M7-07) is the work of the card for
- * P15. In this card, only the field "Tournament name and date" can be hidden
- * (draft P14-C). All functions are pure.
+ * All functions are pure.
  */
 import { deepCopy, isObject } from './data-utils.js';
 import { STAGE_MILESTONE } from './hand-card-labels.js';
+import { isValidShownFields, withShownFields } from './share-fields.js';
 import { findStandardRecord, resolveStandardRecord } from './hand-record.js';
 import { milestonesOf } from './milestones.js';
 import { clockTimeText, minutesOf } from './structure.js';
@@ -89,7 +92,21 @@ export function handCardFromRecord(record, tournament, { isTournamentNameShown =
     isDraft: Boolean(record.isDraft),
     isParsing: standard === null,
     record: standard ? resolveStandardRecord(standard, record) : null,
+    notes: typeof record.notes === 'string' && record.notes.trim() !== '' ? record.notes : null,
   };
+}
+
+/**
+ * Makes the card of a share (P15): a copy of the hand now with only the shown fields (M7-03-R9, M7-07-R6).
+ * @param {object} record - the record of the tournament
+ * @param {object} tournament - the tournament of the record
+ * @param {string[]} fields - the shown fields (share-fields.js)
+ * @param {{ nickname?: string | null }} [options] - the nickname of the player, for the field "My nickname"
+ * @returns {object} the card
+ * @throws {RangeError} if the record has no content (M7-03-R10)
+ */
+export function shareCardFromRecord(record, tournament, fields, options = {}) {
+  return withShownFields(handCardFromRecord(record, tournament), fields, options);
 }
 
 /**
@@ -107,6 +124,7 @@ export function friendHandCard(sample) {
     isDraft: false,
     isParsing: false,
     record: resolveStandardRecord(sample.standard, { edits: null }),
+    notes: null,
   };
 }
 
@@ -164,6 +182,12 @@ export function isValidHandCard(value) {
   if (value.source !== null && !(isObject(value.source) && Number.isInteger(value.source.handNumber))) {
     return false;
   }
+  if (!isOptionalText(value.notes) || !isOptionalText(value.sharedBy)) {
+    return false;
+  }
+  if (value.shownFields !== undefined && !isValidShownFields(value.shownFields)) {
+    return false;
+  }
   const isRecordValid = value.record === null || (isObject(value.record) && Array.isArray(value.record.streets));
   return isRecordValid && (value.isParsing ? value.record === null : value.record !== null);
 }
@@ -190,6 +214,11 @@ function milestoneItem(time, handMinutes, before, after) {
     return null;
   }
   return handMinutes < minutesOf(time) ? before : after;
+}
+
+/** A text field that a card can leave out: no value, null, or a text. */
+function isOptionalText(value) {
+  return value === undefined || value === null || typeof value === 'string';
 }
 
 function isClockTime(value) {

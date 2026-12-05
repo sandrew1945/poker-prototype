@@ -93,7 +93,7 @@ export function openRecentHands(state) {
 
 /**
  * A tap on a hand of "Recent hands" (M7-04-R10, M7-04-A9): P15 with the friend selected. The friend is the chat
- * before P15 in the trail. Until the card for P15, the route of P15 shows "This page is not in the prototype yet."
+ * before P15 in the trail (share-view.js, selectedFriendOf).
  * @param {object} state - the state
  * @param {number} handNumber - the number of the hand
  * @returns {object} the new state; the same state if the tournament has no such record

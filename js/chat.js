@@ -69,10 +69,11 @@ export function findMessage(social, messageId) {
  * @param {object} social - the social data
  * @param {string} nickname - the nickname of the friend
  * @param {unknown} text - the typed text
- * @param {{ time: string, isNetworkOn: boolean }} context - the clock time of the send and the condition "Network"
+ * @param {{ time: string, isNetworkOn: boolean, keepsUnsentText?: boolean }} context - the clock time of the send,
+ *   the condition "Network", and true to keep the text in the box of the chat (a note of P15, M7-04-R5)
  * @returns {{ social: object, message: object } | null} the new data and the message; null for an empty text or no friend
  */
-export function sendTextMessage(social, nickname, text, { time, isNetworkOn }) {
+export function sendTextMessage(social, nickname, text, { time, isNetworkOn, keepsUnsentText = false }) {
   const friend = findFriend(social, nickname);
   const messageText = messageTextOf(text);
   if (!friend || messageText === null) {
@@ -90,10 +91,39 @@ export function sendTextMessage(social, nickname, text, { time, isNetworkOn }) {
   };
   const changed = {
     ...friend,
-    unsentText: '',
+    unsentText: keepsUnsentText ? friend.unsentText : '',
     nextMessageNumber: friend.nextMessageNumber + 1,
     messages: [...friend.messages, message],
   };
+  return { social: { ...social, friends: [changed, ...social.friends.filter((candidate) => candidate !== friend)] }, message };
+}
+
+/**
+ * Sends a hand card to a friend (M7-04-R1, R4): the card goes into the chat as a message. With a network, the card
+ * is sent. Without a network, or while the hand waits for the parse, it waits and goes later (M7-04-R9). The chat
+ * of the friend goes to the top of the friend list (M7-01-R9).
+ * @param {object} social - the social data
+ * @param {string} nickname - the nickname of the friend
+ * @param {object} card - the hand card (hand-card.js), a copy of the hand now (M7-03-R9)
+ * @param {{ time: string, isNetworkOn: boolean }} context - the clock time of the send and the condition "Network"
+ * @returns {{ social: object, message: object } | null} the new data and the message; null if the friend does not exist
+ */
+export function sendCardMessage(social, nickname, card, { time, isNetworkOn }) {
+  const friend = findFriend(social, nickname);
+  if (!friend) {
+    return null;
+  }
+  const message = {
+    id: `${friend.nickname}-${friend.nextMessageNumber}`,
+    from: MESSAGE_FROM.ME,
+    kind: MESSAGE_KIND.CARD,
+    time,
+    dateLabel: null,
+    text: null,
+    card,
+    status: isNetworkOn && !card.isParsing ? MESSAGE_STATUS.SENT : MESSAGE_STATUS.QUEUED,
+  };
+  const changed = { ...friend, nextMessageNumber: friend.nextMessageNumber + 1, messages: [...friend.messages, message] };
   return { social: { ...social, friends: [changed, ...social.friends.filter((candidate) => candidate !== friend)] }, message };
 }
 

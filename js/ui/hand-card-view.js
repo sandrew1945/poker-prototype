@@ -1,8 +1,8 @@
 /**
  * Shows a hand card (hand-card-model.js): the compact card of the chat
- * (drafts P14-A to P14-C) and the full record that the player cannot change
- * (P14-E, P14-F). The card uses the card shapes and the texts of P08
- * (M7-03-R15). The cards for P15 and P17 can use it too.
+ * (drafts P14-A to P14-C), the full record that the player cannot change
+ * (P14-E, P14-F), and the card of a share (P15, P17). The card uses the card
+ * shapes and the texts of P08 (M7-03-R15).
  *
  * The data of a card go into the page only as text.
  */
@@ -79,6 +79,105 @@ export function buildCardRecordBody(model) {
         ])
       : null,
   ].filter((part) => part !== null);
+}
+
+/**
+ * Makes the card of a share (drafts P15-A to P15-E, P17-A, P17-C): the context of the tournament, the stage, the
+ * streets with the cards at the left and the actions at the right, the showdown, and the result.
+ * @param {object} model - the model of buildShareCardModel()
+ * @param {{ className?: string }} [options] - a class more, for example for the image card
+ * @returns {HTMLElement} the card
+ */
+export function buildShareCard(model, { className = '' } = {}) {
+  return buildElement('div', { className: className ? `share-card ${className}` : 'share-card' }, [
+    model.tournamentName || model.isDraft
+      ? buildElement('div', { className: 'share-card-head' }, [
+          buildElement('span', { className: 'share-card-name', text: model.tournamentName ?? '' }),
+          model.isDraft ? buildElement('span', { className: 'tag', text: HAND_CARD_TEXT.DRAFT }) : null,
+        ])
+      : null,
+    model.sharedByText ? buildElement('div', { className: 'share-card-by', text: model.sharedByText }) : null,
+    model.contextText || model.stackText
+      ? buildElement('div', { className: 'share-card-context' }, [
+          buildElement('span', { className: 'share-card-line', text: model.contextText }),
+          model.stackText ? buildElement('span', { className: 'share-card-stack', text: model.stackText }) : null,
+        ])
+      : null,
+    model.stage ? buildShareStage(model.stage) : null,
+    model.isParsing ? buildShareParsing(model.parsingLine) : null,
+    model.streets.length > 0 ? buildElement('div', { className: 'share-card-streets' }, model.streets.map(buildShareStreet)) : null,
+    model.showdown ? buildShareShowdown(model.showdown) : null,
+    model.result ? buildShareResult(model.result) : null,
+    model.notes
+      ? buildElement('div', { className: 'share-card-notes' }, [
+          buildElement('span', { className: 'share-card-label', text: HAND_CARD_TEXT.NOTES }),
+          buildElement('span', { text: model.notes }),
+        ])
+      : null,
+  ]);
+}
+
+function buildShareStage(stage) {
+  const lines = [stage.countsText, ...stage.milestoneTexts].filter((line) => line);
+  return buildElement('div', { className: 'share-card-stage' }, [
+    buildElement('span', { className: 'share-card-label', text: HAND_CARD_TEXT.STAGE }),
+    buildElement('span', { className: 'share-card-stage-lines' }, lines.map((line) => buildElement('span', { text: line }))),
+  ]);
+}
+
+function buildShareParsing(line) {
+  return buildElement('div', { className: 'share-card-parsing', attributes: { role: 'status' } }, [
+    buildElement('span', { className: 'spinner', attributes: { 'aria-hidden': 'true' } }),
+    buildElement('span', { className: 'share-card-parsing-text' }, [
+      buildElement('span', { className: 'share-card-parsing-title', text: HAND_CARD_TEXT.PARSING }),
+      buildElement('span', { className: 'muted', text: line }),
+    ]),
+  ]);
+}
+
+function buildShareStreet(street) {
+  const actions = street.actions.map((action) =>
+    buildElement('div', { className: 'share-action' }, [
+      buildElement('span', { className: 'share-action-actor', text: action.actor }),
+      buildElement('span', { className: action.isUnsure ? 'share-action-text is-unsure' : 'share-action-text', text: action.text }),
+      buildElement('span', { className: 'share-action-semantic', text: action.semantic ?? '' }),
+    ]),
+  );
+  return buildElement('div', { className: 'share-street', data: { street: street.street } }, [
+    buildElement('div', { className: 'share-street-head' }, [
+      buildElement('span', { className: 'share-street-label', text: street.label }),
+      street.cards.length > 0 ? buildCardRow(street.cards, street.cardKind) : null,
+    ]),
+    buildElement('div', { className: 'share-street-actions' }, [
+      ...actions,
+      street.unknownText ? buildElement('div', { className: 'share-action muted', text: street.unknownText }) : null,
+    ]),
+  ]);
+}
+
+function buildShareShowdown(showdown) {
+  return buildElement('div', { className: 'share-showdown' }, [
+    buildElement('span', { className: 'share-street-label', text: showdown.label }),
+    buildElement('div', { className: 'share-showdown-players' }, showdown.players.map((player) =>
+      buildElement('div', { className: 'share-showdown-player' }, [
+        buildElement('span', { className: 'share-action-actor', text: player.actor }),
+        buildCardRow(player.cards, player.cardKind),
+        player.handName ? buildElement('span', { className: 'share-showdown-hand', text: player.handName }) : null,
+      ]),
+    )),
+  ]);
+}
+
+function buildShareResult(result) {
+  const valueClass = ['share-result-value', result.isUnsure ? 'is-unsure' : '', result.isUnknown ? 'muted' : ''].filter((name) => name).join(' ');
+  return buildElement('div', { className: 'share-result' }, [
+    buildElement('div', { className: 'share-result-row' }, [
+      buildElement('span', { className: 'share-street-label', text: result.label }),
+      buildElement('span', { className: valueClass, text: result.text }),
+      result.sideText ? buildElement('span', { className: 'share-result-side', text: result.sideText }) : null,
+    ]),
+    result.noteText ? buildElement('div', { className: 'share-result-note', text: result.noteText }) : null,
+  ]);
 }
 
 function buildBoard(board) {

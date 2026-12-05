@@ -66,6 +66,21 @@ export const APP_EVENT = Object.freeze({
    * of the event has the number of characters, not the text of the message (M7-02-R12).
    */
   CHAT_MESSAGE_SENT: 'chatMessageSent',
+  /**
+   * P15: "Send to <nickname>" put the hand card into the chat (T14; M7-04-R4). Details: handNumber, nickname, status
+   * ("sent" or "queued"), hasNote, text.
+   */
+  HAND_CARD_SENT: 'handCardSent',
+  /** P15: a target of the example of the system share sheet completed the system share (T15; M7-05-R7). Details: handNumber, text. */
+  HAND_CARD_SHARED: 'handCardShared',
+  /** P15: the player closed the example of the system share sheet with no share (G4 "Share cancelled"). Details: handNumber, text (""). */
+  SYSTEM_SHARE_CLOSED: 'systemShareClosed',
+  /** P15: the player left the page before a send or a system share (T14, T15). Details: handNumber, text (""). */
+  SHARE_PAGE_LEFT: 'sharePageLeft',
+  /** P16: the save of the files completed (M8-05-R5). Details: range, formatsText, fileCount, text (the names of the files). */
+  EXPORT_SAVED: 'exportSaved',
+  /** P16: the player left the page before a save. Details: text (""). */
+  EXPORT_LEFT: 'exportLeft',
 });
 
 /** Where the player opened a Draft (the detail "source" of DRAFT_OPENED). */

@@ -26,6 +26,7 @@ import {
   ACTION_TYPES, actionHasAmount, findField, findStandardRecord, MISSING_ITEM, OUTCOME, resolveStandardRecord, STREET,
 } from './hand-record.js';
 import { readTypedAmount } from './amount.js';
+import { isShareableRecord } from './hand-card.js';
 import { REVIEW_KEY_STATE, reviewKeyState } from './hand-review.js';
 import { HAND_REVIEW_TEXT } from './hand-review-labels.js';
 import { contextParts, handContextText } from './labels.js';
@@ -144,7 +145,7 @@ function buildMarks(record, content) {
 
 /**
  * The two rows of controls. "Complete" for a Draft or a hand with missing items, else
- * "Edit text" (P2-Q33). "Share" needs the network (P08-G). The key "AI review" shows the state
+ * "Edit text" (P2-Q33). "Share" needs the network (P08-G) and a record with content. The key "AI review" shows the state
  * of the review of the hand (Part 3, M6-01-R11; P11-J, P11-K): a review that waits or is ready
  * opens with no network.
  */
@@ -159,7 +160,8 @@ function buildButtons(record, content, missingItems, { isNetworkOn, keyState }) 
       isEnabled: hasReview || canRequestReview(record, content, isNetworkOn),
       isAccent: !isComplete && !hasReview,
     },
-    share: { isEnabled: isNetworkOn },
+    // A record with no content cannot be shared (Part 3, M7-03-R10, M7-03-A5).
+    share: { isEnabled: isNetworkOn && isShareableRecord(record) },
   };
 }
 

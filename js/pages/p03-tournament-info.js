@@ -34,11 +34,11 @@ const SECTION_ID = 'screen-tournament-info';
 const SECTION_CLASS = 'screen part1-page';
 const INPUT_IDS = Object.freeze(Object.values(INFO_INPUT_ID));
 
-/** The routes of the entries of an ended tournament and of "Export". */
+/** The routes of the entries of an ended tournament and of "Export". "Export" opens P16 of this tournament. */
 const ENTRY_ROUTES = Object.freeze({
-  export: createRoute(PAGE_ID.EXPORT),
-  review: createRoute(PAGE_ID.TOURNAMENT_REVIEW),
-  'result-card': createRoute(PAGE_ID.RESULT_CARD),
+  export: (tournament) => createRoute(PAGE_ID.EXPORT, tournament ? tournament.id : null),
+  review: () => createRoute(PAGE_ID.TOURNAMENT_REVIEW),
+  'result-card': () => createRoute(PAGE_ID.RESULT_CARD),
 });
 
 /** The controls of P03. Each gets the state after the tap, the time of the tap, and the section. */
@@ -142,7 +142,7 @@ function handleControl(context, section, control) {
     return;
   }
   if (ENTRY_ROUTES[control]) {
-    tap(context, (state) => navigateTo(state, ENTRY_ROUTES[control]));
+    tap(context, (state) => navigateTo(state, ENTRY_ROUTES[control](routeTournament(state))));
     return;
   }
   if (control === 'open-again') {

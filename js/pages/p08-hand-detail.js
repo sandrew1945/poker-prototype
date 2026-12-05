@@ -7,7 +7,8 @@
  * links of P09, P14, P18, and P19. "Complete" and "Edit text" open P07; "Save"
  * in P07 goes back to P08. "AI review" opens P11 and starts the review of a
  * hand that has none; its key shows the state of the review (P11-J, P11-K).
- * "Share" opens P15.
+ * "Share" opens P15. After a send or a system share, P15 goes back to P08 with
+ * the result strip "Sent to Mika" and "Go to chat", or "Shared" (P15-N, P15-O).
  *
  * Each tap on a control is a user action. A typed value stays in its box until
  * the player taps "Done" or "Save".
@@ -26,10 +27,13 @@ import {
 import { detailViewFor, OPEN_ITEM, PANEL_KIND, REVIEW_TARGET, SCROLL_TARGET } from '../hand-detail-view.js';
 import { currentRoute } from '../navigation.js';
 import { PAGE_ID } from '../page-map.js';
+import { buildShareStripModel } from '../share-model.js';
+import { goToChatFromStrip } from '../share-state.js';
 import { findRecord } from '../tournament.js';
 import { onDataClick } from '../ui/dom.js';
 import { PANEL_INPUT_ID, renderDetailPanel } from '../ui/detail-panels.js';
 import { buildDetailFrame, NET_INPUT_ID, renderDetailPage } from '../ui/detail-view.js';
+import { GO_TO_CHAT_CONTROL, renderShareStrip } from '../ui/share-strip-view.js';
 
 const SECTION_ID = 'screen-detail';
 const SECTION_CLASS = 'screen screen-detail';
@@ -59,6 +63,7 @@ const CONTROLS = Object.freeze({
   'context-save': (state, handNumber) => saveContextPanel(state, handNumber, readContextTexts()),
   'delete-confirm': confirmDelete,
   'hand-over-confirm': confirmHandOver,
+  [GO_TO_CHAT_CONTROL]: goToChatFromStrip,
 });
 
 export const P08_PAGE = Object.freeze({
@@ -101,6 +106,7 @@ export const P08_PAGE = Object.freeze({
     const body = section.querySelector('#detail-body');
     const scrollTop = body.scrollTop;
     renderDetailPage(section, model);
+    renderShareStrip(section, buildShareStripModel(state.shareView ?? null, handNumber));
     const bigBlind = record.context.blinds ? record.context.blinds.bigBlind : null;
     renderDetailPanel(section.querySelector('#detail-layer'), model.panel, { bigBlind });
     body.scrollTop = isEntering ? scrollTargetOf(body, view.scrollTo) : scrollTop;
