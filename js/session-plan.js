@@ -17,7 +17,8 @@
  * starts with the PRD task that it extends, for example "T08-cards". The
  * structure sheet has no PRD task (Part 1, P1-Q22): its ID starts with its
  * function ID, "M2-10-sheet". Part 3 gives no task number for a friend request
- * and a text message: their IDs start with M7-01 and M7-02.
+ * and a text message: their IDs start with M7-01 and M7-02. Part 3 gives no task
+ * number for the export: its ID starts with M8-02.
  *
  * A test set is a list of PRD task IDs. Sources: section 9.2 of the main page
  * "Poker PRD" (the four paths), section 4.3 of "Poker PRD Part 2" (the paths 1
@@ -31,8 +32,10 @@
  * with the values of M3-01-A1, M3-02-A1, M3-02-A9, M3-04-A1, and M3-04-A2),
  * the card POKER-33 (T12 and T13; Part 3, section 5.2, with the values of
  * M6-01-A1, M6-01-A15, and M6-02-A13), and the card POKER-34 (a friend request
- * by nickname and a text message; Part 3, M7-01-A1 and M7-02-A1). The time of
- * the simulated wait of an AI result is a part of the task time.
+ * by nickname and a text message; Part 3, M7-01-A1 and M7-02-A1), and the card
+ * POKER-35 (T14, T15, and the export; Part 3, section 5.2, M7-04-A1, M7-05-A1,
+ * and M8-05-A1). The time of the simulated wait of an AI result, and of the
+ * progress of a share link, is a part of the task time.
  * All functions are pure.
  */
 import { APP_EVENT } from './app-events.js';
@@ -48,6 +51,10 @@ import { TABLE_EVENT_KIND } from './table-events.js';
 const P02 = createRoute('P02');
 const P06 = createRoute('P06');
 const P13 = createRoute('P13');
+const P09 = createRoute('P09');
+/** T14 and T15 start on P08 of hand 19 (Part 3: "Hand 19" for the AI review and the share). */
+const P08_HAND_19 = createRoute('P08', 19);
+const SHARE_EVENTS = [APP_EVENT.HAND_CARD_SENT, APP_EVENT.HAND_CARD_SHARED];
 const T12_NAME = 'View the AI review of a hand';
 /** The text of the test task of a text message (M7-02-A1 gives a question about the river). */
 const CHAT_EXAMPLE_TEXT = 'I was afraid of a better king.';
@@ -526,6 +533,70 @@ export const TEST_TASKS = deepFreeze([
     stopEvents: [],
     timeLimitSeconds: null,
     expected: { type: APP_EVENT.CHAT_MESSAGE_SENT, nickname: 'Mika' },
+    isInPaths: false,
+  },
+  {
+    id: 'T14-send',
+    taskId: 'T14',
+    name: 'Send a hand to a friend',
+    variant: 'Hand 19 to Mika',
+    instruction: 'You want to talk about hand 19 with Mika. Tap "Share". Then tap "Send to Mika".',
+    reference: null,
+    keySequence: [],
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startChanges: [],
+    startRoute: P08_HAND_19,
+    conditions: {},
+    timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
+    endEvents: SHARE_EVENTS,
+    stopEvents: [APP_EVENT.SHARE_PAGE_LEFT],
+    timeLimitSeconds: TIME_LIMIT_SECONDS,
+    expected: { type: APP_EVENT.HAND_CARD_SENT, nickname: 'Mika' },
+    isInPaths: true,
+  },
+  {
+    id: 'T15-system-share',
+    taskId: 'T15',
+    name: 'Share a hand outside the App',
+    variant: 'Hand 19, system share',
+    instruction:
+      'You want to send hand 19 to a friend in a different app. Tap "Share". Then tap "System share (image and link)". ' +
+      'On the example of the system share sheet, tap a target. The task ends when the hand detail shows "Shared".',
+    reference: null,
+    keySequence: [],
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startChanges: [],
+    startRoute: P08_HAND_19,
+    conditions: {},
+    timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
+    endEvents: SHARE_EVENTS,
+    stopEvents: [APP_EVENT.SHARE_PAGE_LEFT, APP_EVENT.SYSTEM_SHARE_CLOSED],
+    timeLimitSeconds: null,
+    expected: { type: APP_EVENT.HAND_CARD_SHARED },
+    isInPaths: true,
+  },
+  {
+    id: 'M8-02-export',
+    taskId: 'M8-02-export',
+    name: 'Export the records of the tournament',
+    variant: 'Full tournament, TXT',
+    instruction:
+      'On the hand list, tap "Export". Select only the format TXT. Then tap "Save to Files". ' +
+      'On the example of the system file page, tap "Save". The task ends when the page shows the saved file.',
+    reference: null,
+    keySequence: [],
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startChanges: [],
+    startRoute: P09,
+    conditions: {},
+    timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
+    endEvents: [APP_EVENT.EXPORT_SAVED],
+    stopEvents: [APP_EVENT.EXPORT_LEFT],
+    timeLimitSeconds: null,
+    expected: { type: APP_EVENT.EXPORT_SAVED, range: 'full', formatsText: 'TXT' },
     isInPaths: false,
   },
 ]);

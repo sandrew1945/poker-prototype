@@ -34,6 +34,9 @@ import { tapNewTournament } from '../js/tournament-list-state.js';
 import { dateOfTime } from '../js/tournaments.js';
 import { findPlayer, openAddFriend, openChat, sendRequestToFoundPlayer } from '../js/friends-state.js';
 import { sendMessage, typeMessage } from '../js/chat-state.js';
+import { confirmSaveFiles, saveToFiles, toggleFormat } from '../js/export-state.js';
+import { sendHandCard, shareToTarget, startSystemShare } from '../js/share-state.js';
+import { SHARE_PROGRESS_MS } from '../js/share-view.js';
 
 const START = 1_700_000_000_000;
 const P06 = createRoute('P06');
@@ -254,7 +257,40 @@ const TASK_DOERS = Object.freeze({
   'T13-generate': doStageReviewTask,
   'M7-01-nickname': doFriendRequestTask,
   'M7-02-message': doTextMessageTask,
+  'T14-send': doSendCardTask,
+  'T15-system-share': doSystemShareTask,
+  'M8-02-export': doExportTask,
 });
+
+/** Does the task T14 (M7-04-A1): "Share" on P08 of hand 19, then "Send to Mika". */
+function doSendCardTask(state, clock) {
+  const started = beginCurrentTask(state, clock.next());
+  const shared = tap(started, clock, (current, nowMs) => requestReview(current, 19, REVIEW_TARGET.SHARE, nowMs));
+  return tap(shared, clock, (current, nowMs) => sendHandCard(current, '', nowMs));
+}
+
+/**
+ * Does the task T15 (M7-05-A1): "Share", "System share (image and link)", the wait of the progress, then a target of
+ * the example of the system share sheet. The target is not a user action of the App.
+ */
+function doSystemShareTask(state, clock) {
+  const started = beginCurrentTask(state, clock.next());
+  const shared = tap(started, clock, (current, nowMs) => requestReview(current, 19, REVIEW_TARGET.SHARE, nowMs));
+  let waiting = tap(shared, clock, (current, nowMs) => startSystemShare(current, 'Test01', nowMs));
+  for (let elapsed = 0; elapsed <= SHARE_PROGRESS_MS; elapsed += 250) {
+    waiting = tickAppState(waiting, clock.next());
+  }
+  return shareToTarget(waiting, clock.next());
+}
+
+/** Does the export task: "Export" on P09, JSON off (TXT stays), "Save to Files", then "Save" of the system page. */
+function doExportTask(state, clock) {
+  const started = beginCurrentTask(state, clock.next());
+  const opened = tap(started, clock, (current) => navigateTo(current, createRoute('P16', current.data.tournament.id)));
+  const formats = tap(opened, clock, (current) => toggleFormat(current, 'json'));
+  const files = tap(formats, clock, saveToFiles);
+  return confirmSaveFiles(files, clock.next());
+}
 
 /** Does the task of a friend request (M7-01-A1): the tab "Friends", "+ Add friend", the nickname, "Find", the request. */
 function doFriendRequestTask(state, clock) {
@@ -365,7 +401,25 @@ describe('a full test session with the set "All tasks"', () => {
       'T08-fold', 'T08-cards',
       'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records', 'T10-continuation-bar', 'T10-in-place',
       'T10-shorthand', 'T10-past-hand', 'T11-snapshot', 'T12-hand-over', 'T12-question', 'T13-generate',
+      'T14-send', 'T15-system-share',
+    ].flatMap((id) => (id === 'T08-cards' ? [id, 'M8-02-export'] : [id])));
+  });
+
+  test('T14, T15, and the export give the numbers of Part 3, section 5.2, and of the prototype (card POKER-35)', () => {
+    const ids = ['T14-send', 'T15-system-share', 'M8-02-export'];
+    assert.deepEqual(ids.map((id) => [id, ...rowNumbers(rowOf(id))]), [
+      ['T14-send', 2, 0, 0],
+      ['T15-system-share', 2, 0, 0],
+      ['M8-02-export', 3, 0, 0],
     ]);
+    for (const id of ids) {
+      assert.equal(rowOf(id).result, TASK_RESULT.COMPLETED, id);
+      assert.equal(rowOf(id).matchesExpected, true, id);
+    }
+    assert.equal(rowOf('T14-send').timeLimitSeconds, 30);
+    assert.equal(rowOf('T14-send').isWithinLimit, true);
+    assert.equal(rowOf('T14-send').resultText, 'Hand 19 to Mika');
+    assert.equal(rowOf('M8-02-export').resultText, '2026-11-28_full-tournament.txt');
   });
 
   test('T12 and T13 give the numbers of Part 3, section 5.2, and the time includes the simulated wait', () => {
@@ -541,7 +595,7 @@ describe('a full test session with the set "All tasks"', () => {
     assert.equal(pageOf(state), 'results');
     assert.equal(state.test.measurement, null);
     assert.ok(state.test.finishedAtMs > START);
-    assert.equal(sessionSnapshot(state).rows.length, 29);
+    assert.equal(sessionSnapshot(state).rows.length, 32);
     assert.equal(sessionSnapshot(state).setName, 'All tasks');
   });
 });
@@ -556,8 +610,15 @@ describe('the set "Path 2" (T08, T09 with example hand 1)', () => {
   });
 
   test('a set that does not exist cannot start', () => {
-    assert.throws(() => newSession(createClock(), 'path-4'), RangeError);
     assert.throws(() => newSession(createClock(), 'unknown'), RangeError);
+  });
+
+  test('"Path 4" has T14 and T15 (main page, section 9.2; Part 3, section 5.2)', () => {
+    const state = doFullSession(createClock(), 'path-4');
+    assert.deepEqual(state.test.rows.map((row) => [row.testTaskId, row.result]), [
+      ['T14-send', TASK_RESULT.COMPLETED],
+      ['T15-system-share', TASK_RESULT.COMPLETED],
+    ]);
   });
 });
 

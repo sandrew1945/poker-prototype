@@ -5,10 +5,11 @@
  *
  * The session data are a copy of the sample data (sample-data/index.js). The
  * session changes only its copy. Shape of the session data:
- * { account: { nickname } | null, tournament: object | null, pastTournaments: object[], social: object }
+ * { account: { nickname } | null, tournament: object | null, pastTournaments: object[], social: object, share: object }
  * "tournament" is the tournament that the on-site pages use. "pastTournaments"
  * are the other tournaments of the player (P02, P03; see tournaments.js).
  * "social" has the friends and the chats of P13 and P14 (social-data.js).
+ * "share" has the share data of P15 and P17 (share-data.js).
  *
  * The tournament has the fields that the pages P06 and P07 use (level,
  * blinds, heroPosition, chips, records, counts, ...), the fields of the status
@@ -23,6 +24,7 @@ import { readTimeText } from './clock-sync.js';
 import { deepCopy, deepFreeze } from './data-utils.js';
 import { createRoute } from './navigation.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
+import { createShareData } from './share-data.js';
 import { createSocialData } from './social-data.js';
 import { blindsOf, clockTimeOf, findLevel, levelAtTime, minutesOf, nextLevel } from './structure.js';
 import { addTableEvent, withSetupSeats } from './table-events.js';
@@ -161,17 +163,20 @@ export function countRecords(records) {
 }
 
 function newPlayerData() {
-  return { account: null, tournament: null, pastTournaments: [], social: createSocialData({ hasSampleFriends: false, cardTournament: null }) };
+  const social = createSocialData({ hasSampleFriends: false, cardTournament: null });
+  return { account: null, tournament: null, pastTournaments: [], social, share: createShareData(social) };
 }
 
 function playerData(tournament) {
   const { part1 } = SAMPLE_DATA;
+  // The own hand cards of the sample chats are copies of the records of the tournament in progress (card POKER-34).
+  const social = createSocialData({ hasSampleFriends: true, cardTournament: inProgressTournament() });
   return {
     account: { nickname: part1.hero.nickname },
     tournament,
     pastTournaments: [...part1.endedTournaments, ...part1.earlierTournaments].map(pastTournament),
-    // The own hand cards of the sample chats are copies of the records of the tournament in progress (card POKER-34).
-    social: createSocialData({ hasSampleFriends: true, cardTournament: inProgressTournament() }),
+    social,
+    share: createShareData(social),
   };
 }
 

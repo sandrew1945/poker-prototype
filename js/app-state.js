@@ -18,6 +18,8 @@
  * - tableView: the page state of P05, or null (table-view.js).
  * - stageView: the page state of P12, or null (stage-view.js).
  * - socialView: the page state of P13 and P14, or null (social-view.js).
+ * - shareView: the page state of P15 and the result strip of P08 after a share, or null (share-view.js).
+ * - exportView: the page state of P16, or null (export-view.js).
  * - test: the test session, or null.
  *
  * The AI results of P11 and P12 are in the tournament (hand-review.js,
@@ -25,6 +27,8 @@
  * keeps them current (ai-request.js). The friends and the chats of P13 and
  * P14 are in "social" of the session data (social-data.js). A message that
  * waits for the network goes when the network is back: tickAppState() sends it.
+ * The share data of P15 and P17 are in "share" of the session data
+ * (share-data.js). tickAppState() continues "Making the image and the link…" of P15.
  *
  * Sources: "Poker PRD Part 2", M4-04, M4-09, M4-10, and section 4.3 (the
  * interruption rules), "Poker PRD Part 3", M8-01-R7 (a save that failed), and
@@ -41,6 +45,10 @@ import {
   CONDITION_ID, conditionValue, defaultConditions, isNetworkOn, normalizeConditions, STORAGE, withCondition,
 } from './conditions.js';
 import { isObject } from './data-utils.js';
+import { exportViewOf, isValidExportView, withExportSheetClosed } from './export-view.js';
+import { isShareableRecord } from './hand-card.js';
+import { isValidShareData } from './share-data.js';
+import { advanceShareProgress, isValidShareView, shareViewOf, withShareSheetClosed } from './share-view.js';
 import { isValidTableView, tableViewOf } from './table-view.js';
 import {
   createEntry, findKey, isBlankText, pressKey, removeSelection, replaceEntryText, textForSave,
@@ -75,10 +83,10 @@ import {
 import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
 
 /**
- * Version 10 (card POKER-34): the friends and the chats of P13 and P14 in the session data (social-data.js) and
- * the page state of P13 and P14. A state of version 9 is not used.
+ * Version 11 (card POKER-35): the share data of P15 and P17 in the session data (share-data.js), and the page states
+ * of P15 and P16. A state of version 10 is not used.
  */
-export const STATE_VERSION = 10;
+export const STATE_VERSION = 11;
 
 export const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
@@ -119,6 +127,8 @@ export function createInitialAppState() {
     tableView: null,
     stageView: null,
     socialView: null,
+    shareView: null,
+    exportView: null,
     test: null,
   };
 }
@@ -155,6 +165,9 @@ export function navigateTo(state, route) {
     // P12 opens with the default stage; a different page keeps the stage for the back control (stage-view.js).
     stageView: isNewStageReview ? null : withSheetClosed(state.stageView ?? null),
     socialView: withSocialSheetClosed(state.socialView ?? null),
+    // P15 and P16 open with a new page state; a different page keeps it for the back control, with no panel.
+    shareView: route.page === PAGE_ID.HAND_CARD_SHARE ? null : withShareSheetClosed(state.shareView ?? null),
+    exportView: route.page === PAGE_ID.EXPORT ? null : withExportSheetClosed(state.exportView ?? null),
     trail: pushRoute(state.trail, route),
   };
   if (route.page === PAGE_ID.CHIPS) {
@@ -209,6 +222,8 @@ export function goBack(currentState) {
     tableView: null,
     stageView: withSheetClosed(currentState.stageView ?? null),
     socialView: withSocialSheetClosed(currentState.socialView ?? null),
+    shareView: withShareSheetClosed(currentState.shareView ?? null),
+    exportView: withExportSheetClosed(currentState.exportView ?? null),
   };
   const trail = popToAvailableRoute(state, state.trail);
   if (trail !== null) {
@@ -271,6 +286,19 @@ export function isRouteAvailable(state, route) {
   }
   if (route.page === PAGE_ID.CHAT) {
     return isChatRouteAvailable(state.data.social, route.param);
+  }
+  if (route.page === PAGE_ID.HAND_CARD_SHARE) {
+    // P15 shares a record with content (M7-03-R10).
+    const { tournament } = state.data;
+    const record = tournament ? findRecord(tournament, Number(route.param)) : null;
+    return Boolean(record && isShareableRecord(record) && state.data.share);
+  }
+  if (route.page === PAGE_ID.EXPORT) {
+    return findTournament(state.data, route.param) !== null;
+  }
+  if (route.page === PAGE_ID.SHARE_PAGE) {
+    // A link that is not correct shows "Sharing has stopped" (P17-B).
+    return route.param !== null && Boolean(state.data.share);
   }
   return true;
 }
@@ -376,6 +404,8 @@ export function openListedState(listedState) {
     tableView: listedState.tableView ? tableViewOf(listedState.tableView) : null,
     stageView: listedState.stageView ? stageViewOf(listedState.stageView) : null,
     socialView: listedState.socialView ? socialViewOf(listedState.socialView) : null,
+    shareView: listedState.shareView ? shareViewOf(listedState.shareView) : null,
+    exportView: listedState.exportView ? exportViewOf(listedState.exportView) : null,
   };
   const withDraft = listedState.draft ? { ...changed, draft: createListedDraft(changed.data.tournament, listedState.draft) } : changed;
   const session = listedState.detail
@@ -567,6 +597,8 @@ export function beginCurrentTask(state, nowMs) {
     tableView: task.startTableView ? tableViewOf(task.startTableView) : null,
     stageView: null,
     socialView: null,
+    shareView: null,
+    exportView: null,
     test: { ...state.test, measurement: startMeasurement(task.timerStart, nowMs) },
   };
   return { ...started, trail: startTrail(started, task.startRoute) };
@@ -945,11 +977,12 @@ export function tickAppState(state, nowMs) {
   const kept = tournament ? keepClockCurrent(tournament, nowMs) : null;
   const withClock = kept && kept !== tournament ? withTournament(state, kept) : state;
   const withAi = deliverChatMessages(reportShownAiResult(advanceAiResults(withClock, nowMs), nowMs));
-  if (!withAi.clockView) {
-    return withAi;
+  const withShare = advanceShareProgress(withAi, nowMs);
+  if (!withShare.clockView) {
+    return withShare;
   }
-  const view = advanceClockView(withAi.clockView, activeTournament(withAi.data), nowMs);
-  return view === withAi.clockView ? withAi : { ...withAi, clockView: view };
+  const view = advanceClockView(withShare.clockView, activeTournament(withShare.data), nowMs);
+  return view === withShare.clockView ? withShare : { ...withShare, clockView: view };
 }
 
 /**
@@ -1083,6 +1116,9 @@ export function isValidAppState(value) {
   if (!isValidPageViews(value) || !isValidAiResults(value.data) || !isValidSocialOf(value.data)) {
     return false;
   }
+  if (!isValidShareOf(value.data)) {
+    return false;
+  }
   if (currentRoute(value.trail).page === PAGE_ID.HAND_INPUT && value.draft === null) {
     return false;
   }
@@ -1091,7 +1127,7 @@ export function isValidAppState(value) {
 
 // ---- Helpers ---------------------------------------------------------------
 
-/** The page states of P01 to P05, P09, P10, P12, P13, and P14, and the notice after "Save snapshot". */
+/** The page states of P01 to P05, P09, P10, P12 to P16, and the notice after "Save snapshot". */
 function isValidPageViews(value) {
   return (
     (value.handList === null || isValidHandListView(value.handList)) &&
@@ -1101,6 +1137,8 @@ function isValidPageViews(value) {
     (value.tableView === null || isValidTableView(value.tableView)) &&
     (value.stageView === null || isValidStageView(value.stageView)) &&
     (value.socialView === null || isValidSocialView(value.socialView)) &&
+    (value.shareView === null || isValidShareView(value.shareView)) &&
+    (value.exportView === null || isValidExportView(value.exportView)) &&
     isValidPartOneViews(value)
   );
 }
@@ -1108,6 +1146,11 @@ function isValidPageViews(value) {
 /** The friends and the chats of a session (social-data.js). The storage is not trusted. */
 function isValidSocialOf(data) {
   return !isObject(data) || isValidSocialData(data.social);
+}
+
+/** The share data of a session (share-data.js). The storage is not trusted. */
+function isValidShareOf(data) {
+  return !isObject(data) || isValidShareData(data.share);
 }
 
 /** The AI results in the tournament (hand-review.js, stage-review.js). The storage is not trusted. */

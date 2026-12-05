@@ -15,6 +15,9 @@ import { buildElement } from './dom.js';
 /** The ID of the box "Type your net result". */
 export const NET_INPUT_ID = 'detail-net-input';
 
+/** The ID of the line that says why "Share" is not available. */
+const SHARE_REASON_ID = 'detail-share-reason';
+
 /**
  * The keyboard of the box "Type your net result". A net result can be
  * negative (M4-12-R8). The number pads of Safari on iOS ("numeric",
@@ -364,14 +367,25 @@ function buildChoices(choices) {
 
 // ---- Controls --------------------------------------------------------------
 
-/** The two rows of controls (P08-A and P08-B): "Complete" or "Edit text", "Delete", "AI review", "Share". */
+/**
+ * The two rows of controls (P08-A and P08-B): "Complete" or "Edit text", "Delete", "AI review", "Share". When "Share"
+ * is not available for a record with no content, a line below the controls gives the reason (Part 3, M7-03-R10, A5).
+ */
 function buildActions(buttons) {
+  const shareButton = actionButton(DETAIL_TEXT.SHARE, 'share', buttons.share);
+  const reason = buttons.share.reasonText
+    ? buildElement('p', { className: 'detail-action-reason', text: buttons.share.reasonText, attributes: { id: SHARE_REASON_ID } })
+    : null;
+  if (reason) {
+    shareButton.setAttribute('aria-describedby', SHARE_REASON_ID);
+  }
   return [
     actionButton(buttons.first.text, 'complete', { isAccent: buttons.first.isAccent }),
     actionButton(DETAIL_TEXT.DELETE, 'delete'),
     buildReviewKey(buttons.aiReview),
-    actionButton(DETAIL_TEXT.SHARE, 'share', buttons.share),
-  ];
+    shareButton,
+    reason,
+  ].filter((element) => element !== null);
 }
 
 /**

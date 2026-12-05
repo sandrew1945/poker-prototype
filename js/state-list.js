@@ -18,16 +18,17 @@
  * of P04 can have "clockView" (state-list-clock.js). A state of P05 can have
  * "tableView" (state-list-table.js). A state of P12 can have "stageView"
  * (state-list-ai.js, with the states of P11). A state of P13 or P14 can have
- * "socialView" (state-list-social.js). A later card adds the states of its
- * pages with data only. All functions are pure.
+ * "socialView" (state-list-social.js). A state of P15 can have "shareView", and
+ * a state of P16 "exportView" (state-list-share.js, with the states of P17). A
+ * later card adds the states of its pages with data only. All functions are pure.
  *
  * Sources: the drafts P01-account-v2-1 and -2, P02-tournament-list-v2-1 and
  * -2, P03-tournament-info-v2-1 to -3, SB-status-bar-v2-1 and -2 (Part 1), the drafts
  * P06-live-main-v2-1 to -3, P07-hand-input-v2-1 to -4, P08-hand-detail-v2-1
  * to -6, P09-hand-list-v2-1 and -2, and P10-chips-v2-1 to -3 (Part 2,
  * section 4.4), the draft M8-01-save-failed-v2-1, and the drafts
- * P11-ai-hand-review-v2-1 to -4, P12-stage-review-v2-1 to -4, P13-friends-v2-1 to -6, and P14-chat-v2-1 to -3
- * (Part 3, section 5.3).
+ * P11-ai-hand-review-v2-1 to -4, P12-stage-review-v2-1 to -4, P13-friends-v2-1 to -6, P14-chat-v2-1 to -3,
+ * P15-card-share-v2-1 to -5, P16-export-v2-1 to -3, and P17-share-page-v2-1 and -2 (Part 3, section 5.3).
  */
 import { MS_PER_MINUTE } from './clock.js';
 import { deepCopy, deepFreeze, isObject } from './data-utils.js';
@@ -39,6 +40,7 @@ import { AI_REVIEW_STATES } from './state-list-ai.js';
 import { AUTOMATIC_CHANGE_STATE, CLOCK_PAGE_STATES, STRUCTURE_ENDED_CHANGES } from './state-list-clock.js';
 import { HAND_DETAIL_STATES } from './state-list-hand-detail.js';
 import { HAND_LIST_AND_CHIPS_STATES } from './state-list-hands-chips.js';
+import { SHARE_STATES } from './state-list-share.js';
 import { SOCIAL_STATES } from './state-list-social.js';
 import { SEAT_4_BUST_CHANGES, TABLE_PAGE_STATES, TEN_SEATS_CHANGES } from './state-list-table.js';
 import { TOURNAMENT_PAGE_STATES } from './state-list-tournaments.js';
@@ -205,6 +207,7 @@ export const STATE_LIST = deepFreeze([
   ...HAND_LIST_AND_CHIPS_STATES,
   ...AI_REVIEW_STATES,
   ...SOCIAL_STATES,
+  ...SHARE_STATES,
 ]);
 
 /**

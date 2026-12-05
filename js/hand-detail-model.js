@@ -26,6 +26,7 @@ import {
   ACTION_TYPES, actionHasAmount, findField, findStandardRecord, MISSING_ITEM, OUTCOME, resolveStandardRecord, STREET,
 } from './hand-record.js';
 import { readTypedAmount } from './amount.js';
+import { isShareableRecord } from './hand-card.js';
 import { REVIEW_KEY_STATE, reviewKeyState } from './hand-review.js';
 import { HAND_REVIEW_TEXT } from './hand-review-labels.js';
 import { contextParts, handContextText } from './labels.js';
@@ -71,7 +72,13 @@ export function buildHandDetailModel({ record, tournament, isNetworkOn, view }) 
   const resolved = content === DETAIL_CONTENT.RECORD ? resolveStandardRecord(findStandardRecord(record.text), record) : null;
   const bigBlind = record.context.blinds ? record.context.blinds.bigBlind : null;
   const isContextUnsure = Boolean(record.isPastHand) && !record.isContextConfirmed;
-  const shared = { record, bigBlind, isBigBlindsUnsure: isContextUnsure, isControl: content === DETAIL_CONTENT.RECORD };
+  const shared = {
+    record,
+    bigBlind,
+    isBigBlindsUnsure: isContextUnsure,
+    isControl: content === DETAIL_CONTENT.RECORD,
+    actionTextOf: actionText,
+  };
   const context = buildContext(record, isContextUnsure);
   const body = resolved ? buildRecordBody(resolved, shared, view) : buildOtherBody(record, content, isNetworkOn);
   const missingItems = resolved ? resolved.missingItems : [];
@@ -98,14 +105,17 @@ export function buildHandDetailModel({ record, tournament, isNetworkOn, view }) 
  * the showdown, and the result row.
  * @param {object} resolved - the standard record with the changes of the player (resolveStandardRecord)
  * @param {{ heroPosition: string | null, blinds: object | null }} context - the context of the hand
+ * @param {{ actionTextOf?: (value: object, bigBlind: number | null) => string }} [options] - the text of an action.
+ *   The card of a share gives its own text: with no BB, the amount shows in chips only (M7-07-R7).
  * @returns {{ streets: object[], showdown: object | null, resultRow: object | null, hasUnsureField: boolean }} the body
  */
-export function buildReadOnlyRecordBody(resolved, context) {
+export function buildReadOnlyRecordBody(resolved, context, { actionTextOf = actionText } = {}) {
   const shared = {
     record: { context },
     bigBlind: context.blinds ? context.blinds.bigBlind : null,
     isBigBlindsUnsure: false,
     isControl: false,
+    actionTextOf,
   };
   const body = buildRecordBody(resolved, shared, { openItem: null });
   return { streets: body.streets, showdown: body.showdown, resultRow: body.resultRow, hasUnsureField: hasUnsureField(body) };
@@ -144,7 +154,8 @@ function buildMarks(record, content) {
 
 /**
  * The two rows of controls. "Complete" for a Draft or a hand with missing items, else
- * "Edit text" (P2-Q33). "Share" needs the network (P08-G). The key "AI review" shows the state
+ * "Edit text" (P2-Q33). "Share" needs the network (P08-G) and a record with content; for a record with no content,
+ * P08 gives the reason below the controls (Part 3, M7-03-R10, M7-03-A5). The key "AI review" shows the state
  * of the review of the hand (Part 3, M6-01-R11; P11-J, P11-K): a review that waits or is ready
  * opens with no network.
  */
@@ -159,7 +170,16 @@ function buildButtons(record, content, missingItems, { isNetworkOn, keyState }) 
       isEnabled: hasReview || canRequestReview(record, content, isNetworkOn),
       isAccent: !isComplete && !hasReview,
     },
-    share: { isEnabled: isNetworkOn },
+    share: shareButtonOf(record, isNetworkOn),
+  };
+}
+
+/** A record with no content cannot be shared, and P08 says why (Part 3, M7-03-R10, M7-03-A5). */
+function shareButtonOf(record, isNetworkOn) {
+  const hasContent = isShareableRecord(record);
+  return {
+    isEnabled: isNetworkOn && hasContent,
+    reasonText: hasContent ? null : DETAIL_TEXT.SHARE_NO_CONTENT,
   };
 }
 
@@ -292,7 +312,7 @@ function buildAction(value, shared) {
 }
 
 function actionSegments(value, shared) {
-  const fullText = actionText(value, shared.bigBlind);
+  const fullText = shared.actionTextOf(value, shared.bigBlind);
   const parts = 'chips' in value ? amountParts(value.chips, shared.bigBlind) : null;
   if (value.isUnsure || !parts || !shared.isBigBlindsUnsure) {
     return [{ text: fullText, isUnsure: value.isUnsure }];

@@ -37,6 +37,8 @@ export const DETAIL_TEXT = Object.freeze({
   DELETE: 'Delete',
   AI_REVIEW: 'AI review',
   SHARE: 'Share',
+  /** Prototype: the reason when "Share" is not available for a record with no content ("Poker PRD Part 3", M7-03-R10, A5). */
+  SHARE_NO_CONTENT: 'Nothing to share: no hole cards and no actions.',
   NO_NETWORK: 'No network',
   PARSE_WHEN_NETWORK: 'The App parses this hand when the network is back.',
   PARSE_FAILED: 'Parse failed',

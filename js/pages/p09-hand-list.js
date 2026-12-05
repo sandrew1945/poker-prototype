@@ -5,7 +5,7 @@
  * Entries: "Hands" on P06, and "Complete" on the card "To complete" of a break
  * (the segment "To complete"). A row opens P08 (M4-10-R5). "Add a past hand"
  * opens P07 for a past hand (P07-I, M4-10-R15); "Save" there goes back to P09.
- * "Export" opens the route of P16 (Part 3).
+ * "Export" opens P16 of the tournament (Part 3, M8-02-R2).
  *
  * Each tap on a control is a user action.
  */
@@ -18,13 +18,12 @@ import { buildHandListFrame, renderHandListPage } from '../ui/hand-list-view.js'
 
 const SECTION_ID = 'screen-hands';
 const SECTION_CLASS = 'screen screen-hands';
-const EXPORT_ROUTE = createRoute('P16');
 /** The space above the row of a new past hand: about two rows, as the draft P09-D shows. */
 const FOCUS_MARGIN_PX = 110;
 
 /** The controls of P09 and their transitions. Each gets the state after the tap and the time of the tap. */
 const CONTROLS = Object.freeze({
-  export: (state) => navigateTo(state, EXPORT_ROUTE),
+  export: (state) => navigateTo(state, createRoute(PAGE_ID.EXPORT, state.data.tournament.id)),
   'add-past-hand': openPastHandDraft,
 });
 
