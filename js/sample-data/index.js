@@ -11,10 +11,10 @@
  * - The standard records of the sample hands (P08) are in standard-records.js.
  * - The parse facts of sample texts that have no standard record (P09, P10) are in records.js.
  * - The chats of the friends (P13, P14) are in social.js.
- * - The sample texts of the export files (P16) are in export-files.js.
+ * - The sample texts of the export files of P16 stay in export-files.js, but this
+ *   module does not import them: P16 is not in the product (card POKER-47).
  */
 import { deepFreeze } from '../data-utils.js';
-import { EXPORT_FILES } from './export-files.js';
 import { PART1 } from './part1.js';
 import { PART2 } from './part2.js';
 import { PART3 } from './part3.js';
@@ -39,5 +39,4 @@ export const SAMPLE_DATA = deepFreeze({
   standardRecords: STANDARD_RECORDS,
   parseFacts: SAMPLE_PARSE_FACTS,
   handDetailStateRecords: HAND_DETAIL_STATE_RECORDS,
-  exportFiles: EXPORT_FILES,
 });

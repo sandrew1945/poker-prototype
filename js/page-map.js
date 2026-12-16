@@ -11,6 +11,11 @@
  * - links: the page relations of section 8. A page that no card made yet shows
  *   them as prototype links, so the Human can follow the page map.
  *
+ * P16 (Data export) is not in the product (card POKER-47, decision O2): the
+ * map has no row P16 and no link to it. Thus the route "#/P16/..." is not a
+ * route of the prototype. The files of P16 stay in the repository (O4), but no
+ * module of the App imports them.
+ *
  * All functions are pure.
  */
 import { deepFreeze } from './data-utils.js';
@@ -52,7 +57,6 @@ export const PAGE_ID = Object.freeze({
   FRIENDS: 'P13',
   CHAT: 'P14',
   HAND_CARD_SHARE: 'P15',
-  EXPORT: 'P16',
   SHARE_PAGE: 'P17',
   TOURNAMENT_REVIEW: 'P18',
   RESULT_CARD: 'P19',
@@ -83,7 +87,6 @@ export const APP_PAGES = deepFreeze([
     hasStatusBar: true,
     links: [
       link('P06', 'On-site main screen', { when: LINK_RULE.TOURNAMENT_IN_PROGRESS }),
-      link('P16', 'Export', { when: LINK_RULE.HAS_TOURNAMENT }),
       link('P18', 'Tournament review', { when: LINK_RULE.TOURNAMENT_ENDED }),
       link('P19', 'Result card', { when: LINK_RULE.TOURNAMENT_ENDED }),
     ],
@@ -100,7 +103,7 @@ export const APP_PAGES = deepFreeze([
   page('P09', 'Hand list and queue', {
     parentId: 'P06',
     hasStatusBar: true,
-    links: [link('P08', 'Hand detail (hand 19)', { param: SAMPLE_HAND }), link('P16', 'Export')],
+    links: [link('P08', 'Hand detail (hand 19)', { param: SAMPLE_HAND })],
   }),
   page('P10', 'Chips', { parentId: 'P06', hasStatusBar: true }),
   page('P11', 'AI hand review', { parentId: 'P08', hasStatusBar: true }),
@@ -116,7 +119,6 @@ export const APP_PAGES = deepFreeze([
     hasStatusBar: true,
     links: [link('P14', 'Send to a friend'), link('P17', 'Open the share link')],
   }),
-  page('P16', 'Data export', { parentId: 'P03' }),
   page('P17', 'Read-only share page'),
   page('P18', 'Tournament review', {
     parentId: 'P03',
@@ -147,7 +149,7 @@ export const TAB_ENTRIES = deepFreeze([
 /**
  * Tells if an ID is the ID of an App page.
  * @param {string} pageId - the ID
- * @returns {boolean} true for P01 to P19
+ * @returns {boolean} true for P01 to P15 and P17 to P19
  */
 export function isAppPageId(pageId) {
   return APP_PAGES.some((candidate) => candidate.id === pageId);

@@ -1,7 +1,7 @@
 /**
  * Shows the page P09 (Hand list and queue) from its model (hand-list-model.js):
- * the title bar with "Export", the statistics card, the two segments, the rows,
- * and "Add a past hand". Layout: the drafts P09-hand-list-v2-1 and -2 of
+ * the title bar, the statistics card, the two segments, the rows, and
+ * "Add a past hand". The title bar has no "Export" (card POKER-47). Layout: the drafts P09-hand-list-v2-1 and -2 of
  * "Poker PRD Part 2", section 4.4.
  *
  * The text of the player goes into the page only as text. Each control has a
@@ -26,13 +26,7 @@ export function buildHandListFrame(section) {
         data: { control: 'hands-back' },
       }),
       buildElement('h1', { className: 'title-text', attributes: { id: 'hands-title' } }),
-      buildElement('span', { className: 'title-side' }, [
-        buildElement('button', {
-          className: 'title-link',
-          attributes: { type: 'button', id: 'hands-export' },
-          data: { control: 'export' },
-        }),
-      ]),
+      buildElement('span', { className: 'title-side' }),
     ]),
     buildElement('div', { className: 'hands-summary', attributes: { id: 'hands-summary' } }),
     buildElement('div', { className: 'hands-list', attributes: { id: 'hands-list' } }),
@@ -53,7 +47,6 @@ export function buildHandListFrame(section) {
  */
 export function renderHandListPage(section, model) {
   section.querySelector('#hands-title').textContent = model.title;
-  section.querySelector('#hands-export').textContent = model.exportText;
   const addPastHand = section.querySelector('#hands-add-past');
   addPastHand.textContent = model.addPastHand.text;
   addPastHand.disabled = !model.addPastHand.isEnabled;

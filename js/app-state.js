@@ -19,7 +19,6 @@
  * - stageView: the page state of P12, or null (stage-view.js).
  * - socialView: the page state of P13 and P14, or null (social-view.js).
  * - shareView: the page state of P15 and the result strip of P08 after a share, or null (share-view.js).
- * - exportView: the page state of P16, or null (export-view.js).
  * - test: the test session, or null.
  *
  * The AI results of P11 and P12 are in the tournament (hand-review.js,
@@ -45,7 +44,6 @@ import {
   CONDITION_ID, conditionValue, defaultConditions, isNetworkOn, normalizeConditions, STORAGE, withCondition,
 } from './conditions.js';
 import { isObject } from './data-utils.js';
-import { exportViewOf, isValidExportView, withExportSheetClosed } from './export-view.js';
 import { isShareableRecord } from './hand-card.js';
 import { isValidShareData } from './share-data.js';
 import { advanceShareProgress, isValidShareView, shareViewOf, withShareSheetClosed } from './share-view.js';
@@ -62,7 +60,7 @@ import { createDetailView, isValidDetailView } from './hand-detail-view.js';
 import { HAND_LIST_SEGMENT, handListViewOf, isValidHandListView } from './hand-list-model.js';
 import { findStandardRecord, missingItemsOf } from './hand-record.js';
 import { advanceHandReviews, handReviewOf, isValidHandReviews } from './hand-review.js';
-import { findAppPage, isAppPageId, PAGE_ID, TOOL_PAGE_ID } from './page-map.js';
+import { findAppPage, isAppPageId, isToolPageId, PAGE_ID, TOOL_PAGE_ID } from './page-map.js';
 import { advancePostResultsOfData, isPostResultPending, isValidPostResults, postResultOf, POST_RESULT_KIND } from './post-tournament-ai.js';
 import { endedTournamentOf, isValidPostView, postViewOf, readPostTournamentParam } from './post-tournament-route.js';
 import { isValidPartOneViews, listedPartOneViews, withPartOneViewsClosed } from './part1-views.js';
@@ -85,11 +83,12 @@ import {
 import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
 
 /**
+ * Version 13 (card POKER-53): P16 is not in the product (card POKER-47), so the state has no page state "exportView",
+ * and no route of P16. A state of version 12 is not used: the prototype starts at its home page.
  * Version 12 (card POKER-36): the facts of the ended tournament and the AI results of P18 and P19, the page state
- * "postView" of P18, and the sample references of the key hands (sample-data/sample-refs.js). A state of version 11
- * is not used.
+ * "postView" of P18, and the sample references of the key hands (sample-data/sample-refs.js).
  */
-export const STATE_VERSION = 12;
+export const STATE_VERSION = 13;
 
 export const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
@@ -131,7 +130,6 @@ export function createInitialAppState() {
     stageView: null,
     socialView: null,
     shareView: null,
-    exportView: null,
     postView: null,
     test: null,
   };
@@ -169,9 +167,8 @@ export function navigateTo(state, route) {
     // P12 opens with the default stage; a different page keeps the stage for the back control (stage-view.js).
     stageView: isNewStageReview ? null : withSheetClosed(state.stageView ?? null),
     socialView: withSocialSheetClosed(state.socialView ?? null),
-    // P15 and P16 open with a new page state; a different page keeps it for the back control, with no panel.
+    // P15 opens with a new page state; a different page keeps it for the back control, with no panel.
     shareView: route.page === PAGE_ID.HAND_CARD_SHARE ? null : withShareSheetClosed(state.shareView ?? null),
-    exportView: route.page === PAGE_ID.EXPORT ? null : withExportSheetClosed(state.exportView ?? null),
     // The scroll of a listed state of P18 applies only when the state opens (P18-C).
     postView: null,
     trail: pushRoute(state.trail, route),
@@ -229,7 +226,6 @@ export function goBack(currentState) {
     stageView: withSheetClosed(currentState.stageView ?? null),
     socialView: withSocialSheetClosed(currentState.socialView ?? null),
     shareView: withShareSheetClosed(currentState.shareView ?? null),
-    exportView: withExportSheetClosed(currentState.exportView ?? null),
   };
   const trail = popToAvailableRoute(state, state.trail);
   if (trail !== null) {
@@ -257,7 +253,8 @@ export function goBack(currentState) {
  */
 export function isRouteAvailable(state, route) {
   if (!isAppPageId(route.page)) {
-    return isToolRouteAvailable(state, route.page);
+    // A page that is not in the page map, for example P16 (card POKER-47), is not available.
+    return isToolPageId(route.page) && isToolRouteAvailable(state, route.page);
   }
   if (!state.data || (state.mode === MODE.TEST && !isMeasuring(state))) {
     return false;
@@ -298,9 +295,6 @@ export function isRouteAvailable(state, route) {
     const { tournament } = state.data;
     const record = tournament ? findRecord(tournament, Number(route.param)) : null;
     return Boolean(record && isShareableRecord(record) && state.data.share);
-  }
-  if (route.page === PAGE_ID.EXPORT) {
-    return findTournament(state.data, route.param) !== null;
   }
   if (route.page === PAGE_ID.SHARE_PAGE) {
     // A link that is not correct shows "Sharing has stopped" (P17-B).
@@ -427,7 +421,6 @@ export function openListedState(listedState) {
     stageView: listedState.stageView ? stageViewOf(listedState.stageView) : null,
     socialView: listedState.socialView ? socialViewOf(listedState.socialView) : null,
     shareView: listedState.shareView ? shareViewOf(listedState.shareView) : null,
-    exportView: listedState.exportView ? exportViewOf(listedState.exportView) : null,
     postView: listedState.postView ? postViewOf(listedState.postView) : null,
   };
   const withDraft = listedState.draft ? { ...changed, draft: createListedDraft(changed.data.tournament, listedState.draft) } : changed;
@@ -621,7 +614,6 @@ export function beginCurrentTask(state, nowMs) {
     stageView: null,
     socialView: null,
     shareView: null,
-    exportView: null,
     test: { ...state.test, measurement: startMeasurement(task.timerStart, nowMs) },
   };
   return { ...started, trail: startTrail(started, task.startRoute) };
@@ -1175,7 +1167,7 @@ export function isValidAppState(value) {
 
 // ---- Helpers ---------------------------------------------------------------
 
-/** The page states of P01 to P05, P09, P10, P12 to P16, and the notice after "Save snapshot". */
+/** The page states of P01 to P05, P09, P10, P12 to P15, P18, and the notice after "Save snapshot". */
 function isValidPageViews(value) {
   return (
     (value.handList === null || isValidHandListView(value.handList)) &&
@@ -1186,7 +1178,6 @@ function isValidPageViews(value) {
     (value.stageView === null || isValidStageView(value.stageView)) &&
     (value.socialView === null || isValidSocialView(value.socialView)) &&
     (value.shareView === null || isValidShareView(value.shareView)) &&
-    (value.exportView === null || isValidExportView(value.exportView)) &&
     (value.postView === null || isValidPostView(value.postView)) &&
     isValidPartOneViews(value)
   );

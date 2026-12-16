@@ -19,6 +19,13 @@ import { findRecord } from '../js/tournament.js';
 
 const NOW = new Date(2026, 10, 28, 23, 40, 0).getTime();
 
+/**
+ * Each suite of this file uses the route, the states, or the entries of P16. P16 is not in the product (card
+ * POKER-47), so the suites are skipped with this reason (card POKER-53). The file stays for a later restore (O4).
+ * The option "skip" with a text shows the reason; describe.skip does not show it.
+ */
+const P16_REMOVED = 'P16 is not in the product (POKER-47)';
+
 function listed(stateId) {
   return openListedState(findListedState(stateId));
 }
@@ -29,7 +36,7 @@ function onExport(situationId = SITUATION_ID.IN_PROGRESS) {
   return navigateTo(navigateTo(state, createRoute('P09')), createRoute('P16', state.data.tournament.id));
 }
 
-describe('the facts of an export (M8-02-R6, M8-03-R11)', () => {
+describe('the facts of an export (M8-02-R6, M8-03-R11)', { skip: P16_REMOVED }, () => {
   const { tournament } = listed('P16-A').data;
 
   test('the summary of the full tournament gives the numbers of the draft P16-A: 28, 19, and 2', () => {
@@ -64,7 +71,7 @@ describe('the facts of an export (M8-02-R6, M8-03-R11)', () => {
   });
 });
 
-describe('P16 range and format (P16-A to P16-C, M8-02)', () => {
+describe('P16 range and format (P16-A to P16-C, M8-02)', { skip: P16_REMOVED }, () => {
   test('"Export" on P09 opens the full tournament with TXT and JSON (P16-A, M8-02-A1)', () => {
     const model = buildExportModel(onExport());
     assert.equal(model.range, EXPORT_RANGE.FULL);
@@ -118,7 +125,7 @@ describe('P16 range and format (P16-A to P16-C, M8-02)', () => {
   });
 });
 
-describe('P16 preview, save, and system share (P16-D to P16-H, M8-03 to M8-05)', () => {
+describe('P16 preview, save, and system share (P16-D to P16-H, M8-03 to M8-05)', { skip: P16_REMOVED }, () => {
   test('"Preview" shows the sample text of the draft with the name of the file of the range', () => {
     const txt = buildExportModel(listed('P16-D')).sheet;
     assert.equal(txt.fileName, '2026-11-28_3-hands.txt');

@@ -27,8 +27,7 @@ describe('the tool "State list"', () => {
     assert.deepEqual(groups.map((group) => group.title), [
       'Status bar', 'P06 On-site main screen', 'P07 Hand input', 'P08 Hand detail', 'P09 Hand list and queue',
       'P10 Chips', 'M8-01 Save failed (no page of its own)', 'P11 AI hand review', 'P12 Stage review', 'P13 Friends', 'P14 Chat',
-      'P15 Hand card and share', 'P16 Data export', 'P17 Read-only share page', 'P18 Tournament review',
-      'P19 Result card and message',
+      'P15 Hand card and share', 'P17 Read-only share page', 'P18 Tournament review', 'P19 Result card and message',
     ]);
     assert.deepEqual(groups[0].states.map((state) => state.stateId), ['SB-1', 'SB-2', 'SB-5', 'SB-6', 'SB-7', 'SB-8', 'L5-5s']);
     assert.deepEqual(groups[1].states.map((state) => state.stateId), [
@@ -86,21 +85,23 @@ describe('the tool "State list"', () => {
   });
 
   test('has the 19 states of the new drafts of P18 and P19 (Part 3, section 5.3)', () => {
-    const [p18, p19] = groupStates().slice(19);
+    const [p18, p19] = groupStates().slice(18);
     assert.deepEqual(p18.states.map((state) => state.stateId), [
       'P18-A', 'P18-C', 'P18-D', 'P18-B', 'P18-E', 'P18-F', 'P18-G', 'P18-H', 'P18-I', 'P18-J',
     ]);
     assert.deepEqual(p19.states.map((state) => state.stateId), ['P19-A', 'P19-C', 'P19-D', 'P19-B', 'P19-E', 'P19-F', 'P19-G', 'P19-H', 'P19-I']);
   });
 
-  test('has the 27 states of the new drafts of P15, P16, and P17 (Part 3, section 5.3)', () => {
-    const [p15, p16, p17] = groupStates().slice(16);
+  test('has the 19 states of the new drafts of P15 and P17 (Part 3, section 5.3), and no state of P16 (POKER-47)', () => {
+    const [p15, p17] = groupStates().slice(16);
+    assert.equal(p15.title, 'P15 Hand card and share');
     assert.deepEqual(p15.states.map((state) => state.stateId), [
       'P15-A', 'P15-B', 'P15-C', 'P15-D', 'P15-E', 'P15-F', 'P15-G', 'P15-H', 'P15-I', 'P15-J', 'P15-K', 'P15-L', 'P15-M',
       'P15-N', 'P15-O',
     ]);
-    assert.deepEqual(p16.states.map((state) => state.stateId), ['P16-A', 'P16-B', 'P16-C', 'P16-D', 'P16-E', 'P16-F', 'P16-G', 'P16-H']);
+    assert.equal(p17.title, 'P17 Read-only share page');
     assert.deepEqual(p17.states.map((state) => state.stateId), ['P17-A', 'P17-B', 'P17-D', 'P17-C']);
+    assert.equal(STATE_LIST.some((state) => state.group === 'P16' || state.stateId.startsWith('P16') || state.route.page === 'P16'), false);
   });
 
   test('the data changes apply to a copy', () => {
@@ -164,7 +165,7 @@ describe('the conditions', () => {
 describe('the test tasks and the test sets', () => {
   test('each test task is complete data', () => {
     for (const task of TEST_TASKS) {
-      assert.match(task.taskId, /^(T(0[1-9]|1[0-7])(-[a-z]+)?|M2-10-sheet|M7-01-nickname|M7-02-message|M8-02-export)$/, task.id);
+      assert.match(task.taskId, /^(T(0[1-9]|1[0-7])(-[a-z]+)?|M2-10-sheet|M7-01-nickname|M7-02-message)$/, task.id);
       assert.equal(typeof task.isInPaths, 'boolean', task.id);
       assert.ok([...task.startEvents].every((type) => Object.values(APP_EVENT).includes(type)), task.id);
       assert.equal(task.startEvents.length > 0, task.timerStart === TIMER_START.START_EVENT, task.id);
@@ -202,13 +203,13 @@ describe('the test tasks and the test sets', () => {
     ]);
   });
 
-  test('the export task starts on P09, has no time limit, and is only in "All tasks" (card POKER-35)', () => {
-    const task = TEST_TASKS.find((candidate) => candidate.id === 'M8-02-export');
-    assert.deepEqual([task.startRoute.page, task.situationId, task.isInPaths, task.timeLimitSeconds], ['P09', 'in-progress', false, null]);
-    assert.deepEqual(task.expected, { type: APP_EVENT.EXPORT_SAVED, range: 'full', formatsText: 'TXT' });
+  test('no test task is about the export: the export is not in the product (card POKER-47)', () => {
+    assert.equal(TEST_TASKS.some((task) => task.id === 'M8-02-export' || task.taskId.startsWith('M8-')), false);
+    assert.equal(TEST_TASKS.some((task) => task.startRoute.page === 'P16'), false);
+    assert.equal(TEST_TASKS.some((task) => /export|Save to Files/i.test(`${task.name} ${task.variant} ${task.instruction}`)), false);
   });
 
-  test('"All tasks" has the 34 test tasks: T01 to T17 in their order, then the tasks with an ID of the prototype', () => {
+  test('"All tasks" has the 33 test tasks: T01 to T17 in their order, then the tasks with an ID of the prototype', () => {
     const tasks = testTasksOfSet(findTestSet('all'));
     assert.deepEqual(tasks.map((task) => task.id), [
       'T01-default', 'T01-buy-in-chips', 'T02-scan', 'T03-structure', 'T03-not-in-structure', 'T04-next-level',
@@ -216,7 +217,7 @@ describe('the test tasks and the test sets', () => {
       'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records', 'T10-continuation-bar', 'T10-in-place',
       'T10-shorthand', 'T10-past-hand', 'T11-snapshot', 'T12-hand-over', 'T12-question', 'T13-generate',
       'T14-send', 'T15-system-share', 'T16-generate', 'T17-generate',
-      'M2-10-sheet', 'M7-01-nickname', 'M7-02-message', 'T08-cards', 'M8-02-export',
+      'M2-10-sheet', 'M7-01-nickname', 'M7-02-message', 'T08-cards',
     ]);
     // Each PRD task T01 to T17 has a test task, but the automatic change of the Level (T04 has "Next level" only).
     const prdTaskIds = new Set(tasks.map((task) => task.taskId).filter((taskId) => /^T\d{2}$/.test(taskId)));

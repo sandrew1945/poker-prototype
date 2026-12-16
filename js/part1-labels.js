@@ -103,7 +103,6 @@ export const INFO_TEXT = Object.freeze({
   NOT_RECORDED: 'Not recorded',
   UNKNOWN: 'Unknown',
   END_TOURNAMENT: 'End tournament',
-  EXPORT: 'Export',
   DELETE_TOURNAMENT: 'Delete tournament',
   TOURNAMENT_REVIEW: 'Tournament review',
   RESULT_CARD: 'Result card',

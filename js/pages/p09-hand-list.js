@@ -5,7 +5,7 @@
  * Entries: "Hands" on P06, and "Complete" on the card "To complete" of a break
  * (the segment "To complete"). A row opens P08 (M4-10-R5). "Add a past hand"
  * opens P07 for a past hand (P07-I, M4-10-R15); "Save" there goes back to P09.
- * "Export" opens P16 of the tournament (Part 3, M8-02-R2).
+ * The page has no "Export": the export is not in the product (card POKER-47).
  *
  * Each tap on a control is a user action.
  */
@@ -23,7 +23,6 @@ const FOCUS_MARGIN_PX = 110;
 
 /** The controls of P09 and their transitions. Each gets the state after the tap and the time of the tap. */
 const CONTROLS = Object.freeze({
-  export: (state) => navigateTo(state, createRoute(PAGE_ID.EXPORT, state.data.tournament.id)),
   'add-past-hand': openPastHandDraft,
 });
 

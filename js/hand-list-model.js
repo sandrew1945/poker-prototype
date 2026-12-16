@@ -21,7 +21,6 @@ export const HAND_LIST_SEGMENT = Object.freeze({ ALL: 'all', TO_COMPLETE: 'toCom
 
 export const HAND_LIST_TEXT = Object.freeze({
   TITLE: 'Hands',
-  EXPORT: 'Export',
   RECORD_COVERAGE: 'Record coverage',
   INFORMATION_COMPLETENESS: 'Information completeness',
   NOT_COUNTED: 'Hands that you did not record or skip are not counted.',
@@ -107,7 +106,7 @@ export function percentOf(part, whole) {
  * Builds the content of P09.
  * @param {object} tournament - the tournament
  * @param {object | null} handList - the page state
- * @returns {object} the model: { title, exportText, statistics, segments, segment, rows, emptyText,
+ * @returns {object} the model: { title, statistics, segments, segment, rows, emptyText,
  *   focusHandNumber, addPastHand: { text, isEnabled } }
  */
 export function buildHandListModel(tournament, handList) {
@@ -118,7 +117,6 @@ export function buildHandListModel(tournament, handList) {
   const records = isQueue ? queue : [...tournament.records].reverse();
   return {
     title: HAND_LIST_TEXT.TITLE,
-    exportText: HAND_LIST_TEXT.EXPORT,
     statistics: buildStatistics(counts),
     segments: [
       { id: HAND_LIST_SEGMENT.ALL, text: `All ${tournament.records.length}`, isSelected: !isQueue },

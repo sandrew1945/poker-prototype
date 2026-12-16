@@ -10,11 +10,18 @@ const P07 = createRoute('P07');
 const P08_HAND = createRoute('P08', 19);
 
 describe('routes and addresses', () => {
-  test('each page P01 to P19 has a route with its page ID', () => {
+  test('each page P01 to P15 and P17 to P19 has a route with its page ID', () => {
     for (let number = 1; number <= 19; number += 1) {
       const pageId = `P${String(number).padStart(2, '0')}`;
-      assert.deepEqual(parseRoute(`#/${pageId}`), createRoute(pageId));
+      const expected = pageId === 'P16' ? null : createRoute(pageId);
+      assert.deepEqual(parseRoute(`#/${pageId}`), expected, pageId);
     }
+  });
+
+  test('P16 has no route: the export is not in the product (card POKER-47)', () => {
+    assert.equal(parseRoute('#/P16'), null);
+    assert.equal(parseRoute('#/P16/tournament-2026-11-28'), null);
+    assert.equal(isValidTrail([createRoute('P06'), createRoute('P16', 'tournament-2026-11-28')]), false);
   });
 
   test('a route can have a parameter, for example the number of a hand', () => {
