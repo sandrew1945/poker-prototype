@@ -36,7 +36,6 @@ import { tapNewTournament } from '../js/tournament-list-state.js';
 import { dateOfTime } from '../js/tournaments.js';
 import { findPlayer, openAddFriend, openChat, sendRequestToFoundPlayer } from '../js/friends-state.js';
 import { sendMessage, typeMessage } from '../js/chat-state.js';
-import { confirmSaveFiles, saveToFiles, toggleFormat } from '../js/export-state.js';
 import { sendHandCard, shareToTarget, startSystemShare } from '../js/share-state.js';
 import { SHARE_PROGRESS_MS } from '../js/share-view.js';
 
@@ -261,7 +260,6 @@ const TASK_DOERS = Object.freeze({
   'M7-02-message': doTextMessageTask,
   'T14-send': doSendCardTask,
   'T15-system-share': doSystemShareTask,
-  'M8-02-export': doExportTask,
   'T16-generate': (state, clock) => doPostTournamentTask(state, clock, tournamentReviewRoute, requestTournamentSummary),
   'T17-generate': (state, clock) => doPostTournamentTask(state, clock, resultCardRoute, requestPostMessage),
 });
@@ -296,15 +294,6 @@ function doSystemShareTask(state, clock) {
     waiting = tickAppState(waiting, clock.next());
   }
   return shareToTarget(waiting, clock.next());
-}
-
-/** Does the export task: "Export" on P09, JSON off (TXT stays), "Save to Files", then "Save" of the system page. */
-function doExportTask(state, clock) {
-  const started = beginCurrentTask(state, clock.next());
-  const opened = tap(started, clock, (current) => navigateTo(current, createRoute('P16', current.data.tournament.id)));
-  const formats = tap(opened, clock, (current) => toggleFormat(current, 'json'));
-  const files = tap(formats, clock, saveToFiles);
-  return confirmSaveFiles(files, clock.next());
 }
 
 /** Does the task of a friend request (M7-01-A1): the tab "Friends", "+ Add friend", the nickname, "Find", the request. */
@@ -416,8 +405,9 @@ describe('a full test session with the set "All tasks"', () => {
       'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records', 'T10-continuation-bar', 'T10-in-place',
       'T10-shorthand', 'T10-past-hand', 'T11-snapshot', 'T12-hand-over', 'T12-question', 'T13-generate',
       'T14-send', 'T15-system-share', 'T16-generate', 'T17-generate',
-      'M2-10-sheet', 'M7-01-nickname', 'M7-02-message', 'T08-cards', 'M8-02-export',
+      'M2-10-sheet', 'M7-01-nickname', 'M7-02-message', 'T08-cards',
     ]);
+    assert.equal(rowOf('M8-02-export'), undefined, 'The export is not in the product (card POKER-47).');
   });
 
   test('T16 and T17 give the numbers of Part 3, section 5.2, and the time includes the simulated wait', () => {
@@ -435,12 +425,11 @@ describe('a full test session with the set "All tasks"', () => {
     assert.deepEqual(ids.map((id) => rowOf(id).resultText), ['AI summary of 2026-11-28 MTT NLH', 'Message of 2026-11-28 MTT NLH']);
   });
 
-  test('T14, T15, and the export give the numbers of Part 3, section 5.2, and of the prototype (card POKER-35)', () => {
-    const ids = ['T14-send', 'T15-system-share', 'M8-02-export'];
+  test('T14 and T15 give the numbers of Part 3, section 5.2 (card POKER-35)', () => {
+    const ids = ['T14-send', 'T15-system-share'];
     assert.deepEqual(ids.map((id) => [id, ...rowNumbers(rowOf(id))]), [
       ['T14-send', 2, 0, 0],
       ['T15-system-share', 2, 0, 0],
-      ['M8-02-export', 3, 0, 0],
     ]);
     for (const id of ids) {
       assert.equal(rowOf(id).result, TASK_RESULT.COMPLETED, id);
@@ -449,7 +438,6 @@ describe('a full test session with the set "All tasks"', () => {
     assert.equal(rowOf('T14-send').timeLimitSeconds, 30);
     assert.equal(rowOf('T14-send').isWithinLimit, true);
     assert.equal(rowOf('T14-send').resultText, 'Hand 19 to Mika');
-    assert.equal(rowOf('M8-02-export').resultText, '2026-11-28_full-tournament.txt');
   });
 
   test('T12 and T13 give the numbers of Part 3, section 5.2, and the time includes the simulated wait', () => {
@@ -625,7 +613,7 @@ describe('a full test session with the set "All tasks"', () => {
     assert.equal(pageOf(state), 'results');
     assert.equal(state.test.measurement, null);
     assert.ok(state.test.finishedAtMs > START);
-    assert.equal(sessionSnapshot(state).rows.length, 34);
+    assert.equal(sessionSnapshot(state).rows.length, 33);
     assert.equal(sessionSnapshot(state).setName, 'All tasks');
   });
 });

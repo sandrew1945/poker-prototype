@@ -18,18 +18,20 @@
  * of P04 can have "clockView" (state-list-clock.js). A state of P05 can have
  * "tableView" (state-list-table.js). A state of P12 can have "stageView"
  * (state-list-ai.js, with the states of P11). A state of P13 or P14 can have
- * "socialView" (state-list-social.js). A state of P15 can have "shareView", and
- * a state of P16 "exportView" (state-list-share.js, with the states of P17). A
- * state of P18 can have "postView" (state-list-post.js, with the states of P19).
+ * "socialView" (state-list-social.js). A state of P15 can have "shareView"
+ * (state-list-share.js, with the states of P17). A state of P18 can have
+ * "postView" (state-list-post.js, with the states of P19). The list has no
+ * state of P16: P16 is not in the product (card POKER-47).
  * All functions are pure.
  *
  * Sources: the drafts P01-account-v2-1 and -2, P02-tournament-list-v2-1 and
  * -2, P03-tournament-info-v2-1 to -3, SB-status-bar-v2-1 and -2 (Part 1), the drafts
- * P06-live-main-v2-1 to -3, P07-hand-input-v2-1 to -4, P08-hand-detail-v2-1
+ * P06-live-main-v2-1 to -4, P07-hand-input-v2-1 to -4, P08-hand-detail-v2-1
  * to -6, P09-hand-list-v2-1 and -2, and P10-chips-v2-1 to -3 (Part 2,
- * section 4.4), the draft M8-01-save-failed-v2-1, and the drafts
+ * section 4.4; the draft P06-live-main-v2-4 of the card POKER-49 replaces the
+ * frame P06-F of -2), the draft M8-01-save-failed-v2-1, and the drafts
  * P11-ai-hand-review-v2-1 to -4, P12-stage-review-v2-1 to -4, P13-friends-v2-1 to -6, P14-chat-v2-1 to -3,
- * P15-card-share-v2-1 to -5, P16-export-v2-1 to -3, P17-share-page-v2-1 and -2, P18-tournament-review-v2-1 to -4,
+ * P15-card-share-v2-1 to -5, P17-share-page-v2-1 and -2, P18-tournament-review-v2-1 to -4,
  * and P19-result-card-v2-1 to -3 (Part 3, section 5.3).
  */
 import { MS_PER_MINUTE } from './clock.js';
@@ -89,7 +91,8 @@ const UNDO_LEVEL_CHANGES = Object.freeze([
 ]);
 /** The result strip of the one-tap fold of hand 27 (draft P06-A). */
 const FOLD_27_RESULT = Object.freeze({ handNumber: 27, kind: RECORD_KIND.FOLD, text: '', canUndo: true, isUpdate: false });
-const AQS_EXAMPLE_TEXT = 'AQs r BB c / Q72 BB x b1200 BB f';
+/** The text of hand 28 that waits for the parse in P06-F (draft P06-live-main-v2-4 of the card POKER-49). */
+const P06_F_HAND_28_TEXT = 'KQs r1k BB c';
 
 /**
  * The record of hand 28 at 16:17 in L5, at CO, with 24,000 chips (drafts P06-B and P06-F).
@@ -173,10 +176,10 @@ export const STATE_LIST = deepFreeze([
   p06State('P06-F', 'No network, after a save', {
     conditions: { network: 'off' },
     changes: [
-      ...afterHand28(hand28Record({ text: AQS_EXAMPLE_TEXT, isDraft: false }), { recorded: 24, skipped: 4, pending: 3 }),
+      ...afterHand28(hand28Record({ text: P06_F_HAND_28_TEXT, isDraft: false }), { recorded: 24, skipped: 4, pending: 3 }),
       {
         path: 'tournament.lastResult',
-        value: { handNumber: 28, kind: RECORD_KIND.HAND, text: AQS_EXAMPLE_TEXT, canUndo: false, isUpdate: false },
+        value: { handNumber: 28, kind: RECORD_KIND.HAND, text: P06_F_HAND_28_TEXT, canUndo: false, isUpdate: false },
       },
     ],
   }),

@@ -3116,6 +3116,11 @@ button.card:active {
   min-height: 46px;
 }
 
+/* A control that is alone in its row uses the full width, for example "Delete tournament" of P03-B (card POKER-53). */
+.info-pair > .button:only-child {
+  grid-column: 1 / -1;
+}
+
 .info-delete-link {
   display: block;
   margin: 12px auto 0;
@@ -7874,6 +7879,8 @@ __builtModules.set("js/app-events.js", (() => {
  * end, or stop the current test task (see session-plan.js).
  *
  * An event is { type, ...details }. A later card adds the events of its pages here.
+ *
+ * P16 (Data export) is not in the product (card POKER-47), so its events are not in this list.
  */
 
 const APP_EVENT = Object.freeze({
@@ -7947,10 +7954,6 @@ const APP_EVENT = Object.freeze({
   SYSTEM_SHARE_CLOSED: 'systemShareClosed',
   /** P15: the player left the page before a send or a system share (T14, T15). Details: handNumber, text (""). */
   SHARE_PAGE_LEFT: 'sharePageLeft',
-  /** P16: the save of the files completed (M8-05-R5). Details: range, formatsText, fileCount, text (the names of the files). */
-  EXPORT_SAVED: 'exportSaved',
-  /** P16: the player left the page before a save. Details: text (""). */
-  EXPORT_LEFT: 'exportLeft',
   /** P18: the AI summary of the tournament shows on the page (T16). Details: text. */
   TOURNAMENT_REVIEW_SHOWN: 'tournamentReviewShown',
   /** P18: the player left the page with the back control while the summary waits (T16, abandon). Details: text (""). */
@@ -8489,160 +8492,6 @@ function hasRank(card) {
   return parseCard(card).rank !== null;
 }
 return Object.freeze({ RANKS, SUITS, UNKNOWN_CARD, CARD_SHAPE, parseCard, isCard, formatCard, hasRank });
-})());
-
-// ---- js/sample-data/export-files.js
-__builtModules.set("js/sample-data/export-files.js", (() => {
-/**
- * The sample texts of the three export formats: the previews P16-D (TXT),
- * P16-E (JSON), and P16-F (CSV) of "Poker PRD Part 3", section 5.3. The texts
- * are copies of the drafts P16-export-v2-2. The prototype does not make the
- * text of a file from the records, and it saves no file.
- *
- * The drafts are examples from the requirements only (P3-Q13, P3-Q29): the
- * attribute names, the column names, and the layout are not final. A line of
- * the drafts is one item of a list here. The JSON text has the line breaks of
- * the draft, with two spaces for each level.
- */
-
-/** P16-D: the TXT Hand History of the three selected hands #28, #19, and #21. */
-const TXT_LINES = [
-  '# Poker APP hand history · format 1.0',
-  '# [AI] = read by the App from your text, not changed by you',
-  '# [calc] = calculated · [check] = not sure · Unknown = no data',
-  '',
-  'Hand #28 · DRAFT · ADDED LATER (after hand #12)',
-  '2026-11-28 MTT NLH · 2026-11-28 · Time: Unknown',
-  'Level 3 [check] · Blinds 100/200 · Ante 200 [check]',
-  'Players: Unknown · Hero: position Unknown · Stack Unknown',
-  'Hole cards: QQ (suits Unknown) [AI]',
-  'Pre-flop: Hero raises to 1,000 (5BB [check]) total bet [AI]',
-  'Pre-flop: BTN calls 1,000 (5BB [check]) total bet [AI]',
-  'Flop: Unknown · Turn: Unknown · River: Unknown',
-  'Result: Unknown',
-  '',
-  'Hand #19 · 2026-11-28 MTT NLH · 2026-11-28 16:01',
-  'Level 5 · Blinds 200/400 · Ante 400 · 9 players',
-  'Hero: CO · Stack 18,400 (46BB [calc])',
-  'Hole cards: As Kd',
-  'Pre-flop: Hero raises to 1,000 (2.5BB [calc]) total bet',
-  'Pre-flop: BTN calls 1,000 (2.5BB [calc]) total bet',
-  'Flop [Kh 7s 2d] · Pot 3,000 (7.5BB) [calc]',
-  'Flop: Hero bets 1,200 (3BB [calc]) total bet',
-  'Flop: BTN calls 1,200 (3BB [calc]) total bet',
-  'Turn [5c] · Pot 5,400 (13.5BB) [calc]',
-  'Turn: Hero bets 3,000 (7.5BB [calc]) total bet',
-  'Turn: BTN calls 3,000 (7.5BB [calc]) total bet',
-  'River [9h] · Pot 11,400 (28.5BB) [calc]',
-  'River: Hero checks · BTN checks',
-  'Showdown: Hero As Kd · BTN Kc Qc',
-  'System decision: Hero wins [calc]',
-  'Actual result: Hero +6,200 (+15.5BB) [calc]',
-  '',
-  'Hand #21 · 2026-11-28 MTT NLH · 2026-11-28 16:04',
-  'Level 5 · Blinds 200/400 · Ante 400 · 9 players',
-  'Hero: LJ · Stack 24,000 (60BB [calc])',
-  'Hole cards: AQs (suits Unknown) [AI]',
-  'Pre-flop: Hero raises to 1,000 (2.5BB) total bet [AI]',
-  'Pre-flop: BB raises to 3,000 (7.5BB) total bet [check]',
-  'Pre-flop: Hero folds [AI] · Pot 4,600 (11.5BB) [check]',
-  'Actual result: Hero -1,000 (-2.5BB) [AI]',
-];
-
-/** P16-E: the JSON file of the same three hands. */
-const JSON_LINES = [
-  '{',
-  '  "format_version": "1.0",',
-  '  "mark_values": ["fact", "calc", "ai", "unknown"],',
-  '  "tournament": { "name": "2026-11-28 MTT NLH",',
-  '    "date": "2026-11-28", "currency": "USD" },',
-  '  "hands": [',
-  '    { "hand_no": 28,',
-  '      "draft": true,',
-  '      "added_later": true, "after_hand_no": 12,',
-  '      "text": "QQ r1k BTN c",',
-  '      "level": { "value": 3, "mark": "calc", "check": true },',
-  '      "bb": { "value": 200, "mark": "calc", "check": true },',
-  '      "hero_position": { "mark": "unknown" },',
-  '      "hero_stack": { "mark": "unknown" },',
-  '      "hero_cards": { "value": "QQ", "suits": "unknown",',
-  '        "mark": "ai", "check": false },',
-  '      "actions": [',
-  '        { "street": "preflop", "player": "Hero",',
-  '          "action": "raise", "amount": 1000,',
-  '          "unit": "chips", "meaning": "total_bet",',
-  '          "bb_at_hand": 200, "amount_bb": 5,',
-  '          "mark": "ai", "check": false },',
-  '        { "street": "preflop", "player": "BTN",',
-  '          "action": "call", "amount": 1000,',
-  '          "unit": "chips", "meaning": "total_bet",',
-  '          "bb_at_hand": 200, "amount_bb": 5,',
-  '          "mark": "ai", "check": false } ],',
-  '      "board": { "mark": "unknown" },',
-  '      "system_decision": { "mark": "unknown" },',
-  '      "actual_result": { "mark": "unknown" } },',
-  '    { "hand_no": 19, "draft": false,',
-  '      "added_later": false,',
-  '      "text": "AsKd r1k BTN c / Kh7s2d b1200 BTN c / …",',
-  '      "system_decision": { "value": "hero_wins",',
-  '        "mark": "calc" },',
-  '      "actual_result": { "value": 6200, "unit": "chips",',
-  '        "mark": "calc" }, … },',
-  '    { "hand_no": 21, … } ]',
-  '}',
-];
-
-/** P16-F: the CSV file of the full tournament: the columns, two tables with a part of the columns, and the text. */
-const CSV = {
-  summary: '1 row of column names · 28 rows of data',
-  columnsTitle: 'Columns (22)',
-  columns:
-    'tournament, date, hand_no, time, kind, level, sb, bb, ante, players, hero_position, hero_cards, hero_stack, ' +
-    'bb_depth, draft, added_later, result, net_chips, to_calibrate, missing_fields, ai_fields, check_fields',
-  rowsTitle: 'Rows (part of the columns)',
-  tables: [
-    {
-      head: ['hand_no', 'kind', 'level', 'bb', 'hero_cards', 'hero_stack', 'net_chips'],
-      rows: [
-        ['28', 'hand', '3', '200', 'QQ', '', ''],
-        ['27', 'fold', '5', '400', '', '24000', ''],
-        ['26', 'hand', '5', '400', 'AKo', '24000', ''],
-        ['25', 'skip', '5', '400', '', '24000', ''],
-        ['21', 'hand', '5', '400', 'AQs', '24000', '-1000'],
-        ['19', 'hand', '5', '400', 'AsKd', '18400', '6200'],
-      ],
-    },
-    {
-      head: ['hand_no', 'draft', 'added_later', 'missing_fields', 'ai_fields', 'check_fields'],
-      rows: [
-        ['28', 'yes', 'yes', 'position; …', 'cards; actions', 'level; bb'],
-        ['27', 'no', 'no', 'cards; net', '', ''],
-        ['26', 'yes', 'no', 'board; …', 'cards; actions', ''],
-        ['25', 'no', 'no', '', '', ''],
-        ['21', 'no', 'no', '', 'cards; actions', 'raise; pot'],
-        ['19', 'no', 'no', '', '', ''],
-      ],
-    },
-  ],
-  textTitle: 'Text of the file (column names and hand 26)',
-  textLines: [
-    'tournament,date,hand_no,time,kind,level,sb,bb,ante,players,',
-    'hero_position,hero_cards,hero_stack,bb_depth,draft,added_later,',
-    'result,net_chips,to_calibrate,missing_fields,ai_fields,check_fields',
-    '2026-11-28 MTT NLH,2026-11-28,26,16:13,hand,5,200,400,400,9,',
-    'SB,AKo,24000,60,yes,no,,,,"board; result; net_chips",',
-    '"hero_cards; actions",',
-  ],
-};
-
-const EXPORT_FILES = {
-  txtLines: TXT_LINES,
-  jsonLines: JSON_LINES,
-  csv: CSV,
-  /** The place of the saved files in the example of the system file page (draft P16-G). */
-  saveLocation: 'On My iPhone › Poker APP',
-};
-return Object.freeze({ EXPORT_FILES });
 })());
 
 // ---- js/sample-data/part1.js
@@ -10083,7 +9932,6 @@ return Object.freeze({ SOCIAL });
 // ---- js/sample-data/index.js
 __builtModules.set("js/sample-data/index.js", (() => {
 const { deepFreeze } = __builtModules.get("js/data-utils.js");
-const { EXPORT_FILES } = __builtModules.get("js/sample-data/export-files.js");
 const { PART1 } = __builtModules.get("js/sample-data/part1.js");
 const { PART2 } = __builtModules.get("js/sample-data/part2.js");
 const { PART3 } = __builtModules.get("js/sample-data/part3.js");
@@ -10103,7 +9951,8 @@ const { HAND_DETAIL_STATE_RECORDS, STANDARD_RECORDS } = __builtModules.get("js/s
  * - The standard records of the sample hands (P08) are in standard-records.js.
  * - The parse facts of sample texts that have no standard record (P09, P10) are in records.js.
  * - The chats of the friends (P13, P14) are in social.js.
- * - The sample texts of the export files (P16) are in export-files.js.
+ * - The sample texts of the export files of P16 stay in export-files.js, but this
+ *   module does not import them: P16 is not in the product (card POKER-47).
  */
 
 const SAMPLE_DATA = deepFreeze({
@@ -10121,7 +9970,6 @@ const SAMPLE_DATA = deepFreeze({
   standardRecords: STANDARD_RECORDS,
   parseFacts: SAMPLE_PARSE_FACTS,
   handDetailStateRecords: HAND_DETAIL_STATE_RECORDS,
-  exportFiles: EXPORT_FILES,
 });
 return Object.freeze({ SAMPLE_DATA });
 })());
@@ -13952,248 +13800,6 @@ function isValidSheetRow(row) {
 return Object.freeze({ CLOCK_SEGMENT, CLOCK_SCREEN, SCAN_PHASE, CLOCK_PANEL, SCROLL_TARGET, CLOCK_READING_MS, SHEET_READING_MS, clockViewOf, withClockViewClosed, advanceClockView, isValidClockView });
 })());
 
-// ---- js/export-data.js
-__builtModules.set("js/export-data.js", (() => {
-const { resolveStandardRecord, standardRecordOf } = __builtModules.get("js/hand-record.js");
-const { missingItemTextsOf } = __builtModules.get("js/record-facts.js");
-const { RECORD_KIND } = __builtModules.get("js/tournament.js");
-/**
- * The facts of a data export (P16; M8-02 to M8-06): the range and the
- * formats, the summary of the selected records, the rows of the list
- * "Selected hands", and the names of the files.
- *
- * Rules:
- * - A record has missing fields when it is a Draft, a one-tap fold with no
- *   hole cards, or a hand with missing items. A skip has no hand, so it has no
- *   missing field (the numbers of the draft P16-A: 19 of 28 records).
- * - A record has fields to check when it has a field that is not sure: an
- *   action with two readings, a pot or a decision that is not sure, or the
- *   context of a past hand that the player did not confirm (M8-02-R6, M8-06-R8).
- * - The name of a file has the date of the tournament and the range (M8-03-R11),
- *   for example "2026-11-28_full-tournament.txt" or "2026-11-28_3-hands.txt".
- *
- * The prototype makes no file: the previews are the sample texts of the
- * drafts (sample-data/export-files.js). All functions are pure.
- */
-
-const EXPORT_RANGE = Object.freeze({ FULL: 'full', SELECTED: 'selected' });
-
-const EXPORT_FORMAT = Object.freeze({ TXT: 'txt', JSON: 'json', CSV: 'csv' });
-
-/** The formats in the order of the page (draft P16-A). */
-const EXPORT_FORMATS = Object.freeze([EXPORT_FORMAT.TXT, EXPORT_FORMAT.JSON, EXPORT_FORMAT.CSV]);
-
-/** The maximum length of the start of a text in a row of the list (draft P16-B). */
-const ROW_TEXT_LENGTH = 26;
-const FOLD_ROW_TEXT = 'Fold (cards unknown)';
-const SKIP_ROW_TEXT = 'Skip';
-
-/**
- * Gives the records of a tournament. An ended sample tournament of the list of P02 has no records in the prototype.
- * @param {object} tournament - the tournament
- * @returns {object[]} the records, in the order of the tournament
- */
-function exportRecordsOf(tournament) {
-  return Array.isArray(tournament.records) ? tournament.records : [];
-}
-
-/**
- * Gives the rows of the list "Selected hands" (M8-02-R3): the records of the tournament, the newest first.
- * @param {object} tournament - the tournament
- * @returns {object[]} the records
- */
-function listedRecordsOf(tournament) {
-  return [...exportRecordsOf(tournament)].reverse();
-}
-
-/**
- * Tells if a record has missing fields (M8-02-R6, M8-06).
- * @param {object} record - the record
- * @returns {boolean} true for a Draft, a one-tap fold with no hole cards, or a hand with missing items
- */
-function hasMissingFields(record) {
-  if (!record.text) {
-    return record.kind === RECORD_KIND.FOLD;
-  }
-  if (record.isDraft) {
-    return true;
-  }
-  const items = missingItemTextsOf(record);
-  return Boolean(items && items.length > 0);
-}
-
-/**
- * Tells if a record has fields that are not sure (M8-02-R6, M8-06-R8).
- * @param {object} record - the record
- * @returns {boolean} true if a field of the record is not sure
- */
-function hasFieldsToCheck(record) {
-  if (record.isPastHand && !record.isContextConfirmed) {
-    return true;
-  }
-  const standard = record.text ? standardRecordOf(record) : null;
-  if (!standard) {
-    return false;
-  }
-  const resolved = resolveStandardRecord(standard, record);
-  const isStreetUnsure = (street) => street.isPotUnsure || street.actions.some((action) => action.isUnsure);
-  return resolved.streets.some(isStreetUnsure) || Boolean(resolved.showdown && resolved.showdown.decision.isUnsure);
-}
-
-/**
- * Gives the summary of the records of a range (M8-02-R6).
- * @param {object[]} records - the records of the range
- * @returns {{ recordCount: number, missingCount: number, checkCount: number }} the counts
- */
-function exportSummaryOf(records) {
-  return {
-    recordCount: records.length,
-    missingCount: records.filter(hasMissingFields).length,
-    checkCount: records.filter(hasFieldsToCheck).length,
-  };
-}
-
-/**
- * Gives the records of a range: all the records, or the selected records in the order of the tournament.
- * @param {object} tournament - the tournament
- * @param {string} range - an EXPORT_RANGE value
- * @param {number[]} selectedHandNumbers - the numbers of the selected hands
- * @returns {object[]} the records
- */
-function rangeRecordsOf(tournament, range, selectedHandNumbers) {
-  const records = exportRecordsOf(tournament);
-  return range === EXPORT_RANGE.FULL ? records : records.filter((record) => selectedHandNumbers.includes(record.handNumber));
-}
-
-/**
- * Gives the names of the files of an export (M8-03-R11, M8-05-R6).
- * @param {object} tournament - the tournament
- * @param {{ range: string, selectedHandNumbers: number[], formats: string[] }} selection - the range, the selected
- *   hands, and the formats
- * @returns {string[]} the names, in the order of the formats
- */
-function exportFileNames(tournament, { range, selectedHandNumbers, formats }) {
-  const base = `${tournament.date}_${rangeNameOf(range, selectedHandNumbers)}`;
-  return EXPORT_FORMATS.filter((format) => formats.includes(format)).map((format) => `${base}.${format}`);
-}
-
-/**
- * Gives the text of a row of the list (M8-02-R3): the start of the text of the player, or the kind of a one-tap record.
- * @param {object} record - the record
- * @returns {string} for example "A♠K♦ r1k BTN c / K♥7♠2♦ …", "Fold (cards unknown)", or "Skip"
- */
-function recordStartText(record) {
-  if (!record.text) {
-    return record.kind === RECORD_KIND.SKIP ? SKIP_ROW_TEXT : FOLD_ROW_TEXT;
-  }
-  if (record.text.length <= ROW_TEXT_LENGTH) {
-    return record.text;
-  }
-  const cut = record.text.slice(0, ROW_TEXT_LENGTH + 1);
-  const lastSpace = cut.lastIndexOf(' ');
-  return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut.slice(0, ROW_TEXT_LENGTH)).trimEnd()} …`;
-}
-
-function rangeNameOf(range, selectedHandNumbers) {
-  if (range === EXPORT_RANGE.FULL) {
-    return 'full-tournament';
-  }
-  return selectedHandNumbers.length === 1 ? `hand-${selectedHandNumbers[0]}` : `${selectedHandNumbers.length}-hands`;
-}
-return Object.freeze({ EXPORT_RANGE, EXPORT_FORMAT, EXPORT_FORMATS, exportRecordsOf, listedRecordsOf, hasMissingFields, hasFieldsToCheck, exportSummaryOf, rangeRecordsOf, exportFileNames, recordStartText });
-})());
-
-// ---- js/export-view.js
-__builtModules.set("js/export-view.js", (() => {
-const { isObject } = __builtModules.get("js/data-utils.js");
-const { EXPORT_FORMAT, EXPORT_FORMATS, EXPORT_RANGE } = __builtModules.get("js/export-data.js");
-/**
- * The page state of P16 (Data export) in the state of the prototype:
- * "exportView". The browser keeps it, so it is not trusted: it has a check.
- *
- * Shape: { range, selected, formats, sheet, result }
- * - range: EXPORT_RANGE. The default is the full tournament (M8-02-R2).
- * - selected: the numbers of the selected hands of the range "Selected hands".
- * - formats: the selected formats. The default is TXT and JSON, as the draft
- *   P16-A shows the page when it opens.
- * - sheet: the panel over the page, or null. { kind } with kind = EXPORT_SHEET:
- *   - PREVIEW: the example of a file (P16-D to P16-F). format.
- *   - FORMATS: the formats of the range "Selected hands" (the row "Format" of P16-B).
- *   - FILES: an example of the system file page after "Save to Files".
- *   - SHARE: an example of the system share sheet after "System share".
- * - result: the result of the last save, or null: { kind: EXPORT_RESULT, fileNames }.
- *
- * A different page closes the sheet. All functions are pure.
- */
-
-const EXPORT_SHEET = Object.freeze({ PREVIEW: 'preview', FORMATS: 'formats', FILES: 'files', SHARE: 'share' });
-
-const EXPORT_RESULT = Object.freeze({ SAVED: 'saved', FAILED: 'failed' });
-
-const DEFAULT_FORMATS = Object.freeze([EXPORT_FORMAT.TXT, EXPORT_FORMAT.JSON]);
-const MAX_FILE_NAME_LENGTH = 80;
-
-/**
- * Gives the page state with a value for each field.
- * @param {object | null} view - the page state, or null
- * @returns {{ range: string, selected: number[], formats: string[], sheet: object | null, result: object | null }}
- *   the page state
- */
-function exportViewOf(view) {
-  if (!isValidExportView(view)) {
-    return { range: EXPORT_RANGE.FULL, selected: [], formats: [...DEFAULT_FORMATS], sheet: null, result: null };
-  }
-  return { ...view };
-}
-
-/**
- * Closes the sheet. A different page uses it.
- * @param {object | null} view - the page state, or null
- * @returns {object | null} the page state with no sheet, or null
- */
-function withExportSheetClosed(view) {
-  return isObject(view) ? { ...exportViewOf(view), sheet: null } : null;
-}
-
-/**
- * Makes sure that a page state from the browser storage has the expected shape.
- * @param {unknown} value - the value
- * @returns {boolean} true if the page state can be used
- */
-function isValidExportView(value) {
-  if (!isObject(value) || !Object.values(EXPORT_RANGE).includes(value.range)) {
-    return false;
-  }
-  const isSelectionValid = Array.isArray(value.selected) && value.selected.every((handNumber) => Number.isInteger(handNumber));
-  const areFormatsValid =
-    Array.isArray(value.formats) &&
-    value.formats.every((format) => EXPORT_FORMATS.includes(format)) &&
-    new Set(value.formats).size === value.formats.length;
-  return isSelectionValid && areFormatsValid && isValidSheet(value.sheet) && isValidResult(value.result);
-}
-
-function isValidSheet(sheet) {
-  if (sheet === null) {
-    return true;
-  }
-  if (!isObject(sheet) || !Object.values(EXPORT_SHEET).includes(sheet.kind)) {
-    return false;
-  }
-  return sheet.kind !== EXPORT_SHEET.PREVIEW || EXPORT_FORMATS.includes(sheet.format);
-}
-
-function isValidResult(result) {
-  if (result === null) {
-    return true;
-  }
-  if (!isObject(result) || !Object.values(EXPORT_RESULT).includes(result.kind) || !Array.isArray(result.fileNames)) {
-    return false;
-  }
-  return result.fileNames.every((name) => typeof name === 'string' && name.length <= MAX_FILE_NAME_LENGTH);
-}
-return Object.freeze({ EXPORT_SHEET, EXPORT_RESULT, exportViewOf, withExportSheetClosed, isValidExportView });
-})());
-
 // ---- js/hand-detail-labels.js
 __builtModules.set("js/hand-detail-labels.js", (() => {
 const { formatBigBlinds, formatChips } = __builtModules.get("js/amount.js");
@@ -16001,6 +15607,11 @@ const { deepFreeze } = __builtModules.get("js/data-utils.js");
  * - links: the page relations of section 8. A page that no card made yet shows
  *   them as prototype links, so the Human can follow the page map.
  *
+ * P16 (Data export) is not in the product (card POKER-47, decision O2): the
+ * map has no row P16 and no link to it. Thus the route "#/P16/..." is not a
+ * route of the prototype. The files of P16 stay in the repository (O4), but no
+ * module of the App imports them.
+ *
  * All functions are pure.
  */
 
@@ -16041,7 +15652,6 @@ const PAGE_ID = Object.freeze({
   FRIENDS: 'P13',
   CHAT: 'P14',
   HAND_CARD_SHARE: 'P15',
-  EXPORT: 'P16',
   SHARE_PAGE: 'P17',
   TOURNAMENT_REVIEW: 'P18',
   RESULT_CARD: 'P19',
@@ -16072,7 +15682,6 @@ const APP_PAGES = deepFreeze([
     hasStatusBar: true,
     links: [
       link('P06', 'On-site main screen', { when: LINK_RULE.TOURNAMENT_IN_PROGRESS }),
-      link('P16', 'Export', { when: LINK_RULE.HAS_TOURNAMENT }),
       link('P18', 'Tournament review', { when: LINK_RULE.TOURNAMENT_ENDED }),
       link('P19', 'Result card', { when: LINK_RULE.TOURNAMENT_ENDED }),
     ],
@@ -16089,7 +15698,7 @@ const APP_PAGES = deepFreeze([
   page('P09', 'Hand list and queue', {
     parentId: 'P06',
     hasStatusBar: true,
-    links: [link('P08', 'Hand detail (hand 19)', { param: SAMPLE_HAND }), link('P16', 'Export')],
+    links: [link('P08', 'Hand detail (hand 19)', { param: SAMPLE_HAND })],
   }),
   page('P10', 'Chips', { parentId: 'P06', hasStatusBar: true }),
   page('P11', 'AI hand review', { parentId: 'P08', hasStatusBar: true }),
@@ -16105,7 +15714,6 @@ const APP_PAGES = deepFreeze([
     hasStatusBar: true,
     links: [link('P14', 'Send to a friend'), link('P17', 'Open the share link')],
   }),
-  page('P16', 'Data export', { parentId: 'P03' }),
   page('P17', 'Read-only share page'),
   page('P18', 'Tournament review', {
     parentId: 'P03',
@@ -16136,7 +15744,7 @@ const TAB_ENTRIES = deepFreeze([
 /**
  * Tells if an ID is the ID of an App page.
  * @param {string} pageId - the ID
- * @returns {boolean} true for P01 to P19
+ * @returns {boolean} true for P01 to P15 and P17 to P19
  */
 function isAppPageId(pageId) {
   return APP_PAGES.some((candidate) => candidate.id === pageId);
@@ -18610,14 +18218,18 @@ const { clockTimeText, findLevel } = __builtModules.get("js/structure.js");
 const { RECORD_KIND, upcomingLevel } = __builtModules.get("js/tournament.js");
 /**
  * The English text of the pages P06 and P07. The text comes from the tables of
- * the texts below the new drafts P06-live-main-v2-1 to -3 and
+ * the texts below the new drafts P06-live-main-v2-1 to -4 and
  * P07-hand-input-v2-1 to -4 ("Poker PRD Part 2", section 4.4). All functions are pure.
+ *
+ * The text with no network is the text of P06-F in the draft P06-live-main-v2-4
+ * (card POKER-49): the App saves each record on the phone first, and syncs the
+ * data to the account later (card POKER-47, D2).
  */
 
 const LIVE_TEXT = Object.freeze({
   LAST_RECORDS: 'Last records',
   NO_RECORDS: 'No records yet',
-  OFFLINE: 'No network. Records stay on this phone.',
+  OFFLINE: 'No network. Records are saved on this phone and sync later.',
   DRAFT: 'Draft',
   TO_PARSE: 'To parse',
   IMPORTANT: 'Important',
@@ -19237,7 +18849,6 @@ const HAND_LIST_SEGMENT = Object.freeze({ ALL: 'all', TO_COMPLETE: 'toComplete' 
 
 const HAND_LIST_TEXT = Object.freeze({
   TITLE: 'Hands',
-  EXPORT: 'Export',
   RECORD_COVERAGE: 'Record coverage',
   INFORMATION_COMPLETENESS: 'Information completeness',
   NOT_COUNTED: 'Hands that you did not record or skip are not counted.',
@@ -19323,7 +18934,7 @@ function percentOf(part, whole) {
  * Builds the content of P09.
  * @param {object} tournament - the tournament
  * @param {object | null} handList - the page state
- * @returns {object} the model: { title, exportText, statistics, segments, segment, rows, emptyText,
+ * @returns {object} the model: { title, statistics, segments, segment, rows, emptyText,
  *   focusHandNumber, addPastHand: { text, isEnabled } }
  */
 function buildHandListModel(tournament, handList) {
@@ -19334,7 +18945,6 @@ function buildHandListModel(tournament, handList) {
   const records = isQueue ? queue : [...tournament.records].reverse();
   return {
     title: HAND_LIST_TEXT.TITLE,
-    exportText: HAND_LIST_TEXT.EXPORT,
     statistics: buildStatistics(counts),
     segments: [
       { id: HAND_LIST_SEGMENT.ALL, text: `All ${tournament.records.length}`, isSelected: !isQueue },
@@ -21581,8 +21191,9 @@ const { TABLE_EVENT_KIND } = __builtModules.get("js/table-events.js");
  * starts with the PRD task that it extends, for example "T08-cards". The
  * structure sheet has no PRD task (Part 1, P1-Q22): its ID starts with its
  * function ID, "M2-10-sheet". Part 3 gives no task number for a friend request
- * and a text message: their IDs start with M7-01 and M7-02. Part 3 gives no task
- * number for the export: its ID starts with M8-02.
+ * and a text message: their IDs start with M7-01 and M7-02. The export task
+ * "M8-02-export" of the card POKER-35 is not in the list: the export is not in
+ * the product (card POKER-47).
  *
  * A test set is a list of PRD task IDs. Sources: section 9.2 of the main page
  * "Poker PRD" (the four paths), section 4.3 of "Poker PRD Part 2" (the paths 1
@@ -21597,16 +21208,15 @@ const { TABLE_EVENT_KIND } = __builtModules.get("js/table-events.js");
  * the card POKER-33 (T12 and T13; Part 3, section 5.2, with the values of
  * M6-01-A1, M6-01-A15, and M6-02-A13), and the card POKER-34 (a friend request
  * by nickname and a text message; Part 3, M7-01-A1 and M7-02-A1), and the card
- * POKER-35 (T14, T15, and the export; Part 3, section 5.2, M7-04-A1, M7-05-A1,
- * and M8-05-A1). The time of the simulated wait of an AI result, and of the
- * progress of a share link, is a part of the task time.
+ * POKER-35 (T14 and T15; Part 3, section 5.2, M7-04-A1 and M7-05-A1). The time
+ * of the simulated wait of an AI result, and of the progress of a share link,
+ * is a part of the task time.
  * All functions are pure.
  */
 
 const P02 = createRoute('P02');
 const P06 = createRoute('P06');
 const P13 = createRoute('P13');
-const P09 = createRoute('P09');
 /** T14 and T15 start on P08 of hand 19 (Part 3: "Hand 19" for the AI review and the share). */
 const P08_HAND_19 = createRoute('P08', 19);
 const SHARE_EVENTS = [APP_EVENT.HAND_CARD_SENT, APP_EVENT.HAND_CARD_SHARED];
@@ -22155,28 +21765,6 @@ const TEST_TASKS = deepFreeze([
     endEvent: APP_EVENT.POST_MESSAGE_SHOWN,
     stopEvent: APP_EVENT.RESULT_CARD_LEFT,
   }),
-  {
-    id: 'M8-02-export',
-    taskId: 'M8-02-export',
-    name: 'Export the records of the tournament',
-    variant: 'Full tournament, TXT',
-    instruction:
-      'On the hand list, tap "Export". Select only the format TXT. Then tap "Save to Files". ' +
-      'On the example of the system file page, tap "Save". The task ends when the page shows the saved file.',
-    reference: null,
-    keySequence: [],
-    situationId: SITUATION_ID.IN_PROGRESS,
-    startChanges: [],
-    startRoute: P09,
-    conditions: {},
-    timerStart: TIMER_START.FIRST_ACTION,
-    startEvents: [],
-    endEvents: [APP_EVENT.EXPORT_SAVED],
-    stopEvents: [APP_EVENT.EXPORT_LEFT],
-    timeLimitSeconds: null,
-    expected: { type: APP_EVENT.EXPORT_SAVED, range: 'full', formatsText: 'TXT' },
-    isInPaths: false,
-  },
 ]);
 
 /** The test sets. A set without taskIds has all test tasks. */
@@ -25843,10 +25431,8 @@ return Object.freeze({ LINK_PREVIEW_PREFIX, SHARED_PAGE_KIND, buildSharedHandMod
 
 // ---- js/state-list-share.js
 __builtModules.set("js/state-list-share.js", (() => {
-const { CONDITION_ID, NETWORK, STORAGE } = __builtModules.get("js/conditions.js");
+const { CONDITION_ID, NETWORK } = __builtModules.get("js/conditions.js");
 const { deepFreeze } = __builtModules.get("js/data-utils.js");
-const { EXPORT_FORMAT, EXPORT_RANGE } = __builtModules.get("js/export-data.js");
-const { EXPORT_RESULT, EXPORT_SHEET } = __builtModules.get("js/export-view.js");
 const { shareCardFromRecord } = __builtModules.get("js/hand-card.js");
 const { createRoute } = __builtModules.get("js/navigation.js");
 const { SAMPLE_DATA } = __builtModules.get("js/sample-data/index.js");
@@ -25855,25 +25441,23 @@ const { SHARE_SHEET, SHARE_STRIP } = __builtModules.get("js/share-view.js");
 const { LINK_PREVIEW_PREFIX } = __builtModules.get("js/shared-hand-model.js");
 const { createSessionData, SITUATION_ID } = __builtModules.get("js/situations.js");
 const { showdownRecord } = __builtModules.get("js/state-list-hand-detail.js");
-const { HAND_LIST_AND_CHIPS_STATES } = __builtModules.get("js/state-list-hands-chips.js");
 const { findRecord } = __builtModules.get("js/tournament.js");
 /**
- * The states of the pages P15 (Hand card and share), P16 (Data export), and
- * P17 (Read-only share page) for the tool "State list": the 15 states of the
- * drafts P15-card-share-v2-1 to -5, the 8 states of P16-export-v2-1 to -3,
- * and the 4 states of P17-share-page-v2-1 and -2 ("Poker PRD Part 3",
- * section 5.3). Each state is data (see state-list.js). A state of P15 can
- * also have "shareView" (share-view.js), and a state of P16 "exportView"
- * (export-view.js).
+ * The states of the pages P15 (Hand card and share) and P17 (Read-only share
+ * page) for the tool "State list": the 15 states of the drafts
+ * P15-card-share-v2-1 to -5, and the 4 states of P17-share-page-v2-1 and -2
+ * ("Poker PRD Part 3", section 5.3). Each state is data (see state-list.js). A
+ * state of P15 can also have "shareView" (share-view.js).
+ *
+ * P16 (Data export) is not in the product (card POKER-47): the list has no
+ * state P16-A to P16-H.
  *
  * Choices where the drafts do not agree:
  * - P15-D and P17-C use hand 10 of P08-M (Part 3 says so). The draft P15-D shows
  *   "Check" on the flop and the turn; P08-M of Part 2 has bets. The states use
  *   the record of P08-M, as the state P08-M does.
- * - The drafts of P16 continue from P09-D (the past hand #28 after #12). The
- *   states of P16 add the past hand, as the state P09-D does.
- * - P15-G (no friends), P15-I (no network), P16-H (save failed), and P17-D (link
- *   preview in a chat application) open only from this list.
+ * - P15-G (no friends), P15-I (no network), and P17-D (link preview in a chat
+ *   application) open only from this list.
  */
 
 const MIKA = 'Mika';
@@ -25881,7 +25465,7 @@ const HERO_NICKNAME = SAMPLE_DATA.part1.hero.nickname;
 const { hand19: HAND_19_LINK, hand10: HAND_10_LINK } = SAMPLE_DATA.social.shareLinks;
 const HAND_10_RECORD = showdownRecord(SAMPLE_DATA.handDetailStateRecords.hand10);
 
-/** The sample tournament of the situation "In progress": the records of the cards and of the export. */
+/** The sample tournament of the situation "In progress": the records of the cards. */
 const TOURNAMENT = createSessionData(SITUATION_ID.IN_PROGRESS).tournament;
 
 /** The records #1 to #27 have the indexes 0 to 26. */
@@ -25946,31 +25530,6 @@ function p15State(stateId, name, { handNumber = 19, route = null, conditions = {
   };
 }
 
-/** The data changes of the state P09-D: the past hand #28 after #12. The drafts of P16 continue from P09-D. */
-const PAST_HAND_CHANGES = HAND_LIST_AND_CHIPS_STATES.find((state) => state.stateId === 'P09-D').changes;
-/** The three selected hands of the drafts P16-B, P16-D, and P16-E. */
-const SELECTED_RANGE = Object.freeze({ range: EXPORT_RANGE.SELECTED, selected: [21, 19, 28] });
-const ALL_FORMATS = Object.freeze([EXPORT_FORMAT.TXT, EXPORT_FORMAT.JSON, EXPORT_FORMAT.CSV]);
-const FULL_TOURNAMENT_FILES = Object.freeze(ALL_FORMATS.map((format) => `${TOURNAMENT.date}_full-tournament.${format}`));
-
-/** A complete page state of P16 (export-view.js). */
-function exportView(fields) {
-  return { range: EXPORT_RANGE.FULL, selected: [], formats: [EXPORT_FORMAT.TXT, EXPORT_FORMAT.JSON], sheet: null, result: null, ...fields };
-}
-
-function p16State(stateId, name, { view = null, conditions = {} } = {}) {
-  return {
-    stateId,
-    name,
-    group: 'P16',
-    route: createRoute('P16', TOURNAMENT.id),
-    situationId: SITUATION_ID.IN_PROGRESS,
-    conditions,
-    changes: PAST_HAND_CHANGES,
-    exportView: view,
-  };
-}
-
 function p17State(stateId, name, param, changes) {
   return { stateId, name, group: 'P17', route: createRoute('P17', param), situationId: SITUATION_ID.IN_PROGRESS, conditions: {}, changes };
 }
@@ -26013,24 +25572,6 @@ const SHARE_STATES = deepFreeze([
     route: createRoute('P08', 19),
     changes: [HAND_19_LINK_CHANGE],
     view: shareView({ strip: { handNumber: 19, kind: SHARE_STRIP.SHARED, nickname: null } }),
-  }),
-
-  p16State('P16-A', 'Range and format: full tournament'),
-  p16State('P16-B', 'Selected hands: 3 hands', { view: exportView(SELECTED_RANGE) }),
-  p16State('P16-C', 'Selected hands: no selection', { view: exportView({ range: EXPORT_RANGE.SELECTED }) }),
-  p16State('P16-D', 'Example of a TXT file', {
-    view: exportView({ ...SELECTED_RANGE, sheet: { kind: EXPORT_SHEET.PREVIEW, format: EXPORT_FORMAT.TXT } }),
-  }),
-  p16State('P16-E', 'Example of a JSON file', {
-    view: exportView({ ...SELECTED_RANGE, sheet: { kind: EXPORT_SHEET.PREVIEW, format: EXPORT_FORMAT.JSON } }),
-  }),
-  p16State('P16-F', 'Example of a CSV file', { view: exportView({ sheet: { kind: EXPORT_SHEET.PREVIEW, format: EXPORT_FORMAT.CSV } }) }),
-  p16State('P16-G', 'Save completed: name and location', {
-    view: exportView({ formats: ALL_FORMATS, result: { kind: EXPORT_RESULT.SAVED, fileNames: FULL_TOURNAMENT_FILES } }),
-  }),
-  p16State('P16-H', 'Save failed: reason and retry', {
-    view: exportView({ result: { kind: EXPORT_RESULT.FAILED, fileNames: FULL_TOURNAMENT_FILES.slice(0, 2) } }),
-    conditions: { [CONDITION_ID.STORAGE]: STORAGE.FULL },
   }),
 
   p17State('P17-A', 'Phone browser: shared hand', HAND_19_LINK.id, [HAND_19_LINK_CHANGE]),
@@ -26365,18 +25906,20 @@ const { RECORD_KIND } = __builtModules.get("js/tournament.js");
  * of P04 can have "clockView" (state-list-clock.js). A state of P05 can have
  * "tableView" (state-list-table.js). A state of P12 can have "stageView"
  * (state-list-ai.js, with the states of P11). A state of P13 or P14 can have
- * "socialView" (state-list-social.js). A state of P15 can have "shareView", and
- * a state of P16 "exportView" (state-list-share.js, with the states of P17). A
- * state of P18 can have "postView" (state-list-post.js, with the states of P19).
+ * "socialView" (state-list-social.js). A state of P15 can have "shareView"
+ * (state-list-share.js, with the states of P17). A state of P18 can have
+ * "postView" (state-list-post.js, with the states of P19). The list has no
+ * state of P16: P16 is not in the product (card POKER-47).
  * All functions are pure.
  *
  * Sources: the drafts P01-account-v2-1 and -2, P02-tournament-list-v2-1 and
  * -2, P03-tournament-info-v2-1 to -3, SB-status-bar-v2-1 and -2 (Part 1), the drafts
- * P06-live-main-v2-1 to -3, P07-hand-input-v2-1 to -4, P08-hand-detail-v2-1
+ * P06-live-main-v2-1 to -4, P07-hand-input-v2-1 to -4, P08-hand-detail-v2-1
  * to -6, P09-hand-list-v2-1 and -2, and P10-chips-v2-1 to -3 (Part 2,
- * section 4.4), the draft M8-01-save-failed-v2-1, and the drafts
+ * section 4.4; the draft P06-live-main-v2-4 of the card POKER-49 replaces the
+ * frame P06-F of -2), the draft M8-01-save-failed-v2-1, and the drafts
  * P11-ai-hand-review-v2-1 to -4, P12-stage-review-v2-1 to -4, P13-friends-v2-1 to -6, P14-chat-v2-1 to -3,
- * P15-card-share-v2-1 to -5, P16-export-v2-1 to -3, P17-share-page-v2-1 and -2, P18-tournament-review-v2-1 to -4,
+ * P15-card-share-v2-1 to -5, P17-share-page-v2-1 and -2, P18-tournament-review-v2-1 to -4,
  * and P19-result-card-v2-1 to -3 (Part 3, section 5.3).
  */
 
@@ -26420,7 +25963,8 @@ const UNDO_LEVEL_CHANGES = Object.freeze([
 ]);
 /** The result strip of the one-tap fold of hand 27 (draft P06-A). */
 const FOLD_27_RESULT = Object.freeze({ handNumber: 27, kind: RECORD_KIND.FOLD, text: '', canUndo: true, isUpdate: false });
-const AQS_EXAMPLE_TEXT = 'AQs r BB c / Q72 BB x b1200 BB f';
+/** The text of hand 28 that waits for the parse in P06-F (draft P06-live-main-v2-4 of the card POKER-49). */
+const P06_F_HAND_28_TEXT = 'KQs r1k BB c';
 
 /**
  * The record of hand 28 at 16:17 in L5, at CO, with 24,000 chips (drafts P06-B and P06-F).
@@ -26504,10 +26048,10 @@ const STATE_LIST = deepFreeze([
   p06State('P06-F', 'No network, after a save', {
     conditions: { network: 'off' },
     changes: [
-      ...afterHand28(hand28Record({ text: AQS_EXAMPLE_TEXT, isDraft: false }), { recorded: 24, skipped: 4, pending: 3 }),
+      ...afterHand28(hand28Record({ text: P06_F_HAND_28_TEXT, isDraft: false }), { recorded: 24, skipped: 4, pending: 3 }),
       {
         path: 'tournament.lastResult',
-        value: { handNumber: 28, kind: RECORD_KIND.HAND, text: AQS_EXAMPLE_TEXT, canUndo: false, isUpdate: false },
+        value: { handNumber: 28, kind: RECORD_KIND.HAND, text: P06_F_HAND_28_TEXT, canUndo: false, isUpdate: false },
       },
     ],
   }),
@@ -26641,7 +26185,6 @@ const { keepClockCurrent } = __builtModules.get("js/clock.js");
 const { advanceClockView, clockViewOf, isValidClockView, withClockViewClosed } = __builtModules.get("js/clock-view.js");
 const { CONDITION_ID, conditionValue, defaultConditions, isNetworkOn, normalizeConditions, STORAGE, withCondition } = __builtModules.get("js/conditions.js");
 const { isObject } = __builtModules.get("js/data-utils.js");
-const { exportViewOf, isValidExportView, withExportSheetClosed } = __builtModules.get("js/export-view.js");
 const { isShareableRecord } = __builtModules.get("js/hand-card.js");
 const { isValidShareData } = __builtModules.get("js/share-data.js");
 const { advanceShareProgress, isValidShareView, shareViewOf, withShareSheetClosed } = __builtModules.get("js/share-view.js");
@@ -26654,7 +26197,7 @@ const { createDetailView, isValidDetailView } = __builtModules.get("js/hand-deta
 const { HAND_LIST_SEGMENT, handListViewOf, isValidHandListView } = __builtModules.get("js/hand-list-model.js");
 const { findStandardRecord, missingItemsOf } = __builtModules.get("js/hand-record.js");
 const { advanceHandReviews, handReviewOf, isValidHandReviews } = __builtModules.get("js/hand-review.js");
-const { findAppPage, isAppPageId, PAGE_ID, TOOL_PAGE_ID } = __builtModules.get("js/page-map.js");
+const { findAppPage, isAppPageId, isToolPageId, PAGE_ID, TOOL_PAGE_ID } = __builtModules.get("js/page-map.js");
 const { advancePostResultsOfData, isPostResultPending, isValidPostResults, postResultOf, POST_RESULT_KIND } = __builtModules.get("js/post-tournament-ai.js");
 const { endedTournamentOf, isValidPostView, postViewOf, readPostTournamentParam } = __builtModules.get("js/post-tournament-route.js");
 const { isValidPartOneViews, listedPartOneViews, withPartOneViewsClosed } = __builtModules.get("js/part1-views.js");
@@ -26689,7 +26232,6 @@ const { findTournament, NEW_TOURNAMENT_PARAM } = __builtModules.get("js/tourname
  * - stageView: the page state of P12, or null (stage-view.js).
  * - socialView: the page state of P13 and P14, or null (social-view.js).
  * - shareView: the page state of P15 and the result strip of P08 after a share, or null (share-view.js).
- * - exportView: the page state of P16, or null (export-view.js).
  * - test: the test session, or null.
  *
  * The AI results of P11 and P12 are in the tournament (hand-review.js,
@@ -26706,11 +26248,12 @@ const { findTournament, NEW_TOURNAMENT_PARAM } = __builtModules.get("js/tourname
  */
 
 /**
+ * Version 13 (card POKER-53): P16 is not in the product (card POKER-47), so the state has no page state "exportView",
+ * and no route of P16. A state of version 12 is not used: the prototype starts at its home page.
  * Version 12 (card POKER-36): the facts of the ended tournament and the AI results of P18 and P19, the page state
- * "postView" of P18, and the sample references of the key hands (sample-data/sample-refs.js). A state of version 11
- * is not used.
+ * "postView" of P18, and the sample references of the key hands (sample-data/sample-refs.js).
  */
-const STATE_VERSION = 12;
+const STATE_VERSION = 13;
 
 const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
@@ -26752,7 +26295,6 @@ function createInitialAppState() {
     stageView: null,
     socialView: null,
     shareView: null,
-    exportView: null,
     postView: null,
     test: null,
   };
@@ -26790,9 +26332,8 @@ function navigateTo(state, route) {
     // P12 opens with the default stage; a different page keeps the stage for the back control (stage-view.js).
     stageView: isNewStageReview ? null : withSheetClosed(state.stageView ?? null),
     socialView: withSocialSheetClosed(state.socialView ?? null),
-    // P15 and P16 open with a new page state; a different page keeps it for the back control, with no panel.
+    // P15 opens with a new page state; a different page keeps it for the back control, with no panel.
     shareView: route.page === PAGE_ID.HAND_CARD_SHARE ? null : withShareSheetClosed(state.shareView ?? null),
-    exportView: route.page === PAGE_ID.EXPORT ? null : withExportSheetClosed(state.exportView ?? null),
     // The scroll of a listed state of P18 applies only when the state opens (P18-C).
     postView: null,
     trail: pushRoute(state.trail, route),
@@ -26850,7 +26391,6 @@ function goBack(currentState) {
     stageView: withSheetClosed(currentState.stageView ?? null),
     socialView: withSocialSheetClosed(currentState.socialView ?? null),
     shareView: withShareSheetClosed(currentState.shareView ?? null),
-    exportView: withExportSheetClosed(currentState.exportView ?? null),
   };
   const trail = popToAvailableRoute(state, state.trail);
   if (trail !== null) {
@@ -26878,7 +26418,8 @@ function goBack(currentState) {
  */
 function isRouteAvailable(state, route) {
   if (!isAppPageId(route.page)) {
-    return isToolRouteAvailable(state, route.page);
+    // A page that is not in the page map, for example P16 (card POKER-47), is not available.
+    return isToolPageId(route.page) && isToolRouteAvailable(state, route.page);
   }
   if (!state.data || (state.mode === MODE.TEST && !isMeasuring(state))) {
     return false;
@@ -26919,9 +26460,6 @@ function isRouteAvailable(state, route) {
     const { tournament } = state.data;
     const record = tournament ? findRecord(tournament, Number(route.param)) : null;
     return Boolean(record && isShareableRecord(record) && state.data.share);
-  }
-  if (route.page === PAGE_ID.EXPORT) {
-    return findTournament(state.data, route.param) !== null;
   }
   if (route.page === PAGE_ID.SHARE_PAGE) {
     // A link that is not correct shows "Sharing has stopped" (P17-B).
@@ -27048,7 +26586,6 @@ function openListedState(listedState) {
     stageView: listedState.stageView ? stageViewOf(listedState.stageView) : null,
     socialView: listedState.socialView ? socialViewOf(listedState.socialView) : null,
     shareView: listedState.shareView ? shareViewOf(listedState.shareView) : null,
-    exportView: listedState.exportView ? exportViewOf(listedState.exportView) : null,
     postView: listedState.postView ? postViewOf(listedState.postView) : null,
   };
   const withDraft = listedState.draft ? { ...changed, draft: createListedDraft(changed.data.tournament, listedState.draft) } : changed;
@@ -27242,7 +26779,6 @@ function beginCurrentTask(state, nowMs) {
     stageView: null,
     socialView: null,
     shareView: null,
-    exportView: null,
     test: { ...state.test, measurement: startMeasurement(task.timerStart, nowMs) },
   };
   return { ...started, trail: startTrail(started, task.startRoute) };
@@ -27796,7 +27332,7 @@ function isValidAppState(value) {
 
 // ---- Helpers ---------------------------------------------------------------
 
-/** The page states of P01 to P05, P09, P10, P12 to P16, and the notice after "Save snapshot". */
+/** The page states of P01 to P05, P09, P10, P12 to P15, P18, and the notice after "Save snapshot". */
 function isValidPageViews(value) {
   return (
     (value.handList === null || isValidHandListView(value.handList)) &&
@@ -27807,7 +27343,6 @@ function isValidPageViews(value) {
     (value.stageView === null || isValidStageView(value.stageView)) &&
     (value.socialView === null || isValidSocialView(value.socialView)) &&
     (value.shareView === null || isValidShareView(value.shareView)) &&
-    (value.exportView === null || isValidExportView(value.exportView)) &&
     (value.postView === null || isValidPostView(value.postView)) &&
     isValidPartOneViews(value)
   );
@@ -28134,7 +27669,6 @@ const INFO_TEXT = Object.freeze({
   NOT_RECORDED: 'Not recorded',
   UNKNOWN: 'Unknown',
   END_TOURNAMENT: 'End tournament',
-  EXPORT: 'Export',
   DELETE_TOURNAMENT: 'Delete tournament',
   TOURNAMENT_REVIEW: 'Tournament review',
   RESULT_CARD: 'Result card',
@@ -31340,22 +30874,28 @@ function prizeText(tournament) {
   return tournament.prize === null ? INFO_TEXT.NOT_RECORDED : moneyText(tournament.currency, tournament.prize);
 }
 
-/** A tournament in progress: "End tournament", "Export", and "Delete tournament" (P03-B). */
+/**
+ * A tournament in progress: "End tournament" and "Delete tournament" (P03-B). The control "Export" is not in the
+ * product (card POKER-47), so "Delete tournament" is alone in its row.
+ */
 function buildActiveActions() {
   return {
     main: [{ control: 'end', label: INFO_TEXT.END_TOURNAMENT, isMain: true }],
-    pairs: [[{ control: 'export', label: INFO_TEXT.EXPORT }, { control: 'delete', label: INFO_TEXT.DELETE_TOURNAMENT }]],
+    pairs: [[{ control: 'delete', label: INFO_TEXT.DELETE_TOURNAMENT }]],
     link: null,
   };
 }
 
-/** An ended tournament: the entries to P18 and P19, "Open again", "Export", and the delete (P03-C, M1-01-R16). */
+/**
+ * An ended tournament: the entries to P18 and P19, "Open again", and the delete (P03-C, M1-01-R16). The control
+ * "Export" is not in the product (card POKER-47), so "Open again" is alone in its row.
+ */
 function buildEndedActions() {
   return {
     main: [],
     pairs: [
       [{ control: 'review', label: INFO_TEXT.TOURNAMENT_REVIEW, isMain: true }, { control: 'result-card', label: INFO_TEXT.RESULT_CARD }],
-      [{ control: 'open-again', label: INFO_TEXT.OPEN_AGAIN }, { control: 'export', label: INFO_TEXT.EXPORT }],
+      [{ control: 'open-again', label: INFO_TEXT.OPEN_AGAIN }],
     ],
     link: { control: 'delete', label: INFO_TEXT.DELETE_TOURNAMENT },
   };
@@ -31612,7 +31152,6 @@ return Object.freeze({ INFO_INPUT_ID, buildTournamentInfoPage, readInfoForm });
 // ---- js/pages/p03-tournament-info.js
 __builtModules.set("js/pages/p03-tournament-info.js", (() => {
 const { goBack, navigateTo, registerKeyPress, registerTap } = __builtModules.get("js/app-state.js");
-const { createRoute } = __builtModules.get("js/navigation.js");
 const { PAGE_ID } = __builtModules.get("js/page-map.js");
 const { INFO_TEXT, numberInputText } = __builtModules.get("js/part1-labels.js");
 const { resultCardRoute, tournamentReviewRoute } = __builtModules.get("js/post-tournament-route.js");
@@ -31631,8 +31170,9 @@ const { buildTournamentInfoPage, INFO_INPUT_ID, readInfoForm } = __builtModules.
  *
  * Entries: "+ New tournament" on P02 (P03-A), the card "In progress" and a row
  * of "Ended" on P02, and "End tournament" of the question "You are out of
- * chips" (P03-F). "Start tournament" opens P06. "Tournament review",
- * "Result card", and "Export" open the routes of P18, P19, and P16.
+ * chips" (P03-F). "Start tournament" opens P06. "Tournament review" and
+ * "Result card" open the routes of P18 and P19. The page has no "Export": the
+ * export is not in the product (card POKER-47).
  *
  * P03 of a tournament in progress shows the status bar. The new tournament,
  * the edit, and an ended tournament do not show it (drafts P03-A, P03-H, P03-C).
@@ -31643,9 +31183,8 @@ const SECTION_ID = 'screen-tournament-info';
 const SECTION_CLASS = 'screen part1-page';
 const INPUT_IDS = Object.freeze(Object.values(INFO_INPUT_ID));
 
-/** The routes of the entries of an ended tournament and of "Export". "Export" opens P16 of this tournament. */
+/** The routes of the entries of an ended tournament. */
 const ENTRY_ROUTES = Object.freeze({
-  export: (tournament) => createRoute(PAGE_ID.EXPORT, tournament ? tournament.id : null),
   // P18 and P19 show the data of this tournament (M6-04-R1, M6-05-R1).
   review: (tournament) => (tournament ? tournamentReviewRoute(tournament.id) : null),
   'result-card': (tournament) => (tournament ? resultCardRoute(tournament.id) : null),
@@ -35745,7 +35284,7 @@ const { renderResultStrip } = __builtModules.get("js/ui/chip-notice-view.js");
 const { buildElement, getElement, setText, setVisible } = __builtModules.get("js/ui/dom.js");
 /**
  * Shows the page P06 (On-site main screen). The shell shows the status bar (shell-view.js).
- * Layout: the drafts P06-live-main-v2-1 to -3 of "Poker PRD Part 2", section 4.4.
+ * Layout: the drafts P06-live-main-v2-1 to -4 of "Poker PRD Part 2", section 4.4.
  * Typed text goes into the page only as text.
  */
 
@@ -35757,6 +35296,7 @@ const { buildElement, getElement, setText, setVisible } = __builtModules.get("js
  */
 function renderLiveScreen(tournament, { isNetworkOn, chipStripLines = null }) {
   setText(getElement('live-title'), tournament.name);
+  setText(getElement('live-offline'), LIVE_TEXT.OFFLINE);
   setVisible(getElement('live-offline'), !isNetworkOn);
   renderContinuationBar(tournament);
   renderBreakCards(tournament);
@@ -38699,8 +38239,8 @@ __builtModules.set("js/ui/hand-list-view.js", (() => {
 const { buildElement } = __builtModules.get("js/ui/dom.js");
 /**
  * Shows the page P09 (Hand list and queue) from its model (hand-list-model.js):
- * the title bar with "Export", the statistics card, the two segments, the rows,
- * and "Add a past hand". Layout: the drafts P09-hand-list-v2-1 and -2 of
+ * the title bar, the statistics card, the two segments, the rows, and
+ * "Add a past hand". The title bar has no "Export" (card POKER-47). Layout: the drafts P09-hand-list-v2-1 and -2 of
  * "Poker PRD Part 2", section 4.4.
  *
  * The text of the player goes into the page only as text. Each control has a
@@ -38724,13 +38264,7 @@ function buildHandListFrame(section) {
         data: { control: 'hands-back' },
       }),
       buildElement('h1', { className: 'title-text', attributes: { id: 'hands-title' } }),
-      buildElement('span', { className: 'title-side' }, [
-        buildElement('button', {
-          className: 'title-link',
-          attributes: { type: 'button', id: 'hands-export' },
-          data: { control: 'export' },
-        }),
-      ]),
+      buildElement('span', { className: 'title-side' }),
     ]),
     buildElement('div', { className: 'hands-summary', attributes: { id: 'hands-summary' } }),
     buildElement('div', { className: 'hands-list', attributes: { id: 'hands-list' } }),
@@ -38751,7 +38285,6 @@ function buildHandListFrame(section) {
  */
 function renderHandListPage(section, model) {
   section.querySelector('#hands-title').textContent = model.title;
-  section.querySelector('#hands-export').textContent = model.exportText;
   const addPastHand = section.querySelector('#hands-add-past');
   addPastHand.textContent = model.addPastHand.text;
   addPastHand.disabled = !model.addPastHand.isEnabled;
@@ -38838,7 +38371,7 @@ const { buildHandListFrame, renderHandListPage } = __builtModules.get("js/ui/han
  * Entries: "Hands" on P06, and "Complete" on the card "To complete" of a break
  * (the segment "To complete"). A row opens P08 (M4-10-R5). "Add a past hand"
  * opens P07 for a past hand (P07-I, M4-10-R15); "Save" there goes back to P09.
- * "Export" opens P16 of the tournament (Part 3, M8-02-R2).
+ * The page has no "Export": the export is not in the product (card POKER-47).
  *
  * Each tap on a control is a user action.
  */
@@ -38850,7 +38383,6 @@ const FOCUS_MARGIN_PX = 110;
 
 /** The controls of P09 and their transitions. Each gets the state after the tap and the time of the tap. */
 const CONTROLS = Object.freeze({
-  export: (state) => navigateTo(state, createRoute(PAGE_ID.EXPORT, state.data.tournament.id)),
   'add-past-hand': openPastHandDraft,
 });
 
@@ -43720,901 +43252,6 @@ function newLinkId() {
 return Object.freeze({ P15_PAGE });
 })());
 
-// ---- js/export-labels.js
-__builtModules.set("js/export-labels.js", (() => {
-const { EXPORT_FORMAT } = __builtModules.get("js/export-data.js");
-/**
- * The English texts of the page P16 (Data export). The texts come from the
- * tables of the texts below the drafts P16-export-v2-1 to -3 of "Poker PRD
- * Part 3", section 5.3. A few texts of the prototype are not in the drafts:
- * they are marked "prototype" below. All functions are pure.
- */
-
-const EXPORT_TEXT = Object.freeze({
-  TITLE: 'Export',
-  RANGE: 'Range',
-  FULL_TOURNAMENT: 'Full tournament',
-  SELECTED_HANDS: 'Selected hands',
-  MARKS_NOTE: 'The files mark these fields. The App does not add data.',
-  IN_THE_FILES: 'In the files',
-  IN_THE_FILES_TEXT: 'Tournament, structure, clock syncs, table events, all records, chip snapshots, AI results',
-  FORMAT_TITLE: 'Format (one or more)',
-  FORMAT: 'Format',
-  PREVIEW: 'Preview',
-  NO_GUARANTEE: 'The App does not guarantee that other software can import these files.',
-  ON_THIS_PHONE: 'The App makes the files on this phone. No network is necessary.',
-  SAVE_TO_FILES: 'Save to Files',
-  SYSTEM_SHARE: 'System share',
-  SELECT_ALL: 'Select all',
-  DRAFT: 'Draft',
-  ADDED_LATER: 'Added later',
-  NO_HAND: 'Select one hand or more.',
-  /** Prototype: the line when no format is selected (the save controls are not available). */
-  NO_FORMAT: 'Select one format or more.',
-  FAILED_TITLE: 'Files not saved',
-  FAILED_LINES: Object.freeze(['Reason: the phone storage is full.', 'Make space on the phone. Then try again.']),
-  RETRY: 'Retry',
-  DONE: 'Done',
-  CLOSE_LABEL: 'Close',
-  /** Prototype: the texts of the example of the system file page and of the system share sheet. */
-  FILES_PAGE_TITLE: 'Save to Files',
-  FILES_SAVE: 'Save',
-  FILES_CANCEL: 'Cancel',
-  SHARE_TARGETS: Object.freeze(['Mail', 'Cloud drive', 'Messages', 'More']),
-});
-
-const FORMAT_TEXTS = Object.freeze({
-  [EXPORT_FORMAT.TXT]: { title: 'TXT Hand History', subtitle: 'Text for you to read', shortName: 'TXT' },
-  [EXPORT_FORMAT.JSON]: { title: 'JSON', subtitle: 'All data, with all marks', shortName: 'JSON' },
-  [EXPORT_FORMAT.CSV]: { title: 'CSV', subtitle: 'One row for each record, for statistics', shortName: 'CSV' },
-});
-
-/**
- * The texts of a format (draft P16-A).
- * @param {string} format - an EXPORT_FORMAT value
- * @returns {{ title: string, subtitle: string, shortName: string }} the texts
- */
-function formatTexts(format) {
-  return FORMAT_TEXTS[format];
-}
-
-/**
- * The short names of the formats, for the row "Format" (draft P16-B) and the test results.
- * @param {string[]} formats - the formats, in the order of the page
- * @returns {string} for example "TXT, JSON"
- */
-function formatNamesText(formats) {
-  return formats.map((format) => FORMAT_TEXTS[format].shortName).join(', ');
-}
-
-/**
- * The counts of the summary of the full tournament (M8-02-R6).
- * @param {number} recordCount - the number of records
- * @param {number} snapshotCount - the number of chip snapshots
- * @returns {string} for example "28 records · 4 chip snapshots"
- */
-function exportCountsText(recordCount, snapshotCount) {
-  return `${countText(recordCount, 'record', 'records')} · ${countText(snapshotCount, 'chip snapshot', 'chip snapshots')}`;
-}
-
-/**
- * The marks of the summary (M8-02-R6, M8-06-R8). The page does not show the words of an AI inference.
- * @param {number} missingCount - the number of records with missing fields
- * @param {number} checkCount - the number of records with fields to check
- * @returns {string} for example "Missing fields: 19 records · Fields to check: 2 records"
- */
-function exportMarksText(missingCount, checkCount) {
-  return `Missing fields: ${countText(missingCount, 'record', 'records')} · Fields to check: ${countText(checkCount, 'record', 'records')}`;
-}
-
-/**
- * The number of selected hands (M8-02-A2).
- * @param {number} count - the number
- * @returns {string} for example "3 selected"
- */
-function selectedCountText(count) {
-  return `${count} selected`;
-}
-
-/**
- * The number of a record in a row of the list.
- * @param {number} handNumber - the number of the hand
- * @returns {string} for example "#21"
- */
-function rowNumberText(handNumber) {
-  return `#${handNumber}`;
-}
-
-/**
- * The title of a save that completed (M8-05-R5, R6).
- * @param {number} fileCount - the number of files
- * @returns {string} for example "Saved 3 files"
- */
-function savedTitleText(fileCount) {
-  return `Saved ${countText(fileCount, 'file', 'files')}`;
-}
-
-/**
- * The place of the saved files (M8-05-R5).
- * @param {string} location - the place, for example "On My iPhone › Poker APP"
- * @returns {string} for example "Location: On My iPhone › Poker APP"
- */
-function locationText(location) {
-  return `Location: ${location}`;
-}
-
-/**
- * The title of the example of the system share sheet of the files.
- * @param {number} fileCount - the number of files
- * @returns {string} for example "2 files"
- */
-function shareFilesTitleText(fileCount) {
-  return countText(fileCount, 'file', 'files');
-}
-
-function countText(count, singular, plural) {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
-return Object.freeze({ EXPORT_TEXT, formatTexts, formatNamesText, exportCountsText, exportMarksText, selectedCountText, rowNumberText, savedTitleText, locationText, shareFilesTitleText });
-})());
-
-// ---- js/export-state.js
-__builtModules.set("js/export-state.js", (() => {
-const { APP_EVENT, createAppEvent } = __builtModules.get("js/app-events.js");
-const { goBack, isStorageFull, reportEvent } = __builtModules.get("js/app-state.js");
-const { currentRoute } = __builtModules.get("js/navigation.js");
-const { EXPORT_FORMATS, EXPORT_RANGE, exportFileNames, exportRecordsOf } = __builtModules.get("js/export-data.js");
-const { formatNamesText } = __builtModules.get("js/export-labels.js");
-const { EXPORT_RESULT, EXPORT_SHEET, exportViewOf } = __builtModules.get("js/export-view.js");
-const { findTournament } = __builtModules.get("js/tournaments.js");
-/**
- * The state transitions of the page P16 (Data export). All functions are
- * pure: each takes the state of the prototype and returns a new state. The
- * page code counts each tap on a control of the App as a user action before
- * it calls them. A tap on an example of a system screen is not a user action.
- *
- * The export needs no network and changes no data (M8-02-R8). The prototype
- * makes no file: "Save to Files" shows an example of the system file page,
- * then the result of the save (P16-G). With the condition "Phone storage:
- * Full", the save fails (P16-H, M8-05-R8).
- *
- * Sources: "Poker PRD Part 3", M8-02 to M8-06 and the drafts P16-export-v2-1 to -3.
- */
-
-/**
- * Gives the tournament of the route of P16: the parameter is the ID of the tournament.
- * @param {object} state - the state
- * @returns {object | null} the tournament, or null
- */
-function exportTournamentOf(state) {
-  return state.data ? findTournament(state.data, currentRoute(state.trail).param) : null;
-}
-
-/**
- * Tells if the player can save or share the files (M8-02-R7): a format is selected, and the range has a hand.
- * @param {object} view - the page state (export-view.js)
- * @param {object} tournament - the tournament
- * @returns {boolean} true if "Save to Files" and "System share" are available
- */
-function canExport(view, tournament) {
-  if (view.formats.length === 0) {
-    return false;
-  }
-  const numbers = exportRecordsOf(tournament).map((record) => record.handNumber);
-  return view.range === EXPORT_RANGE.FULL || view.selected.some((handNumber) => numbers.includes(handNumber));
-}
-
-/**
- * A segment of the range: "Full tournament" or "Selected hands" (M8-02-R1).
- * @param {object} state - the state
- * @param {string} range - an EXPORT_RANGE value
- * @returns {object} the new state
- */
-function selectRange(state, range) {
-  if (!Object.values(EXPORT_RANGE).includes(range)) {
-    return state;
-  }
-  return withView(state, { range, result: null });
-}
-
-/**
- * A tap on a row of "Selected hands" (M8-02-R3): the hand is selected, or not selected.
- * @param {object} state - the state
- * @param {number} handNumber - the number of the hand
- * @returns {object} the new state
- */
-function toggleHand(state, handNumber) {
-  const { selected } = exportViewOf(state.exportView);
-  const next = selected.includes(handNumber) ? selected.filter((number) => number !== handNumber) : [...selected, handNumber];
-  return withView(state, { selected: next, result: null });
-}
-
-/**
- * "Select all" (M8-02-R3).
- * @param {object} state - the state
- * @returns {object} the new state
- */
-function selectAllHands(state) {
-  const tournament = exportTournamentOf(state);
-  if (!tournament) {
-    return state;
-  }
-  return withView(state, { selected: exportRecordsOf(tournament).map((record) => record.handNumber), result: null });
-}
-
-/**
- * A tap on a format (M8-03-R1, M8-04-R1): the player selects one format or more.
- * @param {object} state - the state
- * @param {string} format - an EXPORT_FORMAT value
- * @returns {object} the new state
- */
-function toggleFormat(state, format) {
-  if (!EXPORT_FORMATS.includes(format)) {
-    return state;
-  }
-  const { formats } = exportViewOf(state.exportView);
-  const next = EXPORT_FORMATS.filter((candidate) => (candidate === format ? !formats.includes(format) : formats.includes(candidate)));
-  return withView(state, { formats: next, result: null });
-}
-
-/**
- * "Preview" of a format: the example of the file (P16-D to P16-F; P3-Q35).
- * @param {object} state - the state
- * @param {string} format - an EXPORT_FORMAT value
- * @returns {object} the new state
- */
-function openPreview(state, format) {
-  return EXPORT_FORMATS.includes(format) ? withView(state, { sheet: { kind: EXPORT_SHEET.PREVIEW, format } }) : state;
-}
-
-/**
- * The row "Format" of the range "Selected hands" (P16-B): the panel with the formats.
- * @param {object} state - the state
- * @returns {object} the new state
- */
-function openFormats(state) {
-  return withView(state, { sheet: { kind: EXPORT_SHEET.FORMATS } });
-}
-
-/**
- * The back control of a preview, "Done", or the close control of a panel.
- * @param {object} state - the state
- * @returns {object} the new state
- */
-function closeExportSheet(state) {
-  return withView(state, { sheet: null });
-}
-
-/**
- * "Save to Files" or "Retry" (M8-05-R2, R8): the example of the system file page, where the player selects the place.
- * @param {object} state - the state
- * @returns {object} the new state; the same state if the player cannot save
- */
-function saveToFiles(state) {
-  return isExportable(state) ? withView(state, { sheet: { kind: EXPORT_SHEET.FILES }, result: null }) : state;
-}
-
-/**
- * "Save" of the example of the system file page. The save completes (P16-G, M8-05-R5), or it fails with the
- * condition "Phone storage: Full" (P16-H, M8-05-R8). The prototype saves no file.
- * @param {object} state - the state
- * @param {number} nowMs - the time of the tap
- * @returns {object} the new state
- */
-function confirmSaveFiles(state, nowMs) {
-  const tournament = exportTournamentOf(state);
-  const view = exportViewOf(state.exportView);
-  if (!tournament || !view.sheet || view.sheet.kind !== EXPORT_SHEET.FILES) {
-    return state;
-  }
-  const selectedHandNumbers = selectedOf(view, tournament);
-  const fileNames = exportFileNames(tournament, { range: view.range, selectedHandNumbers, formats: view.formats });
-  if (isStorageFull(state)) {
-    return withView(state, { sheet: null, result: { kind: EXPORT_RESULT.FAILED, fileNames } });
-  }
-  const saved = withView(state, { sheet: null, result: { kind: EXPORT_RESULT.SAVED, fileNames } });
-  const event = createAppEvent(APP_EVENT.EXPORT_SAVED, {
-    range: view.range,
-    formatsText: formatNamesText(view.formats),
-    fileCount: fileNames.length,
-    text: fileNames.join(', '),
-  });
-  return reportEvent(saved, event, nowMs);
-}
-
-/**
- * "System share" (M8-05-R3): the example of the system share sheet with the files.
- * @param {object} state - the state
- * @returns {object} the new state; the same state if the player cannot share
- */
-function openFilesShare(state) {
-  return isExportable(state) ? withView(state, { sheet: { kind: EXPORT_SHEET.SHARE }, result: null }) : state;
-}
-
-/**
- * The back control of P16: it closes a panel first. Else the App goes back. A test task of the export then gets the
- * result "stopped".
- * @param {object} state - the state
- * @param {number} nowMs - the time of the tap
- * @returns {object} the new state
- */
-function leaveExportPage(state, nowMs) {
-  if (exportViewOf(state.exportView).sheet) {
-    return closeExportSheet(state);
-  }
-  const left = { ...goBack(state), exportView: null };
-  return reportEvent(left, createAppEvent(APP_EVENT.EXPORT_LEFT, { text: '' }), nowMs);
-}
-
-/**
- * Gives the selected hands that the tournament has, in the order of the tournament.
- * @param {object} view - the page state
- * @param {object} tournament - the tournament
- * @returns {number[]} the numbers of the hands
- */
-function selectedOf(view, tournament) {
-  return exportRecordsOf(tournament)
-    .map((record) => record.handNumber)
-    .filter((handNumber) => view.selected.includes(handNumber));
-}
-
-function isExportable(state) {
-  const tournament = exportTournamentOf(state);
-  return Boolean(tournament) && canExport(exportViewOf(state.exportView), tournament);
-}
-
-function withView(state, changes) {
-  return { ...state, exportView: { ...exportViewOf(state.exportView), ...changes } };
-}
-return Object.freeze({ exportTournamentOf, canExport, selectRange, toggleHand, selectAllHands, toggleFormat, openPreview, openFormats, closeExportSheet, saveToFiles, confirmSaveFiles, openFilesShare, leaveExportPage, selectedOf });
-})());
-
-// ---- js/export-model.js
-__builtModules.set("js/export-model.js", (() => {
-const { EXPORT_FORMAT, EXPORT_FORMATS, EXPORT_RANGE, exportFileNames, exportRecordsOf, exportSummaryOf, listedRecordsOf, rangeRecordsOf, recordStartText } = __builtModules.get("js/export-data.js");
-const { EXPORT_TEXT, exportCountsText, exportMarksText, formatNamesText, formatTexts, locationText, rowNumberText, savedTitleText, selectedCountText, shareFilesTitleText } = __builtModules.get("js/export-labels.js");
-const { canExport, exportTournamentOf, selectedOf } = __builtModules.get("js/export-state.js");
-const { EXPORT_RESULT, EXPORT_SHEET, exportViewOf } = __builtModules.get("js/export-view.js");
-const { SAMPLE_DATA } = __builtModules.get("js/sample-data/index.js");
-/**
- * The content of the page P16 (Data export): the model that
- * ui/export-page-view.js shows (drafts P16-export-v2-1 to -3 of "Poker PRD
- * Part 3"). The page is not an on-site page: it has no status bar.
- *
- * - Full tournament (P16-A): the summary, the content of the files, the
- *   formats with "Preview", and the notes.
- * - Selected hands (P16-B, P16-C): the number of selected hands, "Select
- *   all", the records with check boxes, and the row "Format".
- * - The result of the save (P16-G, P16-H), and the panels: the previews
- *   (P16-D to P16-F), the formats, and the examples of the system screens.
- *
- * The page does not show the words of an AI inference: the summary has
- * "Missing fields" and "Fields to check" (M8-06-R8). All functions are pure.
- */
-
-/**
- * Builds the content of P16.
- * @param {object} state - the state of the prototype
- * @returns {object | null} the model, or null if the route has no tournament
- */
-function buildExportModel(state) {
-  const tournament = exportTournamentOf(state);
-  if (!tournament) {
-    return null;
-  }
-  const view = exportViewOf(state.exportView);
-  const selected = selectedOf(view, tournament);
-  const rangeRecords = rangeRecordsOf(tournament, view.range, selected);
-  const summary = exportSummaryOf(rangeRecords);
-  const isFull = view.range === EXPORT_RANGE.FULL;
-  const namesOf = (formats) => exportFileNames(tournament, { range: view.range, selectedHandNumbers: selected, formats });
-  const isEnabled = canExport(view, tournament);
-  return {
-    title: EXPORT_TEXT.TITLE,
-    range: view.range,
-    full: isFull ? buildFullPart(tournament, summary, view) : null,
-    selection: isFull ? null : buildSelectionPart(tournament, summary, view),
-    marksNote: EXPORT_TEXT.MARKS_NOTE,
-    noGuarantee: EXPORT_TEXT.NO_GUARANTEE,
-    blockedText: blockedTextOf(view, isFull, selected.length, isEnabled),
-    canExport: isEnabled,
-    result: buildResult(view.result),
-    sheet: buildSheet(view, namesOf),
-  };
-}
-
-function buildFullPart(tournament, summary, view) {
-  return {
-    name: tournament.name,
-    countsText: exportCountsText(summary.recordCount, Array.isArray(tournament.chipSnapshots) ? tournament.chipSnapshots.length : 0),
-    marksText: exportMarksText(summary.missingCount, summary.checkCount),
-    // After a save, the result takes the place of the content of the files and of the note about this phone (P16-G).
-    inTheFiles: view.result ? null : { title: EXPORT_TEXT.IN_THE_FILES, text: EXPORT_TEXT.IN_THE_FILES_TEXT },
-    onThisPhone: view.result ? null : EXPORT_TEXT.ON_THIS_PHONE,
-    formats: formatRows(view.formats),
-  };
-}
-
-function buildSelectionPart(tournament, summary, view) {
-  return {
-    countText: selectedCountText(summary.recordCount),
-    marksText: exportMarksText(summary.missingCount, summary.checkCount),
-    rows: listedRecordsOf(tournament).map((record) => ({
-      handNumber: record.handNumber,
-      numberText: rowNumberText(record.handNumber),
-      text: recordStartText(record),
-      marks: [record.isPastHand ? EXPORT_TEXT.ADDED_LATER : null, record.isDraft ? EXPORT_TEXT.DRAFT : null].filter((mark) => mark),
-      isSelected: view.selected.includes(record.handNumber),
-    })),
-    formatsText: formatNamesText(view.formats),
-    hasRecords: exportRecordsOf(tournament).length > 0,
-  };
-}
-
-function formatRows(formats) {
-  return EXPORT_FORMATS.map((format) => ({ format, ...formatTexts(format), isSelected: formats.includes(format) }));
-}
-
-/** The line below the list when the save controls are not available (P16-C, M8-02-R7). */
-function blockedTextOf(view, isFull, selectedCount, isEnabled) {
-  if (isEnabled) {
-    return null;
-  }
-  return !isFull && selectedCount === 0 ? EXPORT_TEXT.NO_HAND : EXPORT_TEXT.NO_FORMAT;
-}
-
-function buildResult(result) {
-  if (!result) {
-    return null;
-  }
-  if (result.kind === EXPORT_RESULT.SAVED) {
-    return {
-      kind: result.kind,
-      title: savedTitleText(result.fileNames.length),
-      fileNames: [...result.fileNames],
-      locationText: locationText(SAMPLE_DATA.exportFiles.saveLocation),
-    };
-  }
-  return { kind: result.kind, title: EXPORT_TEXT.FAILED_TITLE, lines: [...EXPORT_TEXT.FAILED_LINES], retryText: EXPORT_TEXT.RETRY };
-}
-
-/**
- * The panel over the page.
- * @param {object} view - the page state
- * @param {(formats: string[]) => string[]} namesOf - gives the names of the files of formats in the range of the page
- */
-function buildSheet(view, namesOf) {
-  const { sheet } = view;
-  if (!sheet) {
-    return null;
-  }
-  const fileNames = namesOf(view.formats);
-  switch (sheet.kind) {
-    case EXPORT_SHEET.PREVIEW:
-      return buildPreview(sheet.format, namesOf([sheet.format])[0]);
-    case EXPORT_SHEET.FORMATS:
-      return { kind: sheet.kind, title: EXPORT_TEXT.FORMAT_TITLE, formats: formatRows(view.formats) };
-    case EXPORT_SHEET.FILES:
-      return {
-        kind: sheet.kind,
-        title: EXPORT_TEXT.FILES_PAGE_TITLE,
-        locationText: SAMPLE_DATA.exportFiles.saveLocation,
-        fileNames,
-      };
-    case EXPORT_SHEET.SHARE:
-      return { kind: sheet.kind, title: shareFilesTitleText(fileNames.length), fileNames, targets: [...EXPORT_TEXT.SHARE_TARGETS] };
-    default:
-      return null;
-  }
-}
-
-/** The example of a file: the sample text of its draft (P16-D to P16-F). The name has the range of the page. */
-function buildPreview(format, fileName) {
-  const { exportFiles } = SAMPLE_DATA;
-  const base = { kind: EXPORT_SHEET.PREVIEW, format, title: EXPORT_TEXT.PREVIEW, fileName, formatTitle: formatTexts(format).title };
-  if (format === EXPORT_FORMAT.CSV) {
-    return { ...base, csv: exportFiles.csv };
-  }
-  return { ...base, lines: format === EXPORT_FORMAT.TXT ? [...exportFiles.txtLines] : [...exportFiles.jsonLines] };
-}
-return Object.freeze({ buildExportModel });
-})());
-
-// ---- js/ui/export-page-view.js
-__builtModules.set("js/ui/export-page-view.js", (() => {
-const { EXPORT_RANGE } = __builtModules.get("js/export-data.js");
-const { EXPORT_TEXT } = __builtModules.get("js/export-labels.js");
-const { EXPORT_RESULT, EXPORT_SHEET } = __builtModules.get("js/export-view.js");
-const { buildButton, buildElement } = __builtModules.get("js/ui/dom.js");
-const { buildTitleBar } = __builtModules.get("js/ui/part1-view.js");
-const { buildSystemScreenMark } = __builtModules.get("js/ui/social-sheets-view.js");
-/**
- * Shows the page P16 (Data export) from its model (export-model.js): the
- * range, the summary, the formats with "Preview", the list "Selected hands",
- * the result of a save, and the panels (P16-A to P16-H). Layout: the drafts
- * P16-export-v2-1 to -3 of "Poker PRD Part 3". "Save to Files" and "System
- * share" are at the bottom of the page.
- *
- * The examples of the system file page and of the system share sheet are not
- * pages of the App: they have the mark "System screen (example)". Each control
- * has a data attribute that pages/p16-data-export.js reads. Text goes into the
- * page only as text.
- */
-
-/** The ID of the scroll area of the page. */
-const EXPORT_BODY_ID = 'export-body';
-
-/** The ID of the scroll area of the list "Selected hands": the range, the count, and the row "Format" stay (P16-B). */
-const EXPORT_ROWS_ID = 'export-rows';
-
-/** The controls of P16. pages/p16-data-export.js maps them to their state transitions. */
-const EXPORT_CONTROL = Object.freeze({
-  BACK: 'export-back',
-  SELECT_ALL: 'export-select-all',
-  FORMATS: 'export-formats',
-  SAVE: 'export-save',
-  SHARE: 'export-share',
-  RETRY: 'export-retry',
-  SHEET_CLOSE: 'export-sheet-close',
-  FILES_SAVE: 'export-files-save',
-  FILES_CANCEL: 'export-files-cancel',
-  /** The close control of an example of a system screen (social-sheets-view.js). */
-  SYSTEM_CLOSE: 'sheet-close',
-});
-
-/**
- * Makes the parts of P16.
- * @param {object} model - the model of buildExportModel()
- * @returns {HTMLElement[]} the parts: the title bar, the body, the controls, and the layer
- */
-function buildExportPage(model) {
-  return [
-    buildTitleBar({ title: model.title, backControl: EXPORT_CONTROL.BACK }),
-    buildElement('div', { className: model.full ? 'export-body' : 'export-body is-selection', attributes: { id: EXPORT_BODY_ID } }, [
-      buildElement('span', { className: 'export-label', text: EXPORT_TEXT.RANGE }),
-      buildRangeSegments(model.range),
-      ...(model.full ? buildFullPart(model) : buildSelectionPart(model)),
-      model.result ? buildResult(model.result) : null,
-    ]),
-    buildElement('div', { className: 'export-actions' }, [
-      model.blockedText ? buildElement('p', { className: 'export-blocked muted', text: model.blockedText }) : null,
-      buildButton(EXPORT_TEXT.SAVE_TO_FILES, {
-        className: 'button button-accent button-block button-tall',
-        data: { control: EXPORT_CONTROL.SAVE },
-        isDisabled: !model.canExport,
-      }),
-      buildButton(EXPORT_TEXT.SYSTEM_SHARE, {
-        className: 'button button-block',
-        data: { control: EXPORT_CONTROL.SHARE },
-        isDisabled: !model.canExport,
-      }),
-    ]),
-    buildLayer(model.sheet),
-  ];
-}
-
-function buildRangeSegments(range) {
-  const segment = (value, label) =>
-    buildElement('button', {
-      className: 'hand-segment',
-      text: label,
-      attributes: { type: 'button', 'aria-pressed': String(value === range) },
-      data: { range: value },
-    });
-  // The segments have the look of the segments of P09 (draft P16-A).
-  return buildElement('div', { className: 'hand-segments export-segments', attributes: { role: 'group' } }, [
-    segment(EXPORT_RANGE.FULL, EXPORT_TEXT.FULL_TOURNAMENT),
-    segment(EXPORT_RANGE.SELECTED, EXPORT_TEXT.SELECTED_HANDS),
-  ]);
-}
-
-function buildFullPart(model) {
-  const { full } = model;
-  return [
-    buildElement('div', { className: 'export-summary' }, [
-      buildElement('span', { className: 'export-summary-name', text: full.name }),
-      buildElement('span', { text: full.countsText }),
-      buildElement('span', { text: full.marksText }),
-      buildElement('span', { className: 'export-small muted', text: model.marksNote }),
-    ]),
-    full.inTheFiles
-      ? buildElement('div', { className: 'export-part' }, [
-          buildElement('span', { className: 'export-label', text: full.inTheFiles.title }),
-          buildElement('span', { text: full.inTheFiles.text }),
-        ])
-      : null,
-    buildElement('span', { className: 'export-label', text: EXPORT_TEXT.FORMAT_TITLE }),
-    buildElement('div', { className: 'export-formats' }, full.formats.map(buildFormatRow)),
-    buildElement('p', { className: 'export-note muted', text: model.noGuarantee }),
-    full.onThisPhone ? buildElement('p', { className: 'export-note muted', text: full.onThisPhone }) : null,
-  ];
-}
-
-function buildFormatRow(row) {
-  return buildElement('div', { className: 'export-format' }, [
-    buildCheck(row.isSelected, row.title, { format: row.format }),
-    buildElement('span', { className: 'export-format-text' }, [
-      buildElement('span', { className: 'export-format-title', text: row.title }),
-      buildElement('span', { className: 'export-small muted', text: row.subtitle }),
-    ]),
-    buildButton(EXPORT_TEXT.PREVIEW, { className: 'link-button', data: { preview: row.format } }),
-  ]);
-}
-
-function buildSelectionPart(model) {
-  const { selection } = model;
-  return [
-    buildElement('div', { className: 'export-selection-head' }, [
-      buildElement('span', { className: 'export-selected-count', text: selection.countText }),
-      buildButton(EXPORT_TEXT.SELECT_ALL, { className: 'link-button', data: { control: EXPORT_CONTROL.SELECT_ALL } }),
-    ]),
-    buildElement('span', { className: 'export-small muted', text: selection.marksText }),
-    buildElement('div', { className: 'export-rows', attributes: { id: EXPORT_ROWS_ID } }, selection.rows.map(buildHandRow)),
-    buildElement('button', { className: 'export-format-row', attributes: { type: 'button' }, data: { control: EXPORT_CONTROL.FORMATS } }, [
-      buildElement('span', { text: EXPORT_TEXT.FORMAT }),
-      buildElement('span', { className: 'export-format-row-value', text: `${selection.formatsText} ›` }),
-    ]),
-  ];
-}
-
-function buildHandRow(row) {
-  return buildElement('button', {
-    className: 'export-row',
-    attributes: { type: 'button', role: 'checkbox', 'aria-checked': String(row.isSelected) },
-    data: { hand: String(row.handNumber) },
-  }, [
-    buildElement('span', { className: row.isSelected ? 'check-box is-on' : 'check-box', attributes: { 'aria-hidden': 'true' } }),
-    buildElement('span', { className: 'export-row-number', text: row.numberText }),
-    buildElement('span', { className: 'export-row-text', text: row.text }),
-    ...row.marks.map((mark) => buildElement('span', { className: 'tag', text: mark })),
-  ]);
-}
-
-function buildCheck(isOn, label, data) {
-  return buildElement('button', {
-    className: isOn ? 'check-box is-on' : 'check-box',
-    attributes: { type: 'button', role: 'checkbox', 'aria-checked': String(isOn), 'aria-label': label },
-    data,
-  });
-}
-
-function buildResult(result) {
-  if (result.kind === EXPORT_RESULT.SAVED) {
-    return buildElement('div', { className: 'export-result', attributes: { role: 'status' } }, [
-      buildElement('span', { className: 'export-result-title', text: `✓ ${result.title}` }),
-      ...result.fileNames.map((name) => buildElement('span', { text: name })),
-      buildElement('span', { className: 'muted', text: result.locationText }),
-    ]);
-  }
-  return buildElement('div', { className: 'export-result is-failed', attributes: { role: 'alert' } }, [
-    buildElement('span', { className: 'export-result-title' }, [
-      buildElement('span', { className: 'page-notice-mark', text: '!', attributes: { 'aria-hidden': 'true' } }),
-      buildElement('span', { text: result.title }),
-    ]),
-    ...result.lines.map((line) => buildElement('span', { className: 'muted', text: line })),
-    buildButton(result.retryText, { className: 'button button-accent button-block', data: { control: EXPORT_CONTROL.RETRY } }),
-  ]);
-}
-
-// ---- Panels ----------------------------------------------------------------
-
-function buildLayer(sheet) {
-  const layer = buildElement('div', { className: 'social-layer', attributes: { id: 'export-layer' } });
-  layer.hidden = sheet === null;
-  if (!sheet) {
-    return layer;
-  }
-  const builders = {
-    [EXPORT_SHEET.PREVIEW]: buildPreview,
-    [EXPORT_SHEET.FORMATS]: buildFormatsSheet,
-    [EXPORT_SHEET.FILES]: buildFilesPage,
-    [EXPORT_SHEET.SHARE]: buildShareSheet,
-  };
-  layer.className = sheet.kind === EXPORT_SHEET.PREVIEW ? 'social-layer is-full' : 'social-layer';
-  layer.append(builders[sheet.kind](sheet));
-  return layer;
-}
-
-/** P16-D to P16-F: the example of a file. The prototype makes no file. */
-function buildPreview(sheet) {
-  return buildElement('div', { className: 'export-preview' }, [
-    buildTitleBar({ title: sheet.title, backControl: EXPORT_CONTROL.SHEET_CLOSE }),
-    buildElement('div', { className: 'export-preview-file' }, [
-      buildElement('span', { className: 'export-preview-name', text: sheet.fileName }),
-      buildElement('span', { className: 'muted', text: sheet.formatTitle }),
-    ]),
-    buildElement('div', { className: 'export-preview-body' }, sheet.csv ? buildCsvPreview(sheet.csv) : [buildText(sheet.lines)]),
-  ]);
-}
-
-function buildText(lines) {
-  return buildElement('pre', { className: 'export-preview-text', text: lines.join('\n') });
-}
-
-function buildCsvPreview(csv) {
-  return [
-    buildElement('p', { className: 'export-preview-summary', text: csv.summary }),
-    buildElement('span', { className: 'export-label', text: csv.columnsTitle }),
-    buildElement('p', { className: 'export-preview-columns', text: csv.columns }),
-    buildElement('span', { className: 'export-label', text: csv.rowsTitle }),
-    ...csv.tables.map((table) =>
-      buildElement('table', { className: 'export-preview-table' }, [
-        buildElement('thead', {}, [buildElement('tr', {}, table.head.map((cell) => buildElement('th', { text: cell })))]),
-        buildElement('tbody', {}, table.rows.map((row) => buildElement('tr', {}, row.map((cell) => buildElement('td', { text: cell }))))),
-      ]),
-    ),
-    buildElement('span', { className: 'export-label', text: csv.textTitle }),
-    buildText(csv.textLines),
-  ];
-}
-
-/** The formats of the range "Selected hands" (the row "Format" of P16-B). */
-function buildFormatsSheet(sheet) {
-  return buildElement('div', { className: 'social-sheet', attributes: { role: 'dialog', 'aria-label': sheet.title } }, [
-    buildElement('div', { className: 'sheet-handle' }),
-    buildElement('div', { className: 'social-sheet-head' }, [buildElement('h2', { className: 'sheet-title', text: sheet.title })]),
-    buildElement('div', { className: 'export-formats' }, sheet.formats.map(buildFormatRow)),
-    buildButton(EXPORT_TEXT.DONE, { className: 'button button-accent button-block', data: { control: EXPORT_CONTROL.SHEET_CLOSE } }),
-  ]);
-}
-
-/** An example of the system file page: the player selects the place (M8-05-R2). It is not a page of the App. */
-function buildFilesPage(sheet) {
-  return buildElement('div', { className: 'social-sheet system-screen' }, [
-    buildSystemScreenMark(),
-    buildElement('div', { className: 'export-files-head' }, [
-      buildButton(EXPORT_TEXT.FILES_CANCEL, { className: 'link-button', data: { control: EXPORT_CONTROL.FILES_CANCEL } }),
-      buildElement('span', { className: 'sheet-title', text: sheet.title }),
-      buildButton(EXPORT_TEXT.FILES_SAVE, { className: 'link-button is-strong', data: { control: EXPORT_CONTROL.FILES_SAVE } }),
-    ]),
-    buildElement('div', { className: 'share-item' }, [
-      buildElement('div', { className: 'share-item-title', text: sheet.locationText }),
-      ...sheet.fileNames.map((name) => buildElement('div', { className: 'share-item-link', text: name })),
-    ]),
-  ]);
-}
-
-/** An example of the system share sheet with the files (M8-05-R3). A target closes it, and the App stays on P16. */
-function buildShareSheet(sheet) {
-  return buildElement('div', { className: 'social-sheet system-screen' }, [
-    buildSystemScreenMark(),
-    buildElement('div', { className: 'share-item' }, [
-      buildElement('div', { className: 'share-item-title', text: sheet.title }),
-      ...sheet.fileNames.map((name) => buildElement('div', { className: 'share-item-link', text: name })),
-    ]),
-    buildElement('div', { className: 'share-targets' }, sheet.targets.map((target) =>
-      buildButton(target, { className: 'share-target', data: { filesTarget: target } }))),
-  ]);
-}
-return Object.freeze({ EXPORT_BODY_ID, EXPORT_ROWS_ID, EXPORT_CONTROL, buildExportPage });
-})());
-
-// ---- js/pages/p16-data-export.js
-__builtModules.set("js/pages/p16-data-export.js", (() => {
-const { registerTap } = __builtModules.get("js/app-state.js");
-const { closeExportSheet, confirmSaveFiles, leaveExportPage, openFilesShare, openFormats, openPreview, saveToFiles, selectAllHands, selectRange, toggleFormat, toggleHand } = __builtModules.get("js/export-state.js");
-const { buildExportModel } = __builtModules.get("js/export-model.js");
-const { PAGE_ID } = __builtModules.get("js/page-map.js");
-const { onDataClick } = __builtModules.get("js/ui/dom.js");
-const { buildExportPage, EXPORT_BODY_ID, EXPORT_CONTROL, EXPORT_ROWS_ID } = __builtModules.get("js/ui/export-page-view.js");
-const { renderWhenChanged } = __builtModules.get("js/ui/part1-view.js");
-/**
- * The page P16 (Data export): the drafts P16-export-v2-1 to -3 of "Poker PRD
- * Part 3", section 5.3. The route has the ID of the tournament, for example
- * "#/P16/tournament-2026-11-28". It is not an on-site page: it has no status bar.
- *
- * Entries: "Export" on P03 (Tournament information) and on P09 (Hand list).
- *
- * Each tap on a control of the App is a user action. A tap on an example of a
- * system screen (the system file page, the system share sheet) is not a user
- * action of the App. The prototype saves no file and sends no data.
- */
-
-const SECTION_ID = 'screen-export';
-const SECTION_CLASS = 'screen screen-social screen-export';
-
-/** The controls of the App on P16. Each gets the state after the tap. */
-const APP_CONTROLS = Object.freeze({
-  [EXPORT_CONTROL.SELECT_ALL]: selectAllHands,
-  [EXPORT_CONTROL.FORMATS]: openFormats,
-  [EXPORT_CONTROL.SAVE]: saveToFiles,
-  [EXPORT_CONTROL.RETRY]: saveToFiles,
-  [EXPORT_CONTROL.SHARE]: openFilesShare,
-  [EXPORT_CONTROL.SHEET_CLOSE]: closeExportSheet,
-});
-
-/** The controls of the examples of the system screens. They are not user actions of the App. */
-const SYSTEM_CONTROLS = Object.freeze({
-  [EXPORT_CONTROL.FILES_SAVE]: confirmSaveFiles,
-  // "Cancel" of the system page: the App stays on P16 and makes no file (M8-05-R7).
-  [EXPORT_CONTROL.FILES_CANCEL]: closeExportSheet,
-  [EXPORT_CONTROL.SYSTEM_CLOSE]: closeExportSheet,
-});
-
-const P16_PAGE = Object.freeze({
-  id: PAGE_ID.EXPORT,
-  sectionId: SECTION_ID,
-
-  bind(context) {
-    const section = context.ensureSection(SECTION_ID, SECTION_CLASS);
-    const onTap = (transition) => context.safely((value) => tap(context, (state) => transition(state, value)));
-    onDataClick(section, 'control', context.safely((control) => handleControl(context, control)));
-    onDataClick(section, 'range', onTap(selectRange));
-    onDataClick(section, 'format', onTap(toggleFormat));
-    onDataClick(section, 'preview', onTap(openPreview));
-    onDataClick(section, 'hand', onTap((state, handNumber) => toggleHand(state, Number(handNumber))));
-    // A target of the example of the system share sheet closes it. The App stays on P16 (Part 3, notes of P16-G).
-    onDataClick(section, 'filesTarget', context.safely(() => context.commit(closeExportSheet(context.getState()))));
-  },
-
-  render(context, { isEntering }) {
-    const model = buildExportModel(context.getState());
-    if (!model) {
-      return;
-    }
-    const section = context.ensureSection(SECTION_ID, SECTION_CLASS);
-    const scrollTops = [EXPORT_BODY_ID, EXPORT_ROWS_ID].map((id) => scrollTopOf(section, id));
-    const previousRange = section.dataset.shownRange;
-    if (!renderWhenChanged(section, model, isEntering, buildExportPage)) {
-      return;
-    }
-    section.dataset.shownRange = model.range;
-    const isSameRange = !isEntering && previousRange === model.range;
-    setScrollTop(section, EXPORT_BODY_ID, isSameRange ? scrollTops[0] : 0);
-    const rows = section.querySelector(`#${EXPORT_ROWS_ID}`);
-    if (rows) {
-      rows.scrollTop = isSameRange ? scrollTops[1] : firstSelectedTop(rows);
-    }
-  },
-
-  /** The back control closes a panel first (export-state.js, leaveExportPage). */
-  back(state, nowMs) {
-    return leaveExportPage(state, nowMs);
-  },
-});
-
-function handleControl(context, control) {
-  if (control === EXPORT_CONTROL.BACK) {
-    context.goBackFromPage();
-    return;
-  }
-  if (SYSTEM_CONTROLS[control]) {
-    context.commit(SYSTEM_CONTROLS[control](context.getState(), context.now()));
-    return;
-  }
-  const transition = APP_CONTROLS[control];
-  if (transition) {
-    tap(context, transition);
-  }
-}
-
-/** Runs a transition after the tap counts as a user action. */
-function tap(context, transition) {
-  const nowMs = context.now();
-  context.commit(transition(registerTap(context.getState(), nowMs), nowMs));
-}
-
-/** When the list shows first with selected hands, it starts at the first selected row (the list of P16-B is scrolled). */
-function firstSelectedTop(rows) {
-  const row = rows.querySelector('.export-row[aria-checked="true"]');
-  // The list has "position: relative", so the offset of a row is from the top of the list.
-  return row ? row.offsetTop : 0;
-}
-
-function scrollTopOf(section, id) {
-  const element = section.querySelector(`#${id}`);
-  return element ? element.scrollTop : 0;
-}
-
-function setScrollTop(section, id, scrollTop) {
-  const element = section.querySelector(`#${id}`);
-  if (element) {
-    element.scrollTop = scrollTop;
-  }
-}
-return Object.freeze({ P16_PAGE });
-})());
-
 // ---- js/ui/shared-hand-view.js
 __builtModules.set("js/ui/shared-hand-view.js", (() => {
 const { SHARE_PAGE_TEXT } = __builtModules.get("js/share-labels.js");
@@ -46818,7 +45455,6 @@ const { P12_PAGE } = __builtModules.get("js/pages/p12-stage-review.js");
 const { P13_PAGE } = __builtModules.get("js/pages/p13-friends.js");
 const { P14_PAGE } = __builtModules.get("js/pages/p14-chat.js");
 const { P15_PAGE } = __builtModules.get("js/pages/p15-hand-card-share.js");
-const { P16_PAGE } = __builtModules.get("js/pages/p16-data-export.js");
 const { P17_PAGE } = __builtModules.get("js/pages/p17-share-page.js");
 const { P18_PAGE } = __builtModules.get("js/pages/p18-tournament-review.js");
 const { P19_PAGE } = __builtModules.get("js/pages/p19-result-card.js");
@@ -46833,11 +45469,14 @@ const { PLACEHOLDER_PAGE } = __builtModules.get("js/pages/placeholder-page.js");
  * has no section in index.html makes its section with context.ensureSection()
  * in bind(). shellBars gives { statusBar, tabBar }: false hides a bar that the
  * page map shows, for example P03 of an ended tournament.
+ *
+ * P16 is not in the product (card POKER-47). Its file p16-data-export.js stays
+ * in the folder, but this list does not import it.
  */
 
 const PAGES = Object.freeze([
   P01_PAGE, P02_PAGE, P03_PAGE, P04_PAGE, P05_PAGE, P06_PAGE, P07_PAGE, P08_PAGE, P09_PAGE, P10_PAGE, P11_PAGE, P12_PAGE,
-  P13_PAGE, P14_PAGE, P15_PAGE, P16_PAGE, P17_PAGE, P18_PAGE, P19_PAGE,
+  P13_PAGE, P14_PAGE, P15_PAGE, P17_PAGE, P18_PAGE, P19_PAGE,
 ]);
 
 /**
@@ -48247,7 +46886,7 @@ return Object.freeze({  });
           <h1 id="live-title" class="title-text"></h1>
           <span class="title-side"></span>
         </div>
-        <p id="live-offline" class="live-offline" role="status" hidden>No network. Records stay on this phone.</p>
+        <p id="live-offline" class="live-offline" role="status" hidden>No network. Records are saved on this phone and sync later.</p>
         <div class="live-upper">
           <div id="continuation-bar" class="continuation-bar" hidden>
             <div class="continuation-text">

@@ -6,15 +6,15 @@
  *
  * Entries: "+ New tournament" on P02 (P03-A), the card "In progress" and a row
  * of "Ended" on P02, and "End tournament" of the question "You are out of
- * chips" (P03-F). "Start tournament" opens P06. "Tournament review",
- * "Result card", and "Export" open the routes of P18, P19, and P16.
+ * chips" (P03-F). "Start tournament" opens P06. "Tournament review" and
+ * "Result card" open the routes of P18 and P19. The page has no "Export": the
+ * export is not in the product (card POKER-47).
  *
  * P03 of a tournament in progress shows the status bar. The new tournament,
  * the edit, and an ended tournament do not show it (drafts P03-A, P03-H, P03-C).
  * Each tap on a control is a user action. A key press in a box counts in its typed field.
  */
 import { goBack, navigateTo, registerKeyPress, registerTap } from '../app-state.js';
-import { createRoute } from '../navigation.js';
 import { PAGE_ID } from '../page-map.js';
 import { INFO_TEXT, numberInputText } from '../part1-labels.js';
 import { resultCardRoute, tournamentReviewRoute } from '../post-tournament-route.js';
@@ -35,9 +35,8 @@ const SECTION_ID = 'screen-tournament-info';
 const SECTION_CLASS = 'screen part1-page';
 const INPUT_IDS = Object.freeze(Object.values(INFO_INPUT_ID));
 
-/** The routes of the entries of an ended tournament and of "Export". "Export" opens P16 of this tournament. */
+/** The routes of the entries of an ended tournament. */
 const ENTRY_ROUTES = Object.freeze({
-  export: (tournament) => createRoute(PAGE_ID.EXPORT, tournament ? tournament.id : null),
   // P18 and P19 show the data of this tournament (M6-04-R1, M6-05-R1).
   review: (tournament) => (tournament ? tournamentReviewRoute(tournament.id) : null),
   'result-card': (tournament) => (tournament ? resultCardRoute(tournament.id) : null),

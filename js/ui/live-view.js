@@ -1,6 +1,6 @@
 /**
  * Shows the page P06 (On-site main screen). The shell shows the status bar (shell-view.js).
- * Layout: the drafts P06-live-main-v2-1 to -3 of "Poker PRD Part 2", section 4.4.
+ * Layout: the drafts P06-live-main-v2-1 to -4 of "Poker PRD Part 2", section 4.4.
  * Typed text goes into the page only as text.
  */
 import { CARD_KEYS } from '../card-keys.js';
@@ -21,6 +21,7 @@ import { buildElement, getElement, setText, setVisible } from './dom.js';
  */
 export function renderLiveScreen(tournament, { isNetworkOn, chipStripLines = null }) {
   setText(getElement('live-title'), tournament.name);
+  setText(getElement('live-offline'), LIVE_TEXT.OFFLINE);
   setVisible(getElement('live-offline'), !isNetworkOn);
   renderContinuationBar(tournament);
   renderBreakCards(tournament);

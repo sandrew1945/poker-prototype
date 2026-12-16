@@ -4,6 +4,8 @@
  * end, or stop the current test task (see session-plan.js).
  *
  * An event is { type, ...details }. A later card adds the events of its pages here.
+ *
+ * P16 (Data export) is not in the product (card POKER-47), so its events are not in this list.
  */
 
 export const APP_EVENT = Object.freeze({
@@ -77,10 +79,6 @@ export const APP_EVENT = Object.freeze({
   SYSTEM_SHARE_CLOSED: 'systemShareClosed',
   /** P15: the player left the page before a send or a system share (T14, T15). Details: handNumber, text (""). */
   SHARE_PAGE_LEFT: 'sharePageLeft',
-  /** P16: the save of the files completed (M8-05-R5). Details: range, formatsText, fileCount, text (the names of the files). */
-  EXPORT_SAVED: 'exportSaved',
-  /** P16: the player left the page before a save. Details: text (""). */
-  EXPORT_LEFT: 'exportLeft',
   /** P18: the AI summary of the tournament shows on the page (T16). Details: text. */
   TOURNAMENT_REVIEW_SHOWN: 'tournamentReviewShown',
   /** P18: the player left the page with the back control while the summary waits (T16, abandon). Details: text (""). */

@@ -1,6 +1,6 @@
 # poker-prototype
 
-A small web page for a test of the pages of the Poker APP. The prototype has all the pages P01 to P19 of the three PRD parts, and a test mode for all the tasks of the PRD.
+A small web page for a test of the pages of the Poker APP. The prototype has all the pages of the three PRD parts: P01 to P15 and P17 to P19. It also has a test mode for all the tasks of the PRD. P16 (Data export) is not in the product (card POKER-47), so it is not in the prototype (see "P16 is not in the product").
 
 The Human and 2 or 3 players use the prototype on a phone. The test measures the time and the user actions of the tasks. The project discards the prototype after the test.
 
@@ -10,11 +10,11 @@ The parent card POKER-24 gives the plan: 12 cards make the full prototype. The d
 
 The card POKER-25 made the base of the full prototype:
 
-- The page shell: one route for each page P01 to P19, the back control, the tab bar, and the status bar.
+- The page shell: one route for each page P01 to P19, the back control, the tab bar, and the status bar. The card POKER-53 removed the route of P16.
 - The sample data of the three PRD parts in one place, and five sample situations.
 - The status bar with the states SB-1, SB-2, SB-5, SB-6, SB-7, and SB-8 of the new drafts of Part 1.
 - The prototype tools: the home page, the state list, the conditions, and the results.
-- The general test mode. The card POKER-27 added three test tasks to the four test tasks of the card POKER-13. The card POKER-29 added four test tasks: three tasks T10 and the task T11. The card POKER-30 added two test tasks T01. The card POKER-31 added six test tasks of P04. The card POKER-32 added five test tasks of P05 and of the calibration bar. The card POKER-33 added two test tasks T12 and the task T13. The card POKER-34 added a friend request and a text message. The card POKER-35 added T14, T15, and the export of the records. The card POKER-36 added T16 and T17, and put the test tasks of "All tasks" in the order T01 to T17 (see "Test sets").
+- The general test mode. The card POKER-27 added three test tasks to the four test tasks of the card POKER-13. The card POKER-29 added four test tasks: three tasks T10 and the task T11. The card POKER-30 added two test tasks T01. The card POKER-31 added six test tasks of P04. The card POKER-32 added five test tasks of P05 and of the calibration bar. The card POKER-33 added two test tasks T12 and the task T13. The card POKER-34 added a friend request and a text message. The card POKER-35 added T14, T15, and the export of the records. The card POKER-36 added T16 and T17, and put the test tasks of "All tasks" in the order T01 to T17 (see "Test sets"). The card POKER-53 removed the export task.
 
 The card POKER-27 changed the pages P06 and P07 to the revised Part 2 and its new drafts (see "Pages P06 and P07"). Their text is in English.
 
@@ -32,9 +32,17 @@ The card POKER-33 added the pages P11 and P12, and the shared parts of the AI re
 
 The card POKER-34 added the pages P13 and P14, and the hand card as a shared part (see "Pages P13 and P14"). The prototype has no chat server and no second user: the friends, the requests, and the messages of the friends are sample data.
 
-The card POKER-35 added the pages P15, P16, and P17 (see "Pages P15, P16, and P17"). The prototype has no server, no real share, and no real file: it shows examples of the system screens.
+The card POKER-35 added the pages P15, P16, and P17 (see "Pages P15 and P17"). The card POKER-53 removed P16 (see "P16 is not in the product"). The prototype has no server, no real share, and no real file: it shows examples of the system screens.
 
-The card POKER-36 added the pages P18 and P19 after the tournament (see "Pages P18 and P19"), and completed the test of all tasks (see "Test procedure"). This was the last of the 12 cards of the parent card POKER-24. Each page P01 to P19 has its page now: no route shows the text "This page is not in the prototype yet." The section "Pages of the prototype" gives the list of all the pages and their limits.
+The card POKER-36 added the pages P18 and P19 after the tournament (see "Pages P18 and P19"), and completed the test of all tasks (see "Test procedure"). This was the last of the 12 cards of the parent card POKER-24. Each page P01 to P19 had its page then: no route shows the text "This page is not in the prototype yet." The section "Pages of the prototype" gives the list of all the pages and their limits.
+
+The card POKER-53 changed the prototype for the decision of the card POKER-47: the App has no export and no import of data, and it syncs the data to the account of the player when the network is available.
+
+- P16 (Data export) is not in the prototype: no route, no link, no state of the tool "State list", and no test task opens it (see "P16 is not in the product").
+- P03 and P09 have no control "Export".
+- With no network, P06 shows the new text "No network. Records are saved on this phone and sync later." (draft `P06-live-main-v2-4` of Part 2).
+- The 9 files of P16 stay in the repository, but the App does not use them (decision O4 of POKER-47).
+- The prototype has no data sync and no "Sync" or "Upload" control. The new states P01-G (data sync status) and P02-G (restore) of Part 1 are not in the prototype yet.
 
 The card POKER-26 made the start with no prerequisites (decision O1 of POKER-24, method 2):
 
@@ -92,8 +100,8 @@ Rules of the build:
 | `js/app.js` | The entry: it keeps the state, mirrors the trail of the pages in the browser history, and shows the current page |
 | `js/app-state.js` | The state transitions: navigation, free mode, test mode, P06, P07, and the interruption rules |
 | `js/navigation.js` | The routes (for example `#/P08/19`) and the trail of the pages |
-| `js/page-map.js` | The page map: the names of P01 to P19, the parent pages, the status bar, the tab bar, and the page relations |
-| `js/sample-data/` | The sample data of the three PRD parts. `records.js` has the records that the drafts do not give. `standard-records.js` has the standard records of the sample hands (P08). `export-files.js` has the sample texts of the three export formats (P16). |
+| `js/page-map.js` | The page map: the names of P01 to P15 and P17 to P19, the parent pages, the status bar, the tab bar, and the page relations. It has no P16. |
+| `js/sample-data/` | The sample data of the three PRD parts. `records.js` has the records that the drafts do not give. `standard-records.js` has the standard records of the sample hands (P08). `export-files.js` has the sample texts of the three export formats of P16. The App does not use it (see "P16 is not in the product"). |
 | `js/situations.js` | The five sample situations and the session copy of the sample data |
 | `js/structure.js` | The Levels, the breaks, the duration of each Level, and the clock times |
 | `js/clock.js` | The local clock: the countdown, the automatic change of the Level, "Next level" and its undo, and the result of a clock sync |
@@ -125,10 +133,10 @@ Rules of the build:
 | `js/share-view.js`, `js/share-state.js` | The page state of P15 (the selection, the friend, the panels, and the result strip on P08), the progress of a share link, and the transitions of the controls of P15 |
 | `js/share-model.js`, `js/share-labels.js` | The content of P15 and of the result strip on P08, and the English texts of P15 and P17 |
 | `js/shared-hand-model.js` | The content of P17: the shared hand, "Sharing has stopped", and the link preview in a chat application (P17-D) |
-| `js/export-data.js` | The facts of an export (M8-02 to M8-06): the records of a range, the missing fields, the fields to check, the rows of the list, and the names of the files |
-| `js/export-view.js`, `js/export-state.js` | The page state of P16 and the transitions of its controls |
-| `js/export-model.js`, `js/export-labels.js` | The content of P16 and its English texts |
-| `js/state-list-share.js` | The 27 states of P15, P16, and P17 for the tool "State list" |
+| `js/export-data.js` | The App does not use this file (card POKER-53). The facts of an export (M8-02 to M8-06): the records of a range, the missing fields, the fields to check, the rows of the list, and the names of the files |
+| `js/export-view.js`, `js/export-state.js` | The App does not use these files (card POKER-53). The page state of P16 and the transitions of its controls |
+| `js/export-model.js`, `js/export-labels.js` | The App does not use these files (card POKER-53). The content of P16 and its English texts |
+| `js/state-list-share.js` | The 19 states of P15 and P17 for the tool "State list" |
 | `js/tournament-facts.js` | The facts of a full ended tournament for P18 and P19: the counts, the coverage, the duration, the Levels played, the snapshots with their BB, the milestones, the last clock sync, the key hands, the unexplained difference, the chip trend, the important stages, and the basis of an AI result (the records at the time of the result) |
 | `js/post-tournament-ai.js` | The AI summary of P18 and the message of P19 of a tournament ("tournamentSummary", "postMessage"): the request, the saved result, the change of the records, and the rating |
 | `js/post-tournament-route.js` | The routes of P18 and P19 (for example `#/P18/tournament-2026-11-28` and `#/P18/tournament-2026-11-28__review-1`), the ended tournament of a route, and the page state of P18 for a listed state |
@@ -144,7 +152,7 @@ Rules of the build:
 | `js/state-list-social.js` | The 26 states of P13 and P14 for the tool "State list" |
 | `js/status-bar.js` | The content of the status bar and of the bars below it |
 | `js/conditions.js` | The simulated conditions, for example "Network" |
-| `js/state-list.js` | The states of the tool "State list": the status bar, P06, and P07. It also adds the states of `js/state-list-tournaments.js` (P01, P02, P03), of `js/state-list-clock.js` (P04), of `js/state-list-table.js` (P05), of `js/state-list-hand-detail.js` (P08), of `js/state-list-hands-chips.js` (P09, P10, and the save-failed notice), of `js/state-list-ai.js` (P11, P12), of `js/state-list-social.js` (P13, P14), of `js/state-list-share.js` (P15, P16, P17), and of `js/state-list-post.js` (P18, P19). |
+| `js/state-list.js` | The states of the tool "State list": the status bar, P06, and P07. It also adds the states of `js/state-list-tournaments.js` (P01, P02, P03), of `js/state-list-clock.js` (P04), of `js/state-list-table.js` (P05), of `js/state-list-hand-detail.js` (P08), of `js/state-list-hands-chips.js` (P09, P10, and the save-failed notice), of `js/state-list-ai.js` (P11, P12), of `js/state-list-social.js` (P13, P14), of `js/state-list-share.js` (P15, P17), and of `js/state-list-post.js` (P18, P19). |
 | `js/session-plan.js` | The test tasks and the test sets |
 | `js/app-events.js` | The events that the pages report |
 | `js/measurement.js`, `js/results.js` | The measurement and the result rows |
@@ -167,9 +175,9 @@ Rules of the build:
 | `js/part1-views.js`, `js/part1-labels.js` | The page states of P01, P02, and P03, and their English texts and formats |
 | `js/state-list-tournaments.js` | The 21 states of P01, P02, and P03 for the tool "State list" |
 | `js/storage.js` | The browser storage. If the browser does not keep a value, the value stays in memory until the page closes. |
-| `js/pages/` | The App pages. One file for each page, and `index.js` with the list of the pages. `social-sheets.js` connects the panels that P13 and P14 share. |
+| `js/pages/` | The App pages. One file for each page, and `index.js` with the list of the pages. `social-sheets.js` connects the panels that P13 and P14 share. The list does not have `p16-data-export.js`. |
 | `js/tools/` | The pages of the prototype tools |
-| `js/ui/` | The code that shows the parts of the pages. `key-press.js` gives the keys that act at the touch start. `notice-view.js` gives the notice with the mark "!". `part1-view.js` gives the parts that P01, P02, and P03 share. `clock-page-view.js` and `structure-page-view.js` show P04. `table-page-view.js` shows P05, and `press-hold.js` gives the press and hold on a seat. `ai-result-view.js` gives the parts that each AI result shares. `hand-review-view.js` shows P11, and `stage-review-view.js` shows P12. `friends-page-view.js` shows P13, `chat-page-view.js` shows P14, `social-sheets-view.js` gives their panels, and `hand-card-view.js` gives the hand card. `share-page-view.js` shows P15, `share-strip-view.js` the result strip on P08, `export-page-view.js` P16, and `shared-hand-view.js` P17. `tournament-review-view.js` shows P18, `result-card-view.js` shows P19, and `post-tournament-view.js` gives their chip curve (an SVG line chart), their key hands, and their AI part. |
+| `js/ui/` | The code that shows the parts of the pages. `key-press.js` gives the keys that act at the touch start. `notice-view.js` gives the notice with the mark "!". `part1-view.js` gives the parts that P01, P02, and P03 share. `clock-page-view.js` and `structure-page-view.js` show P04. `table-page-view.js` shows P05, and `press-hold.js` gives the press and hold on a seat. `ai-result-view.js` gives the parts that each AI result shares. `hand-review-view.js` shows P11, and `stage-review-view.js` shows P12. `friends-page-view.js` shows P13, `chat-page-view.js` shows P14, `social-sheets-view.js` gives their panels, and `hand-card-view.js` gives the hand card. `share-page-view.js` shows P15, `share-strip-view.js` the result strip on P08, and `shared-hand-view.js` P17. The App does not use `export-page-view.js` (P16). `tournament-review-view.js` shows P18, `result-card-view.js` shows P19, and `post-tournament-view.js` gives their chip curve (an SVG line chart), their key hands, and their AI part. |
 | `tools/build.js` | The build command |
 | `tools/single-file-build.js` | The build: it joins the page, the styles, and the modules into one HTML file |
 | `package/poker-prototype.html` | The one HTML file. The build makes it. Do not change it by hand. |
@@ -182,7 +190,7 @@ Rules of the build:
 ### Add a page, a state, a test task, or a condition
 
 - Page: add a file in `js/pages/` and one line in `js/pages/index.js`. The page makes its section with `context.ensureSection()`. A page can hide the status bar or the tab bar in a state with `shellBars()`, for example P03 of an ended tournament.
-- State of the state list: add one entry in `STATE_LIST` of `js/state-list.js`. A state of P01, P02, or P03 can have `accountView`, `tournamentListView`, or `tournamentInfoView` (`js/part1-views.js`). A state of P07 also has `draft`: the input of the page (`LISTED_DRAFT_KIND`). A state of P08 can have `detail`: the panel or the dialog (`js/hand-detail-view.js`). A state of P09 can have `handList` (the segment), and a state of P10 can have `chipsInput` (the input) and `chipNotice` (the notice after "Save snapshot"). A state of P04 can have `clockView` (`js/clock-view.js`). A state of P05 can have `tableView` (`js/table-view.js`). A state of P12 can have `stageView` (`js/stage-view.js`). A state of P13 or P14 can have `socialView` (`js/social-view.js`). A state of P15 can have `shareView` (`js/share-view.js`), and a state of P16 `exportView` (`js/export-view.js`). A state of P18 can have `postView`: the part of the page at the top when it opens (P18-C). A data change can set a field (`{ path, value }`), add an item to a list (`{ path, insertAt, value }`), or remove one (`{ path, removeAt }`).
+- State of the state list: add one entry in `STATE_LIST` of `js/state-list.js`. A state of P01, P02, or P03 can have `accountView`, `tournamentListView`, or `tournamentInfoView` (`js/part1-views.js`). A state of P07 also has `draft`: the input of the page (`LISTED_DRAFT_KIND`). A state of P08 can have `detail`: the panel or the dialog (`js/hand-detail-view.js`). A state of P09 can have `handList` (the segment), and a state of P10 can have `chipsInput` (the input) and `chipNotice` (the notice after "Save snapshot"). A state of P04 can have `clockView` (`js/clock-view.js`). A state of P05 can have `tableView` (`js/table-view.js`). A state of P12 can have `stageView` (`js/stage-view.js`). A state of P13 or P14 can have `socialView` (`js/social-view.js`). A state of P15 can have `shareView` (`js/share-view.js`). A state of P18 can have `postView`: the part of the page at the top when it opens (P18-C). A data change can set a field (`{ path, value }`), add an item to a list (`{ path, insertAt, value }`), or remove one (`{ path, removeAt }`).
 - AI result: use the shared parts of `js/ai-request.js`, `js/ai-result-labels.js`, and `js/ui/ai-result-view.js`. Keep the requests in the tournament, and advance them in `tickAppState()` of `js/app-state.js`, as P11, P12, P18, and P19 do.
 - Test task: add one entry in `TEST_TASKS` of `js/session-plan.js`. If the page reports a new event, add it in `js/app-events.js` and call `reportEvent()` from the page. A test task can have `startHandList`: the segment that P09 showed last at the start of the task. It can also have `startChanges`: data changes of its sample situation, with the form of the tool "State list".
 - Condition: add one entry in `CONDITIONS` of `js/conditions.js`.
@@ -252,7 +260,7 @@ Do this test one time on a Windows 10 or Windows 11 computer, with a user that h
 
 ## Pages of the prototype
 
-The prototype has all the pages P01 to P19 of the page map (section 8 of the main page "Poker PRD"). Each page section of this file gives the full limits. The table gives the most important limits.
+The prototype has all the pages of the page map (section 8 of the main page "Poker PRD"): P01 to P15 and P17 to P19. P16 is not in the product (card POKER-47). Each page section of this file gives the full limits. The table gives the most important limits.
 
 | Page | Name | Section | Main limits of the prototype |
 |---|---|---|---|
@@ -270,15 +278,14 @@ The prototype has all the pages P01 to P19 of the page map (section 8 of the mai
 | P12 | Stage review | "Pages P11 and P12" | No AI service. An earlier review shows the data of now. |
 | P13 | Friends | "Pages P13 and P14" | No chat server and no second user. |
 | P14 | Chat | "Pages P13 and P14" | Nobody answers. A card that waits for the parse stays in the queue. |
-| P15 | Hand card and share | "Pages P15, P16, and P17" | No server: a card goes to no one, and a link is not on the Internet. |
-| P16 | Data export | "Pages P15, P16, and P17" | No file: the previews are fixed sample texts. |
-| P17 | Read-only share page | "Pages P15, P16, and P17" | A route of the one HTML file, not a web page on a host. |
+| P15 | Hand card and share | "Pages P15 and P17" | No server: a card goes to no one, and a link is not on the Internet. |
+| P17 | Read-only share page | "Pages P15 and P17" | A route of the one HTML file, not a web page on a host. |
 | P18 | Tournament review | "Pages P18 and P19" | No AI service. Only the sample tournament has a sample summary. |
 | P19 | Result card and message | "Pages P18 and P19" | No AI service. Only the sample tournament has a sample message. |
 
 ## Pages P06 and P07
 
-The pages use the revised "Poker PRD Part 2" and its new drafts `P06-live-main-v2-1` to `-3` and `P07-hand-input-v2-1` to `-4`. The text of the pages comes from the tables of the texts below the drafts.
+The pages use the revised "Poker PRD Part 2" and its new drafts `P06-live-main-v2-1` to `-4` and `P07-hand-input-v2-1` to `-4`. The draft `P06-live-main-v2-4` (card POKER-49) replaces the frame P06-F of `-2`. The text of the pages comes from the tables of the texts below the drafts.
 
 ### P06 On-site main screen
 
@@ -289,7 +296,8 @@ The pages use the revised "Poker PRD Part 2" and its new drafts `P06-live-main-v
 - "+ Add cards" shows the card keys: the 13 ranks, "s", "o", and the delete key. Each key saves the cards at once, for example "72o f". The card keys close at a tap on a different control.
 - The lower half has "Chips", "Hands", and "Stage review". Then "Skip" at the left and the wide control "Fold". Then "Record hand" at the bottom.
 - During a break, the cards "To complete" ("Complete") and "Last snapshot" ("Record chips") show first.
-- With the condition "Network: Off", the page shows the line "No network. Records stay on this phone." A hand that the player saved shows the mark "To parse".
+- With the condition "Network: Off", the page shows the line "No network. Records are saved on this phone and sync later." (P06-F; card POKER-49). The line is not a dialog. On a narrow phone, it uses two lines. A hand that the player saved shows the mark "To parse".
+- The prototype has no data sync. The line does not go away when a record syncs: it goes when the condition "Network" is "On".
 
 ### P07 Hand input
 
@@ -373,7 +381,7 @@ The pages use the revised "Poker PRD Part 2" and its new drafts `P09-hand-list-v
 - A hand is a record with a text. A one-tap fold has no text. A hand has no missing items when it is not a Draft and its completion did not stop ("Stop completing").
 - "All" shows all records, the newest first. "To complete" shows all Drafts, the important Drafts first (M4-10-R1, R2). A row of the queue also shows the missing items.
 - The marks of a row are "Added later", "Important", "Draft", "To parse", and "To calibrate". A row has no completeness level and no verification state.
-- A tap on a row opens P08. "Export" opens P16 of the tournament.
+- A tap on a row opens P08. P09 has no "Export": the export is not in the product (card POKER-47).
 - "Add a past hand" opens P07 for a past hand after the newest record. "Save" shows P09 with the new row. A past hand has the next free number, the marks "Added later" and "Draft", and the Level and the blinds of the record before it. Its position and its chips are not known.
 - "Add a past hand" is not available when the tournament has no record, because a past hand goes after a record.
 - "Delete" on P08 removes the record and shows P09 with the new statistics.
@@ -445,7 +453,8 @@ The pages use the revised "Poker PRD Part 1" and its new drafts `P01-account-v2-
 - "Edit" and the row "Starting chips" open the edit (P03-H): name, date, starting chips, and currency. The list of the currencies has USD, EUR, and CNY. A change of the currency does not convert the amounts.
 - A row of a Buy-in opens the panel P03-D: "Delete this Buy-in" (no confirmation) and "Save". "+ Add a Buy-in" opens the same panel with no delete key. A new Buy-in has the time of the save.
 - "End tournament" opens P03-F: the prize, the result ("No final table" is the default), "Skip", and "End tournament". An empty prize is "not recorded", the same as "Skip". The rows "Prize" and "Result" open the same fields later, with "Save". During the tournament, the panel has only the prize.
-- An ended tournament has "Tournament review" (route of P18), "Result card" (route of P19), "Open again", "Export" (P16 of this tournament), and the link "Delete tournament".
+- A tournament in progress has "End tournament" and "Delete tournament". An ended tournament has "Tournament review" (route of P18), "Result card" (route of P19), "Open again", and the link "Delete tournament".
+- P03 has no "Export": the export is not in the product (card POKER-47). The draft `P03-tournament-info-v2-1` still shows it. In the prototype, "Delete tournament" (in progress) and "Open again" (ended) are alone in their row and use the full width.
 - "Open again" sets the tournament in progress. Its data do not change. If a different tournament is in progress, the App shows "Only one tournament can be in progress." and nothing changes.
 - "Delete tournament" shows the confirmation P03-G with the number of recorded hands. "Delete" removes the tournament and shows P02 with the new list and the new summary.
 - The question "You are out of chips" after a bust (P03-E) is the question of P10-G. Its close control says "Close this window to undo the bust." When the tournament has no Buy-in, "Re-buy" asks for the amount (P03-I): "Skip" closes the question, and "Save" adds the Buy-in. "End tournament" opens P03-F. In this card, P03-E and P03-I open only from the tool "State list". The card for P05 connects them to "Bust" on the Hero seat.
@@ -672,14 +681,14 @@ The prototype has no chat server and no second user. The friends, the friend req
 - The prototype has no second user: no new message, no new request, and no answer arrive. The unread counts and the time of a message of a friend are sample data.
 - The texts of the drafts show "MP2" on the cards of P14. The prototype shows "MP" for UTG+1 to UTG+3, as P08 and the status bar do (decisions.md, POKER-16, P1-C17).
 - A hand card that waits for the parse stays "Queued": the prototype has no parse.
-- The sample cards of the chats show all fields; the card of hand 19 in P14-C hides "Tournament name and date". A card that the player sends from P15 shows only the shown fields (see "Pages P15, P16, and P17").
+- The sample cards of the chats show all fields; the card of hand 19 in P14-C hides "Tournament name and date". A card that the player sends from P15 shows only the shown fields (see "Pages P15 and P17").
 - The situation "New player" has no friends. A new account and the sample sign-in "Jay" start with an empty friend list.
 - The hand cards of the sample chats are copies of the records of the situation "In progress". In the situation "Before the start", the tournament has no records, so "View full record" of an own card shows "Record deleted".
 - A system notification (P13-P), the settings of the phone, and the share sheet are examples. The prototype sends no notification and opens no system page.
 
-## Pages P15, P16, and P17
+## Pages P15 and P17
 
-The pages use the revised "Poker PRD Part 3" and its new drafts `P15-card-share-v2-1` to `-5`, `P16-export-v2-1` to `-3`, and `P17-share-page-v2-1` and `-2`. The text of the pages comes from the tables of the texts below the drafts.
+The pages use the revised "Poker PRD Part 3" and its new drafts `P15-card-share-v2-1` to `-5` and `P17-share-page-v2-1` and `-2`. The text of the pages comes from the tables of the texts below the drafts.
 
 The prototype has no server. It makes no real share link, saves no file, and puts no page on an Internet host. The system share sheet, the system file page, and the chat application of P17-D are examples with the mark "System screen (example)". A tap on an example of a system screen is not a user action of the App.
 
@@ -700,20 +709,6 @@ The prototype has no server. It makes no real share link, saves no file, and put
 - With the condition "Network: Off", "System share" is not available, and a card to a friend waits in the queue (P15-I).
 - A hand that waits for the parse shows "Parsing…" (P15-E). Its card waits in the chat.
 
-### P16 Data export
-
-- Entries: "Export" on P09 and on P03. The route has the ID of the tournament, for example `#/P16/tournament-2026-11-28`. P16 has no status bar.
-- "Full tournament" (P16-A) shows the summary: the number of records and chip snapshots, "Missing fields", and "Fields to check" (M8-02-R6). A one-tap fold with no cards and a Draft have missing fields. An action with two readings and the context of a past hand are fields to check. The page does not show the words of an AI inference.
-- The formats are TXT, JSON, and CSV. TXT and JSON are selected when the page opens, as the draft P16-A shows. Each format has "Preview" (P3-Q35).
-- "Selected hands" (P16-B) shows the records, the newest first, with check boxes, "Draft", and "Added later", and "Select all". Only the list scrolls. The row "Format" opens the formats in a panel.
-- With no selected hand or no format, "Save to Files" and "System share" are not available (P16-C).
-- "Preview" shows the sample text of the draft (P16-D, P16-E, P16-F) with the name of the file of the range. The prototype does not make the text from the records.
-- "Save to Files" shows the example of the system file page. "Save" there shows the names of the files and the place (P16-G). "Cancel" stays on P16 and makes no file.
-- With the condition "Phone storage: Full", the save fails. The page shows the reason and "Retry" (P16-H).
-- "System share" shows the example of the system share sheet with the files. A target closes it, and the App stays on P16.
-- The name of a file has the date of the tournament and the range, for example `2026-11-28_full-tournament.txt`, `2026-11-28_3-hands.json`, or `2026-11-28_hand-19.csv` for one hand.
-- The export needs no network and changes no data.
-
 ### P17 Read-only share page
 
 - P17 is a browser page, not a page of the App. In the prototype it is a route of the one HTML file: `#/P17/<ID of the link>`. It has no status bar, no tab bar, and no control of the App. A strip of the prototype tools gives "Back".
@@ -724,23 +719,39 @@ The prototype has no server. It makes no real share link, saves no file, and put
 - In a window of 720 pixels or wider, the page uses the full width and the layout of the desktop browser (P17-C).
 - P17-D (link preview in a chat application) opens only from the tool "State list". A tap on the preview opens the link.
 
-### Sample data of P15, P16, and P17
+### Sample data of P15 and P17
 
 - Hand 19 and Mika come from the card POKER-22. The sample share link of hand 19 is `share.example/h/7Fq2x9`, made at 16:21.
 - Mika and Leo88 got hand cards in the sample chats. Mika is the friend of the last card.
 - P15-D and P17-C use hand 10 of P08-M, as Part 3 says. The draft P15-D shows "Check" on the flop and the turn, but P08-M of Part 2 has bets. The prototype uses the record of P08-M. P17-C hides "Tournament name and date" and "Hero stack and BB depth", and shows "My nickname".
-- The states of P16 add the past hand #28 after #12, as P09-D does. Then the summary gives the numbers of the draft: 28 records, 4 chip snapshots, 19 records with missing fields, and 2 records with fields to check.
-- The list of P16-B shows the sample records. In the prototype, #17, #15, and #13 are one-tap folds, not the hands of the draft.
 - A new link of a system share has a random ID of 6 letters and digits. The time of the link is the time of the phone.
 
-### Limits of P15, P16, and P17
+### Limits of P15 and P17
 
-- The prototype has no server and no second user. A card goes to no one, a link is not on the Internet, and nobody opens it. The prototype saves no file.
+- The prototype has no server and no second user. A card goes to no one, a link is not on the Internet, and nobody opens it.
 - The sample records have no notes. The switch "Notes" changes nothing on the card.
 - A card that waits for the parse stays in the queue, because the prototype has no parse. Its note also stays in the queue. If the player cancels the card, the note waits only for the network.
 - P17 is not a web page on a host, so it does not ask the search engines to leave it out (M7-06-R7).
 - The examples of the system screens are not the real screens of iOS or Android.
-- The previews of the export are fixed sample texts. They do not change with the range or the records.
+
+## P16 is not in the product
+
+The App has no export and no import of data (card POKER-47, decision O2). Thus the page P16 (Data export) and the control "Export" on P03 and P09 are not in the prototype. The card POKER-53 removed them:
+
+- The page map has no P16. The address `#/P16/<tournament ID>` is not a route: the prototype stays on the current page.
+- P03 and P09 have no "Export". The tool "State list" has no state P16-A to P16-H.
+- "All tasks" has no export task. The App has no events of P16.
+- The state of the prototype has no page state of P16. The state version is 13. A state of an earlier version is not used: the prototype starts at its home page. The results of earlier test sessions stay.
+
+The 9 files of P16 stay in the repository (decision O4 of POKER-47). No module of the App imports them. Thus the build does not put them into the one HTML file:
+
+- `js/export-data.js`, `js/export-labels.js`, `js/export-model.js`, `js/export-state.js`, and `js/export-view.js`
+- `js/pages/p16-data-export.js` and `js/ui/export-page-view.js`
+- `js/sample-data/export-files.js`
+- `tests/export-page.test.js`: its tests are skipped with the reason "P16 is not in the product (POKER-47)".
+
+The styles of P16 stay in `css/style.css`. No element of the App uses them.
+
 
 ## Pages P18 and P19
 
@@ -835,7 +846,7 @@ A test set shows on the home page when the prototype has its test tasks.
 
 | Set | PRD tasks | Shows now |
 |---|---|---|
-| All tasks | T01 to T17, then each test task with an ID of the prototype | Yes: 34 test tasks |
+| All tasks | T01 to T17, then each test task with an ID of the prototype | Yes: 33 test tasks |
 | Path 1 | T01, T02, T05, T09 | Yes: T01 with the default values, T02, T05, and T09 with example hand 1 |
 | Path 2 | T08, T09 | Yes: T08 and T09 with example hand 1 |
 | Path 3 | T02, T04 | Yes: T02 and T04 with "Next level" |
@@ -845,7 +856,7 @@ A path has only the test tasks of section 4.3 of Part 2: T09 with example hand 1
 
 "All tasks" has a test task for each PRD task T01 to T17, in the order of the task numbers. The automatic change of the Level (T04) has no test task. The test tasks with an ID of the prototype come after T17.
 
-The 34 test tasks:
+The 33 test tasks:
 
 | No. | Test task | Flow | User actions / typed fields / key presses | Time limit |
 |---|---|---|---|---|
@@ -882,7 +893,6 @@ The 34 test tasks:
 | 31 | M7-01-nickname (ID of the prototype): add a friend by nickname | On P02 of the situation "Ended": the tab "Friends", "+ Add friend", type `Nina_P`, "Find", "Send friend request" (M7-01-A1). | 5 / 1 / 6 | None |
 | 32 | M7-02-message (ID of the prototype): send a text message | In progress, on P13: the row of Mika, type `I was afraid of a better king.`, "Send" (M7-02-A1). | 3 / 1 / 30 | None |
 | 33 | T08-cards (ID of the prototype): record a fold and add the hole cards | Tap "Fold", tap "+ Add cards", press 7, 2, o (M4-04-A9). | 3 / 1 / 3 | None |
-| 34 | M8-02-export (ID of the prototype): export the records | On P09: "Export", JSON (to clear it, so only TXT stays), "Save to Files". "Save" of the example of the system file page ends the task (M8-05-A1). | 3 / 0 / 0 | None |
 
 - The tasks T05 to T07 have the numbers of section 7.2 of Part 1, with the values of its acceptance examples. They have no time limit.
 - The tasks T01 to T04 and M2-10-sheet have the numbers of sections 7.2 and 3.10 of Part 1. A tap in a box to type is not a user action: the typed field is the user action. Part 1 gives no number of key presses.
@@ -891,12 +901,12 @@ The 34 test tasks:
 - The preparation of T10 from the continuation bar is not measured. The time and the counts start at the tap on "Continue".
 - The tasks T12 and T13 have the numbers of section 5.2 of Part 3. They have no time limit. The time of the simulated wait of the prototype is a part of the task time.
 - The tasks T14 and T15 have the numbers of section 5.2 of Part 3 (M7-04-A1, M7-05-A1). Hand 19 is over (it has a showdown), so the question "Is this hand over?" does not show. T14 has the time limit of 30 seconds (D8, M7-04-R12). T15 has no time limit. The tap on a target of the example of the system share sheet is not a user action of the App. The time of the progress "Making the image and the link…" is a part of the task time.
-- Part 3 gives no task number for the export (card POKER-35). It has an ID of the prototype, so it comes after T17 in "All tasks". It has no time limit. The draft P16-A shows TXT and JSON as selected when P16 opens: to export only TXT, the player clears JSON. The tap on "Save" of the example of the system file page is not a user action of the App. The results show the names of the files.
+- The card POKER-35 added the export task "M8-02-export". The card POKER-53 removed it, because the export is not in the product (card POKER-47). The results of an earlier session can still show it.
 - Part 3 gives no task number and no numbers for a friend request and a text message (card POKER-34). They have IDs of the prototype, so they come after T17 in "All tasks". They have no time limit. The tap on the tab "Friends" is a user action. The results show "Message to Mika (30 characters)": the results keep no text of a chat (M7-02-R12).
 - T10 in place: at the start of the task, "To complete" is the segment that P09 showed last. Thus "Hands" opens "To complete", and the player taps the Draft #26 in the queue. Part 2 (section 4.3) gives 1 more tap when the player changes the segment.
 - The tasks T10 from the last records, from the continuation bar, and in place have the numbers of section 4.3 of Part 2.
 - The tasks T16 and T17 have the numbers of section 5.2 of Part 3 (M6-04-A4, M6-07-A1): they start on P03 of the ended tournament. They are tasks after the tournament, with no time limit. The time of the simulated wait of the prototype is a part of the task time. The results show "AI summary of 2026-11-28 MTT NLH" and "Message of 2026-11-28 MTT NLH".
-- Order of "All tasks" (card POKER-36): the test tasks of T01 to T17 in the order of the task numbers, then the test tasks with an ID of the prototype (M2-10-sheet, M7-01-nickname, M7-02-message, T08-cards, and M8-02-export).
+- Order of "All tasks" (card POKER-36): the test tasks of T01 to T17 in the order of the task numbers, then the test tasks with an ID of the prototype (M2-10-sheet, M7-01-nickname, M7-02-message, and T08-cards).
 
 Each test task starts with a new copy of the data of its sample situation.
 
@@ -923,8 +933,8 @@ Do one practice session before the measured session:
 
 - The time of a task starts when the start page shows (T08 and T08-cards), at the first user action (T01 to T07, M2-10-sheet, T09, T11, and each T10 task that starts on P06 with a tap), or at the tap on "Continue" (T10 from the continuation bar).
 - The time of the friend request and of the text message starts at the first user action. It stops at "Send friend request" (P13) or at "Send" (P14).
-- The time of T14 starts at the tap on "Share" on P08. It stops at the tap on "Send to Mika" on P15. The time of T15 starts at the tap on "Share" and stops at the tap on a target of the example of the system share sheet. The time of the export starts at "Export" on P09 and stops at "Save" of the example of the system file page.
-- If the player leaves P15 before a send or a system share, T14 and T15 get the result "stopped". If the player closes the example of the system share sheet with no share, T15 gets the result "stopped" (Part 3, section 5.2, G1). If the player leaves P16 before the save, the export task gets the result "stopped".
+- The time of T14 starts at the tap on "Share" on P08. It stops at the tap on "Send to Mika" on P15. The time of T15 starts at the tap on "Share" and stops at the tap on a target of the example of the system share sheet.
+- If the player leaves P15 before a send or a system share, T14 and T15 get the result "stopped". If the player closes the example of the system share sheet with no share, T15 gets the result "stopped" (Part 3, section 5.2, G1).
 - The time stops at the end of the task: "Start tournament" on P03-A (T01), "Confirm and start timer" or "Next level" on P04 (T02 to T04), "Use this structure" (M2-10-sheet), "Done" on P05 (T05), a table event on P05 (T06), a calibration on P05 or in the bar SB-5 (T07), a record on P06, the complete hole cards of the card keys (T08-cards), "Save" on P07, a value of "+ Result" on P08 (T10 in place), or "Save snapshot" on P10 (T11).
 - If the player leaves P04 with the back control before the end, a task of P04 gets the result "stopped".
 - If the player leaves P05 with the back control or "Set up later" before the end, a task of P05 gets the result "stopped".
