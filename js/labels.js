@@ -1,7 +1,11 @@
 /**
  * The English text of the pages P06 and P07. The text comes from the tables of
- * the texts below the new drafts P06-live-main-v2-1 to -3 and
+ * the texts below the new drafts P06-live-main-v2-1 to -4 and
  * P07-hand-input-v2-1 to -4 ("Poker PRD Part 2", section 4.4). All functions are pure.
+ *
+ * The text with no network is the text of P06-F in the draft P06-live-main-v2-4
+ * (card POKER-49): the App saves each record on the phone first, and syncs the
+ * data to the account later (card POKER-47, D2).
  */
 import { formatChipsWithBigBlinds } from './amount.js';
 import { shortPositionName } from './positions.js';
@@ -12,7 +16,7 @@ import { RECORD_KIND, upcomingLevel } from './tournament.js';
 export const LIVE_TEXT = Object.freeze({
   LAST_RECORDS: 'Last records',
   NO_RECORDS: 'No records yet',
-  OFFLINE: 'No network. Records stay on this phone.',
+  OFFLINE: 'No network. Records are saved on this phone and sync later.',
   DRAFT: 'Draft',
   TO_PARSE: 'To parse',
   IMPORTANT: 'Important',

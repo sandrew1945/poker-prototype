@@ -201,22 +201,28 @@ function prizeText(tournament) {
   return tournament.prize === null ? INFO_TEXT.NOT_RECORDED : moneyText(tournament.currency, tournament.prize);
 }
 
-/** A tournament in progress: "End tournament", "Export", and "Delete tournament" (P03-B). */
+/**
+ * A tournament in progress: "End tournament" and "Delete tournament" (P03-B). The control "Export" is not in the
+ * product (card POKER-47), so "Delete tournament" is alone in its row.
+ */
 function buildActiveActions() {
   return {
     main: [{ control: 'end', label: INFO_TEXT.END_TOURNAMENT, isMain: true }],
-    pairs: [[{ control: 'export', label: INFO_TEXT.EXPORT }, { control: 'delete', label: INFO_TEXT.DELETE_TOURNAMENT }]],
+    pairs: [[{ control: 'delete', label: INFO_TEXT.DELETE_TOURNAMENT }]],
     link: null,
   };
 }
 
-/** An ended tournament: the entries to P18 and P19, "Open again", "Export", and the delete (P03-C, M1-01-R16). */
+/**
+ * An ended tournament: the entries to P18 and P19, "Open again", and the delete (P03-C, M1-01-R16). The control
+ * "Export" is not in the product (card POKER-47), so "Open again" is alone in its row.
+ */
 function buildEndedActions() {
   return {
     main: [],
     pairs: [
       [{ control: 'review', label: INFO_TEXT.TOURNAMENT_REVIEW, isMain: true }, { control: 'result-card', label: INFO_TEXT.RESULT_CARD }],
-      [{ control: 'open-again', label: INFO_TEXT.OPEN_AGAIN }, { control: 'export', label: INFO_TEXT.EXPORT }],
+      [{ control: 'open-again', label: INFO_TEXT.OPEN_AGAIN }],
     ],
     link: { control: 'delete', label: INFO_TEXT.DELETE_TOURNAMENT },
   };

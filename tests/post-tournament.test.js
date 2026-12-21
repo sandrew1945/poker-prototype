@@ -102,10 +102,12 @@ describe('P18 and P19: entries and routes (M6-04-R1, M6-05-R1, page relations)',
 
   test('each entry of the page relations of P03, P18, and P19 opens its page in the situation "Ended"', () => {
     const state = onPage(createRoute('P03', ENDED_ID));
-    const routes = [tournamentReviewRoute(ENDED_ID), resultCardRoute(ENDED_ID), createRoute('P16', ENDED_ID), createRoute('P08', 89)];
+    const routes = [tournamentReviewRoute(ENDED_ID), resultCardRoute(ENDED_ID), createRoute('P08', 89)];
     for (const route of routes) {
       assert.equal(isRouteAvailable(state, route), true, route.page);
     }
+    // P16 is not in the product (card POKER-47): its route does not show.
+    assert.equal(isRouteAvailable(state, createRoute('P16', ENDED_ID)), false);
   });
 });
 

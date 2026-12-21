@@ -270,14 +270,17 @@ describe('P03: a tournament in progress and an ended tournament', () => {
     assert.deepEqual(model.buyIns.rows.map((row) => `${row.label}: ${row.value}`), ['Buy-in 1 · 14:02: USD 500', 'Buy-in 2 · 16:10: USD 500']);
     assert.deepEqual(model.financial.map((cell) => cell.value), ['USD 1,000', 'Not recorded', 'Unknown']);
     assert.deepEqual(model.actions.main.map((action) => action.label), ['End tournament']);
-    assert.deepEqual(model.actions.pairs.flat().map((action) => action.label), ['Export', 'Delete tournament']);
+    // The control "Export" is not in the product (card POKER-47): "Delete tournament" is alone in its row.
+    assert.deepEqual(model.actions.pairs.map((pair) => pair.map((action) => action.label)), [['Delete tournament']]);
   });
 
   test('P03-C: the result and the entries to P18 and P19 show only for an ended tournament (M1-01-R16)', () => {
     const model = infoModel(onSample(SITUATION_ID.ENDED));
     assert.equal(model.basicRows.at(-1).value, 'Final table');
     assert.deepEqual(model.financial.map((cell) => cell.value), ['USD 1,000', 'USD 2,400', 'USD +1,400']);
-    assert.deepEqual(model.actions.pairs.flat().map((action) => action.label), ['Tournament review', 'Result card', 'Open again', 'Export']);
+    assert.deepEqual(model.actions.pairs.map((pair) => pair.map((action) => action.label)), [
+      ['Tournament review', 'Result card'], ['Open again'],
+    ]);
     assert.equal(model.actions.link.label, 'Delete tournament');
   });
 

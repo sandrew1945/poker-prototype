@@ -3103,6 +3103,11 @@ button.card:active {
   min-height: 46px;
 }
 
+/* A control that is alone in its row uses the full width, for example "Delete tournament" of P03-B (card POKER-53). */
+.info-pair > .button:only-child {
+  grid-column: 1 / -1;
+}
+
 .info-delete-link {
   display: block;
   margin: 12px auto 0;

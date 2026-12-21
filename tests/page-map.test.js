@@ -6,11 +6,13 @@ import {
 } from '../js/page-map.js';
 
 describe('page map (section 8 of the main page)', () => {
-  test('has the 19 pages P01 to P19 with English names', () => {
+  test('has the 18 pages P01 to P15 and P17 to P19 with English names: P16 is not in the product (POKER-47)', () => {
     assert.deepEqual(
       APP_PAGES.map((page) => page.id),
-      Array.from({ length: 19 }, (_, index) => `P${String(index + 1).padStart(2, '0')}`),
+      Array.from({ length: 19 }, (_, index) => `P${String(index + 1).padStart(2, '0')}`).filter((pageId) => pageId !== 'P16'),
     );
+    assert.equal(isAppPageId('P16'), false);
+    assert.equal(isKnownPageId('P16'), false);
     assert.equal(pageName('P06'), 'On-site main screen');
     assert.equal(pageName('P07'), 'Hand input');
     assert.equal(pageName('home'), 'Prototype home');
@@ -54,7 +56,7 @@ describe('page map (section 8 of the main page)', () => {
 
   test('an ended tournament leads from P03 to P18 and P19', () => {
     const ended = availableLinks('P03', { hasTournament: true, isTournamentInProgress: false });
-    assert.deepEqual(ended.map((link) => link.to), ['P16', 'P18', 'P19']);
+    assert.deepEqual(ended.map((link) => link.to), ['P18', 'P19']);
     assert.throws(() => findAppPage('P99'), RangeError);
   });
 });
