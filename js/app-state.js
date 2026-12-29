@@ -34,7 +34,7 @@
  * the measurement rules of the card POKER-13.
  */
 import { isAiRequestPending } from './ai-request.js';
-import { APP_EVENT, createAppEvent, DRAFT_SOURCE, oneTapResultText } from './app-events.js';
+import { APP_EVENT, createAppEvent, DRAFT_SOURCE, FOLD_RESULT_TEXT } from './app-events.js';
 import { applyCardKey, isCompleteHoleCards } from './card-keys.js';
 import { deliverQueuedMessages, findFriend, findMessage, hasDeliverableMessages } from './chat.js';
 import { createChipsInput, enterChipsInput, isValidChipNotice, isValidChipsInput } from './chips-view.js';
@@ -59,11 +59,13 @@ import {
 import { createDetailView, isValidDetailView } from './hand-detail-view.js';
 import { HAND_LIST_SEGMENT, handListViewOf, isValidHandListView } from './hand-list-model.js';
 import { findStandardRecord, missingItemsOf } from './hand-record.js';
+import { handNumberOf } from './hand-numbers.js';
 import { advanceHandReviews, handReviewOf, isValidHandReviews } from './hand-review.js';
 import { findAppPage, isAppPageId, isToolPageId, PAGE_ID, TOOL_PAGE_ID } from './page-map.js';
 import { advancePostResultsOfData, isPostResultPending, isValidPostResults, postResultOf, POST_RESULT_KIND } from './post-tournament-ai.js';
 import { endedTournamentOf, isValidPostView, postViewOf, readPostTournamentParam } from './post-tournament-route.js';
 import { isValidPartOneViews, listedPartOneViews, withPartOneViewsClosed } from './part1-views.js';
+import { parsedRecord } from './record-facts.js';
 import { buildTaskRow, TASK_RESULT } from './results.js';
 import { findTestSet, findTestTask, matchesExpected, testTasksOfSet } from './session-plan.js';
 import { activeTournament, createSessionData, findSituation, isKnownSituation } from './situations.js';
@@ -77,18 +79,21 @@ import {
 import { isValidStageView, stageViewOf, withSheetClosed } from './stage-view.js';
 import { applyChanges, LISTED_DRAFT_KIND } from './state-list.js';
 import {
-  buildHandContext, clearContinuation, findRecord, foldRecordText, pastHandContext, RECORD_KIND, recordOneTap,
-  saveNewHand, savePastHand, setCardKeysOpen, setFoldCards, undoLastOneTap, updateHand,
+  buildHandContext, clearContinuation, findRecord, foldRecordText, pastHandContext, RECORD_KIND, recordFold,
+  saveNewHand, savePastHand, setCardKeysOpen, setFoldCards, undoLastFold, updateHand,
 } from './tournament.js';
+import { TAG_ID, tagsOf, toggleTag } from './tags.js';
 import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
 
 /**
+ * Version 14 (card POKER-65): a record has a fixed internal number and tags, the balance is not a stored value, and
+ * there is no "Skip".
  * Version 13 (card POKER-53): P16 is not in the product (card POKER-47), so the state has no page state "exportView",
  * and no route of P16. A state of version 12 is not used: the prototype starts at its home page.
  * Version 12 (card POKER-36): the facts of the ended tournament and the AI results of P18 and P19, the page state
  * "postView" of P18, and the sample references of the key hands (sample-data/sample-refs.js).
  */
-export const STATE_VERSION = 13;
+export const STATE_VERSION = 14;
 
 export const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
@@ -177,7 +182,7 @@ export function navigateTo(state, route) {
     return { ...opened, chipsInput: enterChipsInput(opened.chipsInput) };
   }
   if (route.page === PAGE_ID.HAND_LIST) {
-    return { ...opened, handList: { ...handListViewOf(opened.handList), focusHandNumber: null } };
+    return { ...opened, handList: { ...handListViewOf(opened.handList), focusRecordId: null } };
   }
   return opened;
 }
@@ -205,7 +210,7 @@ export function selectHandListSegment(state, segment) {
   if (!Object.values(HAND_LIST_SEGMENT).includes(segment)) {
     return state;
   }
-  return { ...state, handList: { segment, focusHandNumber: null } };
+  return { ...state, handList: { segment, focusRecordId: null } };
 }
 
 /**
@@ -274,8 +279,8 @@ export function isRouteAvailable(state, route) {
   if (route.page === PAGE_ID.AI_HAND_REVIEW) {
     // P11 opens from "AI review" of P08, which starts the request (M6-01-R1, R9).
     const { tournament } = state.data;
-    const handNumber = Number(route.param);
-    return Boolean(tournament) && findRecord(tournament, handNumber) !== null && handReviewOf(tournament, handNumber) !== null;
+    const recordId = Number(route.param);
+    return Boolean(tournament) && findRecord(tournament, recordId) !== null && handReviewOf(tournament, recordId) !== null;
   }
   if (route.page === PAGE_ID.STAGE_REVIEW) {
     const { tournament } = state.data;
@@ -433,8 +438,8 @@ export function openListedState(listedState) {
 /**
  * Makes the input of P07 for a listed state.
  * @param {object} tournament - the tournament of the listed state
- * @param {{ kind: string, time: string, text?: string, handNumber?: number, afterHandNumber?: number,
- *   isImportant?: boolean, usesSystemKeyboard?: boolean, isPickerOpen?: boolean, hasSaveFailed?: boolean }} spec
+ * @param {{ kind: string, time: string, text?: string, recordId?: number, afterRecordId?: number,
+ *   tags?: string[], usesSystemKeyboard?: boolean, isPickerOpen?: boolean, hasSaveFailed?: boolean }} spec
  *   the input; hasSaveFailed shows the notice of a save that failed (SF-1)
  * @returns {object} the draft
  * @throws {RangeError} if the kind is not known or the record does not exist
@@ -445,7 +450,7 @@ export function createListedDraft(tournament, spec) {
   return {
     ...draft,
     ...createEntry(text),
-    isImportant: Boolean(spec.isImportant),
+    tags: tagsOf(spec),
     usesSystemKeyboard: Boolean(spec.usesSystemKeyboard),
     hasSaveFailed: Boolean(spec.hasSaveFailed),
   };
@@ -456,19 +461,19 @@ function listedDraftBase(tournament, spec) {
     return newHandDraft(tournament, spec.time);
   }
   if (spec.kind === LISTED_DRAFT_KIND.RECORD) {
-    return recordDraft(requireRecord(tournament, spec.handNumber));
+    return recordDraft(requireRecord(tournament, spec.recordId));
   }
   if (spec.kind === LISTED_DRAFT_KIND.PAST_HAND) {
-    const after = spec.afterHandNumber ? requireRecord(tournament, spec.afterHandNumber) : tournament.records.at(-1);
+    const after = spec.afterRecordId ? requireRecord(tournament, spec.afterRecordId) : tournament.records.at(-1);
     return pastHandDraft(tournament, after, spec.time, Boolean(spec.isPickerOpen));
   }
   throw new RangeError(`Unknown kind of a listed draft "${spec.kind}".`);
 }
 
-function requireRecord(tournament, handNumber) {
-  const record = findRecord(tournament, handNumber);
+function requireRecord(tournament, recordId) {
+  const record = findRecord(tournament, recordId);
   if (!record) {
-    throw new RangeError(`No record has the number ${handNumber}.`);
+    throw new RangeError(`No record has the internal number ${recordId}.`);
   }
   return record;
 }
@@ -704,36 +709,35 @@ export function sessionSnapshot(state) {
 // ---- P06: on-site main screen ----------------------------------------------
 
 /**
- * Records a fold or a skip with one tap (P06), and reports the event.
+ * Records a fold with no input with one tap (P06, "Fold"), and reports the event. The hand is "not recorded".
  * @param {object} state - the state
- * @param {string} kind - RECORD_KIND.FOLD or RECORD_KIND.SKIP
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
  */
-export function tapOneTapButton(state, kind, nowMs) {
-  const tournament = recordOneTap(state.data.tournament, kind, clockTimeText(nowMs));
-  const event = createAppEvent(APP_EVENT.ONE_TAP_RECORDED, { kind, text: oneTapResultText(kind) });
+export function tapFold(state, nowMs) {
+  const tournament = recordFold(state.data.tournament, { time: clockTimeText(nowMs) });
+  const event = createAppEvent(APP_EVENT.ONE_TAP_RECORDED, { kind: RECORD_KIND.FOLD, text: FOLD_RESULT_TEXT });
   // The result strip of the new record takes the place of the strip of a snapshot.
   return reportEvent({ ...withTournament(state, tournament), chipNotice: null }, event, nowMs);
 }
 
 /**
- * Deletes the last one-tap record ("Undo").
+ * Deletes the last fold ("Undo").
  * @param {object} state - the state
  * @returns {object} the new state
  */
-export function undoOneTap(state) {
-  return withTournament(state, undoLastOneTap(state.data.tournament));
+export function undoFold(state) {
+  return withTournament(state, undoLastFold(state.data.tournament));
 }
 
 /**
- * Opens or closes the card keys after a one-tap fold ("+ Add cards", P06-C18).
+ * Opens or closes the card keys after a fold with no input ("+ Add cards", P06-C18).
  * @param {object} state - the state
  * @returns {object} the new state
  */
 export function toggleCardKeys(state) {
   const { tournament } = state.data;
-  return withTournament(state, setCardKeysOpen(tournament, tournament.cardKeysHandNumber === null));
+  return withTournament(state, setCardKeysOpen(tournament, tournament.cardKeysRecordId === null));
 }
 
 /**
@@ -757,8 +761,8 @@ export function closeCardKeys(state) {
  */
 export function pressCardKey(state, keyId, nowMs) {
   const { tournament } = state.data;
-  const handNumber = tournament.cardKeysHandNumber;
-  const record = handNumber === null ? null : findRecord(tournament, handNumber);
+  const recordId = tournament.cardKeysRecordId;
+  const record = recordId === null ? null : findRecord(tournament, recordId);
   if (!record) {
     return state;
   }
@@ -767,7 +771,7 @@ export function pressCardKey(state, keyId, nowMs) {
   if (!isCompleteHoleCards(holeCards)) {
     return pressed;
   }
-  const event = createAppEvent(APP_EVENT.FOLD_CARDS_ADDED, { handNumber, text: foldRecordText(holeCards) });
+  const event = createAppEvent(APP_EVENT.FOLD_CARDS_ADDED, { recordId, text: foldRecordText(holeCards) });
   return reportEvent(pressed, event, nowMs);
 }
 
@@ -789,27 +793,27 @@ export function openNewDraft(state, nowMs) {
  * @returns {object} the new state
  */
 export function openContinuationDraft(state, nowMs) {
-  const handNumber = state.data.tournament.continuationHandNumber;
-  return handNumber === null ? state : openRecordDraft(state, handNumber, DRAFT_SOURCE.CONTINUATION_BAR, nowMs);
+  const recordId = state.data.tournament.continuationRecordId;
+  return recordId === null ? state : openRecordDraft(state, recordId, DRAFT_SOURCE.CONTINUATION_BAR, nowMs);
 }
 
 /**
  * A tap on a row of the last records (P06-C9, M4-04-R12): a Draft opens P07
  * with its text and the caret at the end. A different record opens P08.
  * @param {object} state - the state
- * @param {number} handNumber - the number of the record
+ * @param {number} recordId - the internal number of the record
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
  */
-export function openLastRecord(state, handNumber, nowMs) {
-  const record = findRecord(state.data.tournament, handNumber);
+export function openLastRecord(state, recordId, nowMs) {
+  const record = findRecord(state.data.tournament, recordId);
   if (!record) {
     return state;
   }
   if (isOpenableDraft(record)) {
-    return openRecordDraft(state, handNumber, DRAFT_SOURCE.LAST_RECORDS, nowMs);
+    return openRecordDraft(state, recordId, DRAFT_SOURCE.LAST_RECORDS, nowMs);
   }
-  return navigateTo(state, createRoute(PAGE_ID.HAND_DETAIL, handNumber));
+  return navigateTo(state, createRoute(PAGE_ID.HAND_DETAIL, recordId));
 }
 
 /**
@@ -831,15 +835,15 @@ export function openPastHandDraft(state, nowMs) {
 
 /**
  * Opens P07 from P08 with the text of a record: "Complete" or "Edit text"
- * (M4-10-R6, M4-03-R10). The caret is at the end. A one-tap fold or skip opens
+ * (M4-10-R6, M4-03-R10). The caret is at the end. A hand that is not recorded opens
  * with an empty box (M4-10-R14). After "Save", P07 goes back to P08.
  * @param {object} state - the state
- * @param {number} handNumber - the number of the record
+ * @param {number} recordId - the internal number of the record
  * @returns {object} the new state; the same state if P07 cannot show, for example after the end of the tournament
  */
-export function openRecordInput(state, handNumber) {
+export function openRecordInput(state, recordId) {
   const tournament = activeTournament(state.data);
-  const record = tournament ? findRecord(tournament, handNumber) : null;
+  const record = tournament ? findRecord(tournament, recordId) : null;
   if (!record) {
     return state;
   }
@@ -890,12 +894,12 @@ export function syncDraftText(state, text, caret) {
 }
 
 /**
- * Sets or removes the mark "Important" of the hand (P07-C3).
+ * Sets or removes the gold star "Key hand" of the hand (P07-C3).
  * @param {object} state - the state
  * @returns {object} the new state
  */
-export function toggleImportant(state) {
-  return state.draft ? { ...state, draft: { ...state.draft, isImportant: !state.draft.isImportant } } : state;
+export function toggleKeyHand(state) {
+  return state.draft ? { ...state, draft: { ...state.draft, tags: toggleTag(state.draft.tags, TAG_ID.KEY_HAND) } } : state;
 }
 
 /**
@@ -928,16 +932,16 @@ export function togglePastHandPicker(state) {
  * Puts the past hand after a different record (P07-J, M4-10-R15). One tap
  * completes the selection. The Level and the blinds come from that record (M4-10-R16).
  * @param {object} state - the state
- * @param {number} handNumber - the number of the selected record
+ * @param {number} recordId - the internal number of the selected record
  * @returns {object} the new state; the same state if the input is not a past hand
  */
-export function selectPastHandAnchor(state, handNumber) {
+export function selectPastHandAnchor(state, recordId) {
   const { draft } = state;
-  const record = draft && draft.pastHand ? findRecord(state.data.tournament, handNumber) : null;
+  const record = draft && draft.pastHand ? findRecord(state.data.tournament, recordId) : null;
   if (!record) {
     return state;
   }
-  const pastHand = { afterHandNumber: handNumber, isPickerOpen: false };
+  const pastHand = { afterRecordId: recordId, isPickerOpen: false };
   return { ...state, draft: { ...draft, pastHand, context: pastHandContext(record, draft.context.time) } };
 }
 
@@ -960,8 +964,8 @@ export function saveDraft(state, nowMs) {
   }
   const text = textForSave(draft.text);
   const saved = withTournament({ ...state, draft: null }, storeDraft(state.data.tournament, draft, text, true));
-  const shown = draft.pastHand ? showHandListAfterPastHand(saved, draft.handNumber) : leaveHandInput(saved);
-  return reportEvent(shown, createAppEvent(APP_EVENT.HAND_SAVED, { handNumber: draft.handNumber, text }), nowMs);
+  const shown = draft.pastHand ? showHandListAfterPastHand(saved, draft.recordId) : leaveHandInput(saved);
+  return reportEvent(shown, createAppEvent(APP_EVENT.HAND_SAVED, { recordId: draft.recordId, text }), nowMs);
 }
 
 /**
@@ -981,7 +985,8 @@ export function leaveDraft(state, nowMs) {
 /**
  * Keeps the time-based parts of the state current (the shell calls it at each
  * change and each second): the local clock of the tournament in progress
- * (M2-07, M2-08: the countdown and the automatic change of the Level), and the
+ * (M2-07, M2-08: the countdown and the automatic change of the Level), the
+ * parse of the hands that wait for the network (M4-03, M5-05-R6), and the
  * simulated readings of P04. It is not a user action.
  * @param {object} state - the state
  * @param {number} nowMs - the present time
@@ -991,7 +996,7 @@ export function tickAppState(state, nowMs) {
   const tournament = activeTournament(state.data);
   const kept = tournament ? keepClockCurrent(tournament, nowMs) : null;
   const withClock = kept && kept !== tournament ? withTournament(state, kept) : state;
-  const withAi = deliverChatMessages(reportShownAiResult(advanceAiResults(withClock, nowMs), nowMs));
+  const withAi = deliverChatMessages(reportShownAiResult(advanceAiResults(withParsedHands(withClock), nowMs), nowMs));
   const withShare = advanceShareProgress(withAi, nowMs);
   if (!withShare.clockView) {
     return withShare;
@@ -1066,13 +1071,13 @@ function reportShownAiResult(state, nowMs) {
   const route = currentRoute(state.trail);
   const { tournament } = state.data;
   if (route.page === PAGE_ID.AI_HAND_REVIEW) {
-    const handNumber = Number(route.param);
-    const entry = handReviewOf(tournament, handNumber);
+    const recordId = Number(route.param);
+    const entry = handReviewOf(tournament, recordId);
     if (!entry || !entry.review) {
       return state;
     }
-    const text = `AI review of hand ${handNumber}`;
-    return reportEvent(state, createAppEvent(APP_EVENT.AI_REVIEW_SHOWN, { handNumber, text }), nowMs);
+    const text = `AI review of hand ${handNumberOf(tournament, recordId)}`;
+    return reportEvent(state, createAppEvent(APP_EVENT.AI_REVIEW_SHOWN, { recordId, text }), nowMs);
   }
   if (route.page === PAGE_ID.STAGE_REVIEW && route.param === null) {
     const { selection } = stageViewOf(state.stageView);
@@ -1223,10 +1228,10 @@ export function isStorageFull(state) {
 }
 
 function isValidDraft(draft) {
-  if (!isObject(draft) || typeof draft.text !== 'string' || !isObject(draft.context) || !Array.isArray(draft.history)) {
+  if (!isObject(draft) || typeof draft.text !== 'string' || !isObject(draft.context) || !Array.isArray(draft.history) || !Array.isArray(draft.tags)) {
     return false;
   }
-  return draft.pastHand === null || (isObject(draft.pastHand) && Number.isInteger(draft.pastHand.afterHandNumber));
+  return draft.pastHand === null || (isObject(draft.pastHand) && Number.isInteger(draft.pastHand.afterRecordId));
 }
 
 function isValidTest(test, data) {
@@ -1243,13 +1248,27 @@ function withTournament(state, tournament) {
   return { ...state, data: { ...state.data, tournament } };
 }
 
+/**
+ * With a network, each hand that waits for the parse gets the standard record of the sample data (record-facts.js). A
+ * text that the sample data do not have keeps the mark "To parse".
+ */
+function withParsedHands(state) {
+  const tournament = state.data ? state.data.tournament : null;
+  if (!tournament || !Array.isArray(tournament.records) || !isNetworkOn(state.conditions)) {
+    return state;
+  }
+  const records = tournament.records.map(parsedRecord);
+  const hasNewParse = records.some((record, index) => record !== tournament.records[index]);
+  return hasNewParse ? withTournament(state, { ...tournament, records }) : state;
+}
+
 function withMeasurement(state, measurement) {
   return { ...state, test: { ...state.test, measurement } };
 }
 
 function withCardKeysClosed(state) {
   const tournament = state.data ? state.data.tournament : null;
-  if (!tournament || tournament.cardKeysHandNumber === null || tournament.cardKeysHandNumber === undefined) {
+  if (!tournament || tournament.cardKeysRecordId === null || tournament.cardKeysRecordId === undefined) {
     return state;
   }
   return withTournament(state, setCardKeysOpen(tournament, false));
@@ -1263,10 +1282,10 @@ function isOpenableDraft(record) {
 function newHandDraft(tournament, time) {
   return {
     ...createEntry(),
-    handNumber: tournament.nextHandNumber,
+    recordId: tournament.currentRecordId,
     context: buildHandContext(tournament, time),
-    isImportant: false,
-    continuesHandNumber: null,
+    tags: [],
+    continuesRecordId: null,
     usesSystemKeyboard: false,
     pastHand: null,
   };
@@ -1276,10 +1295,10 @@ function newHandDraft(tournament, time) {
 function recordDraft(record) {
   return {
     ...createEntry(record.text),
-    handNumber: record.handNumber,
+    recordId: record.id,
     context: record.context,
-    isImportant: record.isImportant,
-    continuesHandNumber: record.handNumber,
+    tags: tagsOf(record),
+    continuesRecordId: record.id,
     usesSystemKeyboard: false,
     pastHand: null,
   };
@@ -1288,12 +1307,12 @@ function recordDraft(record) {
 function pastHandDraft(tournament, recordBefore, time, isPickerOpen) {
   return {
     ...createEntry(),
-    handNumber: tournament.nextHandNumber,
+    recordId: tournament.nextRecordId,
     context: pastHandContext(recordBefore, time),
-    isImportant: false,
-    continuesHandNumber: null,
+    tags: [],
+    continuesRecordId: null,
     usesSystemKeyboard: false,
-    pastHand: { afterHandNumber: recordBefore.handNumber, isPickerOpen },
+    pastHand: { afterRecordId: recordBefore.id, isPickerOpen },
   };
 }
 
@@ -1301,29 +1320,29 @@ function pastHandDraft(tournament, recordBefore, time, isPickerOpen) {
  * Opens P07 for a Draft and reports the event DRAFT_OPENED. The continuation
  * bar of this Draft goes away (Part 2, section 4.3).
  */
-function openRecordDraft(state, handNumber, source, nowMs) {
+function openRecordDraft(state, recordId, source, nowMs) {
   const { tournament } = state.data;
-  const record = findRecord(tournament, handNumber);
+  const record = findRecord(tournament, recordId);
   if (!record || !isOpenableDraft(record)) {
     return state;
   }
-  const shown = tournament.continuationHandNumber === handNumber ? clearContinuation(tournament) : tournament;
+  const shown = tournament.continuationRecordId === recordId ? clearContinuation(tournament) : tournament;
   const opened = navigateTo(withTournament({ ...state, draft: recordDraft(record) }, shown), HAND_INPUT_ROUTE);
-  return reportEvent(opened, createAppEvent(APP_EVENT.DRAFT_OPENED, { handNumber, source }), nowMs);
+  return reportEvent(opened, createAppEvent(APP_EVENT.DRAFT_OPENED, { recordId, source }), nowMs);
 }
 
 /** Puts the input into the tournament: with "Save" (isSave) or as a Draft. */
 function storeDraft(tournament, draft, text, isSave) {
-  const { isImportant } = draft;
-  if (draft.continuesHandNumber !== null) {
-    return updateHand(tournament, draft.continuesHandNumber, { text, isImportant, isSave });
+  const { tags } = draft;
+  if (draft.continuesRecordId !== null) {
+    return updateHand(tournament, draft.continuesRecordId, { text, tags, isSave });
   }
   if (draft.pastHand) {
-    const { afterHandNumber } = draft.pastHand;
+    const { afterRecordId } = draft.pastHand;
     const marks = isSave ? pastHandMarks(text) : { isDraft: true, isToParse: false };
-    return savePastHand(tournament, { text, isImportant, afterHandNumber, ...marks, time: draft.context.time });
+    return savePastHand(tournament, { text, tags, afterRecordId, ...marks, time: draft.context.time });
   }
-  return saveNewHand(tournament, { text, isImportant, context: draft.context, isDraft: !isSave });
+  return saveNewHand(tournament, { text, tags, context: draft.context, isDraft: !isSave });
 }
 
 /**
@@ -1349,9 +1368,9 @@ function leaveHandInput(state) {
  * After the save of a past hand, the App shows P09 in the place of P07 (M4-10-R15).
  * The list shows the new row (draft P09-D).
  */
-function showHandListAfterPastHand(state, handNumber) {
+function showHandListAfterPastHand(state, recordId) {
   const trail = currentRoute(state.trail).page === PAGE_ID.HAND_INPUT ? popRoute(state.trail) : state.trail;
-  const handList = { ...handListViewOf(state.handList), focusHandNumber: handNumber };
+  const handList = { ...handListViewOf(state.handList), focusRecordId: recordId };
   return { ...state, handList, trail: pushRoute(trail, HAND_LIST_ROUTE) };
 }
 

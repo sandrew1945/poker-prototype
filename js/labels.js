@@ -11,7 +11,10 @@ import { formatChipsWithBigBlinds } from './amount.js';
 import { shortPositionName } from './positions.js';
 import { formatBlinds } from './status-bar.js';
 import { clockTimeText, findLevel } from './structure.js';
-import { RECORD_KIND, upcomingLevel } from './tournament.js';
+import { notRecordedText } from './hand-status-labels.js';
+import { balanceOf } from './chip-balance.js';
+import { tagLabelsOf } from './tags.js';
+import { isNotRecorded, RECORD_KIND, upcomingLevel } from './tournament.js';
 
 export const LIVE_TEXT = Object.freeze({
   LAST_RECORDS: 'Last records',
@@ -19,7 +22,6 @@ export const LIVE_TEXT = Object.freeze({
   OFFLINE: 'No network. Records are saved on this phone and sync later.',
   DRAFT: 'Draft',
   TO_PARSE: 'To parse',
-  IMPORTANT: 'Important',
   HANDS: 'Hands',
 });
 
@@ -29,9 +31,8 @@ export const SAVE_FAILED_TEXT = Object.freeze({
   LINES: Object.freeze(['Your text is still here. Make space on the phone. Then tap Save again.']),
 });
 
-const FOLD_UNKNOWN_CARDS_TEXT = 'Fold (cards unknown)';
-const ONE_TAP_RESULT_TEXTS = Object.freeze({ [RECORD_KIND.FOLD]: 'Fold', [RECORD_KIND.SKIP]: 'Skip' });
 const PARSE_WAITS_TEXT = 'Parse waits for the network.';
+const PENDING_TEXT = 'Pending';
 const PAST_HAND_TITLE = 'Past hand';
 const SEPARATOR = ' · ';
 const TO_CALIBRATE_MARK = ' ?';
@@ -49,15 +50,16 @@ export { clockTimeText };
  * The parts of a context: Level, blinds, position, and chips. An unknown value
  * shows as "unknown" (M4-08-R4). The chips show the BB number (M5-02-R11).
  * @param {{ level: string | null, blinds: object | null, heroPosition: string | null,
- *   isPositionToCalibrate?: boolean, chips: number | null }} context - the context
+ *   isPositionToCalibrate?: boolean }} context - the context
+ * @param {number | null} chips - the start chips of the hand (chip-balance.js), or null if they are not known
  * @returns {string[]} for example ["L5", "200/400/400", "CO", "24,000 (60BB)"]
  */
-export function contextParts(context) {
+export function contextParts(context, chips) {
   return [
     context.level ?? UNKNOWN.LEVEL,
     context.blinds ? formatBlinds(context.blinds) : UNKNOWN.BLINDS,
     positionText(context.heroPosition, Boolean(context.isPositionToCalibrate)),
-    chipsText(context.chips, context.blinds ? context.blinds.bigBlind : null),
+    chipsText(chips, context.blinds ? context.blinds.bigBlind : null),
   ];
 }
 
@@ -73,33 +75,36 @@ export function nextHandTitleText(handNumber) {
 /**
  * The context of the next hand on P06 (P06-C7, M4-08-R8). When the Level is
  * not known, the card has no part for the blinds (draft P06-D). The context
- * bar of P07 keeps "Blinds unknown" (draft P07-H).
+ * bar of P07 keeps "Blinds unknown" (draft P07-H). While a hand is pending, the chips are the last confirmed chips
+ * with the mark "Pending" (P2-Q40).
  * @param {object} tournament - the tournament
- * @returns {string} for example "L5 · 200/400/400 · CO · 24,000 (60BB)"
+ * @returns {string} for example "L5 · 200/400/400 · CO · 24,400 (61BB)"
  */
 export function nextHandContextText(tournament) {
   const context = {
     ...upcomingLevel(tournament),
     heroPosition: tournament.heroPosition,
     isPositionToCalibrate: Boolean(tournament.table && tournament.table.isPositionToCalibrate),
-    chips: tournament.chips,
   };
-  const parts = contextParts(context);
-  return (context.level === null ? parts.filter((part) => part !== UNKNOWN.BLINDS) : parts).join(SEPARATOR);
+  const balance = balanceOf(tournament);
+  const parts = contextParts(context, balance.chips);
+  const known = context.level === null ? parts.filter((part) => part !== UNKNOWN.BLINDS) : parts;
+  return [...known, ...(balance.isPending ? [PENDING_TEXT] : [])].join(SEPARATOR);
 }
 
 /**
  * The context bar of P07 (P07-C4).
  * @param {object} context - the context of the hand
- * @returns {string} for example "16:17 · L5 · 200/400/400 · CO · 24,000 (60BB)"
+ * @param {number | null} chips - the start chips of the hand, or null if they are not known
+ * @returns {string} for example "16:17 · L5 · 200/400/400 · CO · 24,400 (61BB)"
  */
-export function handContextText(context) {
-  return [context.time, ...contextParts(context)].join(SEPARATOR);
+export function handContextText(context, chips) {
+  return [context.time, ...contextParts(context, chips)].join(SEPARATOR);
 }
 
 /**
  * The context bar of P07 for a past hand (P07-I, M4-10-R15).
- * @param {number} afterHandNumber - the record that the past hand goes after
+ * @param {number} afterHandNumber - the display number of the record that the past hand goes after
  * @returns {string} for example "Past hand · after hand 27"
  */
 export function pastHandContextText(afterHandNumber) {
@@ -108,46 +113,42 @@ export function pastHandContextText(afterHandNumber) {
 
 /**
  * The counts of the session on P06 (P06-C8).
- * @param {{ recorded: number, skipped: number, pending: number }} counts - the counts
- * @returns {string} for example "Recorded 23 · Skipped 4 · To complete 3"
+ * @param {{ recorded: number, notRecorded: number, toComplete: number }} counts - the counts (countHands)
+ * @returns {string} for example "Recorded 9 · Not recorded 18 · To complete 2"
  */
 export function countsText(counts) {
-  return `Recorded ${counts.recorded}${SEPARATOR}Skipped ${counts.skipped}${SEPARATOR}To complete ${counts.pending}`;
+  return `Recorded ${counts.recorded}${SEPARATOR}Not recorded ${counts.notRecorded}${SEPARATOR}To complete ${counts.toComplete}`;
 }
 
 /**
  * The text of the control "Hands" (P06-C12). It shows the number of Drafts if there are Drafts.
- * @param {number} pendingCount - the number of hands to complete
+ * @param {number} draftCount - the number of hands to complete
  * @returns {string} for example "Hands · 3", or "Hands"
  */
-export function handsButtonText(pendingCount) {
-  return pendingCount > 0 ? `${LIVE_TEXT.HANDS}${SEPARATOR}${pendingCount}` : LIVE_TEXT.HANDS;
+export function handsButtonText(draftCount) {
+  return draftCount > 0 ? `${LIVE_TEXT.HANDS}${SEPARATOR}${draftCount}` : LIVE_TEXT.HANDS;
 }
 
 /**
- * The text of a record: its kind or its text (M4-04-R12).
+ * The text of a record: its text, or the status of a hand that is not recorded (M4-04-R16).
  * @param {object} record - the record
- * @returns {string} for example "Fold (cards unknown)", "72o f", "Skip", or "AKo r2.5bb BB c"
+ * @param {object} settlement - the settlement of the hand (settlement.js)
+ * @returns {string} for example "Lose -2BB - not recorded", "72o f", or "AKo r2bb BB c"
  */
-export function recordDescription(record) {
-  if (record.kind === RECORD_KIND.SKIP) {
-    return ONE_TAP_RESULT_TEXTS[RECORD_KIND.SKIP];
-  }
-  if (record.kind === RECORD_KIND.FOLD && !record.text) {
-    return FOLD_UNKNOWN_CARDS_TEXT;
-  }
-  return record.text;
+export function recordDescription(record, settlement) {
+  return isNotRecorded(record) ? notRecordedText(settlement, bigBlindOf(record)) : record.text;
 }
 
 /**
  * The texts of one row of the last records (P06-C9).
  * @param {object} record - the record
- * @returns {{ head: string, main: string, tag: string }} for example "#26 · 16:13", "AKo r2.5bb BB c", "Draft"
+ * @param {object} settlement - the settlement of the hand
+ * @returns {{ head: string, main: string, tag: string }} for example "#22 · 16:05", "QQ ai", "Draft"
  */
-export function recentRecordText(record) {
+export function recentRecordText(record, settlement) {
   return {
     head: `#${record.handNumber}${SEPARATOR}${record.context.time}`,
-    main: recordDescription(record),
+    main: recordDescription(record, settlement),
     tag: recordTag(record),
   };
 }
@@ -155,25 +156,29 @@ export function recentRecordText(record) {
 /**
  * The texts of one row of the record list of a past hand (P07-J).
  * @param {object} record - the record
- * @returns {{ head: string, main: string }} for example "#12 · 15:20 · L3" and "Fold (cards unknown)"
+ * @param {object} settlement - the settlement of the hand
+ * @returns {{ head: string, main: string }} for example "#12 · 15:20 · L3" and "Fold - not recorded"
  */
-export function pickerRecordText(record) {
+export function pickerRecordText(record, settlement) {
   const level = record.context.level ?? UNKNOWN.LEVEL;
-  return { head: `#${record.handNumber}${SEPARATOR}${record.context.time}${SEPARATOR}${level}`, main: recordDescription(record) };
+  return {
+    head: `#${record.handNumber}${SEPARATOR}${record.context.time}${SEPARATOR}${level}`,
+    main: recordDescription(record, settlement),
+  };
 }
 
 /**
  * The text of the record result strip (P06-C10; M4-04-R6, M4-09-R4).
  * @param {object} lastResult - the last result of the tournament
- * @param {boolean} isNetworkOn - false when the phone has no network (draft P06-F)
- * @returns {string} for example "Hand 27: Fold", "Hand 27: 72o f", or "Hand 28 saved."
+ * @param {{ record: object, settlement: object, isNetworkOn: boolean }} hand - the record of the result, its
+ *   settlement, and false when the phone has no network (draft P06-F)
+ * @returns {string} for example "Hand 27: Fold - not recorded", "Hand 27: 72o f", or "Hand 28 saved."
  */
-export function resultBarText(lastResult, isNetworkOn) {
+export function resultBarText(lastResult, { record, settlement, isNetworkOn }) {
   if (lastResult.kind !== RECORD_KIND.HAND) {
-    const description = lastResult.text || ONE_TAP_RESULT_TEXTS[lastResult.kind];
-    return `Hand ${lastResult.handNumber}: ${description}`;
+    return `Hand ${record.handNumber}: ${recordDescription(record, settlement)}`;
   }
-  const saved = `Hand ${lastResult.handNumber} saved.`;
+  const saved = `Hand ${record.handNumber} saved.`;
   return isNetworkOn ? saved : `${saved} ${PARSE_WAITS_TEXT}`;
 }
 
@@ -208,14 +213,10 @@ export function toCompleteTitleText(count) {
 /**
  * The first hand of the queue on the card "To complete" (draft P06-C).
  * @param {object} record - the first Draft of the queue
- * @returns {string} for example "First: #22 · QQ ai · Important"
+ * @returns {string} for example "First: #20 · A? r BB c / K72 · Key hand"
  */
 export function firstToCompleteText(record) {
-  const parts = [`First: #${record.handNumber}`, record.text];
-  if (record.isImportant) {
-    parts.push(LIVE_TEXT.IMPORTANT);
-  }
-  return parts.join(SEPARATOR);
+  return [`First: #${record.handNumber}`, record.text, ...tagLabelsOf(record)].join(SEPARATOR);
 }
 
 /**
@@ -231,6 +232,10 @@ export function lastSnapshotTexts(snapshot, structure) {
     title: `Last snapshot: ${formatChipsWithBigBlinds(snapshot.chips, bigBlind)}`,
     detail: `${snapshot.time}${SEPARATOR}${snapshot.levelId}`,
   };
+}
+
+function bigBlindOf(record) {
+  return record.context.blinds ? record.context.blinds.bigBlind : null;
 }
 
 function recordTag(record) {

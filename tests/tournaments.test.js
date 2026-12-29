@@ -3,12 +3,15 @@ import { describe, test } from 'node:test';
 
 import { moneyText, netText, roiText } from '../js/part1-labels.js';
 import { SAMPLE_DATA } from '../js/sample-data/index.js';
+import { balanceOf } from '../js/chip-balance.js';
+import { ANTE_TYPE } from '../js/forced-bets.js';
+import { currentHandNumber } from '../js/hand-numbers.js';
 import { createSessionData } from '../js/situations.js';
 import { buildSummary, isInPeriod, readPeriod } from '../js/summary.js';
 import { CLOCK_STATUS, TOURNAMENT_STATUS } from '../js/tournament-status.js';
 import {
   addBuyIn, allTournaments, buyInTotalOf, changeBuyIn, changeDetails, createTournament, defaultCurrency,
-  defaultTournamentName, deleteTournament, endedTournaments, endTournament, findTournament, handsRecordedOf,
+  defaultTournamentName, deleteTournament, endedTournaments, endTournament, findTournament, handCountOf,
   makeCurrent, netResultOf, readDate, readMoney, readStartChips, readTournamentForm, removeBuyIn, reopenTournament,
   TOURNAMENT_RESULT,
 } from '../js/tournaments.js';
@@ -125,8 +128,8 @@ describe('the list of the tournaments', () => {
       '2026-11-28 MTT NLH', '2026-11-24 MTT NLH', '2026-11-20 MTT NLH', 'Main Event Day 1', 'Side Event',
       '2026-11-09 MTT NLH', 'Deep Stack',
     ]);
-    assert.equal(handsRecordedOf(data.tournament), 87);
-    assert.equal(handsRecordedOf(findTournament(data, endedTournaments(data)[1].id)), 0);
+    assert.equal(handCountOf(data.tournament), 87);
+    assert.equal(handCountOf(findTournament(data, endedTournaments(data)[1].id)), 0);
   });
 
   test('a new player has no tournament; the currency of a first tournament is the first currency of the list', () => {
@@ -177,14 +180,14 @@ describe('a new tournament (M1-01, T01)', () => {
     assert.equal(tournament.table.isSet, false);
     assert.deepEqual(tournament.structure, part1.structure);
     assert.deepEqual([tournament.records, tournament.buyIns, tournament.chipSnapshots], [[], [], []]);
-    assert.equal(tournament.nextHandNumber, 1);
+    assert.deepEqual([currentHandNumber(tournament), tournament.anteType], [1, ANTE_TYPE.BB_ANTE]);
   });
 
   test('A13: the starting chips make the first snapshot "Starting chips"; the Buy-in is the first Buy-in', () => {
     const tournament = newTournament({ buyIn: 500, startChips: 20000 });
     assert.deepEqual(tournament.buyIns, [{ time: '13:50', amount: 500 }]);
-    assert.deepEqual(tournament.chipSnapshots, [{ time: '13:50', levelId: 'L1', chips: 20000, isStartingChips: true }]);
-    assert.equal(tournament.chips, 20000);
+    assert.deepEqual(tournament.chipSnapshots, [{ time: '13:50', levelId: 'L1', chips: 20000, isStartingChips: true, afterRecordId: null }]);
+    assert.equal(balanceOf(tournament).chips, 20000);
   });
 });
 
@@ -225,7 +228,6 @@ describe('Buy-ins, prize, end, and the open again (M1-01, M1-02, M1-03)', () => 
     const changed = changeDetails(tournament, { name: tournament.name, date: tournament.date, currency: 'USD', startChips: 25000 });
     assert.equal(changed.chipSnapshots.length, tournament.chipSnapshots.length);
     assert.equal(changed.chipSnapshots[0].chips, 25000);
-    assert.equal(changed.chips, tournament.chips);
     const cleared = changeDetails(tournament, { name: tournament.name, date: tournament.date, currency: 'USD', startChips: null });
     assert.equal(cleared.chipSnapshots.some((snapshot) => snapshot.isStartingChips), false);
   });
@@ -234,12 +236,12 @@ describe('Buy-ins, prize, end, and the open again (M1-01, M1-02, M1-03)', () => 
     const data = createSessionData('ended');
     const reopened = reopenTournament(data.tournament);
     assert.equal(reopened.status, TOURNAMENT_STATUS.IN_PROGRESS);
-    assert.equal(reopened.records.length, 102);
+    assert.equal(reopened.records.length, 87);
     const [, sample] = endedTournaments(data);
     const reopenedSample = reopenTournament(sample);
     assert.deepEqual([reopenedSample.name, reopenedSample.prize, reopenedSample.records], [sample.name, sample.prize, []]);
     assert.equal(reopenedSample.clock.status, CLOCK_STATUS.NOT_SYNCED);
-    assert.equal('handsRecorded' in reopenedSample, false);
+    assert.equal('handCount' in reopenedSample, false);
   });
 
   test('a tournament becomes the tournament of the on-site pages; the other one goes to the list', () => {

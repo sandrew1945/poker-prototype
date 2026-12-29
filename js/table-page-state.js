@@ -12,6 +12,7 @@
 import { APP_EVENT, createAppEvent } from './app-events.js';
 import { goBack, navigateTo, reportEvent } from './app-state.js';
 import { CHIP_NOTICE_REASON } from './chips-view.js';
+import { recordIdOf } from './hand-numbers.js';
 import { currentRoute, createRoute } from './navigation.js';
 import { PAGE_ID } from './page-map.js';
 import { activeTournament } from './situations.js';
@@ -29,7 +30,6 @@ import { createSetup, effectiveSetup, MENU_KIND, SETUP_STEP, tableViewOf } from 
 import { replaceTournament } from './tournaments.js';
 
 const TABLE_ROUTE = createRoute(PAGE_ID.TABLE);
-const MAX_HAND_NUMBER = 9999;
 const HAND_NUMBER_PATTERN = /^\d{1,4}$/;
 /** A time of the edit panel: "15:02". The number keypad of P05-G has "." and no ":", so "15.02" is also a time. */
 const TIME_PATTERN = /^(\d{1,2})[:.](\d{2})$/;
@@ -295,11 +295,11 @@ export function saveEventEdit(state, { timeText, handText }) {
   const tournament = tableTournament(state);
   const { editEventId } = tableViewOf(state.tableView);
   const time = readEventTime(timeText);
-  const beforeHandNumber = readHandNumber(handText);
-  if (!tournament || editEventId === null || time === null || beforeHandNumber === null) {
+  const beforeRecordId = tournament ? readRecordId(handText, tournament) : null;
+  if (editEventId === null || time === null || beforeRecordId === null) {
     return state;
   }
-  const table = editTableEvent(tournament.table, editEventId, { time, beforeHandNumber });
+  const table = editTableEvent(tournament.table, editEventId, { time, beforeRecordId });
   return withView(withTournament(state, { ...tournament, table }), { editEventId: null });
 }
 
@@ -323,10 +323,11 @@ export function deleteEventInEdit(state) {
  * Tells if the typed values of the edit of an event are correct: "Save" is then available.
  * @param {string} timeText - the typed time
  * @param {string} handText - the typed hand number
- * @returns {boolean} true if both values are correct
+ * @param {object} tournament - the tournament
+ * @returns {boolean} true if both values are correct: the hand is a record or the current hand
  */
-export function isEventEditValid(timeText, handText) {
-  return readEventTime(timeText) !== null && readHandNumber(handText) !== null;
+export function isEventEditValid(timeText, handText, tournament) {
+  return readEventTime(timeText) !== null && readRecordId(handText, tournament) !== null;
 }
 
 // ---- Hero's seat (P05-D, P05-H, P03-E) --------------------------------------------
@@ -487,7 +488,7 @@ function seatListsOf(table) {
 
 /** The time and the next hand of a move to a new table: the same values as a table event. */
 function moveOf(tournament, nowMs) {
-  return { time: clockTimeText(nowMs), beforeHandNumber: tournament.nextHandNumber };
+  return { time: clockTimeText(nowMs), beforeRecordId: tournament.currentRecordId };
 }
 
 /** The table of a set-up: the next hand has the Button on the Button seat and the usual blinds (M3-01-R1). */
@@ -508,7 +509,7 @@ function recordTableEvent(state, seat, kind, nowMs) {
     kind,
     seat,
     time: clockTimeText(nowMs),
-    beforeHandNumber: tournament.nextHandNumber,
+    beforeRecordId: tournament.currentRecordId,
   });
   const changed = withView(withTournament(state, withTablePositions({ ...tournament, table })), {
     menu: null,
@@ -525,7 +526,7 @@ function changeHeroSeat(state, seat, nowMs) {
     seat,
     fromSeat: tournament.table.heroSeat,
     time: clockTimeText(nowMs),
-    beforeHandNumber: tournament.nextHandNumber,
+    beforeRecordId: tournament.currentRecordId,
   });
   const changed = withView(withTournament(state, withTablePositions({ ...tournament, table })), {
     isChangingSeat: false,
@@ -556,8 +557,8 @@ function readEventTime(text) {
   return `${match[1].padStart(2, '0')}:${match[2]}`;
 }
 
-function readHandNumber(text) {
+/** Reads a typed display number. Gives the internal number of the hand, or null if the tournament has no such hand. */
+function readRecordId(text, tournament) {
   const trimmed = String(text ?? '').trim();
-  const value = Number(trimmed);
-  return HAND_NUMBER_PATTERN.test(trimmed) && value >= 1 && value <= MAX_HAND_NUMBER ? value : null;
+  return HAND_NUMBER_PATTERN.test(trimmed) ? recordIdOf(tournament, Number(trimmed)) : null;
 }

@@ -12,7 +12,6 @@ const MINUS_SIGN = '−';
 const UNKNOWN_BB_TEXT = '(—)';
 
 export const DETAIL_TEXT = Object.freeze({
-  IMPORTANT: 'Important',
   EDIT: 'Edit',
   YOUR_TEXT: 'Your text',
   DRAFT: 'Draft',
@@ -97,8 +96,7 @@ const ACTION_LABELS = Object.freeze({
 });
 
 const MISSING_ITEM_LABELS = Object.freeze({
-  holeCards: '+ Hole cards',
-  actions: '+ Actions after pre-flop',
+  opponents: '+ Opponents still in the hand',
   result: '+ Result',
 });
 
@@ -108,9 +106,6 @@ const OUTCOME_TEXTS = Object.freeze({ [OUTCOME.WON]: 'Hero won', [OUTCOME.LOST]:
 const SHOWDOWN_MARKS = Object.freeze({ winner: 'Winner', tie: 'Tie', '1st': '1st', '2nd': '2nd', '3rd': '3rd' });
 
 const SEMANTIC = Object.freeze({ TOTAL_BET: 'total bet', ADDED: 'added' });
-
-/** The text of a one-tap record on P08 (the notes below the drafts: the page of P08-B). */
-const ONE_TAP_RESULTS = Object.freeze({ fold: 'Fold (cards unknown)', skip: 'Skip' });
 
 /**
  * The title of P08.
@@ -124,7 +119,7 @@ export function detailTitleText(handNumber) {
 /**
  * The first line of the context of a past hand (P08-I, M4-10-R16).
  * @param {string} savedAt - the time of the input
- * @param {number} afterHandNumber - the record before the past hand
+ * @param {number} afterHandNumber - the display number of the record before the past hand
  * @returns {string} for example "Added 16:17 · after hand 12"
  */
 export function pastHandAddedText(savedAt, afterHandNumber) {
@@ -192,15 +187,6 @@ export function outcomeText(outcome) {
  */
 export function showdownMarkText(mark) {
   return mark ? SHOWDOWN_MARKS[mark] ?? null : null;
-}
-
-/**
- * The result text of a one-tap record.
- * @param {string} kind - "fold" or "skip"
- * @returns {string} "Fold (cards unknown)" or "Skip"
- */
-export function oneTapResultText(kind) {
-  return ONE_TAP_RESULTS[kind] ?? kind;
 }
 
 /**

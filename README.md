@@ -44,6 +44,13 @@ The card POKER-53 changed the prototype for the decision of the card POKER-47: t
 - The 9 files of P16 stay in the repository, but the App does not use them (decision O4 of POKER-47).
 - The prototype has no data sync and no "Sync" or "Upload" control. The new states P01-G (data sync status) and P02-G (restore) of Part 1 are not in the prototype yet.
 
+The card POKER-65 changed the data rules and the sample data for the clarified requirements of the card POKER-55 (see "Data rules"):
+
+- Each record has a fixed internal number and a display number. The kind "Skip" and the control "Skip" are gone.
+- The chip change gives the status of a hand: Win, Lose, Fold, or Pending. The App calculates the chip balance.
+- Four star tags replace the mark "Important". The type of the Ante is a setting of the tournament.
+- The pages have the old layouts. They changed only for the new data. The cards POKER-66 to POKER-71 make the new layouts.
+
 The card POKER-26 made the start with no prerequisites (decision O1 of POKER-24, method 2):
 
 - A build step that makes one HTML file: `package/poker-prototype.html`.
@@ -101,7 +108,7 @@ Rules of the build:
 | `js/app-state.js` | The state transitions: navigation, free mode, test mode, P06, P07, and the interruption rules |
 | `js/navigation.js` | The routes (for example `#/P08/19`) and the trail of the pages |
 | `js/page-map.js` | The page map: the names of P01 to P15 and P17 to P19, the parent pages, the status bar, the tab bar, and the page relations. It has no P16. |
-| `js/sample-data/` | The sample data of the three PRD parts. `records.js` has the records that the drafts do not give. `standard-records.js` has the standard records of the sample hands (P08). `export-files.js` has the sample texts of the three export formats of P16. The App does not use it (see "P16 is not in the product"). |
+| `js/sample-data/` | The sample data of the three PRD parts. `records.js` has the hands #1 to #27 of the card POKER-61 and the later hands of the ended tournament. `standard-records.js` has the standard records of the sample hands (P08). `export-files.js` has the sample texts of the three export formats of P16. The App does not use it (see "P16 is not in the product"). |
 | `js/situations.js` | The five sample situations and the session copy of the sample data |
 | `js/structure.js` | The Levels, the breaks, the duration of each Level, and the clock times |
 | `js/clock.js` | The local clock: the countdown, the automatic change of the Level, "Next level" and its undo, and the result of a clock sync |
@@ -121,6 +128,7 @@ Rules of the build:
 | `js/hand-review.js` | The AI hand reviews of a tournament: the request of each hand, the saved review, the change of the record, the rating, and the state of the key "AI review" of P08 |
 | `js/hand-review-model.js`, `js/hand-review-labels.js`, `js/hand-review-state.js` | P11: the content of the page, its English texts, and the transitions of its controls |
 | `js/stage-data.js` | The stages of the stage review (the nodes of M6-02-R18) and the data of a stage: Levels, records, snapshots, intervals, next Level, key hands, and the chip curve |
+| `js/stage-bounds.js` | The bounds of a stage by the internal number of a hand, and their move after a delete or an undo |
 | `js/stage-review.js` | The saved stage reviews, the request of a stage review, the review that P12 shows for a stage, and "New data" |
 | `js/stage-view.js`, `js/stage-review-model.js`, `js/stage-review-labels.js`, `js/stage-review-state.js` | P12: the page state (the stage and the sheet), the content of the page, its English texts, and the transitions of its controls |
 | `js/state-list-ai.js` | The 23 states of P11 and P12 for the tool "State list" |
@@ -156,13 +164,21 @@ Rules of the build:
 | `js/session-plan.js` | The test tasks and the test sets |
 | `js/app-events.js` | The events that the pages report |
 | `js/measurement.js`, `js/results.js` | The measurement and the result rows |
-| `js/keyboard.js`, `js/card-keys.js`, `js/tournament.js`, `js/positions.js`, `js/amount.js`, `js/labels.js` | The logic and the text of P06 and P07: the poker keyboard, the card keys, the records, the positions, the amounts, and the English texts |
+| `js/keyboard.js`, `js/card-keys.js`, `js/tournament.js`, `js/positions.js`, `js/amount.js`, `js/labels.js` | The logic and the text of P06 and P07: the poker keyboard, the card keys, the records and their counts, the positions, the amounts, and the English texts |
+| `js/hand-numbers.js` | The internal number and the display number of a hand, and the display numbers in a saved AI text |
+| `js/tags.js` | The four star tags of a hand |
+| `js/forced-bets.js` | The type of the Ante, and the blind and the ante that Hero pays |
+| `js/settlement.js`, `js/hand-status-labels.js` | The settlement of one hand (the net, the status, and the missing data), and the texts of the status |
+| `js/chip-balance.js` | The settlement of all the hands of a tournament: the balance, the start chips of a hand, and the pending hands |
+| `js/settled-record.js` | The standard record of a hand with the net of its settlement, for P08, P11, and the hand cards |
+| `js/state-list-records.js` | The sample tournament with one changed, inserted, or deleted hand, for the listed states and for some test tasks |
 | `js/tournament-status.js` | The status values of a tournament and of its clock |
 | `js/cards.js` | The notation of a card: "A♠", "A" (no suit), or "?" (unknown card) |
 | `js/hand-record.js` | The standard record of a hand and the changes of the player, the missing items, and the rule for a hand that is over |
+| `js/hand-actions.js` | The kinds of an action, the calculated amounts (a call, and the total bet of a "Raise by"), and the folds that decide a hand |
 | `js/hand-detail-model.js`, `js/hand-detail-labels.js` | The content of P08 and its English texts |
 | `js/hand-detail-view.js`, `js/hand-detail-state.js` | The panel and the dialog of P08, and the transitions of its controls |
-| `js/record-facts.js` | The facts of a record for P09 and P10: the content, the missing items, and the known net result |
+| `js/record-facts.js` | The facts of a record: the content, the missing items, and the parse with the sample data |
 | `js/hand-list-model.js` | The content of P09: the statistics card, the segments, the rows, and the page state of P09 |
 | `js/chips.js` | The logic of P10: the typed value, the snapshots, the BB depth, the reconciliation, and the chip curve |
 | `js/chips-labels.js`, `js/chips-model.js` | The English texts of P10 and the content of P10, of its result strip, and of the question after a snapshot of 0 |
@@ -271,7 +287,7 @@ The prototype has all the pages of the page map (section 8 of the main page "Pok
 | P05 | Table and position | "Page P05" | No time rule for "to calibrate". No parse of the position in the text of a hand. |
 | P06 | On-site main screen | "Pages P06 and P07" | The clock of the phone gives the time of a record. |
 | P07 | Hand input | "Pages P06 and P07" | No AI parse: only the sample texts have a standard record. |
-| P08 | Hand detail | "Page P08" | No hand evaluator: the Showdown decisions and the nets are sample data. |
+| P08 | Hand detail | "Page P08" | No hand evaluator: the pots and the Showdown decisions are sample data. |
 | P09 | Hand list and queue | "Pages P09 and P10" | The time of a new record is the time of the phone. |
 | P10 | Chips | "Pages P09 and P10" | No photo of the chips. |
 | P11 | AI hand review | "Pages P11 and P12" | No AI service: a review is the sample text of a draft, after a wait of 3 seconds. |
@@ -283,18 +299,56 @@ The prototype has all the pages of the page map (section 8 of the main page "Pok
 | P18 | Tournament review | "Pages P18 and P19" | No AI service. Only the sample tournament has a sample summary. |
 | P19 | Result card and message | "Pages P18 and P19" | No AI service. Only the sample tournament has a sample message. |
 
+## Data rules
+
+The rules come from "Poker PRD Part 2" (M4-04, M4-10 to M4-12, M5-01 to M5-05) and "Poker PRD Part 1" (M1-01-R20, M3-03). They are in modules with no user interface. All the functions are pure.
+
+### Hand numbers
+
+- Each record has a fixed internal number (`id`). It never changes, and no other record gets it. The routes, the hand cards, the share links, the table events, the snapshots, and the AI results use it.
+- The display number (`handNumber`) comes from the order of the hands. An insert moves the later numbers up. A delete moves them down.
+- The current hand has an internal number before its save. After "Undo", the hand keeps that number.
+- A snapshot after a hand that goes away ("Undo" or "Delete") is then after the hand before it. The same rule applies to the start and the end of a saved stage review.
+- A sent hand card keeps the display number of the send. A saved AI text shows the display numbers of now. For a deleted hand, it shows "a deleted hand".
+
+### Fold and tags
+
+- A "Fold" with no input is "not recorded". It keeps its number, and the player can complete it later. A "Fold" with an input is a usual fold. P06 has only the "Fold" with no input: the card POKER-66 makes the other one.
+- A usual fold keeps the text and "Hero folds". The player does not write "f". The fold is after the last action of the text. Thus the hand has no missing item, and after the parse it is a "Fold" or a "Lose" ("AKo r2.5bb BB c" in CO: "Lose -2.5BB").
+- The tags are "Key hand" (gold), "Turning point" (orange), "Question" (blue), and "Review later" (purple). Only the gold star has the functions of the old mark "Important": the order of the queue, and the selection of the key hands.
+- P07 and P08 have one control "Key hand" for the gold star. The lists show the texts of all the tags.
+
+### Settlement and balance
+
+- Net = pot won + bet not called − total paid in. The total paid in includes the blind and the ante of Hero. Thus a blind or an ante counts one time only.
+- A net above 0 or a split pot is a "Win". A net below 0 is a "Lose". No chip change is a "Fold". If the App cannot calculate the net, the hand is "Pending".
+- A call with no amount gets the last bet or raise before it, or the BB. Thus a new amount of a bet also changes the calls after it, the net, and the balance. Example: in hand 26, the raise 1,000 in the place of 800 gives "Call 1,000", the net +1,400, and the balance 24,600. An amount that the text or the player gives for a call stays.
+- A fold decides a hand with no showdown. If Hero folded, the hand shows "Hero folded" and no winner. If each opponent of the record folded, Hero wins.
+- The blind and the ante come from the position, the Level, and the type of the Ante. With the BB Ante (the preset value), only the BB pays the Ante. With an Ante for each player, each player pays it. They need no network.
+- The balance is the last snapshot and the chip changes of the later hands. The App calculates it again each time. It does not keep a stored value, thus a second settlement of the same hand changes nothing.
+- A pending hand stops the balance. The status bar then shows the last confirmed balance with "Pending". A new snapshot removes "Pending".
+- A net that the player types replaces the calculated net. The result of the player has priority over the system decision.
+- An all-in with no amount uses the start chips of the hand. An all-in with three or more players waits for the player, because a side pot is possible.
+
+### Limits of the data rules
+
+- The prototype has no parse. The actions of a hand come from its standard record. A text with no standard record stays "Pending".
+- The setting "Ante type" has no control yet: the card POKER-69 adds it to P03. The default structure keeps its Antes when the type changes.
+- The player cannot type the start chips of a hand yet (card POKER-67). "Re-buy" does not ask for a new snapshot yet (card POKER-68).
+- An inserted hand goes directly after the selected hand. If a snapshot has its place after the selected hand, the inserted hand is after the snapshot.
+
 ## Pages P06 and P07
 
 The pages use the revised "Poker PRD Part 2" and its new drafts `P06-live-main-v2-1` to `-4` and `P07-hand-input-v2-1` to `-4`. The draft `P06-live-main-v2-4` (card POKER-49) replaces the frame P06-F of `-2`. The text of the pages comes from the tables of the texts below the drafts.
 
 ### P06 On-site main screen
 
-- The upper half shows the next-hand card, the counts, and the last 3 records. A chip count shows the absolute value and the number of BB, for example "24,000 (60BB)".
+- The upper half shows the next-hand card, the counts, and the last 3 records. A chip count shows the absolute value and the number of BB, for example "24,400 (61BB)". A hand that is not recorded shows its status, for example "Lose -2BB - not recorded".
 - A tap on a Draft in "Last records" opens P07 with its text. A tap on a different record opens the route of P08.
 - The continuation bar ("Continue") shows after the automatic save of a hand. It opens P07 with the text of the Draft.
-- The result strip shows the last record and "Undo". After a one-tap fold, it also shows "+ Add cards".
+- The result strip shows the last record and "Undo". After a "Fold", it also shows "+ Add cards".
 - "+ Add cards" shows the card keys: the 13 ranks, "s", "o", and the delete key. Each key saves the cards at once, for example "72o f". The card keys close at a tap on a different control.
-- The lower half has "Chips", "Hands", and "Stage review". Then "Skip" at the left and the wide control "Fold". Then "Record hand" at the bottom.
+- The lower half has "Chips", "Hands", and "Stage review". Then the wide control "Fold". Then "Record hand" at the bottom.
 - During a break, the cards "To complete" ("Complete") and "Last snapshot" ("Record chips") show first.
 - With the condition "Network: Off", the page shows the line "No network. Records are saved on this phone and sync later." (P06-F; card POKER-49). The line is not a dialog. On a narrow phone, it uses two lines. A hand that the player saved shows the mark "To parse".
 - The prototype has no data sync. The line does not go away when a record syncs: it goes when the condition "Network" is "On".
@@ -310,23 +364,24 @@ The pages use the revised "Poker PRD Part 2" and its new drafts `P06-live-main-v
 
 ### Records without a parse
 
-- The prototype has no AI parse. A hand that the player saved with "Save" has the mark "To parse". It is not a Draft.
+- The prototype has no AI parse. A hand that the player saved with "Save" has the mark "To parse". With a network, the prototype then looks for the standard record of the text in the sample data. If it finds the record, the mark goes, and the hand settles. A hand with a missing item becomes a Draft.
 - A hand that the App saved automatically is a Draft. It counts as a hand "To complete".
+- A text that the sample data do not have keeps the mark "To parse", and the hand stays "Pending".
 - P08 shows the standard records of the sample hands (see "Page P08").
 
 ## Page P08
 
-The page uses the revised "Poker PRD Part 2" and its new drafts `P08-hand-detail-v2-1` to `-6`. The text of the page comes from the tables of the texts below the drafts. The route has the number of the hand, for example `#/P08/19`.
+The page uses the revised "Poker PRD Part 2" and its new drafts `P08-hand-detail-v2-1` to `-6`. The text of the page comes from the tables of the texts below the drafts. The route has the internal number of the hand, for example `#/P08/19`.
 
 ### P08 Hand detail
 
 - Entries: a record of "Last records" on P06 that is not a Draft, a row of P09, "View full record" of an own hand card on P14, "Send to Mika" and a target of the system share sheet on P15 (with the result strip), and the links of the pages that no card made yet (P18, P19).
-- The title shows the hand number and "Important". The context line shows the time, the Level, the blinds, the position, and the chips with the number of BB. "Edit" opens the context of this hand (P08-O).
+- The title shows the hand number and "Key hand" (the gold star). The context line shows the time, the Level, the blinds, the position, and the start chips with the number of BB. "Edit" opens the context of this hand (P08-O).
 - The body shows the marks ("Draft", "To parse", "Added later"), the legend "Check this", the text of the player ("Your text"), and the standard record by street: Pre-flop, Flop, Turn, River. Each street has its cards, its pot, and its actions with the chips, the BB, and "total bet" or "added".
 - A card has three shapes: rank and suit; rank only, with a dashed line; and an unknown card, with a dashed frame and "?". A fuzzy hand has "o" or "s" next to its cards.
 - A field that is not sure has a background color and an underline. A value that comes from it also has them. The page does not show the names of the kinds of data, for example the name of an AI inference (M4-11-R14). The page has no verification state, no completeness level, and no control to confirm all.
 - The showdown shows the board, the cards of each player, the hand names, "Winner", "1st" to "3rd", or "Tie", and the system decision. Below it, the actual result or the result of the player ("Your result").
-- The missing items ("+ Hole cards", "+ Actions after pre-flop", "+ Result") and "Stop completing" show for a Draft.
+- The missing items ("+ Opponents still in the hand", "+ Result") and "Stop completing" show for a Draft.
 - The two rows of controls: "Complete" (a Draft or a hand with missing items) or "Edit text", "Delete", "AI review", and "Share".
 
 ### Controls of P08
@@ -336,34 +391,33 @@ Each control saves at once. Each tap is one user action.
 | Control | Result |
 |---|---|
 | A tap on a highlighted field | The readings (P08-E). A tap on a reading saves it and removes the highlight. "Enter a different value" opens the edit panel. |
-| A tap on an action | The edit panel (P08-F): the kind of the action, the amount in chips or in BB, and "Done". An empty amount is "Unknown". |
+| A tap on an action | The edit panel (P08-F): the kind of the action, the amount in chips or in BB, and "Done". An empty amount is "Unknown". For a call, an empty amount means that the App calculates it. "Done" with no change of a calculated call saves nothing. |
 | A tap on a card | The card panel: rank keys, suit keys, and "Done" (P2-Q34). A second tap on the selected suit removes it. |
 | "+ Result" | The values "Won", "Lost", and "Split pot" in place (P08-C). A tap on a value saves it. |
-| "+ Hole cards" | The card panel for the card of Hero that is not known. |
-| "+ Actions after pre-flop", "Complete", "Edit text" | P07 with the text and the caret at the end. "Save" in P07 goes back to P08. A one-tap fold or skip opens P07 with an empty box (M4-10-R14). |
+| "+ Opponents still in the hand", "Complete", "Edit text" | P07 with the text and the caret at the end. "Save" in P07 goes back to P08. A hand that is not recorded opens P07 with an empty box (M4-10-R14). |
 | "Edit" of the context, or a tap on a highlighted Level | The panel of P08-O: Level, SB, BB, Ante, and the position. "Save" changes this hand only. |
-| "Edit" of the actual result | The box "Type your net result" and "Save". A side pot or a split pot shows this box at once ("Needs your check"). The box opens the text keyboard of the phone, because the number pad of Safari on iOS has no minus sign. A loss has a minus sign, for example "-1000". |
+| "Edit" of the actual result | The box "Type your net result" and "Save". A side pot shows this box at once ("Needs your check"). The box opens the text keyboard of the phone, because the number pad of Safari on iOS has no minus sign. A loss has a minus sign, for example "-1000". |
 | "Edit" of "Your result" | The values "Won", "Lost", and "Split pot" in place. |
 | "Stop completing" | The hand leaves the queue "To complete". The content does not change. |
 | "Retry" (P08-H) | The failure goes. The page then shows what the sample data give for the text. |
-| "Delete" | The confirmation (P08-P). "Delete" removes the record and shows P09. The number of the hand is not used again. |
-| "AI review", "Share" | P11 and P15. For a hand that is not over (Part 3, M6-01-R20), the question "Is this hand over?" shows first (P08-Q, P11-C). "Hand is over" saves the answer: the question does not show again for this hand. "AI review" starts the review of a hand that has none (see "Pages P11 and P12"). Without network, "Share" is not available. A one-tap fold or skip has no content, so "Share" is not available for it (Part 3, M7-03-R10). A line below the controls gives the reason: "Nothing to share: no hole cards and no actions." (M7-03-A5). "AI review" stays available and opens P11 with "Needs network" (P11-D, M6-01-A7). "AI review" is not available for a failed parse (P08-H), or for a hand with the mark "To parse" without network (P08-G). A review that waits or is ready always opens P11. |
+| "Delete" | The confirmation (P08-P). "Delete" removes the record and shows P09. The display numbers of the later hands move down. |
+| "AI review", "Share" | P11 and P15. For a hand that is not over (Part 3, M6-01-R20), the question "Is this hand over?" shows first (P08-Q, P11-C). "Hand is over" saves the answer: the question does not show again for this hand. "AI review" starts the review of a hand that has none (see "Pages P11 and P12"). Without network, "Share" is not available. A hand that is not recorded has no content, so "Share" is not available for it (Part 3, M7-03-R10). A line below the controls gives the reason: "Nothing to share: no hole cards and no actions." (M7-03-A5). "AI review" stays available and opens P11 with "Needs network" (P11-D, M6-01-A7). "AI review" is not available for a failed parse (P08-H), or for a hand with the mark "To parse" without network (P08-G). A review that waits or is ready always opens P11. |
 
 ### Standard records of the sample hands
 
-- The prototype has no AI parse and no hand evaluator. The file `js/sample-data/standard-records.js` has the standard record of each text that the drafts of P08 show, of the example hands 1, 2, and 3 of section 4.3, of the completed Draft #26 (M4-10-A5), and of "72o f".
+- The prototype has no AI parse and no hand evaluator. The file `js/sample-data/standard-records.js` has the standard record of each text that the drafts of P08 show, of the example hands 1, 2, and 3 of section 4.3, of the completed Draft #26 (M4-10-A5), of "72o f", of each recorded hand of #1 to #27, and of hand 29 (a hand that Hero did not play, card POKER-63). No listed state uses hand 29 yet.
 - A hand whose text is in the file shows its standard record. Example: the hand that a player saves with the text of example hand 1 shows the standard record of example hand 1.
-- The standard records of the key hands of P18 and P19 are not for a typed text. They apply only to their sample records (see "Sample data of P18 and P19").
+- The standard records of the named hands of P18 and P19 are not for a typed text. They apply only to their sample records (see "Sample data of P18 and P19").
 - A hand whose text is not in the file shows the page of P08-G with the mark "To parse". With a network, the line "The prototype has no parse for this text." takes the place of the network text.
 - Without network, a hand with the mark "To parse" shows the page of P08-G.
-- The drafts P08-J to P08-N use the hands #15, #9, #17, #10, and #7 with showdowns. In the sample data these hands are other records. The tool "State list" puts the records of the drafts in their place only for these states.
+- The drafts P08-J to P08-N use the hands #15, #9, #17, #10, and #7 with showdowns. In the sample data these hands are other records. The tool "State list" puts the records of the drafts in their place only for these states. It does the same for the earlier hands #21 (P08-D, P08-E) and #26 (P08-B, P08-C, P07-C, P11-I, P15-C).
+- The draft P08-L shows the net +2,550. The formula gives +2,625: the pot of 4,650 minus 2,025. The prototype shows the calculated value. A split pot (P08-K) also has a calculated net.
 
 ### Limits of P08
 
-- The pot, the net result, and the Showdown decision are sample data. After a change, the prototype does not calculate them again. Example: a new suit of the BTN cards in P08-M does not change the system decision.
-- A new amount of a "Raise by" does not get a total bet. A reading of the sample data has its total bet.
+- The pot and the Showdown decision are sample data. After a change, the prototype does not calculate them again. The calls, the net, and the missing items are calculations: a new amount, a new kind of an action, or a new result changes them. Example: a new suit of the BTN cards in P08-M does not change the system decision.
+- A change of a fold can decide the hand. Then the showdown, the result, and the net of the sample data do not apply. If no fold decides a hand with no showdown after the change, the result is missing, and the hand is a Draft.
 - After a change of the text in P07, the page shows the standard record of the new text, if the file has one. The changes of the player stay for the fields that the new record also has.
-- P06 keeps the mark "To parse" for a hand that the player saved, also when P08 shows its standard record.
 - After "Send to Mika" on P15, P08 shows the strip "Sent to Mika" with "Go to chat" below the title bar (P15-N). After a system share, it shows "Shared" (P15-O). A different page removes the strip.
 - The text of the reason "Nothing to share: no hole cards and no actions." is a text of the prototype. Part 2 and Part 3 have no draft for it.
 - The key "AI review" shows the state of the review of the hand: "AI review", "AI review · in progress" with a spinner (P11-J), or "AI review · ready" with a check mark (P11-K). After a failure or a time-out, the key is "AI review" again (M6-01-R22).
@@ -377,12 +431,12 @@ The pages use the revised "Poker PRD Part 2" and its new drafts `P09-hand-list-v
 
 - Entries: "Hands" on P06 opens the segment that P09 showed last. "Complete" on the card "To complete" of a break opens the segment "To complete".
 - The statistics card and the segments stay at the top. The list scrolls below them. "Add a past hand" stays at the bottom.
-- The statistics card counts the records (M5-04): record coverage = recorded ÷ (recorded + skipped), and information completeness = hands with no missing items ÷ hands. With no record, the two values show "—".
-- A hand is a record with a text. A one-tap fold has no text. A hand has no missing items when it is not a Draft and its completion did not stop ("Stop completing").
-- "All" shows all records, the newest first. "To complete" shows all Drafts, the important Drafts first (M4-10-R1, R2). A row of the queue also shows the missing items.
-- The marks of a row are "Added later", "Important", "Draft", "To parse", and "To calibrate". A row has no completeness level and no verification state.
+- The statistics card counts the records (M5-04): record coverage = recorded hands ÷ all hands, and information completeness = recorded hands with no missing items ÷ recorded hands. With no record, the two values show "—".
+- A recorded hand has a text or hole cards. A "Fold" with no input is not recorded. A hand has no missing items when it is not a Draft and its completion did not stop ("Stop completing").
+- "All" shows all records, the newest first. "To complete" shows all Drafts, the Drafts with the gold star first (M4-10-R1, R2). A hand that is not recorded is not in the queue. A row of the queue also shows the missing items.
+- The marks of a row are "Added later", the texts of the tags, "Draft", "To parse", and "To calibrate". A row has no completeness level and no verification state.
 - A tap on a row opens P08. P09 has no "Export": the export is not in the product (card POKER-47).
-- "Add a past hand" opens P07 for a past hand after the newest record. "Save" shows P09 with the new row. A past hand has the next free number, the marks "Added later" and "Draft", and the Level and the blinds of the record before it. Its position and its chips are not known.
+- "Add a past hand" opens P07 for a past hand after the newest record. "Save" shows P09 with the new row. A past hand gets the display number after the record before it, and the later numbers move up. It has the marks "Added later" and "Draft", and the Level and the blinds of the record before it. Its position is not known.
 - "Add a past hand" is not available when the tournament has no record, because a past hand goes after a record.
 - "Delete" on P08 removes the record and shows P09 with the new statistics.
 
@@ -393,13 +447,13 @@ The pages use the revised "Poker PRD Part 2" and its new drafts `P09-hand-list-v
 - During the input, the page shows the chips of the value ("= 21,300"), the BB depth ("= 53BB (BB 400)"), and the change from the last snapshot ("−2,700 (−6.8BB) from the last snapshot").
 - A value that is not a number shows "Not a number. The App did not save it.", and "Save snapshot" is not available (P10-E).
 - "Save snapshot" saves the snapshot and goes back to the page before P10. That page shows the result strip of P10-C. P06 shows the strip in the place of the record result strip. A different page shows it below the status bar. The strip goes at the next page or at the next record.
-- The status bar shows the chips of the last snapshot and the BB depth now. With no snapshot, it shows "--".
+- The status bar shows the chip balance and the BB depth now (see "Data rules"). With no snapshot, it shows "--". The page P10 does not show the balance yet: the card POKER-68 adds it.
 - A snapshot of 0 shows the question "You are out of chips" on the page before P10 (P10-G). "Re-buy" adds a Buy-in with the amount of the last Buy-in. "End tournament" opens the route of P03. The close control keeps only the snapshot.
 - The back control makes no snapshot. A typed value stays. At the next entry, P10 shows it with the note "Not saved last time" (P10-H). The note goes at the next key press.
 - "Curve, BB depth, and reconciliation" shows the part below the input: the chip curve, the reconciliation table, and the snapshot list. "Record chips" goes back to the input.
 - The chip curve is a line chart of SVG elements. It has one column for each Level from the first snapshot to now, and one point for each snapshot.
 - The reconciliation table has one row for each interval between two snapshots, the newest first: measured change, ledger change, and unexplained difference, in chips and in BB. The BB of an interval is the BB of the later snapshot (P2-Q26).
-- The ledger change is the sum of the known net results of the records in the interval. A highlight shows a ledger that comes from a field that is not sure (M5-03-R7).
+- The ledger change is the sum of the chip changes of the settled hands in the interval. It includes the blinds and the antes. A row gives the settled hands ("known") and the pending hands. A highlight shows a ledger that comes from a field that is not sure (M5-03-R7).
 - "Edit" opens the edit panel of a snapshot (P10-D): "Save" changes the chips, and "Delete snapshot" deletes it with no confirmation.
 
 ### Save-failed notice (SF-1, SF-2)
@@ -409,16 +463,15 @@ The pages use the revised "Poker PRD Part 2" and its new drafts `P09-hand-list-v
 
 ### Sample data of P09 and P10
 
-- The records #1 to #27 and the 4 snapshots come from the card POKER-21. The statistics card gives the numbers of the drafts P09-A, P09-D, and P09-E.
-- The file `js/sample-data/records.js` gives the parse facts of 4 sample texts that have no standard record: the missing items of the Drafts #20 and #22, and the net results of the hands #7 (+1,900) and #10 (−2,400, not sure). With these values, the measured change, the ledger change, and the unexplained difference of each row agree with the draft P10-B.
-- The draft P10-B gives "3 known · 6 unknown", "2 known · 4 unknown", and "1 known · 5 unknown". These counts need 21 records before 16:02, but the sample data have 19 (#1 to #19), and P09-A permits only 2 hands in #1 to #18. The prototype counts the records: "1 known · 7 unknown", "1 known · 4 unknown", and "1 known · 5 unknown".
-- The draft P09-D shows the rows #9, #10, and #13 as hands. In the sample data, #9 and #13 are one-tap folds, because P09-A permits only 8 hands.
+- The hands #1 to #27 and the 4 snapshots come from the card POKER-61. The statistics card gives the numbers of the layout L8: 9 recorded, 18 not recorded, 2 Drafts, coverage 33%, and completeness 78%.
+- The balance is 24,400 (61BB), as in the layout L13: 24,000 − 800 (#25) + 1,200 (#26).
+- The reconciliation gives the numbers of the draft P10-M.
+- The listed states have the names of the old drafts, but the numbers of the new sample data.
 
 ### Limits of P09 and P10
 
-- The prototype has no parse. The missing items of a Draft come from its standard record or from the parse facts. Else the row shows "Missing: shows after the parse".
+- The prototype has no parse. The missing items of a Draft come from its standard record. Else the row shows "Missing: shows after the parse".
 - A new record and a new snapshot get the clock time of the phone. The reconciliation puts a record in an interval by the order of the records, not by the time.
-- P08 does not show the net results of the hands #7 and #10, because the prototype has no standard record for their texts.
 - A save that failed applies only to "Save" on P07 and to "Save snapshot" on P10. The other saves, for example the back control of P07, do not fail.
 
 ## Pages P01, P02, and P03
@@ -438,7 +491,7 @@ The pages use the revised "Poker PRD Part 1" and its new drafts `P01-account-v2-
 
 ### P02 Tournament list
 
-- The card "In progress" shows the name, the game, the Level, the blinds, and the recorded hands. "Continue" opens P06. A tap on the card opens P03 of the tournament.
+- The card "In progress" shows the name, the game, the Level, the blinds, and the number of hands. This number includes the hands that are not recorded. "Continue" opens P06. A tap on the card opens P03 of the tournament.
 - The summary counts the ended tournaments with a recorded prize (M1-04). It shows the tournaments, the cashes, ITM%, FT%, Winner%, and one group of amounts for each currency. It does not add amounts of different currencies. It shows the number of ended tournaments that it does not count.
 - The selector of the period opens P02-C: "All tournaments" or "Date range" with "From" and "To". "Apply" changes only the summary. The list does not change. Dates that are not valid show a message.
 - "Ended" lists the ended tournaments, the newest first. A row shows the Buy-in, the prize, and the net result with the currency. A row opens P03.
@@ -456,7 +509,7 @@ The pages use the revised "Poker PRD Part 1" and its new drafts `P01-account-v2-
 - A tournament in progress has "End tournament" and "Delete tournament". An ended tournament has "Tournament review" (route of P18), "Result card" (route of P19), "Open again", and the link "Delete tournament".
 - P03 has no "Export": the export is not in the product (card POKER-47). The draft `P03-tournament-info-v2-1` still shows it. In the prototype, "Delete tournament" (in progress) and "Open again" (ended) are alone in their row and use the full width.
 - "Open again" sets the tournament in progress. Its data do not change. If a different tournament is in progress, the App shows "Only one tournament can be in progress." and nothing changes.
-- "Delete tournament" shows the confirmation P03-G with the number of recorded hands. "Delete" removes the tournament and shows P02 with the new list and the new summary.
+- "Delete tournament" shows the confirmation P03-G with the number of hands. "Delete" removes the tournament and shows P02 with the new list and the new summary.
 - The question "You are out of chips" after a bust (P03-E) is the question of P10-G. Its close control says "Close this window to undo the bust." When the tournament has no Buy-in, "Re-buy" asks for the amount (P03-I): "Skip" closes the question, and "Save" adds the Buy-in. "End tournament" opens P03-F. In this card, P03-E and P03-I open only from the tool "State list". The card for P05 connects them to "Bust" on the Hero seat.
 
 ### Sample data of P01, P02, and P03
@@ -466,7 +519,7 @@ The pages use the revised "Poker PRD Part 1" and its new drafts `P01-account-v2-
 - The period 2026-11-01 to 2026-11-30 gives the numbers of the draft P02-D: 5 counted, 2 cashes, 40%, 20%, and 0%.
 - In the situation "Ended", the tournament "2026-11-28 MTT NLH" is also ended with a prize of USD 2,400. Thus the summary counts 14 tournaments.
 - The states P02-D and P02-E remove the tournament in progress, because the drafts show no card "In progress".
-- An ended sample tournament has no records in the prototype: "Hands recorded" is 0. After "Open again", it has no records.
+- An ended sample tournament has no records in the prototype: "Hands" is 0. After "Open again", it has no records.
 
 ### Limits of P01, P02, and P03
 
@@ -531,7 +584,7 @@ The page uses the revised "Poker PRD Part 1" and its new drafts `P05-table-posit
 
 - A seat has three states: occupied, empty, and sit-out. A sit-out seat is in the rotation. An empty seat is not in the rotation (M3-02-R5).
 - The position of Hero comes from the Button seat and from the seats in the rotation (M3-03). The names come from the table in section 4.3 of Part 1. The status bar shows "MP" for UTG+1 to UTG+3. The option lists show MP1 to MP3.
-- The Button moves after each record of a hand, a fold, or a skip. The undo of a one-tap record moves it back. A delete of a record and a past hand do not move the Button.
+- The Button moves after each record of a hand or a fold. The undo of a fold moves it back. A delete of a record and a past hand do not move the Button.
 - The table keeps the SB seat and the BB seat of the last hand. The next hand comes from them with the TDA Dead Button rules (M3-03-R11 to R13): the BB moves to the next player in the rotation, the SB is the BB seat of the last hand, and the Button is the SB seat of the last hand. An empty seat there gives a Dead SB or a Dead Button.
 - With a Dead SB or a Dead Button, the players before the Button get the names CO, HJ, LJ, and so on, from the Button backwards. Part 1 gives no names for this case.
 - The position keys of P07 (K1) use the number of players in the rotation (P07-E, P07-F).
@@ -571,7 +624,7 @@ The page uses the revised "Poker PRD Part 1" and its new drafts `P05-table-posit
 
 ## Pages P11 and P12
 
-The pages use the revised "Poker PRD Part 3" and its new drafts `P11-ai-hand-review-v2-1` to `-4` and `P12-stage-review-v2-1` to `-4`. The text of the pages comes from the tables of the texts below the drafts. The route of P11 has the number of the hand, for example `#/P11/19`. The route of an earlier stage review has its ID, for example `#/P12/review-1`.
+The pages use the revised "Poker PRD Part 3" and its new drafts `P11-ai-hand-review-v2-1` to `-4` and `P12-stage-review-v2-1` to `-4`. The text of the pages comes from the tables of the texts below the drafts. The route of P11 has the internal number of the hand, for example `#/P11/19`. The route of an earlier stage review has its ID, for example `#/P12/review-1`.
 
 ### AI results in the prototype
 
@@ -592,8 +645,8 @@ The pages use the revised "Poker PRD Part 3" and its new drafts `P11-ai-hand-rev
 - Entry: "AI review" on P08. A hand that is over opens P11 at once (M6-01-R20). For the newest record with no fold, showdown, or result, P08 asks "Is this hand over?" first (P11-C). This is the dialog of P08 (P08-Q).
 - P11 shows the summary of the hand: the hole cards, the number and the time, the context, the board, and the net result.
 - The wait (P11-A) shows "Generating review…" and the data that the review will use.
-- The sample data have the review of hand 19 (P11-B) and the review of the Draft #26 (P11-I). For a different hand, the result area shows "The prototype has no sample review for this hand.". The conditions of that hand come from its record, and the limits name a Draft, a position to calibrate, or a past hand.
-- A record with no hole cards and no actions, for example a one-tap fold or a skip, shows "Not enough data" with "Complete" (P11-E). "Complete" opens P07.
+- The sample data have the review of hand 19 (P11-B), the review of hand 26 (draft P11-N), and the review of the earlier Draft #26 (P11-I). For a different hand, the result area shows "The prototype has no sample review for this hand.". The conditions of that hand come from its record, and the limits name a Draft, a position to calibrate, or a past hand.
+- A record with no hole cards and no actions, for example a hand that is not recorded, shows "Not enough data" with "Complete" (P11-E). "Complete" opens P07.
 - After a change of the record on P08 or P07, P11 shows "Record changed" with "Review again" (P11-H). The earlier review stays on the page until the tap. The App keeps only the newest review.
 - "Back to main screen" opens P06, and "Back to hand" opens P08. The two keys stay at the bottom of the page. After the end of the tournament, "Back to main screen" is not available.
 
@@ -606,14 +659,16 @@ The pages use the revised "Poker PRD Part 3" and its new drafts `P11-ai-hand-rev
 - The chip curve has one column for each Level of the stage. A stage to now during a break has one more column "Break" (P12-C). A snapshot of the break has the Level after the break, as on P10. It is a point in the column "Break", at its time in the break. A stage with no column "Break" gets the columns of the later Levels of its snapshots, as P10.
 - The stage control has "Since last review" (the default), "Tournament so far", and "Other stage". "Other stage" opens the sheet "Select a stage": each Level until now, "Since last break", the stages of the registration and of ITM, and "Tournament so far". A node with a time that is not known gives no option (P12-D, P12-E).
 - "Since last review" starts after the newest saved review. A review of this stage that the player made at the current Level or break shows again. After new records or chip snapshots, it shows "New data" with "Regenerate" (P12-J).
-- A stage with only one-tap folds and skips shows "No hands to analyze" and has no "Generate review" (P12-F).
-- A key hand opens P08. "Record chips" opens P10. "Complete · 3" opens the segment "To complete" of P09. "View" opens an earlier review as a page that the player cannot change (P12-K). The back control goes back to the stage. "Back to main screen" opens P06.
+- A stage with no hands, or with only hands that are not recorded, shows "No hands to analyze" and has no "Generate review" (P12-F).
+- A key hand opens P08. "Record chips" opens P10. "Complete · 2" opens the segment "To complete" of P09. "View" opens an earlier review as a page that the player cannot change (P12-K). The back control goes back to the stage. "Back to main screen" opens P06.
 - After the end of the structure, the advice shows "Next level: unknown". A stage with no chip snapshot shows the last snapshot and "Record chips" (P12-L).
 
 ### Sample data of P11 and P12
 
 - The situations "In progress" and "Break" have the first stage review of 15:30 for L1 to L3, and the clock sync of 15:58 (148 of 412 players left, 54 places paid, average stack 31,200).
-- In the situation "Break", the default stage is L4 to L6 (records #14 to #27). "Generate review" gives the summary and the advice of the draft P12-B. The prototype finds the sample of a stage by its start time and its Levels.
+- In the situation "Break", the default stage is L4 to L6 (hands #19 to #27). "Generate review" gives a sample text that the Developer of POKER-65 made from the draft P12-O. In the situation "In progress", the stage is L4 to L5, and the text is the text of P12-O.
+- The states P12-B and P12-J use the time 16:17 in L5, as the drafts P12-O and P12-Q. The other states of P12 use the break after L6 or a later time.
+- The prototype finds the sample of a stage by its start time and its Levels.
 - The states P12-E (21:20, L14) and P12-L (19:16, L10) use the records and the chip snapshots of the situation "Ended" until that time.
 
 ### Limits of P11 and P12
@@ -656,7 +711,7 @@ The prototype has no chat server and no second user. The friends, the friend req
 - A text that the player typed and did not send stays in the box of the chat when the player leaves the page (M7-02-R10).
 - The key with three dots opens the menu: the switch "Mute messages", "Block", and "Report" (P14-B). "Block" asks first (P14-H). After the block, the App shows the friend list.
 - Press and hold on a message of the friend opens "Report this message" (P14-G; P3-Q37). The menu of the browser does not open.
-- "+ Hand" opens "Recent hands" (P14-D): the records that the player can share, the newest first. Folds with no cards and skipped hands are not in the list (M7-03-R10). A tap on a hand opens P15 (`#/P15/26`) with the friend of the chat selected (M7-04-R10). The chat is the page before it in the trail, and "Send to" goes back to the chat.
+- "+ Hand" opens "Recent hands" (P14-D): the records that the player can share, the newest first. Hands that are not recorded are not in the list (M7-03-R10). A tap on a hand opens P15 (`#/P15/26`) with the friend of the chat selected (M7-04-R10). The chat is the page before it in the trail, and "Send to" goes back to the chat.
 
 ### Hand card
 
@@ -673,7 +728,7 @@ The prototype has no chat server and no second user. The friends, the friend req
 - The friends Mika, Leo88, Ana_R, and TomK, the request of RiverKid, and the blocked Dan77 come from the card POKER-22. The search finds Nina_P.
 - The drafts P13-A and P14-A give different chats with Mika. The chat of the sample data ends with the last message of P13-A ("I like the turn bet. Why no bet on the river?", 16:20, 2 unread). The tool "State list" puts the chats of P14-A, P14-B, P14-C, and P14-I in the place of the chat with Mika for these states.
 - The chat of the sample data starts with the card of Mika of P14-B ("I lost a big one. Look:" and the card). The draft gives 16:24, after the last message of P13-A. The chat has 16:10, because the messages show in the order of the time (M7-02-R3). Thus the player can open the card of a friend (P14-E) with no tool.
-- Leo88 has the card of hand 15 (P13-A: "You: Hand #15 · UTG · L4"). In the sample records, #15 is a one-tap fold. The card uses the side-pot hand of P08-J and P08-L as the record at the time of the send.
+- Leo88 has the card of hand 15 (P13-A: "You: Hand #15 · UTG · L4"). In the sample records, #15 is not recorded. The card uses the side-pot hand of P08-J and P08-L as the record at the time of the send.
 - The friend card of Mika is QQ with no suits, all-in pre-flop, the board unknown, and a loss of 14,000 (35BB), in "City Open Day 1".
 
 ### Limits of P13 and P14
@@ -741,7 +796,7 @@ The App has no export and no import of data (card POKER-47, decision O2). Thus t
 - The page map has no P16. The address `#/P16/<tournament ID>` is not a route: the prototype stays on the current page.
 - P03 and P09 have no "Export". The tool "State list" has no state P16-A to P16-H.
 - "All tasks" has no export task. The App has no events of P16.
-- The state of the prototype has no page state of P16. The state version is 13. A state of an earlier version is not used: the prototype starts at its home page. The results of earlier test sessions stay.
+- The state of the prototype has no page state of P16. The state version is 14 (card POKER-65). A state of an earlier version is not used: the prototype starts at its home page. The results of earlier test sessions stay.
 
 The 9 files of P16 stay in the repository (decision O4 of POKER-47). No module of the App imports them. Thus the build does not put them into the one HTML file:
 
@@ -764,42 +819,42 @@ The route has the ID of the ended tournament, for example `#/P18/tournament-2026
 - Entry: "Tournament review" on P03 of an ended tournament (P03-C). The data show at once, with no AI and no network (M6-04-R3).
 - The data: the result, the duration, and the Levels played; the chip curve with the BB depth of each snapshot and the dashed lines "Reg. closed" and "ITM"; the record coverage and the information completeness; the unexplained difference (the total, the number of intervals, and the largest interval; P3-Q40); the milestones; the last clock sync; and the key hands.
 - The chip curve is a line chart of SVG elements, with no chart package. A point is a chip snapshot at its time, from the start to the end of the tournament.
-- The key hands use the rule of P12 (M6-02-R6): a maximum of 5 hands (P3-Q21). A row shows the hole cards as card graphics, the number, the time, the Level, the position, the tag "Important" or "All-in", "Draft", and the net. A row opens P08.
+- The key hands use the rule of P12 (M6-02-R6): a maximum of 5 hands (P3-Q21). A row shows the hole cards as card graphics, the number, the time, the Level, the position, the tag "Key hand" or "All-in", "Draft", and the net. A row opens P08.
 - While the tournament has no saved summary, "Generate review" is in a fixed bar at the bottom of the page (P3-Q39). The AI part below the data shows "No AI summary yet".
 - After "Generate review", the page shows the AI part with "Generating review…". The page shows the lower part of the data and the AI part, as the drafts P18-D to P18-G do. A saved summary shows when the page opens again, with its time (M6-04-A9).
 - The AI summary has three stages, "Repeated problem", "For the next tournament", "Conditions", "Limits", and "Was this useful?" (M6-04-R5, R7). It has no fixed statement (P3-C2).
 - "Timed out", "Review not made", and "Needs network" come from the condition "AI result" and from the condition "Network", as on P11 and P12. "Retry" makes a new request.
-- After a change of the records, the page shows "Record changed" with "Regenerate" above the saved summary (P18-I). The line names the records that changed, for example "The summary below is from the old records. #71 changed."
-- A tournament with no hand with content shows "No hands to analyze" and has no "Generate review" (M6-04-R9, P18-H).
+- After a change of the records, the page shows "Record changed" with "Regenerate" above the saved summary (P18-I). The line names the records that changed, for example "The summary below is from the old records. #68 changed." A new display number alone is not a change.
+- A tournament with no recorded hand shows "No hands to analyze" and has no "Generate review" (M6-04-R9, P18-H).
 - "Stage reviews of this tournament" lists the stage reviews of the tournament, the newest first. A row opens the review as a page that the player cannot change (P18-J): the saved data, the AI summary, the advice, the conditions, the limits, and "Your rating". The back control goes back to P18.
 - "Result card" in the header opens P19.
 
 ### P19 Result card and message
 
 - Entries: "Result card" on P03 of an ended tournament, and "Result card" in the header of P18.
-- The card shows the name and the date, the result, the entries, the duration, the Levels, the hands recorded, the hands with content, the coverage, the chip trend (the curve, "Start", "Highest", and "Last"), the important stages, and the key hands (M6-05-R2). A value that the tournament does not have shows "Unknown" or "—" (P19-C, P19-H).
+- The card shows the name and the date, the result, the entries, the duration, the Levels, the recorded hands, all hands, the coverage, the chip trend (the curve, "Start", "Highest", and "Last"), the important stages, and the key hands (M6-05-R2). A value that the tournament does not have shows "Unknown" or "—" (P19-C, P19-H).
 - The card has no place, no Buy-in, no prize, and no share control (M6-05-R3, R5, R7).
 - The important stages are the known milestones with the last chip snapshot before each of them. A row of a key hand opens P08.
-- "Generate message" makes the message (M6-07-R1). The message has its time, one line of conditions ("Based on 102 records and 12 chip snapshots."), the line "Hands with no record are not in this message.", and "Was this useful?" (M6-07-R7, R10).
-- The states of the request are the same as on P18: "Generating message…", "Timed out", "Message not made", "Needs network", and "Record changed" with "Regenerate". A tournament with no hand with content and no chip snapshot shows "No data for a message" and has no "Generate message" (M6-07-R8).
+- "Generate message" makes the message (M6-07-R1). The message has its time, one line of conditions ("Based on 32 recorded hands and 12 chip snapshots."), the line "Hands with no record are not in this message.", and "Was this useful?" (M6-07-R7, R10).
+- The states of the request are the same as on P18: "Generating message…", "Timed out", "Message not made", "Needs network", and "Record changed" with "Regenerate". A tournament with no recorded hand and no chip snapshot shows "No data for a message" and has no "Generate message" (M6-07-R8).
 - "Tournament review" below the message opens P18.
 
 ### Sample data of P18 and P19
 
-- The situation "Ended" has the tournament "2026-11-28 MTT NLH" of the drafts: 14:00 to 23:20, L1 to L18, records #1 to #102, 12 chip snapshots, registration closed at 16:00 (end of L4), ITM at 21:10 (L14), the last clock sync of 23:02 (412 entries, 54 places paid, 9 players left, average stack 915,556), and the stage reviews of 15:30 and 17:06.
-- The AI summary of P18-B (23:41) and the message of P19-B (23:44) are the texts of the drafts with no change. The conditions come from the data.
-- The key hands #102, #89, #71, and #44 have a standard record with the hole cards, the all-in, and the net of the drafts. Each other value of these records is "Unknown". #22 keeps its record of Part 2.
-- The key hands #81 and #77 of "Main Event Day 1" have parse facts with the nets of the draft P19-C (`js/sample-data/records.js`).
-- These standard records and parse facts have a sample reference (`js/sample-data/sample-refs.js`). They apply only to their sample record, while its text does not change. A hand that the player types with the same text, for example "JJ", gets no values of a key hand. It waits for the parse, as each text with no standard record.
-- Two sample texts changed, so that the key hands are the key hands of the drafts: #96 is a call of a large river bet with second pair, as the AI summary says, and the example text of #62 and #66 has no all-in.
-- The drafts give an unexplained difference of −38,400 in 11 intervals for this tournament. The late sample records have no known net, so the reconciliation of P10 gives a different total. P18 shows the values of the drafts while the chip snapshots of the sample tournament do not change (the card POKER-36: the values of the data part of this tournament are sample data).
+- The situation "Ended" has the tournament "2026-11-28 MTT NLH" of the drafts: 14:00 to 23:20, L1 to L18, hands #1 to #87 (32 recorded, 55 not recorded, 10 Drafts; card POKER-63), 12 chip snapshots, registration closed at 16:00 (end of L4), ITM at 21:10 (L14), the last clock sync of 23:02 (412 entries, 54 places paid, 9 players left, average stack 915,556), and the stage reviews of 15:30 and 16:17. The balance at the end is 0.
+- The AI summary (23:41) and the message (23:44) are the texts of the drafts P18-M and P19-K with no change. The conditions come from the data.
+- The hands #87, #81, and #68 have a standard record with the hole cards, the all-in, and the net of the drafts. Each other value of these records is "Unknown". The hands #59 and #85 have a full record with no amounts, and the net of the drafts.
+- The key hands #81 and #77 of "Main Event Day 1" have a standard record with the nets of the draft P19-C.
+- These standard records have a sample reference (`js/sample-data/sample-refs.js`). They apply only to their sample record, while its text does not change. A hand that the player types with the same text, for example "JJ", gets no values of a key hand. It waits for the parse, as each text with no standard record.
+- The key hands are #87, #81, #68, #26, and #22. The draft P18-L shows #20 and not #22, because it uses the order of the question P3-Q58. The card POKER-69 changes this rule after the answer of the Human.
+- The drafts give an unexplained difference of −38,400 in 11 intervals for this tournament. Most late sample records have no known net, so the reconciliation of P10 gives a different total. P18 shows the values of the drafts while the chip snapshots of the sample tournament do not change (the card POKER-36: the values of the data part of this tournament are sample data).
 - "2026-11-20 MTT NLH" (P18-H, P19-H) and "Main Event Day 1" (P19-C) have the values of their drafts only in their listed states. In these states, the other tournament is the tournament of the session, so that its key hands open P08. The list of P02 still has "2026-11-28 MTT NLH".
 - A different ended tournament shows the values that the prototype has. A past sample tournament has no records: P18 shows "No hands to analyze" ("This tournament has no records."), and P19 shows "No data for a message". A tournament that the player ends in the free mode has records: its AI part shows "The prototype has no sample review for this tournament." or "The prototype has no sample message for this tournament."
 
 ### Limits of P18 and P19
 
 - The prototype has no AI service. A result is the sample text of a draft after the wait of 3 seconds. "Regenerate" gives the same sample text with a new time.
-- The line "Record changed" names the records that changed, but not the time of the change: the prototype keeps no time of a change. The draft P18-I shows "#71 changed at 23:52."
+- The line "Record changed" names the records that changed, but not the time of the change: the prototype keeps no time of a change. The old draft P18-I shows "#71 changed at 23:52."
 - The key hands of a past sample tournament do not open P08: P08 shows only the records of the tournament of the session. The past sample tournaments have no records.
 - P18-C (the lower part of the page) opens from the tool "State list" at the lower part. P18-A and P18-C are the same page.
 - The prototype makes no ICM calculation and no luck score (M6-04-R6, R8).
@@ -822,9 +877,9 @@ The prototype tools are not pages of the App. Each tool has the mark "Prototype 
 |---|---|---|
 | New player | No account and no tournament | P01 |
 | Before the start | Account "Jay", new tournament "2026-11-28 MTT NLH", clock not synced, table not set, no record | P06 |
-| In progress (default) | L5, 12:34, 200/400/400, CO, 24,000 (60BB), records #1 to #27. The clock runs from the time the situation shows. | P06 |
+| In progress (default) | L5, 12:34, 200/400/400, CO, 24,400 (61BB), hands #1 to #27. The clock runs from the time the situation shows. | P06 |
 | Break | The break after L6, with 09:58 left. The first stage review of 15:30 (L1 to L3) is saved. | P06 |
-| Ended | The tournament is ended, records #1 to #102, result "Final table", ITM at 21:10, the last clock sync of 23:02, and two stage reviews. No tournament is in progress. | P02 |
+| Ended | The tournament is ended, hands #1 to #87, result "Final table", ITM at 21:10, the last clock sync of 23:02, and two stage reviews. No tournament is in progress. | P02 |
 
 ### Free mode
 
@@ -872,7 +927,7 @@ The 33 test tasks:
 | 10 | T06: report a seat filled | In progress, seat 7 empty: the position zone, seat 7 (M3-02-A9). | 2 / 0 / 0 | None |
 | 11 | T07: calibrate with the bar | In progress, position to calibrate ("CO ?"): "CO" in the bar "Tap your position now:" (M3-04-A1). | 1 / 0 / 0 | None |
 | 12 | T07: calibrate on P05 | In progress: the position zone, "BTN" below "My position now" (M3-04-A2). | 2 / 0 / 0 | None |
-| 13 | T08: record a fold or skip a hand | Tap "Fold". The hole cards are not known. | 1 / 0 / 0 | None |
+| 13 | T08: record a fold | Tap "Fold". The hole cards are not known. | 1 / 0 / 0 | None |
 | 14 | T09: quick record of a hand and save | "Record hand", example hand 1 `AKo r2.5bb BB c`, "Save". | 3 / 1 / 10 | 30 seconds |
 | 15 | T09 | Example hand 2: `AQs r BB c / Q72 BB x b1200 BB f` | 3 / 1 / 19 | 30 seconds (data only) |
 | 16 | T09 | Example hand 3: `A♠K♦ r1k BTN c / K♥7♠2♦ b1200 BTN c / 5♣ b3k BTN c / 9♥ x BTN x / BTN K♣Q♣` | 3 / 1 / 43 | 30 seconds (data only) |
@@ -903,6 +958,7 @@ The 33 test tasks:
 - The tasks T14 and T15 have the numbers of section 5.2 of Part 3 (M7-04-A1, M7-05-A1). Hand 19 is over (it has a showdown), so the question "Is this hand over?" does not show. T14 has the time limit of 30 seconds (D8, M7-04-R12). T15 has no time limit. The tap on a target of the example of the system share sheet is not a user action of the App. The time of the progress "Making the image and the link…" is a part of the task time.
 - The card POKER-35 added the export task "M8-02-export". The card POKER-53 removed it, because the export is not in the product (card POKER-47). The results of an earlier session can still show it.
 - Part 3 gives no task number and no numbers for a friend request and a text message (card POKER-34). They have IDs of the prototype, so they come after T17 in "All tasks". They have no time limit. The tap on the tab "Friends" is a user action. The results show "Message to Mika (30 characters)": the results keep no text of a chat (M7-02-R12).
+- At the start of the tasks T10 with the Draft #26, hand 26 is the earlier Draft "AKo r2.5bb BB c" (`EARLIER_SAMPLE_HANDS` in `js/sample-data/records.js`). In the sample data, hand 26 is a complete hand.
 - T10 in place: at the start of the task, "To complete" is the segment that P09 showed last. Thus "Hands" opens "To complete", and the player taps the Draft #26 in the queue. Part 2 (section 4.3) gives 1 more tap when the player changes the segment.
 - The tasks T10 from the last records, from the continuation bar, and in place have the numbers of section 4.3 of Part 2.
 - The tasks T16 and T17 have the numbers of section 5.2 of Part 3 (M6-04-A4, M6-07-A1): they start on P03 of the ended tournament. They are tasks after the tournament, with no time limit. The time of the simulated wait of the prototype is a part of the task time. The results show "AI summary of 2026-11-28 MTT NLH" and "Message of 2026-11-28 MTT NLH".

@@ -100,12 +100,11 @@ export const CHAT_TEXT = Object.freeze({
   MESSAGE_PLACEHOLDER: 'Message',
   SEND: 'Send',
   RECENT_HANDS: 'Recent hands',
-  NOT_IN_LIST: 'Folds with no cards and skipped hands are not in this list.',
+  NOT_IN_LIST: 'Hands that are not recorded are not in this list.',
   /** Prototype: the list "Recent hands" with no record that the player can share. */
   NO_HANDS: 'No hands to share yet.',
   DRAFT: 'Draft',
   TO_PARSE: 'To parse',
-  IMPORTANT: 'Important',
 });
 
 const REPORT_REASON_TEXTS = Object.freeze({

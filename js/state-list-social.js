@@ -19,6 +19,8 @@ import { SAMPLE_DATA } from './sample-data/index.js';
 import { createSessionData, SITUATION_ID } from './situations.js';
 import { CHAT_SET, sampleChat } from './social-data.js';
 import { ADD_TAB, cardRouteParam, FRIENDS_SCREEN, MENU_SOURCE, SHEET_KIND } from './social-view.js';
+import { sampleTournament, tournamentChange } from './state-list-records.js';
+import { deleteRecord } from './tournament.js';
 
 const MIKA = 'Mika';
 /** Mika is the first friend of the sample data (sample-data/part3.js). */
@@ -27,8 +29,6 @@ const OWN_NICKNAME = SAMPLE_DATA.part1.hero.nickname;
 const { notFriend: FOUND_PLAYER, noResult: PARTIAL_NICKNAME } = SAMPLE_DATA.part3.friendSearch;
 const REQUEST_SENDER = SAMPLE_DATA.part3.friendRequests[0];
 const FRIEND_OF_MENU = SAMPLE_DATA.part3.friends[1].nickname;
-/** The record #19 is the 19th record of the situation "In progress". */
-const HAND_19_INDEX = 18;
 /** In each sample chat of P14, the second message is the hand card of P14-E and P14-F. */
 const CARD_MESSAGE_ID = `${MIKA}-2`;
 
@@ -141,7 +141,7 @@ export const SOCIAL_STATES = deepFreeze([
   // The player deleted hand 19 after the send (M7-03-R14).
   chatState('P14-F', 'Own card of a deleted hand', CHAT_SET.TEXT_AND_CARDS, {
     route: createRoute('P14', cardRouteParam(CARD_MESSAGE_ID)),
-    changes: [{ path: 'tournament.records', removeAt: HAND_19_INDEX }],
+    changes: [tournamentChange(deleteRecord(sampleTournament(), 19))],
   }),
   chatState('P14-G', 'Report of a message', CHAT_SET.FRIEND_CARD, {
     socialView: view({

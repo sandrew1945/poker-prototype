@@ -35,8 +35,8 @@ export const P09_PAGE = Object.freeze({
     buildHandListFrame(section);
     onDataClick(section, 'control', context.safely((control) => handleControl(context, control)));
     onDataClick(section, 'segment', context.safely((segment) => tap(context, (state) => selectHandListSegment(state, segment))));
-    onDataClick(section, 'record', context.safely((handNumber) =>
-      tap(context, (state) => navigateTo(state, createRoute(PAGE_ID.HAND_DETAIL, Number(handNumber))))));
+    onDataClick(section, 'record', context.safely((recordId) =>
+      tap(context, (state) => navigateTo(state, createRoute(PAGE_ID.HAND_DETAIL, Number(recordId))))));
   },
 
   render(context, { isEntering }) {
@@ -53,7 +53,7 @@ export const P09_PAGE = Object.freeze({
     const model = buildHandListModel(tournament, state.handList);
     renderHandListPage(section, model);
     list.dataset.shownSegment = model.segment;
-    list.scrollTop = isEntering || previousSegment !== model.segment ? scrollTargetOf(list, model.focusHandNumber) : scrollTop;
+    list.scrollTop = isEntering || previousSegment !== model.segment ? scrollTargetOf(list, model.focusRecordId) : scrollTop;
   },
 });
 
@@ -75,11 +75,11 @@ function tap(context, transition) {
 }
 
 /** After the add of a past hand, the list shows the new row (draft P09-D). Else the list starts at the top. */
-function scrollTargetOf(list, focusHandNumber) {
-  if (focusHandNumber === null) {
+function scrollTargetOf(list, focusRecordId) {
+  if (focusRecordId === null) {
     return 0;
   }
-  const row = list.querySelector(`[data-record="${focusHandNumber}"]`);
+  const row = list.querySelector(`[data-record="${focusRecordId}"]`);
   // The list is the offset parent of the rows (position: relative in the styles).
   return row ? Math.max(row.offsetTop - FOCUS_MARGIN_PX, 0) : 0;
 }

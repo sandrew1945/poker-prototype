@@ -6,7 +6,7 @@
  * - "record": the standard record of the text (P08-A to P08-F, P08-I to P08-Q).
  * - "waiting": the text has no standard record now: no network, a failed parse,
  *   or no standard record in the sample data (P08-G, P08-H). The mark is "To parse".
- * - "oneTap": a one-tap fold or skip with no text. It uses the page of P08-B
+ * - "notRecorded": a fold with no input. It uses the page of P08-B
  *   with its own result text (the notes below the drafts).
  *
  * Sources: "Poker PRD Part 2", M4-03-R10 to R17, M4-05-R9, M4-07-R7 to R10,
@@ -15,25 +15,28 @@
  * the main page, section 9.7, and the draft P08-H.
  */
 import { RANKS, SUITS } from './cards.js';
+import { settlementOf, startChipsOf } from './chip-balance.js';
 import {
   actionPanelTitleText, actionText, amountConversionText, amountParts, amountSemanticText, cardPanelTitleText,
   contextPanelNoteText, contextPanelTitleText, DETAIL_TEXT, deleteTitleText, detailTitleText, missingItemText,
-  netParts, oneTapResultText, outcomeChoiceText, outcomeText, pastHandAddedText, readingDetailText, readingsTitleText,
+  netParts, outcomeChoiceText, outcomeText, pastHandAddedText, readingDetailText, readingsTitleText,
   showdownMarkText, streetLabel,
 } from './hand-detail-labels.js';
 import { AMOUNT_INPUT_UNIT, canSaveCard, OPEN_ITEM, PANEL_KIND } from './hand-detail-view.js';
 import {
-  ACTION_TYPES, actionHasAmount, findField, MISSING_ITEM, OUTCOME, resolveStandardRecord, standardRecordOf, STREET,
+  ACTION_TYPES, actionHasAmount, findField, MISSING_ITEM, OUTCOME, standardRecordOf, STREET,
 } from './hand-record.js';
 import { readTypedAmount } from './amount.js';
 import { isShareableRecord } from './hand-card.js';
 import { REVIEW_KEY_STATE, reviewKeyState } from './hand-review.js';
 import { HAND_REVIEW_TEXT } from './hand-review-labels.js';
-import { contextParts, handContextText } from './labels.js';
+import { contextParts, handContextText, recordDescription } from './labels.js';
+import { settledRecordOf } from './settled-record.js';
+import { hasGoldStar } from './tags.js';
 import { displayPositionNames, shortPositionName } from './positions.js';
-import { RECORD_KIND } from './tournament.js';
+import { isNotRecorded } from './tournament.js';
 
-export const DETAIL_CONTENT = Object.freeze({ RECORD: 'record', WAITING: 'waiting', ONE_TAP: 'oneTap' });
+export const DETAIL_CONTENT = Object.freeze({ RECORD: 'record', WAITING: 'waiting', NOT_RECORDED: 'notRecorded' });
 
 const HERO = 'Hero';
 const SEPARATOR = ' · ';
@@ -53,8 +56,8 @@ const STREET_OF_BOARD_CARD = Object.freeze([
  * @returns {string} a DETAIL_CONTENT value
  */
 export function detailContentOf(record, isNetworkOn) {
-  if (!record.text && record.kind !== RECORD_KIND.HAND) {
-    return DETAIL_CONTENT.ONE_TAP;
+  if (isNotRecorded(record)) {
+    return DETAIL_CONTENT.NOT_RECORDED;
   }
   const standard = standardRecordOf(record);
   const isWaitingForNetwork = Boolean(record.isToParse) && !isNetworkOn;
@@ -69,7 +72,8 @@ export function detailContentOf(record, isNetworkOn) {
  */
 export function buildHandDetailModel({ record, tournament, isNetworkOn, view }) {
   const content = detailContentOf(record, isNetworkOn);
-  const resolved = content === DETAIL_CONTENT.RECORD ? resolveStandardRecord(standardRecordOf(record), record) : null;
+  const settlement = settlementOf(tournament, record.id);
+  const resolved = content === DETAIL_CONTENT.RECORD ? settledRecordOf(record, settlement) : null;
   const bigBlind = record.context.blinds ? record.context.blinds.bigBlind : null;
   const isContextUnsure = Boolean(record.isPastHand) && !record.isContextConfirmed;
   const shared = {
@@ -79,13 +83,12 @@ export function buildHandDetailModel({ record, tournament, isNetworkOn, view }) 
     isControl: content === DETAIL_CONTENT.RECORD,
     actionTextOf: actionText,
   };
-  const context = buildContext(record, isContextUnsure);
-  const body = resolved ? buildRecordBody(resolved, shared, view) : buildOtherBody(record, content, isNetworkOn);
+  const context = buildContext(record, startChipsOf(tournament, record.id), isContextUnsure);
+  const body = resolved ? buildRecordBody(resolved, shared, view) : buildOtherBody(record, { content, settlement, isNetworkOn });
   const missingItems = resolved ? resolved.missingItems : [];
   return {
-    handNumber: record.handNumber,
     title: detailTitleText(record.handNumber),
-    isImportant: Boolean(record.isImportant),
+    isKeyHand: hasGoldStar(record),
     content,
     context,
     marks: buildMarks(record, content),
@@ -94,7 +97,7 @@ export function buildHandDetailModel({ record, tournament, isNetworkOn, view }) 
     ...body,
     missing: buildMissing(missingItems, record, view),
     netInput: { text: view.netText, hasError: view.hasNetError },
-    buttons: buildButtons(record, content, missingItems, { isNetworkOn, keyState: reviewKeyState(tournament, record.handNumber) }),
+    buttons: buildButtons(record, content, missingItems, { isNetworkOn, keyState: reviewKeyState(tournament, record.id) }),
     panel: buildPanel(view.panel, { record, resolved, tournament, bigBlind }),
   };
 }
@@ -123,13 +126,13 @@ export function buildReadOnlyRecordBody(resolved, context, { actionTextOf = acti
 
 // ---- Context, marks, and buttons -------------------------------------------
 
-function buildContext(record, isUnsure) {
+function buildContext(record, startChips, isUnsure) {
   if (!record.isPastHand) {
-    return { addedText: null, parts: [{ text: handContextText(record.context), isUnsure: false }], isUnsure: false };
+    return { addedText: null, parts: [{ text: handContextText(record.context, startChips), isUnsure: false }], isUnsure: false };
   }
-  const [level, blinds, ...rest] = contextParts(record.context);
+  const [level, blinds, ...rest] = contextParts(record.context, startChips);
   return {
-    addedText: pastHandAddedText(record.savedAt ?? record.context.time, record.afterHandNumber),
+    addedText: pastHandAddedText(record.savedAt ?? record.context.time, record.handNumber - 1),
     parts: [
       { text: `${level}${SEPARATOR}${blinds}`, isUnsure },
       { text: `${SEPARATOR}${rest.join(SEPARATOR)}`, isUnsure: false },
@@ -221,14 +224,14 @@ function buildOutcomeChoices() {
 
 // ---- The body: standard record, showdown, and results ----------------------
 
-function buildOtherBody(record, content, isNetworkOn) {
-  if (content === DETAIL_CONTENT.ONE_TAP) {
+function buildOtherBody(record, { content, settlement, isNetworkOn }) {
+  if (content === DETAIL_CONTENT.NOT_RECORDED) {
     return {
       parseBox: null,
-      streets: [oneTapPreflop(record)],
+      streets: [notRecordedPreflop(record)],
       showsParsePlaceholder: false,
       showdown: null,
-      resultRow: { text: oneTapResultText(record.kind), isUnknown: false },
+      resultRow: { text: recordDescription(record, settlement), isUnknown: false },
       actualRow: null,
       playerResultRow: null,
     };
@@ -255,9 +258,8 @@ function buildParseBox(record, isNetworkOn) {
   return { title: null, text: DETAIL_TEXT.NO_PARSE_IN_PROTOTYPE, hasRetry: false, isAccent: false };
 }
 
-function oneTapPreflop(record) {
+function notRecordedPreflop(record) {
   const unknownCards = [unknownCard(), unknownCard()];
-  const actions = record.kind === RECORD_KIND.FOLD ? [plainAction(HERO, 'Fold')] : [];
   return {
     street: STREET.PREFLOP,
     label: streetLabel(STREET.PREFLOP),
@@ -265,7 +267,7 @@ function oneTapPreflop(record) {
     board: [],
     isKnown: true,
     pot: null,
-    actions,
+    actions: [plainAction(HERO, 'Fold')],
   };
 }
 

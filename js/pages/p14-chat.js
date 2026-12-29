@@ -51,7 +51,7 @@ export const P14_PAGE = Object.freeze({
     onDataClick(section, 'cardRecord', onTap((state, nickname, messageId) => openCardRecord(state, messageId)));
     onDataClick(section, 'cancelMessage', onTap(cancelMessage));
     onDataClick(section, 'sendAgain', onTap(sendMessageAgain));
-    onDataClick(section, 'hand', onTap((state, nickname, handNumber) => selectRecentHand(state, Number(handNumber))));
+    onDataClick(section, 'hand', onTap((state, nickname, recordId) => selectRecentHand(state, Number(recordId))));
     onPressHold(section, 'friendMessage', onTap((state, nickname, messageId) => openReport(state, nickname, messageId)));
     bindSocialSheets(context, section);
     section.addEventListener('input', context.safely((event) => keepTypedText(context, event.target)));

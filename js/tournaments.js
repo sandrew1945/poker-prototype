@@ -3,7 +3,7 @@
  * session data keep one tournament with all its data in "tournament" (the
  * pages P06 to P10 use it) and the other tournaments in "pastTournaments".
  * An ended sample tournament has no records in the prototype. It has
- * "handsRecorded" in their place.
+ * "handCount" in their place.
  *
  * Sources: "Poker PRD Part 1", M1-01 (new tournament, end, open again,
  * delete), M1-02 (Buy-ins and the currency), M1-03 (prize and result), and
@@ -13,6 +13,7 @@
 import { readTypedAmount, readTypedWholeNumber } from './amount.js';
 import { notSyncedClock } from './clock.js';
 import { deepCopy } from './data-utils.js';
+import { DEFAULT_ANTE_TYPE } from './forced-bets.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { blindsOf } from './structure.js';
 import { TOURNAMENT_STATUS } from './tournament-status.js';
@@ -106,15 +107,15 @@ export function sortByDate(tournaments) {
 // ---- Values of one tournament ------------------------------------------------
 
 /**
- * Gives the number of recorded hands (M1-04-R1): the records that are not a skip.
+ * Gives the number of hands (M1-04-R1): the records, with the hands that are not recorded (P2-Q48).
  * @param {object} tournament - the tournament
- * @returns {number} the number
+ * @returns {number} the number; a sample tournament of the list with no records has its own number (handCount)
  */
-export function handsRecordedOf(tournament) {
-  if (tournament.counts && Number.isInteger(tournament.counts.recorded)) {
-    return tournament.counts.recorded;
+export function handCountOf(tournament) {
+  if (Array.isArray(tournament.records)) {
+    return tournament.records.length;
   }
-  return Number.isInteger(tournament.handsRecorded) ? tournament.handsRecorded : 0;
+  return Number.isInteger(tournament.handCount) ? tournament.handCount : 0;
 }
 
 /**
@@ -303,8 +304,8 @@ export function endTournament(tournament, { prize, result, time }) {
     prize,
     result: TOURNAMENT_RESULTS.includes(result) ? result : TOURNAMENT_RESULT.NO_FINAL_TABLE,
     endTime: time,
-    continuationHandNumber: null,
-    cardKeysHandNumber: null,
+    continuationRecordId: null,
+    cardKeysRecordId: null,
   };
 }
 
@@ -426,15 +427,15 @@ function notStartedFields(structure) {
     level: firstLevel.id,
     blinds: blindsOf(firstLevel),
     heroPosition: null,
-    chips: null,
+    anteType: DEFAULT_ANTE_TYPE,
     chipSnapshots: [],
-    nextHandNumber: 1,
+    currentRecordId: 1,
+    nextRecordId: 2,
     records: [],
-    counts: { recorded: 0, skipped: 0, pending: 0 },
     playerCount: DEFAULT_SEAT_COUNT,
     lastResult: null,
-    continuationHandNumber: null,
-    cardKeysHandNumber: null,
+    continuationRecordId: null,
+    cardKeysRecordId: null,
     structureSource: { kind: 'default', copiedFromName: null, copiedFromDate: null },
     isStructureChanged: false,
     changeLog: [],
@@ -448,7 +449,7 @@ function withOnSiteFields(tournament) {
   if (Array.isArray(tournament.records)) {
     return tournament;
   }
-  const { handsRecorded, ...values } = tournament;
+  const { handCount, ...values } = tournament;
   return withStartChips({ ...notStartedFields(deepCopy(SAMPLE_DATA.part1.structure)), ...values }, values.startChips ?? null);
 }
 
@@ -463,11 +464,10 @@ function withStartChips(tournament, startChips) {
   }
   const others = tournament.chipSnapshots.filter((snapshot) => !snapshot.isStartingChips);
   const snapshots = startChips === null ? others : [startingSnapshot(tournament, startChips), ...others];
-  const last = snapshots.at(-1);
-  return { ...tournament, startChips, chipSnapshots: snapshots, chips: last ? last.chips : null };
+  return { ...tournament, startChips, chipSnapshots: snapshots };
 }
 
 function startingSnapshot(tournament, chips) {
   const firstLevel = tournament.structure.levels[0];
-  return { time: tournament.startTime, levelId: firstLevel.id, chips, isStartingChips: true };
+  return { time: tournament.startTime, levelId: firstLevel.id, chips, isStartingChips: true, afterRecordId: null };
 }

@@ -129,7 +129,7 @@ function buildKeyHands(keyHands) {
     return [title, buildElement('p', { className: 'stage-empty', text: keyHands.emptyText })];
   }
   const rows = keyHands.rows.map((row) =>
-    buildElement('button', { className: 'stage-key-hand', attributes: { type: 'button' }, data: { keyHand: String(row.handNumber) } }, [
+    buildElement('button', { className: 'stage-key-hand', attributes: { type: 'button' }, data: { keyHand: String(row.recordId) } }, [
       buildElement('span', { className: 'stage-key-number', text: row.numberText }),
       buildElement('span', { className: 'stage-key-line', text: row.line }),
       buildElement('span', { className: 'stage-key-reason', text: row.reason }),

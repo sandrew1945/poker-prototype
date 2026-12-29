@@ -20,8 +20,8 @@
  *   "State list" puts the chats of P14-A, P14-B, P14-C, and P14-I in their place for these states.
  * - P14-B gives the card of Mika at 16:24, after the last message of P13-A. The chat of the sample data starts with
  *   this card at 16:10, so the player can open the card of a friend with no tool (review 1 of POKER-34, F1).
- * - P13-A gives the last message of Leo88 as "You: Hand #15 · UTG · L4". In the sample records, #15 is a one-tap
- *   fold (records.js). The card of hand 15 uses the record of the drafts P08-J and P08-L at the time of the send
+ * - P13-A gives the last message of Leo88 as "You: Hand #15 · UTG · L4". In the sample records, #15 is not
+ *   recorded (records.js). The card of hand 15 uses the record of the drafts P08-J and P08-L at the time of the send
  *   (standard-records.js, HAND_DETAIL_STATE_RECORDS.hand15).
  */
 import { HAND_DETAIL_STATE_RECORDS } from './standard-records.js';
@@ -44,25 +44,27 @@ function friendCard(time, card) {
 
 /**
  * The hand cards of the chats. An own card is a copy of a record of the sample tournament at the time of the
- * send (M7-03-R9): "handNumber" names the record, and "recordAtSend" gives the values of the record at that time
- * when they differ from the record now. A card of a friend is the hand of the friend (M7-04-R7).
+ * send (M7-03-R9): "recordId" is the internal number of the record, and "recordAtSend" gives the values of the record
+ * at that time when they differ from the record now. A card of a friend is the hand of the friend (M7-04-R7).
  */
 const HAND_CARDS = {
   /** Hand 19 (example hand 3), sent to Mika at 16:19 (P14-A). */
-  hand19: { kind: 'own', handNumber: 19, isTournamentNameShown: true },
+  hand19: { kind: 'own', recordId: 19, isTournamentNameShown: true },
   /** Hand 19 with the field "Tournament name and date" hidden (P14-C, M7-04-R6). */
-  hand19NoName: { kind: 'own', handNumber: 19, isTournamentNameShown: false },
-  /** Hand 20 "To parse": the card waits for the parse (P14-A, M7-04-R9). */
-  hand20: { kind: 'own', handNumber: 20, isTournamentNameShown: true },
+  hand19NoName: { kind: 'own', recordId: 19, isTournamentNameShown: false },
+  /** Hand 20 "To parse": the card waits for the parse (P14-A, M7-04-R9). The sample data have no parse of this text. */
+  hand20: { kind: 'own', recordId: 20, isTournamentNameShown: true, recordAtSend: { kind: 'hand', text: 'A? r BB c / K72 x' } },
   /** Hand 15, sent to Leo88 at 15:50 (P13-A): the side pot of the drafts P08-J and P08-L. */
   hand15: {
     kind: 'own',
-    handNumber: 15,
+    recordId: 15,
     isTournamentNameShown: true,
     recordAtSend: {
       kind: 'hand',
       text: HAND_DETAIL_STATE_RECORDS.hand15.text,
       time: HAND_DETAIL_STATE_RECORDS.hand15.time,
+      level: HAND_DETAIL_STATE_RECORDS.hand15.level,
+      blinds: { smallBlind: 150, bigBlind: 300, ante: 300 },
       heroPosition: HAND_DETAIL_STATE_RECORDS.hand15.position,
       chips: HAND_DETAIL_STATE_RECORDS.hand15.chips,
     },

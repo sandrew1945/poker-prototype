@@ -12,6 +12,7 @@ import {
   stageSnapshotText, trendLabelText, trendValueText,
 } from './post-tournament-labels.js';
 import { buildCurveModel, buildKeyHandRows, buildPostAiPart, POST_AI_KIND } from './post-tournament-model.js';
+import { withHandNumbersOfNow } from './hand-numbers.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { buildTournamentFacts, isSampleEndedTournament, MILESTONE_KIND } from './tournament-facts.js';
 
@@ -67,7 +68,7 @@ function buildCard(tournament, facts) {
       { value: durationText(facts.durationMinutes), label: POST_TEXT.DURATION },
       { value: levelsPlayedText(facts.levels), label: POST_TEXT.LEVELS },
       { value: countText(counts.recorded), label: POST_TEXT.HANDS_RECORDED },
-      { value: countText(counts.hands), label: POST_TEXT.WITH_CONTENT },
+      { value: countText(counts.all), label: POST_TEXT.ALL_HANDS },
       { value: percentText(facts.coverage), label: POST_TEXT.COVERAGE },
     ],
     trendTitle: POST_TEXT.CHIP_TREND,
@@ -97,7 +98,7 @@ function buildMessagePart(tournament, facts, isNetworkOn) {
   const sample = isSampleEndedTournament(tournament) ? SAMPLE_DATA.part3.postTournament.message : null;
   return {
     ...part,
-    text: sample ? sample.text : null,
+    text: sample ? withHandNumbersOfNow(sample.text, tournament) : null,
     noSampleText: sample ? null : POST_TEXT.NO_SAMPLE_MESSAGE,
     basisLines: [messageBasisText(facts), POST_TEXT.MESSAGE_NO_RECORD_LIMIT],
   };

@@ -81,11 +81,12 @@ export function eventName({ kind, seat }) {
 
 /**
  * Gives the text of a row of the list "Recent events" (M3-02-A6).
- * @param {{ kind: string, seat: number, time: string, beforeHandNumber: number }} event - the event
+ * @param {{ kind: string, seat: number, time: string }} event - the event
+ * @param {number} handNumber - the display number of the hand after the event
  * @returns {string} for example "15:02 · Before hand 24 · Seat 3 sit-out"
  */
-export function eventRowText(event) {
-  return `${event.time} · Before hand ${event.beforeHandNumber} · ${eventName(event)}`;
+export function eventRowText(event, handNumber) {
+  return `${event.time} · Before hand ${handNumber} · ${eventName(event)}`;
 }
 
 /**

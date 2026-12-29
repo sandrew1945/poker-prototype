@@ -11,11 +11,12 @@
  * event gives the correct seats. An event changes the table from the time of
  * the event: the hands that the player recorded before do not change.
  *
- * Shape of an event: { id, kind, seat, time, beforeHandNumber }. A change of
+ * Shape of an event: { id, kind, seat, time, beforeRecordId }: "beforeRecordId" is the internal number of the hand
+ * that the event is before (hand-numbers.js). A change of
  * Hero's seat also has fromSeat: the old seat of Hero becomes empty.
  * The table keeps { events, setupSeats: { heroSeat, emptySeats, sitOutSeats }, nextEventId }.
  * After a move to a new table, the tournament keeps the earlier tables:
- * earlierTables: [{ time, beforeHandNumber, table }].
+ * earlierTables: [{ time, beforeRecordId, table }].
  * All functions are pure.
  */
 import { SEAT_STATE, withSeatState } from './table-rules.js';
@@ -85,15 +86,15 @@ export function withSetupSeats(table) {
 /**
  * Adds an event. The seat gets the state of the event.
  * @param {object} table - the table
- * @param {{ kind: string, seat: number, time: string, beforeHandNumber: number, fromSeat?: number }} event
+ * @param {{ kind: string, seat: number, time: string, beforeRecordId: number, fromSeat?: number }} event
  *   the event; fromSeat only for a change of Hero's seat
  * @returns {{ table: object, lastEvent: object }} the new table, and the event with its ID
  */
-export function addTableEvent(table, { kind, seat, time, beforeHandNumber, fromSeat }) {
+export function addTableEvent(table, { kind, seat, time, beforeRecordId, fromSeat }) {
   const id = Number.isInteger(table.nextEventId) ? table.nextEventId : nextIdOf(listOf(table.events));
   const event = kind === TABLE_EVENT_KIND.CHANGE_SEAT
-    ? { id, kind, seat, fromSeat, time, beforeHandNumber }
-    : { id, kind, seat, time, beforeHandNumber };
+    ? { id, kind, seat, fromSeat, time, beforeRecordId }
+    : { id, kind, seat, time, beforeRecordId };
   return { table: applyEvent({ ...table, events: [...listOf(table.events), event], nextEventId: id + 1 }, event), lastEvent: event };
 }
 
@@ -108,17 +109,17 @@ export function findTableEvent(table, eventId) {
 }
 
 /**
- * Changes the time and the hand number of an event (P05-G, M3-02-R3). The seats do not change.
+ * Changes the time of an event and the hand that it is before (P05-G, M3-02-R3). The seats do not change.
  * @param {object} table - the table
  * @param {number} eventId - the ID of the event
- * @param {{ time: string, beforeHandNumber: number }} details - the new values
+ * @param {{ time: string, beforeRecordId: number }} details - the new values
  * @returns {object} the new table; the same table if the event is not known
  */
-export function editTableEvent(table, eventId, { time, beforeHandNumber }) {
+export function editTableEvent(table, eventId, { time, beforeRecordId }) {
   if (!findTableEvent(table, eventId)) {
     return table;
   }
-  return { ...table, events: table.events.map((event) => (event.id === eventId ? { ...event, time, beforeHandNumber } : event)) };
+  return { ...table, events: table.events.map((event) => (event.id === eventId ? { ...event, time, beforeRecordId } : event)) };
 }
 
 /**
@@ -135,19 +136,35 @@ export function deleteTableEvent(table, eventId) {
 }
 
 /**
+ * Moves the events before one hand to a different hand: after a delete of the hand, its events are before the next
+ * hand. An event stays with its hand when only the display numbers move (M3-02-R3, M4-10-R19).
+ * @param {object} table - the table
+ * @param {number} fromRecordId - the internal number of the hand that is no longer there
+ * @param {number} toRecordId - the internal number of the hand that gets the events
+ * @returns {object} the new table; the same table if it has no such event
+ */
+export function withEventsMoved(table, fromRecordId, toRecordId) {
+  if (!table || !listOf(table.events).some((event) => event.beforeRecordId === fromRecordId)) {
+    return table;
+  }
+  const events = table.events.map((event) => (event.beforeRecordId === fromRecordId ? { ...event, beforeRecordId: toRecordId } : event));
+  return { ...table, events };
+}
+
+/**
  * Keeps the table that the player leaves: the set-up after "Move table" or after "Re-buy" (M3-02-R7). The
  * earlier table, with its seats and its events, stays in the data of the tournament (earlierTables, the
- * newest last), with the time and the hand number of the move. P05 does not show it.
+ * newest last), with the time of the move and the hand after it. P05 does not show it.
  * @param {object} tournament - the tournament, with the table that the player leaves
- * @param {{ time: string, beforeHandNumber: number }} move - the time and the next hand at the move
+ * @param {{ time: string, beforeRecordId: number }} move - the time and the next hand at the move
  * @returns {object} the new tournament; the same tournament if its table is not set
  */
-export function keepEarlierTable(tournament, { time, beforeHandNumber }) {
+export function keepEarlierTable(tournament, { time, beforeRecordId }) {
   const { table } = tournament;
   if (!table || !table.isSet) {
     return tournament;
   }
-  return { ...tournament, earlierTables: [...listOf(tournament.earlierTables), { time, beforeHandNumber, table }] };
+  return { ...tournament, earlierTables: [...listOf(tournament.earlierTables), { time, beforeRecordId, table }] };
 }
 
 /**

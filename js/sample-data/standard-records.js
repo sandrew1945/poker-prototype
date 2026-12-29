@@ -17,33 +17,40 @@
  *   - board: the new board cards, or null when the street is not known ("Unknown").
  *   - pot: the pot that the line of the street shows; null for "Pot Unknown"; no field for no pot.
  *   - potDependsOn: the field of an action that the pot comes from, if that field is not sure.
- *   - actions: { actor, type, chips?, totalChips?, readings? }. chips is the amount in chips;
+ *   - actions: { actor, type, chips?, readings? }. chips is the amount in chips;
  *     no chips field for an action with no amount, null for an unknown amount.
+ *     A call has chips only if the text gives its amount. For "c", the App calculates the
+ *     amount from the bet before it, and also the total bet of a "Raise by" (hand-actions.js).
  *     readings: the readings of a field that is not sure (M4-03-R15). The first one shows.
  *     Each reading has the pot of its street.
  * - showdown: the players { actor, cards?, cardKind?, handName, mark? } and the system decision
  *   { text, outcome, isUnsure?, note?, hint? }. Hero has no cards field: Hero's cards are heroCards.
  * - result: the text of the row "Result" of a hand with no showdown; null for "Unknown".
- * - actual: the actual result: { net } (chips; null for unknown), with an optional note,
- *   or { needsCheck }: the reason why the App does not settle the hand (M4-12-R8).
+ * - isHeroIn: false for a hand that Hero did not play; no field for a usual hand (O11).
+ * - actual: only for a hand that the App cannot calculate from its actions: { net }, the net in chips of a draft with no
+ *   amounts, or { needsCheck }: the reason why the App does not settle the hand (M4-12-R8). For each other hand, the App
+ *   calculates the net from the actions (settlement.js).
  * - playerResult: the result that the player wrote, for example "lose" gives "lost" (M4-12-A9).
  * - playerResultHint: the line below a result that differs from the system decision.
- * - missingItems: "holeCards", "actions", and "result" (M4-10-R1).
+ * - missingItems: "opponents" and "result" (M4-10-R1).
  *
- * The pots, the Showdown decisions, and the net results are sample data. The
- * prototype has no hand evaluator. The BB numbers are a calculation with the BB of the hand.
+ * The pots and the Showdown decisions are sample data. The prototype has no
+ * hand evaluator. The net results and the BB numbers are calculations.
  *
  * Sources of the hands:
- * - Example hand 3 of section 4.3 (hand #19, P08-A), example hand 1 (hand #26, P08-B),
+ * - Example hand 3 of section 4.3 (hand #19, P08-A), example hand 1 (the earlier hand #26, P08-B),
  *   and example hand 2.
- * - Hand #21 (P08-D, M4-03-A9): the field "BB raise 3k" has two readings.
+ * - The hands #7, #13, #20 to #24, and #26 of the sample data of POKER-61, and hand 29 of POKER-63: a hand that Hero
+ *   did not play.
+ * - The earlier hand #21 (P08-D, M4-03-A9): the field "BB raise 3k" has two readings.
  * - The past hand "QQ r1k BTN c" (P08-I, M4-10-A12).
  * - The hands of the showdown drafts P08-J to P08-N (#15, #9, #17, #10, #7). The drafts show
  *   only the river and the showdown. The Developer chose the texts and the earlier
  *   streets so that the pot of the river agrees with the draft (POKER-21, D12).
- * - Two more texts of the flows of Part 2: the completed Draft #26 (M4-10-A5) and "72o f"
- *   (a fold with the hole cards, M4-04-A9).
- * - The key hands #102, #89, #71, and #44 of the ended tournament (Part 3, P18 and P19; card POKER-36). Each has a
+ * - Three more texts of the flows of Part 2: the completed Draft #26 (M4-10-A5), "72o f"
+ *   (a fold with the hole cards, M4-04-A9), and "72o" (the input of a usual fold, M4-04-A16).
+ * - The hands #87, #85, #81, #68, and #59 of the ended tournament, and the key hands of "Main Event Day 1" (Part 3,
+ *   P18 and P19; cards POKER-36 and POKER-63). Each has a
  *   sample reference (sampleRef): it applies only to its sample record, not to a typed text (sample-refs.js).
  */
 import { SAMPLE_REF } from './sample-refs.js';
@@ -57,9 +64,9 @@ const EXAMPLE_HAND_3 = {
   heroCards: ['A♠', 'K♦'],
   heroCardKind: null,
   streets: [
-    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BTN', 'call', 1000)] },
-    { street: 'flop', board: ['K♥', '7♠', '2♦'], pot: 3000, actions: [action('Hero', 'bet', 1200), action('BTN', 'call', 1200)] },
-    { street: 'turn', board: ['5♣'], pot: 5400, actions: [action('Hero', 'bet', 3000), action('BTN', 'call', 3000)] },
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BTN', 'call')] },
+    { street: 'flop', board: ['K♥', '7♠', '2♦'], pot: 3000, actions: [action('Hero', 'bet', 1200), action('BTN', 'call')] },
+    { street: 'turn', board: ['5♣'], pot: 5400, actions: [action('Hero', 'bet', 3000), action('BTN', 'call')] },
     { street: 'river', board: ['9♥'], pot: 11400, actions: [action('Hero', 'check'), action('BTN', 'check')] },
   ],
   showdown: {
@@ -69,7 +76,6 @@ const EXAMPLE_HAND_3 = {
     ],
     decision: { text: 'Hero wins', outcome: 'won' },
   },
-  actual: { net: 6200 },
   missingItems: [],
 };
 
@@ -78,13 +84,13 @@ const EXAMPLE_HAND_1 = {
   heroCards: ['A', 'K'],
   heroCardKind: 'o',
   streets: [
-    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BB', 'call', 1000)] },
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BB', 'call')] },
     { street: 'flop', board: null, actions: [] },
     { street: 'turn', board: null, actions: [] },
     { street: 'river', board: null, actions: [] },
   ],
   result: null,
-  missingItems: ['actions', 'result'],
+  missingItems: ['result'],
 };
 
 const EXAMPLE_HAND_2 = {
@@ -92,7 +98,7 @@ const EXAMPLE_HAND_2 = {
   heroCards: ['A', 'Q'],
   heroCardKind: 's',
   streets: [
-    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', null), action('BB', 'call', null)] },
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', null), action('BB', 'call')] },
     {
       street: 'flop',
       board: ['Q', '7', '2'],
@@ -101,7 +107,6 @@ const EXAMPLE_HAND_2 = {
     },
   ],
   result: 'Hero wins: BB folds on the flop',
-  actual: { net: null },
   missingItems: [],
 };
 
@@ -110,7 +115,7 @@ const DRAFT_26_COMPLETED = {
   heroCards: ['A', 'K'],
   heroCardKind: 'o',
   streets: [
-    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BB', 'call', 1000)] },
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BB', 'call')] },
     {
       street: 'flop',
       board: ['K', '7', '2'],
@@ -119,11 +124,11 @@ const DRAFT_26_COMPLETED = {
     },
   ],
   result: 'Hero folds on the flop',
-  actual: { net: -1000 },
   missingItems: [],
 };
 
-const HAND_21 = {
+/** The hand #21 of the drafts P08-D and P08-E: the raise of the BB has two readings. */
+const EARLIER_HAND_21 = {
   text: 'AQs r1k BB raise 3k f',
   heroCards: ['A', 'Q'],
   heroCardKind: 's',
@@ -142,7 +147,7 @@ const HAND_21 = {
           sourceText: 'raise 3k',
           readings: [
             { type: 'raiseTo', chips: 3000, pot: 4600 },
-            { type: 'raiseBy', chips: 3000, totalChips: 4000, pot: 5600 },
+            { type: 'raiseBy', chips: 3000, pot: 5600 },
           ],
         },
         action('Hero', 'fold'),
@@ -150,7 +155,6 @@ const HAND_21 = {
     },
   ],
   result: 'Hero folds before the flop',
-  actual: { net: -1000 },
   missingItems: [],
 };
 
@@ -163,18 +167,139 @@ const FOLD_WITH_CARDS = {
   missingItems: [],
 };
 
+const UNKNOWN_FLOP_TO_RIVER = [
+  { street: 'flop', board: null, actions: [] },
+  { street: 'turn', board: null, actions: [] },
+  { street: 'river', board: null, actions: [] },
+];
+
+/** Only the hole cards. With the key "Fold", the hand is the same as "72o f" (hand-record.js, M4-04-R8). */
+const HOLE_CARDS_ONLY = {
+  text: '72o',
+  heroCards: ['7', '2'],
+  heroCardKind: 'o',
+  streets: [{ street: 'preflop', board: [], actions: [] }, ...UNKNOWN_FLOP_TO_RIVER],
+  result: null,
+  missingItems: ['opponents', 'result'],
+};
+
+/** Hand #26 of the layout L5. Hero is in the SB of L5: "2bb" is 800. */
+const HAND_26 = {
+  text: 'AKo r2bb BB c / K72 b1k BB f',
+  heroCards: ['A', 'K'],
+  heroCardKind: 'o',
+  streets: [
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 800), action('BB', 'call')] },
+    { street: 'flop', board: ['K', '7', '2'], pot: 2000, actions: [action('Hero', 'bet', 1000), action('BB', 'fold')] },
+  ],
+  result: 'Hero wins, no showdown',
+  missingItems: [],
+};
+
+const HAND_23 = {
+  text: 'KJs r1200 BB r4k f',
+  heroCards: ['K', 'J'],
+  heroCardKind: 's',
+  streets: [
+    {
+      street: 'preflop',
+      board: [],
+      actions: [action('Hero', 'raiseTo', 1200), action('BB', 'raiseTo', 4000), action('Hero', 'fold')],
+    },
+  ],
+  result: 'Hero folded',
+  missingItems: [],
+};
+
+const HAND_22 = {
+  text: 'QQ ai',
+  heroCards: ['Q', 'Q'],
+  heroCardKind: null,
+  streets: [{ street: 'preflop', board: [], actions: [action('Hero', 'allIn', null)] }, ...UNKNOWN_FLOP_TO_RIVER],
+  result: null,
+  missingItems: ['opponents', 'result'],
+};
+
+/** Hand #21 of POKER-61: "r3k" has one reading. */
+const HAND_21_ONE_READING = {
+  text: 'AQs r1k BB r3k f',
+  heroCards: ['A', 'Q'],
+  heroCardKind: 's',
+  streets: [
+    {
+      street: 'preflop',
+      board: [],
+      pot: 4600,
+      actions: [action('Hero', 'raiseTo', 1000), action('BB', 'raiseTo', 3000), action('Hero', 'fold')],
+    },
+  ],
+  result: 'Hero folded',
+  missingItems: [],
+};
+
+const HAND_20 = {
+  text: 'A? r BB c / K72',
+  heroCards: ['A', '?'],
+  heroCardKind: null,
+  streets: [
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', null), action('BB', 'call')] },
+    { street: 'flop', board: ['K', '7', '2'], pot: null, actions: [] },
+    { street: 'turn', board: null, actions: [] },
+    { street: 'river', board: null, actions: [] },
+  ],
+  result: null,
+  missingItems: ['result'],
+};
+
+/** Hand #13 of L3. */
+const HAND_13 = {
+  text: 'JJ r500 BB c / T52 b900 BB f',
+  heroCards: ['J', 'J'],
+  heroCardKind: null,
+  streets: [
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 500), action('BB', 'call')] },
+    { street: 'flop', board: ['T', '5', '2'], pot: 1300, actions: [action('Hero', 'bet', 900), action('BB', 'fold')] },
+  ],
+  result: 'Hero wins, no showdown',
+  missingItems: [],
+};
+
+const HAND_7 = {
+  text: 'T7o f',
+  heroCards: ['T', '7'],
+  heroCardKind: 'o',
+  streets: [{ street: 'preflop', board: [], actions: [action('Hero', 'fold')] }],
+  result: 'Hero folded',
+  missingItems: [],
+};
+
+/** Hand 29 (card POKER-63): the player recorded a hand that Hero did not play. */
+const HAND_29_HERO_NOT_IN = {
+  text: 'UTG r1k BTN c / T84 b1200 BTN c / 2 x BTN b3k UTG f / BTN win',
+  heroCards: ['?', '?'],
+  heroCardKind: null,
+  isHeroIn: false,
+  streets: [
+    { street: 'preflop', board: [], actions: [action('UTG', 'raiseTo', 1000), action('BTN', 'call')] },
+    { street: 'flop', board: ['T', '8', '4'], pot: 3000, actions: [action('UTG', 'bet', 1200), action('BTN', 'call')] },
+    { street: 'turn', board: ['2'], pot: 5400, actions: [action('UTG', 'check'), action('BTN', 'bet', 3000), action('UTG', 'fold')] },
+  ],
+  result: 'BTN wins',
+  missingItems: [],
+};
+
 const PAST_HAND = {
   text: 'QQ r1k BTN c',
   heroCards: ['Q', 'Q'],
   heroCardKind: null,
   streets: [
-    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BTN', 'call', 1000)] },
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BTN', 'call')] },
     { street: 'flop', board: null, actions: [] },
     { street: 'turn', board: null, actions: [] },
     { street: 'river', board: null, actions: [] },
   ],
   result: null,
-  missingItems: ['actions', 'result'],
+  missingItems: ['result'],
 };
 
 /** P08-J: three players, a side pot. L4, Hero at UTG. */
@@ -186,25 +311,25 @@ const HAND_15_SIDE_POT = {
     {
       street: 'preflop',
       board: [],
-      actions: [action('Hero', 'raiseTo', 750), action('BTN', 'call', 750), action('BB', 'call', 750)],
+      actions: [action('Hero', 'raiseTo', 750), action('BTN', 'call'), action('BB', 'call')],
     },
     {
       street: 'flop',
       board: ['K♥', '7♠', '2♦'],
       pot: 2700,
-      actions: [action('BB', 'check'), action('Hero', 'bet', 900), action('BTN', 'call', 900), action('BB', 'call', 900)],
+      actions: [action('BB', 'check'), action('Hero', 'bet', 900), action('BTN', 'call'), action('BB', 'call')],
     },
     {
       street: 'turn',
       board: ['5♣'],
       pot: 5400,
-      actions: [action('BB', 'check'), action('Hero', 'bet', 700), action('BTN', 'call', 700), action('BB', 'call', 700)],
+      actions: [action('BB', 'check'), action('Hero', 'bet', 700), action('BTN', 'call'), action('BB', 'call')],
     },
     {
       street: 'river',
       board: ['9♥'],
       pot: 7500,
-      actions: [action('BB', 'allIn', 2700), action('Hero', 'bet', 9000), action('BTN', 'call', 9000)],
+      actions: [action('BB', 'allIn', 2700), action('Hero', 'bet', 9000), action('BTN', 'call')],
     },
   ],
   showdown: {
@@ -225,18 +350,18 @@ const HAND_9_TIE = {
   heroCards: ['7♥', '7♦'],
   heroCardKind: null,
   streets: [
-    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 500), action('BB', 'call', 500)] },
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 500), action('BB', 'call')] },
     {
       street: 'flop',
       board: ['A♠', 'K♠', 'Q♠'],
       pot: 1300,
-      actions: [action('BB', 'check'), action('Hero', 'bet', 600), action('BB', 'call', 600)],
+      actions: [action('BB', 'check'), action('Hero', 'bet', 600), action('BB', 'call')],
     },
     {
       street: 'turn',
       board: ['J♠'],
       pot: 2500,
-      actions: [action('BB', 'check'), action('Hero', 'bet', 450), action('BB', 'call', 450)],
+      actions: [action('BB', 'check'), action('Hero', 'bet', 450), action('BB', 'call')],
     },
     { street: 'river', board: ['T♠'], pot: 3400, actions: [action('BB', 'check'), action('Hero', 'check')] },
   ],
@@ -247,7 +372,6 @@ const HAND_9_TIE = {
     ],
     decision: { text: 'Tie', outcome: 'split' },
   },
-  actual: { needsCheck: 'Split pot: the App does not settle this hand.' },
   missingItems: [],
 };
 
@@ -257,18 +381,18 @@ const HAND_17_RANKS_ONLY = {
   heroCards: ['A', 'K'],
   heroCardKind: 'o',
   streets: [
-    { street: 'preflop', board: [], actions: [action('BTN', 'raiseTo', 750), action('Hero', 'call', 750)] },
+    { street: 'preflop', board: [], actions: [action('BTN', 'raiseTo', 750), action('Hero', 'call')] },
     {
       street: 'flop',
       board: ['A', '5', '7'],
       pot: 2100,
-      actions: [action('Hero', 'check'), action('BTN', 'bet', 675), action('Hero', 'call', 675)],
+      actions: [action('Hero', 'check'), action('BTN', 'bet', 675), action('Hero', 'call')],
     },
     {
       street: 'turn',
       board: ['J'],
       pot: 3450,
-      actions: [action('Hero', 'check'), action('BTN', 'bet', 600), action('Hero', 'call', 600)],
+      actions: [action('Hero', 'check'), action('BTN', 'bet', 600), action('Hero', 'call')],
     },
     { street: 'river', board: ['2'], pot: 4650, actions: [action('Hero', 'check'), action('BTN', 'check')] },
   ],
@@ -279,7 +403,6 @@ const HAND_17_RANKS_ONLY = {
     ],
     decision: { text: 'Hero wins', outcome: 'won', note: 'Ranks only' },
   },
-  actual: { net: 2550, note: 'Ranks only' },
   missingItems: [],
 };
 
@@ -289,10 +412,10 @@ const HAND_10_FLUSH_POSSIBLE = {
   heroCards: ['A', 'K'],
   heroCardKind: 'o',
   streets: [
-    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 500), action('BTN', 'call', 500)] },
-    { street: 'flop', board: ['K♠', '7♠', '2♠'], pot: 1500, actions: [action('Hero', 'bet', 900), action('BTN', 'call', 900)] },
-    { street: 'turn', board: ['5♦'], pot: 3300, actions: [action('Hero', 'bet', 1000), action('BTN', 'call', 1000)] },
-    { street: 'river', board: ['9♥'], pot: 5300, actions: [action('Hero', 'bet', 2000), action('BTN', 'call', 2000)] },
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 500), action('BTN', 'call')] },
+    { street: 'flop', board: ['K♠', '7♠', '2♠'], pot: 1500, actions: [action('Hero', 'bet', 900), action('BTN', 'call')] },
+    { street: 'turn', board: ['5♦'], pot: 3300, actions: [action('Hero', 'bet', 1000), action('BTN', 'call')] },
+    { street: 'river', board: ['9♥'], pot: 5300, actions: [action('Hero', 'bet', 2000), action('BTN', 'call')] },
   ],
   showdown: {
     players: [
@@ -315,7 +438,7 @@ const HAND_7_ONE_CARD_UNKNOWN = {
     {
       street: 'preflop',
       board: [],
-      actions: [action('BTN', 'raiseTo', 300), action('SB', 'call', 300), action('Hero', 'call', 300)],
+      actions: [action('BTN', 'raiseTo', 300), action('SB', 'call'), action('Hero', 'call')],
     },
     {
       street: 'flop',
@@ -326,14 +449,14 @@ const HAND_7_ONE_CARD_UNKNOWN = {
         action('Hero', 'check'),
         action('BTN', 'bet', 300),
         action('SB', 'fold'),
-        action('Hero', 'call', 300),
+        action('Hero', 'call'),
       ],
     },
     {
       street: 'turn',
       board: ['J'],
       pot: 1650,
-      actions: [action('Hero', 'check'), action('BTN', 'bet', 225), action('Hero', 'call', 225)],
+      actions: [action('Hero', 'check'), action('BTN', 'bet', 225), action('Hero', 'call')],
     },
     { street: 'river', board: ['2'], pot: 2100, actions: [action('Hero', 'check'), action('BTN', 'check')] },
   ],
@@ -344,14 +467,14 @@ const HAND_7_ONE_CARD_UNKNOWN = {
     ],
     decision: { text: 'Unknown', outcome: null, hint: 'Add the second card of Hero to get a decision.' },
   },
-  missingItems: ['holeCards', 'result'],
+  missingItems: ['result'],
 };
 
 /**
- * A key hand of the ended tournament (drafts P18-tournament-review-v2-1 and P19-result-card-v2-1; card POKER-36):
- * the hole cards, an all-in before the flop, and the net of the draft. Each other value is "Unknown". The
- * hand has no missing items, as records.js says. The sample reference keeps these values on the sample record:
- * a record that the player types with the same text does not get them.
+ * A key hand of an ended tournament (drafts P18-tournament-review-v2-5, P19-result-card-v2-1 and v2-4; cards POKER-36
+ * and POKER-63): the hole cards, an all-in before the flop, and the net of the draft. Each other value is "Unknown".
+ * The hand has no missing items. The sample reference keeps these values on the sample record: a record that the
+ * player types with the same text does not get them.
  */
 function keyHandRecord(sampleRef, text, heroCards, { isAllIn, net }) {
   return {
@@ -361,9 +484,7 @@ function keyHandRecord(sampleRef, text, heroCards, { isAllIn, net }) {
     heroCardKind: null,
     streets: [
       { street: 'preflop', board: isAllIn ? [] : null, actions: isAllIn ? [action('Hero', 'allIn')] : [] },
-      { street: 'flop', board: null, actions: [] },
-      { street: 'turn', board: null, actions: [] },
-      { street: 'river', board: null, actions: [] },
+      ...UNKNOWN_FLOP_TO_RIVER,
     ],
     result: null,
     actual: { net },
@@ -371,21 +492,99 @@ function keyHandRecord(sampleRef, text, heroCards, { isAllIn, net }) {
   };
 }
 
-const KEY_HANDS_OF_ENDED_TOURNAMENT = [
-  keyHandRecord(SAMPLE_REF.ENDED_HAND_102, 'A♦J♦ ai', ['A♦', 'J♦'], { isAllIn: true, net: -310000 }),
-  keyHandRecord(SAMPLE_REF.ENDED_HAND_89, 'A♣K♣ ai', ['A♣', 'K♣'], { isAllIn: true, net: 298000 }),
-  keyHandRecord(SAMPLE_REF.ENDED_HAND_71, 'JJ', ['J', 'J'], { isAllIn: false, net: -38000 }),
-  keyHandRecord(SAMPLE_REF.ENDED_HAND_44, 'A♥Q♥ ai', ['A♥', 'Q♥'], { isAllIn: true, net: 43000 }),
+/** Hand #59: a call of a large river bet with a pair of jacks. The draft gives the net and no amounts. */
+const ENDED_HAND_59 = {
+  sampleRef: SAMPLE_REF.ENDED_HAND_59,
+  text: 'AJo BTN r c / J72 x BTN b c / 5♦ x x / K♠ x BTN b c / BTN AK',
+  heroCards: ['A', 'J'],
+  heroCardKind: 'o',
+  streets: [
+    { street: 'preflop', board: [], actions: [action('BTN', 'raiseTo', null), action('Hero', 'call')] },
+    {
+      street: 'flop',
+      board: ['J', '7', '2'],
+      pot: null,
+      actions: [action('Hero', 'check'), action('BTN', 'bet', null), action('Hero', 'call')],
+    },
+    { street: 'turn', board: ['5♦'], pot: null, actions: [action('Hero', 'check'), action('BTN', 'check')] },
+    {
+      street: 'river',
+      board: ['K♠'],
+      pot: null,
+      actions: [action('Hero', 'check'), action('BTN', 'bet', null), action('Hero', 'call')],
+    },
+  ],
+  showdown: {
+    players: [
+      { actor: 'BTN', cards: ['A', 'K'], handName: 'Pair of Kings', mark: 'winner' },
+      { actor: 'Hero', handName: 'Pair of Jacks' },
+    ],
+    decision: { text: 'BTN wins', outcome: 'lost', note: 'Ranks only' },
+  },
+  actual: { net: -21000 },
+  missingItems: [],
+};
+
+/** Hand #85: a call of a large river bet with second pair. The draft gives the net and no amounts. */
+const ENDED_HAND_85 = {
+  sampleRef: SAMPLE_REF.ENDED_HAND_85,
+  text: 'Q9o BTN r c / 9♣5♦2♥ x BTN b c / K♠ x x / 3♦ x BTN b c / BTN AK',
+  heroCards: ['Q', '9'],
+  heroCardKind: 'o',
+  streets: [
+    { street: 'preflop', board: [], actions: [action('BTN', 'raiseTo', null), action('Hero', 'call')] },
+    {
+      street: 'flop',
+      board: ['9♣', '5♦', '2♥'],
+      pot: null,
+      actions: [action('Hero', 'check'), action('BTN', 'bet', null), action('Hero', 'call')],
+    },
+    { street: 'turn', board: ['K♠'], pot: null, actions: [action('Hero', 'check'), action('BTN', 'check')] },
+    {
+      street: 'river',
+      board: ['3♦'],
+      pot: null,
+      actions: [action('Hero', 'check'), action('BTN', 'bet', null), action('Hero', 'call')],
+    },
+  ],
+  showdown: {
+    players: [
+      { actor: 'BTN', cards: ['A', 'K'], handName: 'Pair of Kings', mark: 'winner' },
+      { actor: 'Hero', handName: 'Pair of Nines' },
+    ],
+    decision: { text: 'BTN wins', outcome: 'lost' },
+  },
+  actual: { net: -48000 },
+  missingItems: [],
+};
+
+const HANDS_OF_ENDED_TOURNAMENTS = [
+  keyHandRecord(SAMPLE_REF.ENDED_HAND_87, 'A♦J♦ ai', ['A♦', 'J♦'], { isAllIn: true, net: -310000 }),
+  ENDED_HAND_85,
+  keyHandRecord(SAMPLE_REF.ENDED_HAND_81, 'A♣K♣ ai', ['A♣', 'K♣'], { isAllIn: true, net: 298000 }),
+  keyHandRecord(SAMPLE_REF.ENDED_HAND_68, 'JJ', ['J', 'J'], { isAllIn: false, net: -38000 }),
+  ENDED_HAND_59,
+  keyHandRecord(SAMPLE_REF.MAIN_EVENT_HAND_81, 'K♠K♥ ai', ['K♠', 'K♥'], { isAllIn: true, net: -180000 }),
+  keyHandRecord(SAMPLE_REF.MAIN_EVENT_HAND_77, 'A♦Q♦ ai', ['A♦', 'Q♦'], { isAllIn: true, net: 325000 }),
 ];
 
 export const STANDARD_RECORDS = [
-  ...KEY_HANDS_OF_ENDED_TOURNAMENT,
+  ...HANDS_OF_ENDED_TOURNAMENTS,
+  HAND_7,
+  HAND_13,
+  HAND_20,
+  HAND_21_ONE_READING,
+  HAND_22,
+  HAND_23,
+  HAND_26,
+  HAND_29_HERO_NOT_IN,
   EXAMPLE_HAND_3,
   EXAMPLE_HAND_1,
   EXAMPLE_HAND_2,
   DRAFT_26_COMPLETED,
-  HAND_21,
+  EARLIER_HAND_21,
   FOLD_WITH_CARDS,
+  HOLE_CARDS_ONLY,
   PAST_HAND,
   HAND_15_SIDE_POT,
   HAND_9_TIE,
@@ -395,16 +594,16 @@ export const STANDARD_RECORDS = [
 ];
 
 /**
- * The records of the showdown drafts P08-J to P08-N and of the past hand of
- * P08-I. In the sample data, the hands #7, #9, #10, #15, and #17 have different
- * records (records.js): the tool "State list" puts these records in their place
- * only for the state of the draft. The context values are those of the drafts.
+ * The records of the showdown drafts P08-J to P08-N, of the past hand of P08-I, and of hand 29. In the sample data, the
+ * hands #7, #9, #10, #15, and #17 have different records (records.js): the tool "State list" puts these records in
+ * their place only for the state of the draft. The context values are those of the drafts. "chips" are the start chips.
  */
 export const HAND_DETAIL_STATE_RECORDS = {
-  hand15: { handNumber: 15, time: '15:46', level: 'L4', position: 'UTG', chips: 18400, text: HAND_15_SIDE_POT.text },
-  hand9: { handNumber: 9, time: '15:02', level: 'L3', position: 'BTN', chips: 21500, text: HAND_9_TIE.text },
-  hand17: { handNumber: 17, time: '15:56', level: 'L4', position: 'SB', chips: 18400, text: HAND_17_RANKS_ONLY.text },
-  hand10: { handNumber: 10, time: '15:14', level: 'L3', position: 'CO', chips: 21500, text: HAND_10_FLUSH_POSSIBLE.text },
-  hand7: { handNumber: 7, time: '14:52', level: 'L2', position: 'BB', chips: 20000, text: HAND_7_ONE_CARD_UNKNOWN.text, isDraft: true },
-  pastHand: { handNumber: 28, afterHandNumber: 12, savedAt: '16:17', level: 'L3', text: PAST_HAND.text, isDraft: true },
+  hand15: { recordId: 15, time: '15:46', level: 'L4', position: 'UTG', chips: 18400, text: HAND_15_SIDE_POT.text },
+  hand9: { recordId: 9, time: '15:02', level: 'L3', position: 'BTN', chips: 21500, text: HAND_9_TIE.text },
+  hand17: { recordId: 17, time: '15:56', level: 'L4', position: 'SB', chips: 18400, text: HAND_17_RANKS_ONLY.text },
+  hand10: { recordId: 10, time: '15:14', level: 'L3', position: 'CO', chips: 21500, text: HAND_10_FLUSH_POSSIBLE.text },
+  hand7: { recordId: 7, time: '14:52', level: 'L2', position: 'BB', chips: 20000, text: HAND_7_ONE_CARD_UNKNOWN.text, isDraft: true },
+  pastHand: { afterRecordId: 12, savedAt: '16:17', level: 'L3', text: PAST_HAND.text, isDraft: true },
+  hand29: { recordId: 29, time: '16:20', level: 'L5', position: 'HJ', text: HAND_29_HERO_NOT_IN.text },
 };

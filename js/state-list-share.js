@@ -24,21 +24,17 @@ import { DEFAULT_SHOWN_FIELDS, SHARE_FIELD, toggleShownField } from './share-fie
 import { SHARE_SHEET, SHARE_STRIP } from './share-view.js';
 import { LINK_PREVIEW_PREFIX } from './shared-hand-model.js';
 import { createSessionData, SITUATION_ID } from './situations.js';
-import { showdownRecord } from './state-list-hand-detail.js';
+import { DRAFT_26_CHANGES, tournamentChange, tournamentWithShowdownHand } from './state-list-records.js';
 import { findRecord } from './tournament.js';
 
 const MIKA = 'Mika';
 const HERO_NICKNAME = SAMPLE_DATA.part1.hero.nickname;
 const { hand19: HAND_19_LINK, hand10: HAND_10_LINK } = SAMPLE_DATA.social.shareLinks;
-const HAND_10_RECORD = showdownRecord(SAMPLE_DATA.handDetailStateRecords.hand10);
+/** The sample tournament with the hand 10 of the draft P08-M. */
+const HAND_10_TOURNAMENT = tournamentWithShowdownHand(SAMPLE_DATA.handDetailStateRecords.hand10);
 
 /** The sample tournament of the situation "In progress": the records of the cards. */
 const TOURNAMENT = createSessionData(SITUATION_ID.IN_PROGRESS).tournament;
-
-/** The records #1 to #27 have the indexes 0 to 26. */
-function recordIndex(handNumber) {
-  return handNumber - 1;
-}
 
 /** Hides fields of the default selection of the first share (M7-07-R2). */
 function withoutFields(...fields) {
@@ -46,19 +42,19 @@ function withoutFields(...fields) {
 }
 
 /** A share link of the sample data with the card of the shown fields. */
-function sampleLink(sample, record, fields = DEFAULT_SHOWN_FIELDS, nickname = null) {
+function sampleLink(sample, { tournament = TOURNAMENT, recordId, fields = DEFAULT_SHOWN_FIELDS, nickname = null }) {
   return {
     id: sample.id,
     tournamentId: TOURNAMENT.id,
-    handNumber: record.handNumber,
+    recordId,
     madeAt: sample.madeAt,
     isStopped: false,
-    card: shareCardFromRecord(record, TOURNAMENT, fields, { nickname }),
+    card: shareCardFromRecord(findRecord(tournament, recordId), tournament, fields, { nickname }),
   };
 }
 
-const HAND_19_LINK_CHANGE = Object.freeze({ path: 'share.links', value: [sampleLink(HAND_19_LINK, findRecord(TOURNAMENT, 19))] });
-const HAND_10_CHANGE = Object.freeze({ path: `tournament.records.${recordIndex(10)}`, value: HAND_10_RECORD });
+const HAND_19_LINK_CHANGE = Object.freeze({ path: 'share.links', value: [sampleLink(HAND_19_LINK, { recordId: 19 })] });
+const HAND_10_CHANGE = Object.freeze(tournamentChange(HAND_10_TOURNAMENT));
 
 /** P15-N: the card of hand 19 at the end of the chat with Mika, after the send. Mika is the first friend. */
 function sentCardChanges() {
@@ -84,12 +80,12 @@ function shareView(fields) {
   return { fields: null, friend: null, sheet: null, strip: null, ...fields };
 }
 
-function p15State(stateId, name, { handNumber = 19, route = null, conditions = {}, changes = [], view = null } = {}) {
+function p15State(stateId, name, { recordId = 19, route = null, conditions = {}, changes = [], view = null } = {}) {
   return {
     stateId,
     name,
     group: 'P15',
-    route: route ?? createRoute('P15', handNumber),
+    route: route ?? createRoute('P15', recordId),
     situationId: SITUATION_ID.IN_PROGRESS,
     conditions,
     changes,
@@ -106,9 +102,13 @@ export const SHARE_STATES = deepFreeze([
   p15State('P15-B', 'Selection of the shown fields', {
     view: shareView({ fields: withoutFields(SHARE_FIELD.STACK), sheet: { kind: SHARE_SHEET.FIELDS } }),
   }),
-  p15State('P15-C', 'Card of a Draft: fuzzy and unknown items', { handNumber: 26 }),
-  p15State('P15-D', 'Card with a highlighted result', { handNumber: 10, changes: [HAND_10_CHANGE] }),
-  p15State('P15-E', 'Hand that waits for the parse', { handNumber: 20 }),
+  p15State('P15-C', 'Card of a Draft: fuzzy and unknown items', { recordId: 26, changes: DRAFT_26_CHANGES }),
+  p15State('P15-D', 'Card with a highlighted result', { recordId: 10, changes: [HAND_10_CHANGE] }),
+  p15State('P15-E', 'Hand that waits for the parse', {
+    recordId: 20,
+    // The sample data have no parse of this text.
+    changes: [{ path: 'tournament.records.19.text', value: 'A? r BB c / K72 x' }],
+  }),
   p15State('P15-F', 'List of all friends', { view: shareView({ sheet: { kind: SHARE_SHEET.FRIENDS } }) }),
   p15State('P15-G', 'No friends', {
     changes: [{ path: 'social.friends', value: [] }, { path: 'share.cardRecipients', value: [] }],
@@ -133,12 +133,12 @@ export const SHARE_STATES = deepFreeze([
   p15State('P15-N', 'After the send: result strip on P08', {
     route: createRoute('P08', 19),
     changes: sentCardChanges(),
-    view: shareView({ strip: { handNumber: 19, kind: SHARE_STRIP.SENT, nickname: MIKA } }),
+    view: shareView({ strip: { recordId: 19, kind: SHARE_STRIP.SENT, nickname: MIKA } }),
   }),
   p15State('P15-O', 'After the system share: result strip on P08', {
     route: createRoute('P08', 19),
     changes: [HAND_19_LINK_CHANGE],
-    view: shareView({ strip: { handNumber: 19, kind: SHARE_STRIP.SHARED, nickname: null } }),
+    view: shareView({ strip: { recordId: 19, kind: SHARE_STRIP.SHARED, nickname: null } }),
   }),
 
   p17State('P17-A', 'Phone browser: shared hand', HAND_19_LINK.id, [HAND_19_LINK_CHANGE]),
@@ -152,12 +152,12 @@ export const SHARE_STATES = deepFreeze([
     {
       path: 'share.links',
       value: [
-        sampleLink(
-          HAND_10_LINK,
-          HAND_10_RECORD,
-          toggleShownField(withoutFields(SHARE_FIELD.TOURNAMENT, SHARE_FIELD.STACK), SHARE_FIELD.NICKNAME),
-          HERO_NICKNAME,
-        ),
+        sampleLink(HAND_10_LINK, {
+          tournament: HAND_10_TOURNAMENT,
+          recordId: 10,
+          fields: toggleShownField(withoutFields(SHARE_FIELD.TOURNAMENT, SHARE_FIELD.STACK), SHARE_FIELD.NICKNAME),
+          nickname: HERO_NICKNAME,
+        }),
       ],
     },
   ]),

@@ -25,11 +25,14 @@
  *
  * All functions are pure.
  */
+import { startChipsOf } from './chip-balance.js';
 import { deepCopy, isObject } from './data-utils.js';
 import { STAGE_MILESTONE } from './hand-card-labels.js';
 import { isValidShownFields, withShownFields } from './share-fields.js';
-import { resolveStandardRecord, standardRecordOf } from './hand-record.js';
+import { resolveStandardRecord } from './hand-record.js';
 import { milestonesOf } from './milestones.js';
+import { settledRecordOf } from './settled-record.js';
+import { settleRecord } from './settlement.js';
 import { clockTimeText, minutesOf } from './structure.js';
 import { findRecord } from './tournament.js';
 
@@ -40,7 +43,7 @@ const CLOCK_TIME_PATTERN = /^\d{2}:\d{2}$/;
 
 /**
  * Tells if the player can share a record (M7-03-R10): a record with content.
- * A one-tap fold or a skip with no hole cards and no actions cannot be shared.
+ * A hand that is not recorded cannot be shared.
  * @param {object} record - the record
  * @returns {boolean} true if the record has a text
  */
@@ -67,31 +70,33 @@ export function recentShareableRecords(tournament, count = RECENT_HANDS_COUNT) {
  * gets all its content from the record and from the tournament (M7-03-R1, §22).
  * @param {object} record - the record of the tournament
  * @param {object} tournament - the tournament of the record
- * @param {{ isTournamentNameShown?: boolean }} [options] - false hides the field "Tournament name and date"
+ * @param {{ isTournamentNameShown?: boolean, startChips?: number | null }} [options] - false hides the field
+ *   "Tournament name and date"; the start chips of the hand (default: the balance before the hand)
  * @returns {object} the card
  * @throws {RangeError} if the record has no content (M7-03-R10)
  */
-export function handCardFromRecord(record, tournament, { isTournamentNameShown = true } = {}) {
+export function handCardFromRecord(record, tournament, { isTournamentNameShown = true, startChips = startChipsOf(tournament, record.id) } = {}) {
   if (!isShareableRecord(record)) {
     throw new RangeError(`The record ${record.handNumber} has no content to share.`);
   }
-  const standard = standardRecordOf(record);
+  const settled = settledRecordOf(record, settleRecord(record, { startChips }));
   const { context } = record;
   return {
+    // The card keeps the display number of the send. The internal number finds the record later (M4-10-R19).
     handNumber: record.handNumber,
-    source: { tournamentId: tournament.id, handNumber: record.handNumber },
+    source: { tournamentId: tournament.id, recordId: record.id },
     tournamentName: isTournamentNameShown ? tournament.name : null,
     context: {
       level: context.level ?? null,
       blinds: context.blinds ? { ...context.blinds } : null,
       heroPosition: context.heroPosition ?? null,
       playerCount: Number.isInteger(tournament.playerCount) ? tournament.playerCount : null,
-      chips: Number.isFinite(context.chips) ? context.chips : null,
+      chips: startChips,
     },
     stage: handCardStage(record, tournament),
     isDraft: Boolean(record.isDraft),
-    isParsing: standard === null,
-    record: standard ? resolveStandardRecord(standard, record) : null,
+    isParsing: settled === null,
+    record: settled ? withNetOfDecision(settled) : null,
     notes: typeof record.notes === 'string' && record.notes.trim() !== '' ? record.notes : null,
   };
 }
@@ -161,7 +166,7 @@ export function ownRecordOf(card, tournament) {
   if (!card.source || !tournament || tournament.id !== card.source.tournamentId) {
     return null;
   }
-  return findRecord(tournament, card.source.handNumber);
+  return findRecord(tournament, card.source.recordId);
 }
 
 /**
@@ -179,7 +184,7 @@ export function isValidHandCard(value) {
   if (value.tournamentName !== null && typeof value.tournamentName !== 'string') {
     return false;
   }
-  if (value.source !== null && !(isObject(value.source) && Number.isInteger(value.source.handNumber))) {
+  if (value.source !== null && !(isObject(value.source) && Number.isInteger(value.source.recordId))) {
     return false;
   }
   if (!isOptionalText(value.notes) || !isOptionalText(value.sharedBy)) {
@@ -190,6 +195,16 @@ export function isValidHandCard(value) {
   }
   const isRecordValid = value.record === null || (isObject(value.record) && Array.isArray(value.record.streets));
   return isRecordValid && (value.isParsing ? value.record === null : value.record !== null);
+}
+
+/**
+ * The card shows the system decision of a showdown. When the player gave a different result (M4-12-R10), the net of that
+ * result does not agree with the decision, so the card has no net.
+ */
+function withNetOfDecision(settled) {
+  const decisionOutcome = settled.showdown ? settled.showdown.decision.outcome : null;
+  const differs = Boolean(decisionOutcome && settled.playerResult && settled.playerResult !== decisionOutcome);
+  return differs ? { ...settled, actual: null } : settled;
 }
 
 /** The last clock sync with players left at or before the hand. A live sync has a time stamp; a sample has a clock time. */

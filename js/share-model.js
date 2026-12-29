@@ -43,9 +43,8 @@ export function buildSharePageModel(state) {
   const friend = selectedFriendOf(state);
   const choices = cardFriendChoices(state.data.social, state.data.share);
   const canShowContent = hasHandContent(fields);
-  const link = activeLinkOf(state.data.share, tournament.id, record.handNumber);
+  const link = activeLinkOf(state.data.share, tournament.id, record.id);
   return {
-    handNumber: record.handNumber,
     title: shareTitleText(record.handNumber),
     card: buildShareCardModel(shareCardFromRecord(record, tournament, fields)),
     selection: { shownText: shownCountText(fields.length), hiddenText: hiddenFieldsText(hiddenFieldsOf(fields)) },
@@ -68,12 +67,12 @@ export function buildSharePageModel(state) {
 /**
  * Builds the result strip on P08 after a send or a system share (P15-N, P15-O).
  * @param {object | null} shareView - the page state of P15 (share-view.js)
- * @param {number} handNumber - the number of the hand of P08
+ * @param {number} recordId - the internal number of the hand of P08
  * @returns {{ text: string, hasChatControl: boolean } | null} the strip, or null if P08 shows no strip
  */
-export function buildShareStripModel(shareView, handNumber) {
+export function buildShareStripModel(shareView, recordId) {
   const { strip } = shareViewOf(shareView);
-  if (!strip || strip.handNumber !== handNumber) {
+  if (!strip || strip.recordId !== recordId) {
     return null;
   }
   if (strip.kind === SHARE_STRIP.SENT && strip.nickname) {

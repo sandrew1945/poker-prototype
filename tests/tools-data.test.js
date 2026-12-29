@@ -175,7 +175,7 @@ describe('the test tasks and the test sets', () => {
       assert.ok(Object.values(TIMER_START).includes(task.timerStart), task.id);
       assert.ok(task.endEvents.length > 0, task.id);
       assert.ok([...task.endEvents, ...task.stopEvents].every((type) => Object.values(APP_EVENT).includes(type)), task.id);
-      assert.ok(task.startHandList === undefined || isValidHandListView({ focusHandNumber: null, ...task.startHandList }), task.id);
+      assert.ok(task.startHandList === undefined || isValidHandListView({ focusRecordId: null, ...task.startHandList }), task.id);
     }
     assert.equal(new Set(TEST_TASKS.map((task) => task.id)).size, TEST_TASKS.length);
   });
@@ -318,7 +318,7 @@ describe('the test tasks and the test sets', () => {
   test('the expected result compares the event type and each expected detail', () => {
     const [t08, t09] = TEST_TASKS;
     assert.equal(matchesExpected(t08, createAppEvent(APP_EVENT.ONE_TAP_RECORDED, { kind: 'fold' })), true);
-    assert.equal(matchesExpected(t08, createAppEvent(APP_EVENT.ONE_TAP_RECORDED, { kind: 'skip' })), false);
+    assert.equal(matchesExpected(t08, createAppEvent(APP_EVENT.ONE_TAP_RECORDED, { kind: 'hand' })), false);
     assert.equal(matchesExpected(t09, createAppEvent(APP_EVENT.HAND_SAVED, { text: t09.reference })), true);
     assert.equal(matchesExpected(t09, createAppEvent(APP_EVENT.HAND_SAVED, { text: 'AKo' })), false);
     assert.equal(matchesExpected({ ...t09, expected: null }, createAppEvent(APP_EVENT.HAND_SAVED, { text: 'AKo' })), null);
@@ -326,6 +326,6 @@ describe('the test tasks and the test sets', () => {
     assert.equal(matchesExpected(t11, createAppEvent(APP_EVENT.SNAPSHOT_SAVED, { chips: 21300 })), true);
     assert.equal(matchesExpected(t11, createAppEvent(APP_EVENT.SNAPSHOT_SAVED, { chips: 21000 })), false);
     const inPlace = TEST_TASKS.find((task) => task.id === 'T10-in-place');
-    assert.equal(matchesExpected(inPlace, createAppEvent(APP_EVENT.RESULT_ADDED, { handNumber: 26, outcome: 'lost' })), true);
+    assert.equal(matchesExpected(inPlace, createAppEvent(APP_EVENT.RESULT_ADDED, { recordId: 26, outcome: 'lost' })), true);
   });
 });

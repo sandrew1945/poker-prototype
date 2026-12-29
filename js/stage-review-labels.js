@@ -8,6 +8,7 @@ import { formatChips } from './amount.js';
 import { depthText, signedBigBlindsText, signedChipsText } from './chips-labels.js';
 import { STAGE_KIND } from './stage-data.js';
 import { formatBlinds } from './status-bar.js';
+import { KEY_HAND_LABEL } from './tags.js';
 
 const SEPARATOR = ' · ';
 const ARROW = ' → ';
@@ -45,7 +46,8 @@ export const STAGE_REVIEW_TEXT = Object.freeze({
   DATA_STAY: 'The data stay on the page.',
   COULD_NOT_MAKE: 'The App could not make the summary and the advice.',
   NO_HANDS_TO_ANALYZE: 'No hands to analyze',
-  ONLY_FOLDS_AND_SKIPS: 'This stage has only one-tap folds and skips.',
+  ONLY_NOT_RECORDED: 'This stage has only hands that are not recorded.',
+  NO_HANDS: 'This stage has no hands.',
   NO_SUMMARY_MADE: 'The App did not make an AI summary and advice.',
   RECORD_CHIPS: 'Record chips',
   EARLIER_REVIEWS: 'Earlier reviews of this tournament',
@@ -66,7 +68,6 @@ export const STAGE_REVIEW_TEXT = Object.freeze({
   NO_RECORD_LIMIT: 'Hands with no record are not in the analysis.',
   /** The label of the column of a break in the chip curve (draft P12-C). */
   BREAK_COLUMN: 'Break',
-  IMPORTANT: 'Important',
   ALL_IN: 'All-in',
   /** Prototype: the label of the dark page behind the sheet, for a screen reader. */
   CLOSE_SHEET_LABEL: 'Close the sheet',
@@ -191,24 +192,24 @@ export function nextLevelRowText(next) {
 }
 
 /**
- * The row "Records", for example "Recorded 12 · Skipped 2 · Coverage 86%".
+ * The row "Records", for example "Recorded 7 · Not recorded 2 · Coverage 78%".
  * @param {object} counts - the counts of the stage
  * @param {number | null} coverage - the record coverage in percent
  * @returns {string} the text
  */
 export function recordsRowText(counts, coverage) {
-  return `Recorded ${counts.recorded}${SEPARATOR}Skipped ${counts.skipped}${SEPARATOR}Coverage ${percentText(coverage)}`;
+  return `Recorded ${counts.recorded}${SEPARATOR}Not recorded ${counts.notRecorded}${SEPARATOR}Coverage ${percentText(coverage)}`;
 }
 
 /**
- * The row "Completeness", for example "50% · No missing items 3 of 6 · Drafts 3" or "— · No hands with content ·
+ * The row "Completeness", for example "71% · No missing items 5 of 7 · Drafts 2" or "— · No recorded hands ·
  * Drafts 0" (P12-F).
  * @param {object} counts - the counts of the stage
  * @param {number | null} completeness - the information completeness in percent
  * @returns {string} the text
  */
 export function completenessRowText(counts, completeness) {
-  const middle = counts.hands > 0 ? `No missing items ${counts.noMissingItems} of ${counts.hands}` : 'No hands with content';
+  const middle = counts.recorded > 0 ? `No missing items ${counts.complete} of ${counts.recorded}` : 'No recorded hands';
   return [percentText(completeness), middle, `Drafts ${counts.toComplete}`].join(SEPARATOR);
 }
 
@@ -276,17 +277,16 @@ export function chipsRowText(snapshots) {
 }
 
 /**
- * The conditions of a stage review (M6-02-R8): the records, the hands with content, the Drafts, the chip
+ * The conditions of a stage review (M6-02-R8): the hands, the recorded hands, the Drafts, the chip
  * snapshots, and the players left of the last clock sync.
  * @param {object} counts - the counts of the stage
  * @param {number} snapshotCount - the snapshots of the stage
  * @param {{ playersLeft: number, time: string } | null} players - the players left and the time of the sync
- * @returns {string[]} for example ["14 records · 6 hands with content · 3 Drafts",
+ * @returns {string[]} for example ["9 hands · 7 recorded · 2 Drafts",
  *   "2 chip snapshots · 148 players left (synced 15:58)"]
  */
 export function conditionLines(counts, snapshotCount, players) {
-  const records = counts.recorded + counts.skipped;
-  const first = `${records} records${SEPARATOR}${counts.hands} hands with content${SEPARATOR}${counts.toComplete} Drafts`;
+  const first = `${counts.all} hands${SEPARATOR}${counts.recorded} recorded${SEPARATOR}${counts.toComplete} Drafts`;
   const snapshots = snapshotCount === 0 ? '0 chip snapshots in this stage' : `${snapshotCount} chip snapshots`;
   const second = players ? `${snapshots}${SEPARATOR}${players.playersLeft} players left (synced ${players.time})` : snapshots;
   return [first, second];
@@ -328,15 +328,15 @@ export function keyHandLineText(cards, context) {
 }
 
 /**
- * The reason of a key hand: the marks, or the net result, for example "Important · All-in" or "+6,200 (+15.5BB)".
- * @param {{ isImportant: boolean, isAllIn: boolean, net: number | null }} hand - the key hand
+ * The reason of a key hand: the marks, or the net result, for example "Key hand · All-in" or "+6,200 (+15.5BB)".
+ * @param {{ hasGoldStar: boolean, isAllIn: boolean, net: number | null }} hand - the key hand
  * @param {number | null} bigBlind - the BB of the hand
  * @returns {string} the text
  */
 export function keyHandReasonText(hand, bigBlind) {
   const marks = [];
-  if (hand.isImportant) {
-    marks.push(STAGE_REVIEW_TEXT.IMPORTANT);
+  if (hand.hasGoldStar) {
+    marks.push(KEY_HAND_LABEL);
   }
   if (hand.isAllIn) {
     marks.push(STAGE_REVIEW_TEXT.ALL_IN);

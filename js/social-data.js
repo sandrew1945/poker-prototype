@@ -129,20 +129,21 @@ function sampleCard(cardKey, cardTournament) {
   if (sample.kind === 'friend') {
     return friendHandCard(sample);
   }
-  const record = findRecord(cardTournament, sample.handNumber);
+  const record = findRecord(cardTournament, sample.recordId);
   if (!record) {
-    throw new RangeError(`The sample tournament has no record ${sample.handNumber}.`);
+    throw new RangeError(`The sample tournament has no record ${sample.recordId}.`);
   }
   return handCardFromRecord(recordAtSend(record, sample.recordAtSend), cardTournament, {
     isTournamentNameShown: sample.isTournamentNameShown,
+    startChips: sample.recordAtSend ? sample.recordAtSend.chips : undefined,
   });
 }
 
-/** The record at the time of the send, when the sample data give values that differ from the record now. */
+/** The record at the time of the send, when the sample data give values that differ from the record now (except the chips). */
 function recordAtSend(record, values) {
   if (!values) {
     return record;
   }
-  const { kind, text, ...context } = values;
+  const { kind, text, chips, ...context } = values;
   return { ...deepCopy(record), kind, text, context: { ...record.context, ...context } };
 }

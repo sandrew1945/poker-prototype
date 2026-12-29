@@ -14,6 +14,7 @@ import { hasEnoughPostData, postResultOf } from './post-tournament-ai.js';
 import { changedHandsText, keyHandNetText, POST_TEXT } from './post-tournament-labels.js';
 import { holeCardsTextOf } from './stage-data.js';
 import { minutesOf } from './structure.js';
+import { KEY_HAND_LABEL } from './tags.js';
 import { compareBasis } from './tournament-facts.js';
 
 /** The kinds of the AI part of P18 and P19. */
@@ -65,8 +66,8 @@ export function buildCurveModel(facts, { withLabels }) {
  * Builds the rows of the key hands (M6-02-R6). A tap on a row opens P08.
  * @param {object[]} keyHands - the key hands of stage-data.js
  * @param {{ withTime: boolean, withTags: boolean, unknownNetText: string }} options - P18: the time and the tags
- *   "All-in", "Important", and "Draft"; P19: no time and no tag
- * @returns {object[]} { handNumber, cards, line, tags, netText }
+ *   "Key hand", "All-in", and "Draft"; P19: no time and no tag
+ * @returns {object[]} { recordId, cards, line, tags, netText }
  */
 export function buildKeyHandRows(keyHands, { withTime, withTags, unknownNetText }) {
   return keyHands.map((hand) => {
@@ -75,7 +76,7 @@ export function buildKeyHandRows(keyHands, { withTime, withTags, unknownNetText 
     const bigBlind = context.blinds ? context.blinds.bigBlind : null;
     const parts = [`#${record.handNumber}`, withTime ? context.time : null, context.level ?? POST_TEXT.UNKNOWN, context.heroPosition ?? POST_TEXT.UNKNOWN];
     return {
-      handNumber: record.handNumber,
+      recordId: record.id,
       cards: holeCardsOf(record),
       line: parts.filter((part) => part !== null && part !== undefined).join(' · '),
       tags: withTags ? keyHandTags(hand) : [],
@@ -154,11 +155,11 @@ function chipsLabel(chips) {
   return Math.round(chips).toLocaleString('en-US');
 }
 
-/** The tag of a key hand on P18 (draft P18-C): "Important", else "All-in"; and "Draft" for a Draft. */
+/** The tag of a key hand on P18 (draft P18-C): the gold star "Key hand", else "All-in"; and "Draft" for a Draft. */
 function keyHandTags(hand) {
   const tags = [];
-  if (hand.isImportant) {
-    tags.push(POST_TEXT.IMPORTANT);
+  if (hand.hasGoldStar) {
+    tags.push(KEY_HAND_LABEL);
   } else if (hand.isAllIn) {
     tags.push(POST_TEXT.ALL_IN);
   }

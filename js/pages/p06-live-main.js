@@ -11,7 +11,7 @@
  */
 import {
   closeCardKeys, navigateTo, openContinuationDraft, openHandList, openLastRecord, openNewDraft, pressCardKey,
-  readCondition, registerTap, tapOneTapButton, toggleCardKeys, undoOneTap,
+  readCondition, registerTap, tapFold, toggleCardKeys, undoFold,
 } from '../app-state.js';
 import { buildChipNoticeModel } from '../chips-model.js';
 import { CONDITION_ID, NETWORK } from '../conditions.js';
@@ -19,15 +19,9 @@ import { HAND_LIST_SEGMENT } from '../hand-list-model.js';
 import { createRoute } from '../navigation.js';
 import { PAGE_ID } from '../page-map.js';
 import { activeTournament } from '../situations.js';
-import { RECORD_KIND } from '../tournament.js';
 import { getElement, onDataClick } from '../ui/dom.js';
 import { onKeyPress } from '../ui/key-press.js';
 import { buildCardKeys, renderLiveScreen } from '../ui/live-view.js';
-
-const ONE_TAP_CONTROLS = Object.freeze({
-  fold: RECORD_KIND.FOLD,
-  skip: RECORD_KIND.SKIP,
-});
 
 const ENTRY_ROUTES = Object.freeze({
   chips: createRoute(PAGE_ID.CHIPS),
@@ -49,7 +43,7 @@ export const P06_PAGE = Object.freeze({
     const section = getElement('screen-live');
     buildCardKeys();
     onDataClick(section, 'control', context.safely((control) => handleControl(context, control)));
-    onDataClick(section, 'record', context.safely((handNumber) => handleRecordTap(context, Number(handNumber))));
+    onDataClick(section, 'record', context.safely((recordId) => handleRecordTap(context, Number(recordId))));
     onKeyPress(getElement('card-keys'), 'cardKey', context.safely((keyId) => handleCardKey(context, keyId)));
   },
 
@@ -70,12 +64,12 @@ function handleControl(context, control) {
   }
   const nowMs = context.now();
   const state = registerTap(context.getState(), nowMs);
-  if (ONE_TAP_CONTROLS[control]) {
-    context.commit(tapOneTapButton(state, ONE_TAP_CONTROLS[control], nowMs));
+  if (control === 'fold') {
+    context.commit(tapFold(state, nowMs));
   } else if (control === 'add-cards') {
     context.commit(toggleCardKeys(state));
   } else if (control === 'undo') {
-    context.commit(undoOneTap(state));
+    context.commit(undoFold(state));
   } else if (control === 'record') {
     context.commit(openNewDraft(state, nowMs));
   } else if (control === 'continue') {
@@ -91,9 +85,9 @@ function handleControl(context, control) {
 }
 
 /** A tap on a row of the last records is a user action (M4-04-R12). */
-function handleRecordTap(context, handNumber) {
+function handleRecordTap(context, recordId) {
   const nowMs = context.now();
-  context.commit(openLastRecord(registerTap(context.getState(), nowMs), handNumber, nowMs));
+  context.commit(openLastRecord(registerTap(context.getState(), nowMs), recordId, nowMs));
 }
 
 /** A card key is a key press in the typed field of the card keys, not a tap (M4-04-A9). */

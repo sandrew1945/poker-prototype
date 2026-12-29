@@ -1,68 +1,64 @@
 /**
- * Records that the page drafts do not give. The Developer of POKER-25 chose
- * them so that the counts of Part 2 and Part 3 agree:
+ * The records of the sample tournament "2026-11-28 MTT NLH".
  *
- * - Records #1 to #18: 13 one-tap folds, 3 skips, and 2 hands with no missing
- *   items (#7 and #10). With the records #19 to #27 of Part 2, the counts are
- *   23 recorded, 4 skipped, and 3 Drafts.
- * - Records #28 to #102 of the ended tournament: 40 one-tap folds, 11 skips,
- *   17 hands with no missing items, and 7 Drafts. With the records #1 to #27,
- *   the counts are those of Part 3: 87 recorded, 15 skipped, 55 one-tap folds,
- *   32 hands with content, 22 with no missing items, and 10 Drafts.
+ * - Hands #1 to #27: the one set of sample data of the card POKER-61 (known point KP24 of POKER-55). 9 hands are
+ *   recorded, 2 of them are Drafts, and 18 hands are not recorded (a "Fold" with no input).
+ * - Hands #28 to #87 of the ended tournament: the counts of the card POKER-63 with the hands #1 to #27 are 32 recorded
+ *   hands, 10 Drafts, and 55 hands that are not recorded. The hands #59, #68, #81, #85, and #87 use the values of
+ *   Part 3 (part3.js). The Developer of POKER-65 chose the other recorded hands. Their texts are examples.
  *
- * The text of hand #10 comes from Part 3 ("Hand 10 as a card"). The other texts
- * are examples of the Developer.
- *
- * Part 3 names #7 and #12 as the hands of the AI summary in L1 to L3. But its
- * first stage review has only 2 hands with content in L1 to L3, and it gives
- * the full hand #10. Thus #10 has content, and #12 is a one-tap fold.
- *
- * The hands #28, #44, #58, #71, #89, #96, and #102 use the values of Part 3
- * (part3.js). The other records follow the rotation of 9 seats.
+ * "recordId" is the internal number of a sample record. In the sample data it is the same as the display number.
+ * The positions follow the rotation of 9 seats.
  */
 import { SAMPLE_REF } from './sample-refs.js';
 
-/** Records #1 to #18 of the sample tournament. The time is the time of the record. */
-export const EARLY_RECORDS = [
-  { handNumber: 1, time: '14:03', position: 'CO', kind: 'fold' },
-  { handNumber: 2, time: '14:10', position: 'HJ', kind: 'fold' },
-  { handNumber: 3, time: '14:17', position: 'LJ', kind: 'fold' },
-  { handNumber: 4, time: '14:24', position: 'MP2', kind: 'skip' },
-  { handNumber: 5, time: '14:31', position: 'MP1', kind: 'fold' },
-  { handNumber: 6, time: '14:38', position: 'UTG', kind: 'fold' },
-  { handNumber: 7, time: '14:45', position: 'BB', kind: 'hand', text: 'KQs BTN r375 c / Q83 b400 BTN f' },
-  { handNumber: 8, time: '14:52', position: 'SB', kind: 'fold' },
-  { handNumber: 9, time: '14:59', position: 'BTN', kind: 'fold' },
+/** The hands #1 to #27, the oldest first. The time is the time of the record. A row with no kind is not recorded. */
+export const IN_PROGRESS_RECORDS = [
+  { recordId: 1, time: '14:08', position: 'CO' },
+  { recordId: 2, time: '14:16', position: 'HJ' },
+  { recordId: 3, time: '14:25', position: 'LJ' },
+  { recordId: 4, time: '14:33', position: 'MP2' },
+  { recordId: 5, time: '14:40', position: 'MP1' },
+  { recordId: 6, time: '14:48', position: 'UTG' },
+  { recordId: 7, time: '14:55', position: 'BB', kind: 'hand', text: 'T7o f' },
+  { recordId: 8, time: '15:05', position: 'SB' },
+  { recordId: 9, time: '15:12', position: 'BTN' },
+  { recordId: 10, time: '15:16', position: 'CO' },
+  { recordId: 11, time: '15:18', position: 'HJ' },
+  { recordId: 12, time: '15:20', position: 'LJ' },
+  { recordId: 13, time: '15:22', position: 'MP2', kind: 'hand', text: 'JJ r500 BB c / T52 b900 BB f' },
+  { recordId: 14, time: '15:24', position: 'MP1' },
+  { recordId: 15, time: '15:25', position: 'UTG' },
+  { recordId: 16, time: '15:27', position: 'BB' },
+  { recordId: 17, time: '15:28', position: 'SB' },
+  { recordId: 18, time: '15:29', position: 'BTN' },
   {
-    handNumber: 10,
-    time: '15:06',
+    recordId: 19,
+    time: '16:01',
     position: 'CO',
     kind: 'hand',
-    text: 'AKo r500 BTN c / K♠7♠2♠ x BTN x / 5♦ x BTN x / 9♥ b2000 BTN c / BTN JTs',
+    text: 'A♠K♦ r1k BTN c / K♥7♠2♦ b1200 BTN c / 5♣ b3k BTN c / 9♥ x BTN x / BTN K♣Q♣',
+    tags: ['turningPoint'],
   },
-  { handNumber: 11, time: '15:13', position: 'HJ', kind: 'skip' },
-  { handNumber: 12, time: '15:20', position: 'LJ', kind: 'fold' },
-  { handNumber: 13, time: '15:27', position: 'MP2', kind: 'fold' },
-  { handNumber: 14, time: '15:33', position: 'MP1', kind: 'fold' },
-  { handNumber: 15, time: '15:39', position: 'UTG', kind: 'fold' },
-  { handNumber: 16, time: '15:45', position: 'BB', kind: 'skip' },
-  { handNumber: 17, time: '15:51', position: 'SB', kind: 'fold' },
-  { handNumber: 18, time: '15:57', position: 'BTN', kind: 'fold' },
+  { recordId: 20, time: '16:03', position: 'HJ', kind: 'hand', text: 'A? r BB c / K72', isDraft: true, tags: ['keyHand'] },
+  { recordId: 21, time: '16:04', position: 'LJ', kind: 'hand', text: 'AQs r1k BB r3k f', tags: ['question'] },
+  { recordId: 22, time: '16:05', position: 'MP2', kind: 'hand', text: 'QQ ai', isDraft: true },
+  { recordId: 23, time: '16:07', position: 'MP1', kind: 'hand', text: 'KJs r1200 BB r4k f' },
+  { recordId: 24, time: '16:09', position: 'UTG', kind: 'hand', text: '72o f' },
+  { recordId: 25, time: '16:11', position: 'BB' },
+  { recordId: 26, time: '16:13', position: 'SB', kind: 'hand', text: 'AKo r2bb BB c / K72 b1k BB f', tags: ['keyHand'] },
+  { recordId: 27, time: '16:15', position: 'BTN' },
 ];
 
-/**
- * The kinds of the records #28 to #102 of the ended tournament. A hand number
- * that is in no list is a one-tap fold.
- */
+/** The kinds of the hands #28 to #87 of the ended tournament. A hand that is in no list is not recorded. */
 export const LATE_RECORD_KINDS = {
-  firstHandNumber: 28,
-  lastHandNumber: 102,
-  handsWithNoMissingItems: [31, 36, 44, 47, 49, 53, 58, 62, 66, 71, 76, 81, 85, 89, 96, 99, 102],
-  drafts: [28, 40, 55, 69, 79, 92, 98],
-  skips: [30, 38, 45, 51, 60, 64, 73, 83, 87, 94, 100],
+  firstRecordId: 28,
+  lastRecordId: 87,
+  completeHands: [31, 36, 42, 48, 50, 54, 59, 63, 68, 72, 76, 79, 81, 85, 87],
+  drafts: [33, 40, 45, 52, 61, 66, 74, 83],
 };
 
-/** Example texts for the hands of the ended tournament that have no key-hand text. */
+/** Example texts for the hands of the ended tournament that have no text of Part 3. */
 export const LATE_HAND_TEXTS = [
   'TT r BB c / 852 x b BB f',
   'AJo r BTN c / J74 b BTN c / 2♣ x x / 9♦ b BTN f',
@@ -76,38 +72,31 @@ export const LATE_DRAFT_TEXTS = ['A? r BB c', 'QJs c / K95', '88 r'];
 
 /** Times of some records of the ended tournament. The other times are between them. */
 export const LATE_TIME_ANCHORS = [
-  { handNumber: 27, time: '16:15' },
-  { handNumber: 44, time: '18:32' },
-  { handNumber: 71, time: '21:02' },
-  { handNumber: 89, time: '22:36' },
-  // Part 3 gives #96 in L18. L18 starts at 23:00.
-  { handNumber: 96, time: '23:01' },
-  { handNumber: 102, time: '23:18' },
+  { recordId: 27, time: '16:15' },
+  // Part 3 gives #59 in L12. L12 is from 19:45 to 20:15.
+  { recordId: 59, time: '20:05' },
+  { recordId: 68, time: '21:02' },
+  { recordId: 81, time: '22:36' },
+  // Part 3 gives #85 in L18. L18 starts at 23:00.
+  { recordId: 85, time: '23:01' },
+  { recordId: 87, time: '23:18' },
 ];
 
 /**
- * What the parse of the App gives for sample texts that have no standard
- * record (standard-records.js). The prototype has no parse (POKER-24, B6).
- * The pages P09 and P10 (card POKER-29) use these facts:
- *
- * - missingItemTexts: the missing items of a Draft in the queue "To complete"
- *   (draft P09-B: "Missing: actions after the all-in, result").
- * - net and isNetUnsure: the known net result of a hand, for the ledger of
- *   the reconciliation (M5-03). The values give the rows of the draft P10-B:
- *   the hand #7 gives the ledger +1,900 of the interval 14:00 → 14:58, and the
- *   hand #10 gives the ledger −2,400 of the interval 14:58 → 15:31. The result
- *   of #10 is not sure: the board has three spades and BTN shows "JTs", so a
- *   flush is possible (M4-12-R13). Thus the draft highlights that ledger
- *   (M5-03-R7). P08 does not show these nets, because the prototype has no
- *   standard record for these texts.
+ * The values of two sample hands before the clarified requirements (POKER-21). The drafts of P07, P08, P11, and P15 that
+ * still apply show them, and the test tasks of T10 use the Draft. The tool "State list" and the test tasks put them in
+ * the place of the text and of the marks of the sample hands #21 and #26.
  */
-export const SAMPLE_PARSE_FACTS = [
-  { text: 'QQ ai', missingItemTexts: ['actions after the all-in', 'result'] },
-  { text: 'A? r BB c / K72', missingItemTexts: ['hole cards', 'actions after the flop', 'result'] },
-  { text: 'KQs BTN r375 c / Q83 b400 BTN f', net: 1900 },
-  { text: 'AKo r500 BTN c / K♠7♠2♠ x BTN x / 5♦ x BTN x / 9♥ b2000 BTN c / BTN JTs', net: -2400, isNetUnsure: true },
-  // The key hands of "Main Event Day 1" (draft P19-C, card POKER-36). The sample reference keeps these facts on the
-  // sample records: a record that the player types with the same text does not get them (sample-refs.js).
-  { sampleRef: SAMPLE_REF.MAIN_EVENT_HAND_81, text: 'K♠K♥ ai', net: -180000 },
-  { sampleRef: SAMPLE_REF.MAIN_EVENT_HAND_77, text: 'A♦Q♦ ai', net: 325000 },
-];
+export const EARLIER_SAMPLE_HANDS = {
+  draft26: { recordId: 26, text: 'AKo r2.5bb BB c', isDraft: true, tags: [] },
+  twoReadings21: { recordId: 21, text: 'AQs r1k BB raise 3k f', isDraft: false, tags: [] },
+};
+
+/** The references of the sample records of Part 3 that have their own values. */
+export const LATE_SAMPLE_REFS = {
+  59: SAMPLE_REF.ENDED_HAND_59,
+  68: SAMPLE_REF.ENDED_HAND_68,
+  81: SAMPLE_REF.ENDED_HAND_81,
+  85: SAMPLE_REF.ENDED_HAND_85,
+  87: SAMPLE_REF.ENDED_HAND_87,
+};

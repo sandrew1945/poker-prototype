@@ -57,7 +57,8 @@ export const PART1 = {
     currency: 'USD',
     buyIns: [
       { time: '14:02', amount: 500 },
-      { time: '16:10', amount: 500 },
+      // A later Buy-in is a re-buy, and a re-buy starts from a new snapshot (card POKER-62).
+      { time: '14:05', amount: 500 },
     ],
     startChips: 20000,
     startTime: '14:00',
@@ -129,7 +130,7 @@ export const PART1 = {
     '2026-11-09 MTT NLH': { sourceKind: 'default', isChanged: true, structure: pastStructure(20, ['L6']) },
     'Deep Stack': { sourceKind: 'sheet', isChanged: false, structure: pastStructure(40, ['L4', 'L8']) },
   },
-  /** The tournament state "now" of the drafts. Part 2 gives the next hand as hand 28 (see situations.js). */
+  /** The tournament state "now" of the drafts. */
   stateNow: {
     levelId: 'L5',
     timeLeft: '12:34',
@@ -137,8 +138,6 @@ export const PART1 = {
     nextBreakIn: '42:34',
     averageStack: 31200,
     playersLeft: 148,
-    handsRecorded: 23,
-    nextHandNumber: 24,
   },
   table: {
     seatCount: 9,
@@ -148,11 +147,10 @@ export const PART1 = {
     sitOutSeats: [3],
     playersInRotation: 9,
   },
-  heroChips: 24000,
   /** The two table events of the drafts, the oldest first. Before them, seat 7 was empty and seat 3 was occupied. */
   tableEvents: [
-    { time: '14:40', beforeHandNumber: 18, seat: 7, kind: 'seatFilled' },
-    { time: '15:02', beforeHandNumber: 24, seat: 3, kind: 'sitOut' },
+    { time: '14:40', beforeRecordId: 5, seat: 7, kind: 'seatFilled' },
+    { time: '15:02', beforeRecordId: 8, seat: 3, kind: 'sitOut' },
   ],
   /**
    * The 6 ended tournaments that the drafts name, the newest first. The drafts
@@ -213,7 +211,7 @@ export const PART1 = {
   },
   /** The period of the draft P02-E: no tournament. */
   emptyPeriod: { from: '2026-01-01', to: '2026-01-31' },
-  afterTheEnd: { handsRecorded: 87, currency: 'USD', prize: 2400, result: 'Final table', net: 1400 },
+  afterTheEnd: { handCount: 87, currency: 'USD', prize: 2400, result: 'Final table', net: 1400 },
   /** The currencies of the drafts P03-A and P03-H. The list is an example (P1-Q27). */
   currencies: ['USD', 'EUR', 'CNY'],
 };

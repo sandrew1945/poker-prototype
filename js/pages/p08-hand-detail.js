@@ -1,6 +1,6 @@
 /**
  * The page P08 (Hand detail): the drafts P08-hand-detail-v2-1 to -6 of "Poker
- * PRD Part 2", section 4.4. The route has the number of the hand, for example
+ * PRD Part 2", section 4.4. The route has the internal number of the hand, for example
  * "#/P08/19".
  *
  * Entries: a record of the last records of P06 that is not a Draft, and the
@@ -22,7 +22,7 @@ import {
   addResult, closePanel, confirmDelete, confirmHandOver, enterDifferentValue, openContextPanel, openDeleteDialog,
   openField, openMissingItem, openNetInput, openPlayerResult, requestReview, retryParse, saveActionPanel,
   saveCardPanel, saveContextPanel, saveNet, selectReading, setContextPosition, setPanelActionType, setPanelAmountUnit,
-  setPanelCardPart, stopCompleting, toggleRecordImportant,
+  setPanelCardPart, stopCompleting, toggleRecordKeyHand,
 } from '../hand-detail-state.js';
 import { detailViewFor, OPEN_ITEM, PANEL_KIND, REVIEW_TARGET, SCROLL_TARGET } from '../hand-detail-view.js';
 import { currentRoute } from '../navigation.js';
@@ -42,25 +42,25 @@ const CONTEXT_FIELDS = Object.freeze(['levelText', 'smallBlindText', 'bigBlindTe
 const SCROLL_MARGIN_PX = 8;
 
 /**
- * The controls of P08 and their transitions. Each gets the state after the tap, the number of the hand, and
+ * The controls of P08 and their transitions. Each gets the state after the tap, the internal number of the hand, and
  * the time of the tap.
  */
 const CONTROLS = Object.freeze({
-  important: toggleRecordImportant,
+  'key-hand': toggleRecordKeyHand,
   'context-edit': openContextPanel,
   'stop-completing': stopCompleting,
   delete: openDeleteDialog,
-  'ai-review': (state, handNumber, nowMs) => requestReview(state, handNumber, REVIEW_TARGET.AI_REVIEW, nowMs),
-  share: (state, handNumber, nowMs) => requestReview(state, handNumber, REVIEW_TARGET.SHARE, nowMs),
+  'ai-review': (state, recordId, nowMs) => requestReview(state, recordId, REVIEW_TARGET.AI_REVIEW, nowMs),
+  share: (state, recordId, nowMs) => requestReview(state, recordId, REVIEW_TARGET.SHARE, nowMs),
   retry: retryParse,
   'net-edit': openNetInput,
-  'net-save': (state, handNumber) => saveNet(state, handNumber, readValue(NET_INPUT_ID)),
+  'net-save': (state, recordId) => saveNet(state, recordId, readValue(NET_INPUT_ID)),
   'player-result-edit': openPlayerResult,
   'panel-close': closePanel,
   'readings-different': enterDifferentValue,
-  'action-done': (state, handNumber) => saveActionPanel(state, handNumber, readValue(PANEL_INPUT_ID.AMOUNT)),
+  'action-done': (state, recordId) => saveActionPanel(state, recordId, readValue(PANEL_INPUT_ID.AMOUNT)),
   'card-done': saveCardPanel,
-  'context-save': (state, handNumber) => saveContextPanel(state, handNumber, readContextTexts()),
+  'context-save': (state, recordId) => saveContextPanel(state, recordId, readContextTexts()),
   'delete-confirm': confirmDelete,
   'hand-over-confirm': confirmHandOver,
   [GO_TO_CHAT_CONTROL]: goToChatFromStrip,
@@ -73,20 +73,20 @@ export const P08_PAGE = Object.freeze({
   bind(context) {
     const section = context.ensureSection(SECTION_ID, SECTION_CLASS);
     buildDetailFrame(section);
-    const onTap = (transition) => context.safely((value) => tap(context, (state, handNumber) => transition(state, handNumber, value)));
+    const onTap = (transition) => context.safely((value) => tap(context, (state, recordId) => transition(state, recordId, value)));
     onDataClick(section, 'control', context.safely((control) => handleControl(context, control)));
     onDataClick(section, 'field', onTap(openField));
     onDataClick(section, 'missing', onTap(openMissingItem));
     onDataClick(section, 'outcome', context.safely((outcome) => tapOutcome(context, outcome)));
-    onDataClick(section, 'reading', onTap((state, handNumber, index) => selectReading(state, handNumber, Number(index))));
-    onDataClick(section, 'actionType', onTap((state, handNumber, type) =>
-      setPanelActionType(state, handNumber, type, readValue(PANEL_INPUT_ID.AMOUNT))));
-    onDataClick(section, 'unit', onTap((state, handNumber, unit) =>
-      setPanelAmountUnit(state, handNumber, unit, readValue(PANEL_INPUT_ID.AMOUNT))));
-    onDataClick(section, 'rank', onTap((state, handNumber, rank) => setPanelCardPart(state, handNumber, { rank })));
-    onDataClick(section, 'suit', onTap((state, handNumber, suit) => setPanelCardPart(state, handNumber, { suit })));
-    onDataClick(section, 'position', onTap((state, handNumber, position) =>
-      setContextPosition(state, handNumber, position, readContextTexts())));
+    onDataClick(section, 'reading', onTap((state, recordId, index) => selectReading(state, recordId, Number(index))));
+    onDataClick(section, 'actionType', onTap((state, recordId, type) =>
+      setPanelActionType(state, recordId, type, readValue(PANEL_INPUT_ID.AMOUNT))));
+    onDataClick(section, 'unit', onTap((state, recordId, unit) =>
+      setPanelAmountUnit(state, recordId, unit, readValue(PANEL_INPUT_ID.AMOUNT))));
+    onDataClick(section, 'rank', onTap((state, recordId, rank) => setPanelCardPart(state, recordId, { rank })));
+    onDataClick(section, 'suit', onTap((state, recordId, suit) => setPanelCardPart(state, recordId, { suit })));
+    onDataClick(section, 'position', onTap((state, recordId, position) =>
+      setContextPosition(state, recordId, position, readContextTexts())));
     bindLayer(context, section);
     bindInputs(context, section);
   },
@@ -94,19 +94,19 @@ export const P08_PAGE = Object.freeze({
   render(context, { route, isEntering }) {
     const state = context.getState();
     const section = context.ensureSection(SECTION_ID, SECTION_CLASS);
-    const handNumber = Number(route.param);
+    const recordId = Number(route.param);
     const tournament = state.data ? state.data.tournament : null;
-    const record = tournament ? findRecord(tournament, handNumber) : null;
+    const record = tournament ? findRecord(tournament, recordId) : null;
     if (!record) {
       return;
     }
-    const view = detailViewFor(state.handDetail, handNumber);
+    const view = detailViewFor(state.handDetail, recordId);
     const isNetworkOn = readCondition(state, CONDITION_ID.NETWORK) === NETWORK.ON;
     const model = buildHandDetailModel({ record, tournament, isNetworkOn, view });
     const body = section.querySelector('#detail-body');
     const scrollTop = body.scrollTop;
     renderDetailPage(section, model);
-    renderShareStrip(section, buildShareStripModel(state.shareView ?? null, handNumber));
+    renderShareStrip(section, buildShareStripModel(state.shareView ?? null, recordId));
     const bigBlind = record.context.blinds ? record.context.blinds.bigBlind : null;
     renderDetailPanel(section.querySelector('#detail-layer'), model.panel, { bigBlind });
     body.scrollTop = isEntering ? scrollTargetOf(body, view.scrollTo) : scrollTop;
@@ -124,14 +124,14 @@ export const P08_PAGE = Object.freeze({
 function tap(context, transition) {
   const nowMs = context.now();
   const state = registerTap(context.getState(), nowMs);
-  context.commit(transition(state, handNumberOf(state), nowMs));
+  context.commit(transition(state, routeRecordId(state), nowMs));
 }
 
 /** A value of "+ Result" saves at once and reports the event of the result (M4-10-A4). */
 function tapOutcome(context, outcome) {
   const nowMs = context.now();
   const state = registerTap(context.getState(), nowMs);
-  context.commit(addResult(state, handNumberOf(state), outcome, nowMs));
+  context.commit(addResult(state, routeRecordId(state), outcome, nowMs));
 }
 
 function handleControl(context, control) {
@@ -156,7 +156,7 @@ function handleControl(context, control) {
 function openInput(context) {
   const nowMs = context.now();
   const state = registerTap(context.getState(), nowMs);
-  const opened = openRecordInput(state, handNumberOf(state));
+  const opened = openRecordInput(state, routeRecordId(state));
   context.commit(opened);
   if (opened === state) {
     context.showNotInPrototype();
@@ -221,7 +221,7 @@ function updateConversion(input) {
   line.textContent = amountConversionText(amount, input.dataset.inputUnit, input.dataset.inputType, bigBlind);
 }
 
-function handNumberOf(state) {
+function routeRecordId(state) {
   return Number(currentRoute(state.trail).param);
 }
 

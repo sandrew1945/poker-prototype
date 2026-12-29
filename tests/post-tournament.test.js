@@ -7,6 +7,7 @@ import {
   currentPageRoute, goBack, isRouteAvailable, isValidAppState, navigateTo, openListedState, openNewDraft, pressDraftKey,
   registerTap, saveDraft, setCondition, startFreeSession, tickAppState,
 } from '../js/app-state.js';
+import { settlementOf } from '../js/chip-balance.js';
 import { AI_RESULT, CONDITION_ID, NETWORK } from '../js/conditions.js';
 import { DETAIL_CONTENT, detailContentOf } from '../js/hand-detail-model.js';
 import { findStandardRecord, standardRecordOf } from '../js/hand-record.js';
@@ -22,15 +23,16 @@ import {
   leaveResultCard, leaveTournamentReview, openPostKeyHand, openResultCard, openSavedStageReview, openTournamentReview,
   ratePostTournamentResult, requestPostMessage, requestTournamentSummary,
 } from '../js/post-tournament-state.js';
-import { findParseFacts, knownNetOf, missingItemTextsOf } from '../js/record-facts.js';
+import { missingItemTextsOf } from '../js/record-facts.js';
 import { buildResultCardModel } from '../js/result-card-model.js';
 import { SAMPLE_REF } from '../js/sample-data/sample-refs.js';
+import { settleRecord } from '../js/settlement.js';
 import { SITUATION_ID } from '../js/situations.js';
 import { keyHandsOf } from '../js/stage-data.js';
 import { findListedState } from '../js/state-list.js';
 import { buildTournamentFacts } from '../js/tournament-facts.js';
 import { buildSavedStageReviewModel, buildTournamentReviewModel } from '../js/tournament-review-model.js';
-import { findRecord } from '../js/tournament.js';
+import { deleteRecord, findRecord, savePastHand } from '../js/tournament.js';
 import { findTournament } from '../js/tournaments.js';
 
 const NOW = new Date(2026, 10, 28, 23, 38, 0).getTime();
@@ -79,9 +81,9 @@ describe('P18 and P19: entries and routes (M6-04-R1, M6-05-R1, page relations)',
 
   test('a key hand opens P08, and a saved stage review opens P18-J', () => {
     const review = onPage(tournamentReviewRoute(ENDED_ID));
-    assert.deepEqual(currentPageRoute(openPostKeyHand(review, 102)), { page: 'P08', param: '102' });
+    assert.deepEqual(currentPageRoute(openPostKeyHand(review, 87)), { page: 'P08', param: '87' });
     const card = onPage(resultCardRoute(ENDED_ID));
-    assert.deepEqual(currentPageRoute(openPostKeyHand(card, 89)), { page: 'P08', param: '89' });
+    assert.deepEqual(currentPageRoute(openPostKeyHand(card, 81)), { page: 'P08', param: '81' });
     const saved = openSavedStageReview(review, 'review-1');
     assert.deepEqual(currentPageRoute(saved), { page: 'P18', param: `${ENDED_ID}__review-1` });
     assert.equal(openSavedStageReview(review, 'review-9'), review);
@@ -102,7 +104,7 @@ describe('P18 and P19: entries and routes (M6-04-R1, M6-05-R1, page relations)',
 
   test('each entry of the page relations of P03, P18, and P19 opens its page in the situation "Ended"', () => {
     const state = onPage(createRoute('P03', ENDED_ID));
-    const routes = [tournamentReviewRoute(ENDED_ID), resultCardRoute(ENDED_ID), createRoute('P08', 89)];
+    const routes = [tournamentReviewRoute(ENDED_ID), resultCardRoute(ENDED_ID), createRoute('P08', 81)];
     for (const route of routes) {
       assert.equal(isRouteAvailable(state, route), true, route.page);
     }
@@ -134,9 +136,9 @@ describe('P18 Tournament review: the data of the full tournament (M6-04-R2, R3; 
 
   test('the coverage, the completeness, the unexplained difference, the milestones, and the clock sync have the values of the draft', () => {
     assert.deepEqual(model.stats, {
-      coverageLabel: 'Record coverage', coverage: '85%', recordedLine: 'Recorded 87 · Skipped 15',
+      coverageLabel: 'Record coverage', coverage: '37%', recordedLine: 'Recorded 32 · Not recorded 55',
       completenessLabel: 'Information completeness', completeness: '69%', completenessLine: 'No missing items 22 of 32',
-      kindsLine: 'One-tap folds 55 · Hands 32 · To complete 10',
+      kindsLine: 'All 87 hands · To complete 10',
     });
     assert.deepEqual(model.unexplained, {
       label: 'Unexplained difference', total: '−38,400', count: '11 intervals', largest: 'Largest: 22:40 to 23:05, −22,000 (−1.4BB)',
@@ -153,17 +155,17 @@ describe('P18 Tournament review: the data of the full tournament (M6-04-R2, R3; 
 
   test('the key hands have the hole cards, the tags, and the net of the draft (M6-02-R6)', () => {
     assert.deepEqual(model.keyHands.rows.map((row) => [row.cards.join(''), row.line, row.tags.join(' '), row.netText]), [
-      ['A♦J♦', '#102 · 23:18 · L18 · HJ', 'All-in', 'Net −310,000 (−19.4BB)'],
-      ['A♣K♣', '#89 · 22:36 · L17 · CO', 'All-in', 'Net +298,000 (+24.8BB)'],
-      ['JJ', '#71 · 21:02 · L14 · SB', 'Important', 'Net −38,000 (−6.3BB)'],
-      ['A♥Q♥', '#44 · 18:32 · L9 · BTN', 'All-in', 'Net +43,000 (+35.8BB)'],
-      ['QQ', '#22 · 16:05 · L5 · MP2', 'Important Draft', 'Net result unknown'],
+      ['A♦J♦', '#87 · 23:18 · L18 · HJ', 'All-in', 'Net −310,000 (−19.4BB)'],
+      ['A♣K♣', '#81 · 22:36 · L17 · CO', 'All-in', 'Net +298,000 (+24.8BB)'],
+      ['JJ', '#68 · 21:02 · L14 · SB', 'Key hand', 'Net −38,000 (−6.3BB)'],
+      ['AK', '#26 · 16:13 · L5 · SB', 'Key hand', 'Net +1,200 (+3BB)'],
+      ['QQ', '#22 · 16:05 · L5 · MP2', 'All-in Draft', 'Net result unknown'],
     ]);
   });
 
   test('the stage reviews of the tournament show, the newest first (M6-04-R11)', () => {
     assert.deepEqual(model.stageReviews.rows.map((row) => [row.title, row.range]), [
-      ['Review 2 · 17:06', '15:30 to 17:06 · L4 to L6'],
+      ['Review 2 · 16:17', '15:30 to 16:17 · L4 to L5'],
       ['Review 1 · 15:30', '14:00 to 15:30 · L1 to L3'],
     ]);
   });
@@ -196,11 +198,10 @@ describe('P18 Tournament review: the AI summary (M6-04-R4 to R10; drafts P18-B, 
     assert.equal(result.ai.generatedText, 'Generated 23:38');
     assert.deepEqual(result.ai.stages.map((stage) => stage.title), ['Before registration closed', 'After registration closed, before ITM', 'After ITM']);
     assert.equal(result.ai.stages[0].line, 'L1 to L4 · 14:00 to 16:00 · 20,000 (200BB) to 18,400 (61BB)');
-    assert.match(result.ai.repeatedProblem.text, /^Calls of large river bets with one pair: #58, #71, and #96\./);
-    assert.deepEqual(result.ai.conditions, ['102 records · 32 hands with content · 10 Drafts', '12 chip snapshots · Registration closed 16:00 · ITM 21:10']);
+    assert.match(result.ai.repeatedProblem.text, /^Calls of large river bets with one pair: #59, #68, and #85\./);
+    assert.deepEqual(result.ai.conditions, ['87 hands · 32 recorded · 10 Drafts', '12 chip snapshots · Registration closed 16:00 · ITM 21:10']);
     assert.deepEqual(result.ai.limits, [
-      'Hands with no record are not in the analysis.', '10 hands are Drafts. They have missing items.',
-      'Most records do not have the stacks of the opponents.',
+      'Hands with no record are not in the analysis.', 'Coverage 37%. 10 hands have missing items.',
     ]);
     assert.equal(result.ai.rating, null);
     assert.equal(result.generateBar, null);
@@ -225,25 +226,25 @@ describe('P18 Tournament review: the AI summary (M6-04-R4 to R10; drafts P18-B, 
     ]);
     const changed = reviewModelOf(listed('P18-I')).ai;
     assert.deepEqual(changed.changed, {
-      title: 'Record changed', text: 'The summary below is from the old records. #71 changed.', actionText: 'Regenerate',
+      title: 'Record changed', text: 'The summary below is from the old records. #68 changed.', actionText: 'Regenerate',
     });
     assert.equal(changed.generatedText, 'Generated 23:41');
   });
 
-  test('P18-H: a tournament with only one-tap folds and skips shows its data and "No hands to analyze" (M6-04-R9, A8)', () => {
+  test('P18-H: a tournament with only hands that are not recorded shows its data and "No hands to analyze" (M6-04-R9, A8)', () => {
     const state = listed('P18-H');
     assert.deepEqual(currentPageRoute(state), { page: 'P18', param: 'past-2026-11-20-2' });
     const model = reviewModelOf(state);
     assert.deepEqual(model.summary.map((item) => item.value), ['No final table', '2 h 05 min', 'L1 to L5']);
     assert.deepEqual([model.stats.coverage, model.stats.recordedLine, model.stats.completeness, model.stats.completenessLine], [
-      '82%', 'Recorded 14 · Skipped 3', '—', 'No hand with content',
+      '0%', 'Recorded 0 · Not recorded 17', '—', 'No recorded hand',
     ]);
     assert.equal(model.curve, null);
     assert.equal(model.clockSync.side, 'No clock sync');
     assert.deepEqual(model.clockSync.cells.map((cell) => cell.value), ['Unknown', 'Unknown', 'Unknown', 'Unknown']);
     assert.deepEqual(model.keyHands.rows, []);
     assert.deepEqual([model.ai.title, ...model.ai.lines], [
-      'No hands to analyze', 'This tournament has only one-tap folds and skips.', 'The summary needs a hand with hole cards or actions.',
+      'No hands to analyze', 'This tournament has only hands that are not recorded.', 'The summary needs a hand with hole cards or actions.',
     ]);
     assert.equal(model.generateBar, null);
     assert.deepEqual(model.stageReviews.rows, []);
@@ -326,7 +327,7 @@ describe('P19 Result card and message (M6-05, M6-07; drafts P19-A to P19-I)', ()
     assert.deepEqual([card.name, card.dateLine, card.result.value], ['2026-11-28 MTT NLH', '2026-11-28 · NLH MTT', 'Final table']);
     assert.deepEqual(card.cells.map((cell) => [cell.value, cell.label]), [
       ['412', 'Entries'], ['9 h 20 min', 'Duration'], ['L1 to L18', 'Levels'],
-      ['87', 'Hands recorded'], ['32', 'With content'], ['85%', 'Coverage'],
+      ['32', 'Hands recorded'], ['87', 'All hands'], ['37%', 'Coverage'],
     ]);
     assert.deepEqual(card.trend, [
       { label: 'Start', value: '20,000 (200BB)' },
@@ -338,8 +339,8 @@ describe('P19 Result card and message (M6-05, M6-07; drafts P19-A to P19-I)', ()
       { label: '21:10 · ITM', value: '150,000 (25BB) at 21:05' },
     ]);
     assert.deepEqual(card.keyHands.map((row) => [row.line, row.netText]), [
-      ['#102 · L18 · HJ', 'Net −310,000 (−19.4BB)'], ['#89 · L17 · CO', 'Net +298,000 (+24.8BB)'],
-      ['#71 · L14 · SB', 'Net −38,000 (−6.3BB)'], ['#44 · L9 · BTN', 'Net +43,000 (+35.8BB)'], ['#22 · L5 · MP2', 'Unknown'],
+      ['#87 · L18 · HJ', 'Net −310,000 (−19.4BB)'], ['#81 · L17 · CO', 'Net +298,000 (+24.8BB)'],
+      ['#68 · L14 · SB', 'Net −38,000 (−6.3BB)'], ['#26 · L5 · SB', 'Net +1,200 (+3BB)'], ['#22 · L5 · MP2', 'Unknown'],
     ]);
     const text = JSON.stringify(model);
     assert.doesNotMatch(text, /USD|Buy-in|Prize|Place|Share|share/);
@@ -351,7 +352,7 @@ describe('P19 Result card and message (M6-05, M6-07; drafts P19-A to P19-I)', ()
   test('P19-C: unknown entries, no registration close, and the ITM of "Main Event Day 1" (M6-05-A3, A4)', () => {
     const state = listed('P19-C');
     const { card } = cardModelOf(state);
-    assert.deepEqual(card.cells.map((cell) => cell.value), ['Unknown', '10 h 40 min', 'L1 to L19', '64', '21', '71%']);
+    assert.deepEqual(card.cells.map((cell) => cell.value), ['Unknown', '10 h 40 min', 'L1 to L19', '21', '90', '23%']);
     assert.deepEqual(card.trend.map((item) => [item.label, item.value]), [
       ['Start', '30,000 (300BB)'], ['Highest · 21:55', '845,000 (56BB)'], ['Last · 22:30', '180,000 (9BB)'],
     ]);
@@ -362,7 +363,7 @@ describe('P19 Result card and message (M6-05, M6-07; drafts P19-A to P19-I)', ()
     assert.deepEqual(currentPageRoute(openPostKeyHand(state, 81)), { page: 'P08', param: '81' });
   });
 
-  test('"Generate message" shows the wait, then the message of the draft P19-B with its conditions and the rating', () => {
+  test('"Generate message" shows the wait, then the message of the draft P19-K with its conditions and the rating', () => {
     const waiting = tapAt(onPage(resultCardRoute(ENDED_ID)), NOW, requestPostMessage);
     const wait = cardModelOf(waiting).message;
     assert.deepEqual([wait.kind, wait.title, ...wait.lines], [
@@ -370,9 +371,9 @@ describe('P19 Result card and message (M6-05, M6-07; drafts P19-A to P19-I)', ()
     ]);
     const message = cardModelOf(afterWait(waiting, NOW)).message;
     assert.equal(message.kind, POST_AI_KIND.RESULT);
-    assert.match(message.text, /^You played 9 h 20 min and reached the final table\./);
-    assert.match(message.text, /One point to improve: #71 \(L14\)/);
-    assert.deepEqual(message.basisLines, ['Based on 102 records and 12 chip snapshots.', 'Hands with no record are not in this message.']);
+    assert.match(message.text, /^Final table today\. 412 entries, 9 h 20 min of play\./);
+    assert.match(message.text, /To improve: #68,/);
+    assert.deepEqual(message.basisLines, ['Based on 32 recorded hands and 12 chip snapshots.', 'Hands with no record are not in this message.']);
     assert.doesNotMatch(JSON.stringify(message), /GTO|ICM|Solver|luck/i);
   });
 
@@ -388,7 +389,7 @@ describe('P19 Result card and message (M6-05, M6-07; drafts P19-A to P19-I)', ()
     assert.deepEqual([noData.message.title, noData.message.action], ['No data for a message', null]);
     assert.deepEqual(noData.card.trend.map((item) => item.value), ['—', '—', '—']);
     assert.deepEqual([noData.card.stages, noData.card.keyHands, noData.card.curve], [[], [], null]);
-    assert.equal(cardModelOf(listed('P19-I')).message.changed.text, 'The message is from the old records. #71 changed.');
+    assert.equal(cardModelOf(listed('P19-I')).message.changed.text, 'The message is from the old records. #68 changed.');
   });
 
   test('the card shows a new result at the next opening (M6-05-R6, A7)', () => {
@@ -431,63 +432,85 @@ describe('the facts of a past sample tournament with no records', () => {
   });
 });
 
-describe('the sample values of the key hands apply only to their sample records (review 1, finding F1)', () => {
-  const KEY_HAND_TEXTS = ['A♦J♦ ai', 'A♣K♣ ai', 'JJ', 'A♥Q♥ ai', 'K♠K♥ ai', 'A♦Q♦ ai'];
+describe('the hand numbers and the changes of an AI result (M4-10-R19, M6-04-R10)', () => {
+  function withTournament(state, tournament) {
+    return { ...state, data: { ...state.data, tournament } };
+  }
+
+  test('an insert shows the new record as a change, but not the hands whose number moved', () => {
+    const state = listed('P18-B');
+    const past = { text: 'no parse', tags: [], afterRecordId: 12, isDraft: false, time: '23:42' };
+    const inserted = withTournament(state, savePastHand(state.data.tournament, past));
+    const { ai } = reviewModelOf(inserted);
+    assert.equal(ai.changed.text, 'The summary below is from the old records. #13 changed.');
+    // The saved text names the hands with their numbers of now.
+    assert.match(ai.repeatedProblem.text, /: #60, #69, and #86\./);
+  });
+
+  test('a delete of a hand is a change, and the saved text names the deleted hand', () => {
+    const state = listed('P18-B');
+    const { ai } = reviewModelOf(withTournament(state, deleteRecord(state.data.tournament, 68)));
+    assert.equal(ai.changed.text, 'The summary below is from the old records.');
+    assert.match(ai.repeatedProblem.text, /: #59, a deleted hand, and #84\./);
+  });
+});
+
+describe('the sample values of the key hands apply only to their sample records (review 1 of POKER-36, finding F1)', () => {
+  const KEY_HAND_TEXTS = ['A♦J♦ ai', 'A♣K♣ ai', 'JJ', 'K♠K♥ ai', 'A♦Q♦ ai'];
 
   /** Free mode, situation "In progress": "Record hand", type the keys, "Save". The new record is hand 28. */
   function typedRecord(keyIds) {
     const opened = openNewDraft(startFreeSession(SITUATION_ID.IN_PROGRESS), NOW);
     const typed = keyIds.reduce((current, keyId) => pressDraftKey(current, keyId, null, NOW), opened);
-    const saved = saveDraft(typed, NOW);
+    const saved = tickAppState(saveDraft(typed, NOW), NOW);
     return { tournament: saved.data.tournament, record: findRecord(saved.data.tournament, 28) };
   }
 
   function assertNoSampleValues(record) {
     assert.equal(standardRecordOf(record), null, record.text);
     assert.equal(detailContentOf(record, true), DETAIL_CONTENT.WAITING, `P08 of "${record.text}": no parse`);
-    assert.equal(knownNetOf(record), null, `"${record.text}": no known net, so not in the ledger of P10`);
+    assert.deepEqual(settleRecord(record).missing, ['parse'], `"${record.text}": pending, so not in the ledger of P10`);
     assert.equal(missingItemTextsOf(record), null, `"${record.text}": the missing items are not known on P09`);
   }
 
-  test('a typed "JJ" in a different tournament waits for the parse, as before the card: no net and no key hand', () => {
+  test('a typed "JJ" in a different tournament waits for the parse: no net and no key hand', () => {
     const { tournament, record } = typedRecord(['J', 'J']);
     assert.deepEqual([record.text, record.isToParse, 'sampleRef' in record], ['JJ', true, false]);
     assertNoSampleValues(record);
-    assert.equal(keyHandsOf(tournament.records).some((hand) => hand.record.handNumber === 28), false);
+    assert.equal(keyHandsOf(tournament, tournament.records).some((hand) => hand.record.id === 28), false);
   });
 
-  test('each text of a key hand, typed by the player, gets no standard record and no parse facts', () => {
+  test('each text of a key hand, typed by the player, gets no standard record', () => {
     const { record } = typedRecord(['J', 'J']);
     for (const text of KEY_HAND_TEXTS) {
       assert.equal(findStandardRecord(text), null, text);
-      assert.equal(findParseFacts(text), null, text);
       assertNoSampleValues({ ...record, text });
     }
   });
 
-  test('the key hands of "2026-11-28 MTT NLH" keep the values of the drafts P18-C and P19-A', () => {
+  test('the hands of "2026-11-28 MTT NLH" that Part 3 names have the nets of the drafts P18-K to P18-M', () => {
     const { tournament } = startFreeSession(SITUATION_ID.ENDED).data;
-    const expected = [[102, -310000, ['A♦', 'J♦']], [89, 298000, ['A♣', 'K♣']], [71, -38000, ['J', 'J']], [44, 43000, ['A♥', 'Q♥']]];
-    for (const [handNumber, net, heroCards] of expected) {
-      const record = findRecord(tournament, handNumber);
-      assert.equal(record.sampleRef, SAMPLE_REF[`ENDED_HAND_${handNumber}`]);
-      assert.deepEqual(standardRecordOf(record).heroCards, heroCards, `#${handNumber}`);
-      assert.equal(knownNetOf(record).net, net, `#${handNumber}`);
-      assert.equal(detailContentOf(record, true), DETAIL_CONTENT.RECORD, `#${handNumber}`);
+    const expected = [
+      [87, -310000, ['A♦', 'J♦']], [85, -48000, ['Q', '9']], [81, 298000, ['A♣', 'K♣']], [68, -38000, ['J', 'J']], [59, -21000, ['A', 'J']],
+    ];
+    for (const [recordId, net, heroCards] of expected) {
+      const record = findRecord(tournament, recordId);
+      assert.equal(record.sampleRef, SAMPLE_REF[`ENDED_HAND_${recordId}`]);
+      assert.deepEqual(standardRecordOf(record).heroCards, heroCards, `#${recordId}`);
+      assert.equal(settlementOf(tournament, recordId).net, net, `#${recordId}`);
+      assert.equal(detailContentOf(record, true), DETAIL_CONTENT.RECORD, `#${recordId}`);
     }
-    assert.equal('sampleRef' in findRecord(tournament, 96), false, 'a different record has no sample reference');
+    assert.equal('sampleRef' in findRecord(tournament, 86), false, 'a different record has no sample reference');
   });
 
   test('the key hands of "Main Event Day 1" (P19-C) keep their nets; #52 has no sample values', () => {
     const tournament = routeTournament(listed('P19-C'));
-    assert.equal(knownNetOf(findRecord(tournament, 81)).net, -180000);
-    assert.equal(knownNetOf(findRecord(tournament, 77)).net, 325000);
-    assert.equal(knownNetOf(findRecord(tournament, 52)), null);
+    assert.deepEqual([81, 77, 52].map((recordId) => settlementOf(tournament, recordId).net), [-180000, 325000, null]);
   });
 
   test('a key hand with a changed text gets the parse of its new text, not the values of the draft', () => {
-    const record = findRecord(startFreeSession(SITUATION_ID.ENDED).data.tournament, 71);
+    const record = findRecord(startFreeSession(SITUATION_ID.ENDED).data.tournament, 68);
     assertNoSampleValues({ ...record, text: 'JJ r BB c' });
-    assert.equal(standardRecordOf({ ...record, sampleRef: SAMPLE_REF.ENDED_HAND_102 }), null, 'a reference needs its own text');
+    assert.equal(standardRecordOf({ ...record, sampleRef: SAMPLE_REF.ENDED_HAND_87 }), null, 'a reference needs its own text');
   });
 });

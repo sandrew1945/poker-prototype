@@ -20,7 +20,7 @@ import { SITUATION_ID } from '../js/situations.js';
 import { confirmBlock, openBlockConfirm, openPersonMenu, openReport, selectReportReason, submitReport, toggleMute } from '../js/social-state.js';
 import { MENU_SOURCE, SHEET_KIND, socialViewOf } from '../js/social-view.js';
 import { findListedState, groupStates } from '../js/state-list.js';
-import { findRecord } from '../js/tournament.js';
+import { deleteRecord, findRecord, savePastHand } from '../js/tournament.js';
 
 const NOW = new Date(2026, 10, 28, 16, 30, 0).getTime();
 const MIKA = 'Mika';
@@ -94,7 +94,7 @@ describe('P14 messages and hand cards (P14-A, M7-02-R3, R4, M7-04-R6)', () => {
     assert.equal(message.canOpenRecord, false);
     assert.deepEqual(
       [message.card.isParsing, message.card.contextText, message.card.stackText, message.card.heroCards, message.card.result],
-      [true, 'HJ · L5 · 200/400/400', '24,000 (60BB)', [], null],
+      [true, 'HJ · L5 · 200/400/400', '24,600 (62BB)', [], null],
     );
   });
 
@@ -271,16 +271,27 @@ describe('P14 hand cards: full record, deleted record, and "+ Hand" (M7-03-R9, R
     const sheet = chatModelOf(state).sheet;
     assert.equal(sheet.title, 'Send a hand to Mika');
     assert.deepEqual(sheet.rows.slice(0, 6).map((row) => [row.text, row.marks]), [
-      ['#26 · 16:13 · L5 · SB', ['Draft']],
+      ['#26 · 16:13 · L5 · SB', ['Key hand']],
       ['#24 · 16:09 · L5 · UTG', []],
-      ['#22 · 16:05 · L5 · MP', ['Important', 'Draft']],
-      ['#21 · 16:04 · L5 · LJ', []],
-      ['#20 · 16:03 · L5 · HJ', ['Draft', 'To parse']],
-      ['#19 · 16:01 · L5 · CO', []],
+      ['#23 · 16:07 · L5 · MP', []],
+      ['#22 · 16:05 · L5 · MP', ['Draft']],
+      ['#21 · 16:04 · L5 · LJ', ['Question']],
+      ['#20 · 16:03 · L5 · HJ', ['Key hand', 'Draft']],
     ]);
-    assert.equal(sheet.note, 'Folds with no cards and skipped hands are not in this list.');
+    assert.equal(sheet.note, 'Hands that are not recorded are not in this list.');
     assert.ok(recentShareableRecords(state.data.tournament).every((record) => record.text));
     assert.deepEqual(recentShareableRecords(null), []);
+  });
+
+  test('a sent card keeps the number of the send, and it still opens its hand after an insert (M4-10-A17)', () => {
+    const state = listed('P14-A');
+    const past = { text: '72o f', tags: [], afterRecordId: 12, isDraft: false, time: '16:22' };
+    const tournament = savePastHand(state.data.tournament, past);
+    const inserted = { ...state, data: { ...state.data, tournament } };
+    const card = inserted.data.social.friends[0].messages[1].card;
+    assert.deepEqual([card.handNumber, card.source.recordId], [19, 19]);
+    assert.equal(findRecord(tournament, 19).handNumber, 20);
+    assert.deepEqual(currentPageRoute(openCardRecord(inserted, 'Mika-2')), createRoute('P08', 19));
   });
 
   test('a hand of "Recent hands" opens the route of P15; the chat stays before it in the trail (M7-04-A9)', () => {
@@ -296,8 +307,7 @@ describe('P14 hand cards: full record, deleted record, and "+ Hand" (M7-03-R9, R
 /** The chat of P14-A with the record #19 deleted. */
 function inChatWithout19() {
   const state = listed('P14-A');
-  const records = state.data.tournament.records.filter((record) => record.handNumber !== 19);
-  return { ...state, data: { ...state.data, tournament: { ...state.data.tournament, records } } };
+  return { ...state, data: { ...state.data, tournament: deleteRecord(state.data.tournament, 19) } };
 }
 
 describe('P14 menu, block, and report of a message (M7-08-R1 to R9)', () => {

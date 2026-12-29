@@ -12,6 +12,7 @@
  * bar lists all positions with MP1 to MP3 (Part 1, section 4.3, P1-C17).
  */
 import { formatChips } from './amount.js';
+import { balanceOf } from './chip-balance.js';
 import { depthText } from './chips-labels.js';
 import { formatTimeLeft, isUndoBarShown, timeLeftMs } from './clock.js';
 import { displayPositionNames, shortPositionName } from './positions.js';
@@ -29,6 +30,7 @@ export const STATUS_BAR_TEXT = Object.freeze({
   NO_TIME: '--:--',
   UNKNOWN: '—',
   NO_CHIPS: '--',
+  PENDING: 'Pending',
   BREAK: 'Break',
   TO_CALIBRATE_MARK: ' ?',
 });
@@ -111,7 +113,8 @@ function positionZone(tournament) {
 }
 
 /**
- * The chip zone: the chips of the last snapshot and the BB depth now (M5-02-R5).
+ * The chip zone: the balance and its BB depth now (M5-02-R5). While a hand is
+ * pending, it shows the last confirmed balance with the mark "Pending" (P2-Q40).
  * With no snapshot, the chips show "--" (M5-02-R6, draft P10-F). Before the
  * start, the zone shows "—" (draft SB-2).
  */
@@ -119,11 +122,13 @@ function chipsZone(tournament) {
   if (tournament.clock.status === CLOCK_STATUS.NOT_SYNCED) {
     return { chips: STATUS_BAR_TEXT.UNKNOWN, depth: STATUS_BAR_TEXT.UNKNOWN };
   }
-  if (tournament.chips === null) {
+  const { chips, isPending } = balanceOf(tournament);
+  if (chips === null) {
     return { chips: STATUS_BAR_TEXT.NO_CHIPS, depth: STATUS_BAR_TEXT.UNKNOWN };
   }
   // The BB depth is a whole number, as the drafts show it: "21,300 · 53BB" (P10-C, M5-01-A2).
-  return { chips: formatChips(tournament.chips), depth: depthText(tournament.chips, depthBigBlind(tournament)) };
+  const depth = depthText(chips, depthBigBlind(tournament));
+  return { chips: formatChips(chips), depth: isPending ? `${depth} · ${STATUS_BAR_TEXT.PENDING}` : depth };
 }
 
 /** During a break, the BB depth uses the BB of the next Level (Part 3: "24,000 = 30BB" at the break after L6). */

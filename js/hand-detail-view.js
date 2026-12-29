@@ -4,7 +4,7 @@
  * place, and the part of the page to show first. It is the field "handDetail"
  * of the state of the prototype (app-state.js), or null.
  *
- * Shape: { handNumber, panel, openItem, scrollTo, netText, hasNetError }
+ * Shape: { recordId, panel, openItem, scrollTo, netText, hasNetError }
  * - panel: null, or one of these (drafts P08-hand-detail-v2-2, -5, and -6):
  *   - { kind: "readings", fieldId }                            P08-E
  *   - { kind: "action", fieldId, actionType, amountText, unit, hasError }   P08-F
@@ -42,22 +42,22 @@ export const SCROLL_TARGET = Object.freeze({ RIVER: 'river' });
 
 /**
  * Makes the state of P08 for a hand.
- * @param {number} handNumber - the number of the hand
+ * @param {number} recordId - the internal number of the hand
  * @param {{ panel?: object | null, openItem?: string | null, scrollTo?: string | null }} [spec] - the parts
  * @returns {object} the state of the page
  */
-export function createDetailView(handNumber, { panel = null, openItem = null, scrollTo = null } = {}) {
-  return { handNumber, panel, openItem, scrollTo, netText: '', hasNetError: false };
+export function createDetailView(recordId, { panel = null, openItem = null, scrollTo = null } = {}) {
+  return { recordId, panel, openItem, scrollTo, netText: '', hasNetError: false };
 }
 
 /**
  * Gives the state of P08 for a hand. A state of a different hand is not used.
  * @param {object | null} view - the field "handDetail" of the state
- * @param {number} handNumber - the number of the hand that P08 shows
+ * @param {number} recordId - the internal number of the hand that P08 shows
  * @returns {object} the state of the page
  */
-export function detailViewFor(view, handNumber) {
-  return view && view.handNumber === handNumber ? view : createDetailView(handNumber);
+export function detailViewFor(view, recordId) {
+  return view && view.recordId === recordId ? view : createDetailView(recordId);
 }
 
 /**
@@ -114,7 +114,7 @@ export function createContextPanel(context, position) {
  * @returns {boolean} true if the value can be used
  */
 export function isValidDetailView(value) {
-  if (!isObject(value) || !Number.isInteger(value.handNumber)) {
+  if (!isObject(value) || !Number.isInteger(value.recordId)) {
     return false;
   }
   if (![null, ...Object.values(OPEN_ITEM)].includes(value.openItem ?? null)) {

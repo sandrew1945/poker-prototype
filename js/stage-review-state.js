@@ -98,12 +98,12 @@ export function openSavedReview(state, reviewId) {
 /**
  * A tap on a key hand: P08 of the hand (M6-02-R6, A5).
  * @param {object} state - the state
- * @param {number} handNumber - the number of the hand
+ * @param {number} recordId - the internal number of the hand
  * @returns {object} the new state; the same state if the record does not exist
  */
-export function openKeyHand(state, handNumber) {
+export function openKeyHand(state, recordId) {
   const { tournament } = state.data;
-  return tournament && findRecord(tournament, handNumber) ? navigateTo(state, createRoute(PAGE_ID.HAND_DETAIL, handNumber)) : state;
+  return tournament && findRecord(tournament, recordId) ? navigateTo(state, createRoute(PAGE_ID.HAND_DETAIL, recordId)) : state;
 }
 
 /**

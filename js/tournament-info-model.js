@@ -14,7 +14,7 @@ import {
 } from './part1-labels.js';
 import { FORM_FIELD, PANEL_KIND, tournamentInfoViewOf } from './part1-views.js';
 import {
-  buyInTotalOf, CURRENCIES, defaultCurrency, defaultTournamentName, firstBigBlindOf, GAME, handsRecordedOf,
+  buyInTotalOf, CURRENCIES, defaultCurrency, defaultTournamentName, firstBigBlindOf, GAME, handCountOf,
   isInProgress, netResultOf, TOURNAMENT_RESULT, TOURNAMENT_RESULTS,
 } from './tournaments.js';
 
@@ -159,7 +159,7 @@ function buildBasicRows(tournament, isActive) {
     { label: INFO_TEXT.DATE_GAME, value: dateGameText(tournament.date, tournament.game), control: null },
     { label: INFO_TEXT.STATUS, value: isActive ? INFO_TEXT.IN_PROGRESS : INFO_TEXT.ENDED, control: null },
     { label: INFO_TEXT.START_TIME, value: tournament.startTime ?? UNKNOWN_VALUE, control: null },
-    { label: INFO_TEXT.HANDS_RECORDED, value: String(handsRecordedOf(tournament)), control: null },
+    { label: INFO_TEXT.HANDS, value: String(handCountOf(tournament)), control: null },
   ];
   if (Number.isInteger(tournament.entries)) {
     rows.push({ label: INFO_TEXT.ENTRIES, value: String(tournament.entries), control: null });
@@ -273,7 +273,7 @@ function prizePanelTitle(hasResult) {
 function buildDeleteDialog(tournament) {
   return {
     title: INFO_TEXT.DELETE_QUESTION,
-    strongLines: [deleteHandsText(handsRecordedOf(tournament)), INFO_TEXT.CANNOT_RESTORE],
+    strongLines: [deleteHandsText(handCountOf(tournament)), INFO_TEXT.CANNOT_RESTORE],
     lines: [INFO_TEXT.SHARE_LINKS_STOP, INFO_TEXT.HAND_CARDS_STAY],
     deleteText: INFO_TEXT.DELETE,
     cancelText: INFO_TEXT.CANCEL,

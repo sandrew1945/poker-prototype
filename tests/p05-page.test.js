@@ -19,7 +19,7 @@ import {
 } from '../js/table-page-state.js';
 import { seatStateOf } from '../js/table-rules.js';
 import { tableViewOf } from '../js/table-view.js';
-import { recordOneTap, RECORD_KIND } from '../js/tournament.js';
+import { recordFold, savePastHand } from '../js/tournament.js';
 import { saveReBuyAmount } from '../js/tournament-info-state.js';
 
 const NOW = new Date(2026, 10, 28, 16, 17, 26).getTime();
@@ -225,15 +225,26 @@ describe('table events (M3-02, T06)', () => {
 
   test('the edit of an event changes its time and its hand number; "Delete event" has no confirmation', () => {
     const opened = taps(onTablePage(), (current) => openEventEdit(current, 2));
-    assert.deepEqual([modelOf(opened).edit.title, modelOf(opened).edit.time, modelOf(opened).edit.hand], ['Seat 3 sit-out', '15:02', '24']);
-    assert.equal(isEventEditValid('15.05', '23'), true);
-    assert.equal(isEventEditValid('25:05', '23'), false);
-    assert.equal(isEventEditValid('15:05', '0'), false);
+    assert.deepEqual([modelOf(opened).edit.title, modelOf(opened).edit.time, modelOf(opened).edit.hand], ['Seat 3 sit-out', '15:02', '8']);
+    const tournament = tournamentOf(opened);
+    assert.equal(isEventEditValid('15.05', '23', tournament), true);
+    assert.equal(isEventEditValid('25:05', '23', tournament), false);
+    assert.equal(isEventEditValid('15:05', '0', tournament), false);
+    // The current hand is 28: a later hand does not exist.
+    assert.deepEqual([isEventEditValid('15:05', '28', tournament), isEventEditValid('15:05', '29', tournament)], [true, false]);
     const saved = taps(opened, (current) => saveEventEdit(current, { timeText: '15.05', handText: '23' }));
     assert.equal(modelOf(saved).events[0].text, '15:05 · Before hand 23 · Seat 3 sit-out');
     const deleted = taps(taps(saved, (current) => openEventEdit(current, 2)), deleteEventInEdit);
     assert.equal(modelOf(deleted).events.length, 1);
     assert.equal(seatStateOf(tournamentOf(deleted).table, 3), 'occupied');
+  });
+
+  test('an event stays with its hand when the display numbers move (O12)', () => {
+    const state = onTablePage();
+    const past = { text: '72o f', tags: [], afterRecordId: 2, isDraft: false, time: '16:20' };
+    const inserted = { ...state, data: { ...state.data, tournament: savePastHand(tournamentOf(state), past) } };
+    assert.deepEqual(modelOf(state).events.map((event) => event.text), ['15:02 · Before hand 8 · Seat 3 sit-out', '14:40 · Before hand 5 · Seat 7 seat filled']);
+    assert.deepEqual(modelOf(inserted).events.map((event) => event.text), ['15:02 · Before hand 9 · Seat 3 sit-out', '14:40 · Before hand 6 · Seat 7 seat filled']);
   });
 
   test('an event does not change the hands that the player recorded before (M3-02-R4)', () => {
@@ -295,7 +306,7 @@ describe('Hero seat (P05-D, P05-H, P03-E)', () => {
     const state = taps(heroMenu(), moveTable, (current) => tapSetupSeat(current, 2), (current) => tapSetupSeat(current, 8), finishSetup);
     const tournament = tournamentOf(state);
     assert.equal(tournament.earlierTables.length, 1);
-    assert.deepEqual(tournament.earlierTables[0], { time: clockTimeText(NOW), beforeHandNumber: tournament.nextHandNumber, table: earlierTable });
+    assert.deepEqual(tournament.earlierTables[0], { time: clockTimeText(NOW), beforeRecordId: tournament.currentRecordId, table: earlierTable });
     assert.equal(tournament.earlierTables[0].table.events.length, 2);
     assert.deepEqual(tournament.table.events, []);
     assert.equal(tournament.table.heroSeat, 2);
@@ -332,7 +343,7 @@ describe('Hero seat (P05-D, P05-H, P03-E)', () => {
 describe('position of Hero and calibration (M3-03, M3-04, T07)', () => {
   test('the position moves after each record, with the seats of the table (M3-03-R2)', () => {
     const tournament = tournamentOf(onTablePage());
-    const folded = recordOneTap(tournament, RECORD_KIND.FOLD, '16:18');
+    const folded = recordFold(tournament, { time: '16:18' });
     assert.equal(folded.heroPosition, 'HJ');
     assert.equal(folded.table.buttonSeat, 7);
   });
@@ -389,7 +400,7 @@ describe('listed states of P05 (drafts P05-table-position-v2-1 to -3)', () => {
 
   test('P05-B: the two sample events, the menu of seat 4, and the positions of 9 players', () => {
     const model = modelOfState('P05-B');
-    assert.deepEqual(model.events.map((event) => event.text), ['15:02 · Before hand 24 · Seat 3 sit-out', '14:40 · Before hand 18 · Seat 7 seat filled']);
+    assert.deepEqual(model.events.map((event) => event.text), ['15:02 · Before hand 8 · Seat 3 sit-out', '14:40 · Before hand 5 · Seat 7 seat filled']);
     assert.deepEqual(model.events.map((event) => event.undoLabel), ['Undo', null]);
     assert.equal(model.menu.title, 'Seat 4');
     assert.deepEqual(model.positions.map((option) => option.label), ['UTG', 'MP1', 'MP2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB']);
@@ -397,7 +408,7 @@ describe('listed states of P05 (drafts P05-table-position-v2-1 to -3)', () => {
 
   test('P05-E and P05-H: seat 4 bust with "Undo"; P05-E shows the hints, P05-H the change of seat', () => {
     const e = modelOfState('P05-E');
-    assert.equal(e.events[0].text, '15:20 · Before hand 25 · Seat 4 bust');
+    assert.equal(e.events[0].text, '16:16 · Before hand 28 · Seat 4 bust');
     assert.equal(e.events[0].isUndoMain, true);
     assert.deepEqual(e.hints, ['Tap an empty seat: a player sits down', 'Tap a sit-out seat: the player is back', 'Press and hold a seat: all events']);
     const h = modelOfState('P05-H');

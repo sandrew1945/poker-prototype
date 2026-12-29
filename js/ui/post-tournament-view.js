@@ -161,7 +161,7 @@ export function scrollToPart(section, bodyId, targetId) {
 // ---- Helpers ---------------------------------------------------------------
 
 function buildKeyHandRow(row, isCompact) {
-  return buildElement('button', { className: 'post-key-hand', attributes: { type: 'button' }, data: { keyHand: String(row.handNumber) } }, [
+  return buildElement('button', { className: 'post-key-hand', attributes: { type: 'button' }, data: { keyHand: String(row.recordId) } }, [
     buildElement('span', { className: 'post-key-cards' }, row.cards.map((card) => buildCard({ card, fieldId: null, isControl: false }))),
     buildElement('span', { className: 'post-key-text' }, [
       buildElement('span', { className: 'post-key-line', text: row.line }),

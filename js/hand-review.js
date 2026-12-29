@@ -2,8 +2,8 @@
  * The AI hand reviews of a tournament ("Poker PRD Part 3", M6-01): the data
  * of the page P11 and of the key "AI review" of P08. All functions are pure.
  *
- * The tournament keeps one entry for each hand number in "handReviews":
- * { request, review }
+ * The tournament keeps one entry for each hand in "handReviews", by the
+ * internal number of the hand: { request, review }
  * - request: the last request of the player (ai-request.js), or null.
  * - review: the newest review, or null: { generatedAt, recordSignature, rating }.
  *   The App keeps only the newest review (M6-01-R14). "recordSignature" tells
@@ -36,17 +36,17 @@ export const REVIEW_KEY_STATE = Object.freeze({ NONE: 'none', IN_PROGRESS: 'inPr
 /**
  * Gives the entry of a hand.
  * @param {object} tournament - the tournament
- * @param {number} handNumber - the number of the hand
+ * @param {number} recordId - the internal number of the hand
  * @returns {{ request: object | null, review: object | null } | null} the entry, or null if the hand has none
  */
-export function handReviewOf(tournament, handNumber) {
+export function handReviewOf(tournament, recordId) {
   const reviews = reviewsOf(tournament);
-  return reviews[String(handNumber)] ?? null;
+  return reviews[String(recordId)] ?? null;
 }
 
 /**
- * Tells if the App can review a record: it has hole cards or actions (M6-01-R8). A one-tap fold or skip with
- * no added content has neither. A Draft can have a review.
+ * Tells if the App can review a record: it has hole cards or actions (M6-01-R8). A hand that is
+ * not recorded has neither. A Draft can have a review.
  * @param {object} record - the record
  * @returns {boolean} true if the record has content
  */
@@ -78,19 +78,19 @@ export function recordSignature(record) {
  * Starts a review of a hand after a tap of the player: "AI review" on P08, "Retry", or "Review again". The
  * entry loses its earlier review: the App keeps only the newest one (M6-01-R14).
  * @param {object} tournament - the tournament
- * @param {number} handNumber - the number of the hand
+ * @param {number} recordId - the internal number of the hand
  * @param {{ nowMs: number, isNetworkOn: boolean, outcome: string, waitMs?: number }} input - the time of the
  *   tap, the condition "Network", and the value of the condition "AI result"
  * @returns {object} the new tournament; the same tournament if the record does not exist
  */
-export function startHandReview(tournament, handNumber, { nowMs, isNetworkOn, outcome, waitMs }) {
-  const record = findRecord(tournament, handNumber);
+export function startHandReview(tournament, recordId, { nowMs, isNetworkOn, outcome, waitMs }) {
+  const record = findRecord(tournament, recordId);
   if (!record) {
     return tournament;
   }
   const hasEnoughData = canReviewRecord(record) && outcome !== AI_RESULT.NOT_ENOUGH_DATA;
   const request = createAiRequest({ nowMs, isNetworkOn, hasEnoughData, waitMs });
-  return withEntry(tournament, handNumber, { request, review: null });
+  return withEntry(tournament, recordId, { request, review: null });
 }
 
 /**
@@ -129,27 +129,27 @@ export function advanceHandReviews(tournament, input) {
 /**
  * Saves the one-tap rating of the review of a hand. A second tap on a different value changes it (M6-01-A10).
  * @param {object} tournament - the tournament
- * @param {number} handNumber - the number of the hand
+ * @param {number} recordId - the internal number of the hand
  * @param {string} rating - a RATING value
  * @returns {object} the new tournament; the same tournament if the hand has no review or the value is not known
  */
-export function rateHandReview(tournament, handNumber, rating) {
-  const entry = handReviewOf(tournament, handNumber);
+export function rateHandReview(tournament, recordId, rating) {
+  const entry = handReviewOf(tournament, recordId);
   if (!entry || !entry.review || !isRating(rating)) {
     return tournament;
   }
-  return withEntry(tournament, handNumber, { ...entry, review: { ...entry.review, rating } });
+  return withEntry(tournament, recordId, { ...entry, review: { ...entry.review, rating } });
 }
 
 /**
  * Gives the state of the key "AI review" of P08 (M6-01-R11): no review, a review in progress, or a review that
  * is ready. After a failure or a time-out, the key has no review again (M6-01-R22).
  * @param {object} tournament - the tournament
- * @param {number} handNumber - the number of the hand
+ * @param {number} recordId - the internal number of the hand
  * @returns {string} a REVIEW_KEY_STATE value
  */
-export function reviewKeyState(tournament, handNumber) {
-  const entry = handReviewOf(tournament, handNumber);
+export function reviewKeyState(tournament, recordId) {
+  const entry = handReviewOf(tournament, recordId);
   if (!entry) {
     return REVIEW_KEY_STATE.NONE;
   }
@@ -176,7 +176,7 @@ export function isRecordChanged(entry, record) {
  * @returns {object | null} the sample, or null if the prototype has no sample review for this hand
  */
 export function sampleHandReview(record, samples = SAMPLE_DATA.part3.aiReviews.hands) {
-  return samples.find((sample) => sample.handNumber === record.handNumber && sample.text === record.text) ?? null;
+  return samples.find((sample) => sample.recordId === record.id && sample.text === record.text) ?? null;
 }
 
 /**
@@ -197,8 +197,8 @@ function reviewsOf(tournament) {
   return isObject(tournament.handReviews) ? tournament.handReviews : {};
 }
 
-function withEntry(tournament, handNumber, entry) {
-  return { ...tournament, handReviews: { ...reviewsOf(tournament), [String(handNumber)]: entry } };
+function withEntry(tournament, recordId, entry) {
+  return { ...tournament, handReviews: { ...reviewsOf(tournament), [String(recordId)]: entry } };
 }
 
 /** The review after a request: a result saves the review of the record now (M6-01-R9). */

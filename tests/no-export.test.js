@@ -8,6 +8,8 @@ import { APP_EVENT } from '../js/app-events.js';
 import {
   createInitialAppState, isRouteAvailable, isValidAppState, navigateTo, openListedState, STATE_VERSION, startFreeSession,
 } from '../js/app-state.js';
+import { settlementOf } from '../js/chip-balance.js';
+import { currentHandNumber } from '../js/hand-numbers.js';
 import { HAND_LIST_TEXT, buildHandListModel } from '../js/hand-list-model.js';
 import { LIVE_TEXT, recentRecordText, resultBarText } from '../js/labels.js';
 import { createRoute, parseRoute } from '../js/navigation.js';
@@ -162,9 +164,11 @@ describe('the text with no network is the new text of P06-F (POKER-49, draft P06
     const state = openListedState(findListedState('P06-F'));
     const { tournament } = state.data;
     assert.equal(state.conditions.network, 'off');
-    assert.equal(tournament.nextHandNumber, 29);
-    assert.deepEqual(recentRecordText(findRecord(tournament, 28)), { head: '#28 · 16:17', main: 'KQs r1k BB c', tag: 'To parse' });
-    assert.equal(resultBarText(tournament.lastResult, false), 'Hand 28 saved. Parse waits for the network.');
+    assert.equal(currentHandNumber(tournament), 29);
+    const record = findRecord(tournament, 28);
+    const settlement = settlementOf(tournament, 28);
+    assert.deepEqual(recentRecordText(record, settlement), { head: '#28 · 16:17', main: 'KQs r1k BB c', tag: 'To parse' });
+    assert.equal(resultBarText(tournament.lastResult, { record, settlement, isNetworkOn: false }), 'Hand 28 saved. Parse waits for the network.');
     assert.equal(tournament.lastResult.canUndo, false);
   });
 });
@@ -216,7 +220,7 @@ describe('a stored state of the version before POKER-53 does not stop the protot
   }
 
   test('the state of version 12 is not used: the prototype starts at its home page', () => {
-    assert.equal(STATE_VERSION, 13);
+    assert.ok(STATE_VERSION > 12);
     assert.equal(isValidAppState(storedStateOnP16()), false);
     assert.equal(isValidAppState({ ...storedStateOnP16(), version: STATE_VERSION }), false);
     const stored = new Map([['pokerPrototype.appState.v2', JSON.stringify(storedStateOnP16())]]);

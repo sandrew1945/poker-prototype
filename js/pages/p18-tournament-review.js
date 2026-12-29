@@ -44,7 +44,7 @@ export const P18_PAGE = Object.freeze({
     buildTournamentReviewFrame(section);
     const onTap = (transition) => context.safely((value) => tap(context, (state) => transition(state, value)));
     onDataClick(section, 'control', context.safely((control) => tapControl(context, control)));
-    onDataClick(section, 'keyHand', onTap((state, handNumber) => openPostKeyHand(state, Number(handNumber))));
+    onDataClick(section, 'keyHand', onTap((state, recordId) => openPostKeyHand(state, Number(recordId))));
     onDataClick(section, 'stageReview', onTap(openSavedStageReview));
     onDataClick(section, 'rating', onTap((state, rating) => ratePostTournamentResult(state, POST_RESULT_KIND.SUMMARY, rating)));
   },
