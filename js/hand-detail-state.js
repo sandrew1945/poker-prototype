@@ -14,8 +14,8 @@
 import { readTypedAmount, readTypedNet, readTypedWholeNumber } from './amount.js';
 import { APP_EVENT, createAppEvent } from './app-events.js';
 import { navigateTo, openRecordInput, reportEvent } from './app-state.js';
-import { outcomeChoiceText } from './hand-detail-labels.js';
 import { formatCard } from './cards.js';
+import { outcomeChoiceText } from './hand-detail-labels.js';
 import {
   AMOUNT_INPUT_UNIT, canSaveCard, createActionPanel, createCardPanel, createContextPanel, detailViewFor, OPEN_ITEM,
   PANEL_KIND, REVIEW_TARGET,
@@ -24,6 +24,7 @@ import {
   actionHasAmount, findField, isHandOver, MISSING_ITEM, missingItemsOf, OUTCOME, resolveStandardRecord,
   standardRecordOf, withActionEdit, withCardEdit, withContextEdit, withNet, withReading, withResult,
 } from './hand-record.js';
+import { handNumberOf } from './hand-numbers.js';
 import { openHandReview } from './hand-review-state.js';
 import { createRoute, popRoute, pushRoute } from './navigation.js';
 import { PAGE_ID } from './page-map.js';
@@ -135,7 +136,7 @@ export function addResult(state, recordId, outcome, nowMs) {
   if (changed === state) {
     return state;
   }
-  const text = `Hand ${recordId}: ${outcomeChoiceText(outcome)}`;
+  const text = `Hand ${handNumberOf(changed.data.tournament, recordId)}: ${outcomeChoiceText(outcome)}`;
   return reportEvent(changed, createAppEvent(APP_EVENT.RESULT_ADDED, { recordId, outcome, text }), nowMs);
 }
 

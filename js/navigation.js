@@ -2,7 +2,7 @@
  * The routes of the prototype and the trail of the pages.
  *
  * A route is { page, param }: the ID of an App page (P01 to P19) or of a tool
- * page, and an optional parameter, for example the number of a hand. The
+ * page, and an optional parameter, for example the internal number of a hand. The
  * address of a route is a hash, for example "#/P08/19".
  *
  * The trail is the list of the routes from which the player came, the current

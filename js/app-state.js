@@ -59,6 +59,7 @@ import {
 import { createDetailView, isValidDetailView } from './hand-detail-view.js';
 import { HAND_LIST_SEGMENT, handListViewOf, isValidHandListView } from './hand-list-model.js';
 import { findStandardRecord, missingItemsOf } from './hand-record.js';
+import { handNumberOf } from './hand-numbers.js';
 import { advanceHandReviews, handReviewOf, isValidHandReviews } from './hand-review.js';
 import { findAppPage, isAppPageId, isToolPageId, PAGE_ID, TOOL_PAGE_ID } from './page-map.js';
 import { advancePostResultsOfData, isPostResultPending, isValidPostResults, postResultOf, POST_RESULT_KIND } from './post-tournament-ai.js';
@@ -472,7 +473,7 @@ function listedDraftBase(tournament, spec) {
 function requireRecord(tournament, recordId) {
   const record = findRecord(tournament, recordId);
   if (!record) {
-    throw new RangeError(`No record has the number ${recordId}.`);
+    throw new RangeError(`No record has the internal number ${recordId}.`);
   }
   return record;
 }
@@ -931,7 +932,7 @@ export function togglePastHandPicker(state) {
  * Puts the past hand after a different record (P07-J, M4-10-R15). One tap
  * completes the selection. The Level and the blinds come from that record (M4-10-R16).
  * @param {object} state - the state
- * @param {number} recordId - the number of the selected record
+ * @param {number} recordId - the internal number of the selected record
  * @returns {object} the new state; the same state if the input is not a past hand
  */
 export function selectPastHandAnchor(state, recordId) {
@@ -1075,7 +1076,7 @@ function reportShownAiResult(state, nowMs) {
     if (!entry || !entry.review) {
       return state;
     }
-    const text = `AI review of hand ${recordId}`;
+    const text = `AI review of hand ${handNumberOf(tournament, recordId)}`;
     return reportEvent(state, createAppEvent(APP_EVENT.AI_REVIEW_SHOWN, { recordId, text }), nowMs);
   }
   if (route.page === PAGE_ID.STAGE_REVIEW && route.param === null) {

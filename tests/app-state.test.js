@@ -31,7 +31,7 @@ import { SITUATION_ID } from '../js/situations.js';
 import { findListedState, STATE_LIST } from '../js/state-list.js';
 import { balanceOf, settlementOf } from '../js/chip-balance.js';
 import { currentHandNumber } from '../js/hand-numbers.js';
-import { countHands, findRecord } from '../js/tournament.js';
+import { countHands, findRecord, savePastHand } from '../js/tournament.js';
 import { startTournament } from '../js/tournament-info-state.js';
 import { defaultNewForm } from '../js/tournament-info-model.js';
 import { tapNewTournament } from '../js/tournament-list-state.js';
@@ -745,6 +745,20 @@ describe('reportEvent', () => {
 
   test('an event type that is not known is rejected', () => {
     assert.throws(() => createAppEvent('unknownEvent'), RangeError);
+  });
+});
+
+describe('the text of a result names the display number of now (M4-10-R19)', () => {
+  test('after an insert before hand 26, the result of T10 in place names hand 27', () => {
+    const clock = createClock();
+    const session = newSession(clock, 'all');
+    const taskIndex = session.test.taskIds.indexOf('T10-in-place');
+    const started = beginCurrentTask({ ...session, test: { ...session.test, taskIndex } }, clock.next());
+    const past = { text: 'QQ r1k BTN c', tags: [], afterRecordId: 12, isDraft: false, time: '16:20' };
+    const tournament = savePastHand(started.data.tournament, past);
+    const opened = navigateTo({ ...started, data: { ...started.data, tournament } }, createRoute('P08', 26));
+    const done = tap(opened, clock, (current, nowMs) => addResult(current, 26, 'lost', nowMs));
+    assert.deepEqual([done.test.rows.at(-1).resultText, done.test.rows.at(-1).matchesExpected], ['Hand 27: Lost', true]);
   });
 });
 

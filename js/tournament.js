@@ -123,7 +123,8 @@ export function recordFold(tournament, { time, text = '', tags = [], context = b
 
 /**
  * Deletes the last fold and moves the Button back (M4-04-R7). The hand is the current hand again and keeps its
- * internal number. The undo is available until the next record.
+ * internal number. The undo is available until the next record. A snapshot after the fold is then after the hand
+ * before it.
  * @param {object} tournament - the tournament
  * @returns {object} the new tournament, or the same tournament if no undo is available
  */
@@ -139,6 +140,7 @@ export function undoLastFold(tournament) {
     table: withEventsMoved(moved.table, tournament.currentRecordId, lastRecord.id),
     currentRecordId: lastRecord.id,
     records: tournament.records.slice(0, -1),
+    chipSnapshots: withSnapshotsMoved(tournament.chipSnapshots, lastRecord.id, tournament.records.at(-2)?.id ?? null),
     lastResult: null,
     cardKeysRecordId: null,
   };
@@ -312,9 +314,7 @@ export function deleteRecord(tournament, recordId) {
   return {
     ...tournament,
     records: withHandNumbers(records.filter((record) => record.id !== recordId)),
-    chipSnapshots: (tournament.chipSnapshots ?? []).map((snapshot) =>
-      snapshot.afterRecordId === recordId ? { ...snapshot, afterRecordId: previousId } : snapshot,
-    ),
+    chipSnapshots: withSnapshotsMoved(tournament.chipSnapshots, recordId, previousId),
     table: withEventsMoved(tournament.table, recordId, nextId),
     lastResult: lastResult && lastResult.recordId === recordId ? null : lastResult,
     continuationRecordId: kept(tournament.continuationRecordId),
@@ -369,6 +369,13 @@ export function draftQueue(tournament) {
 export function lastChipSnapshot(tournament) {
   const snapshots = tournament.chipSnapshots ?? [];
   return snapshots.length > 0 ? snapshots[snapshots.length - 1] : null;
+}
+
+/** Gives the snapshots after a deleted record their new place: after the record before it. */
+function withSnapshotsMoved(snapshots, fromRecordId, toRecordId) {
+  return (snapshots ?? []).map((snapshot) =>
+    snapshot.afterRecordId === fromRecordId ? { ...snapshot, afterRecordId: toRecordId } : snapshot,
+  );
 }
 
 /** A record of the current hand: it gets the internal number of the current hand. */

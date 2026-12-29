@@ -45,6 +45,13 @@ describe('the balance: the last snapshot and the chip changes of the later hands
     assert.equal(balanceOf(undoLastFold(folded)).chips, 24400);
   });
 
+  test('a snapshot after a fold stays the balance after the undo of the fold (M5-05-R8, R14)', () => {
+    const folded = recordFold(sampleTournament(), { time: '16:17' });
+    const undone = undoLastFold(addSnapshot(folded, { chips: 23000, time: '16:18' }));
+    assert.deepEqual([undone.chipSnapshots.at(-1).afterRecordId, balanceOf(undone).chips], [27, 23000]);
+    assert.equal(balanceOf(recordFold(undone, { time: '16:19' })).chips, 23000);
+  });
+
   test('without a snapshot there is no balance, but each hand has its status (M5-05-A10)', () => {
     const tournament = { ...sampleTournament(), chipSnapshots: [] };
     assert.deepEqual([balanceOf(tournament).chips, balanceOf(tournament).isPending], [null, false]);

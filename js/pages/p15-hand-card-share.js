@@ -1,7 +1,7 @@
 /**
  * The page P15 (Hand card and share): the drafts P15-card-share-v2-1 to -5
- * of "Poker PRD Part 3", section 5.3. The route has the number of the hand,
- * for example "#/P15/19". It is an on-site page: it shows the status bar
+ * of "Poker PRD Part 3", section 5.3. The route has the internal
+ * number of the hand, for example "#/P15/19". It is an on-site page: it shows the status bar
  * while a tournament is in progress.
  *
  * Entries: "Share" on P08 (after the question "Is this hand over?" of P08-Q,
