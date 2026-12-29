@@ -17,8 +17,10 @@
  *   - board: the new board cards, or null when the street is not known ("Unknown").
  *   - pot: the pot that the line of the street shows; null for "Pot Unknown"; no field for no pot.
  *   - potDependsOn: the field of an action that the pot comes from, if that field is not sure.
- *   - actions: { actor, type, chips?, totalChips?, readings? }. chips is the amount in chips;
+ *   - actions: { actor, type, chips?, readings? }. chips is the amount in chips;
  *     no chips field for an action with no amount, null for an unknown amount.
+ *     A call has chips only if the text gives its amount. For "c", the App calculates the
+ *     amount from the bet before it, and also the total bet of a "Raise by" (hand-actions.js).
  *     readings: the readings of a field that is not sure (M4-03-R15). The first one shows.
  *     Each reading has the pot of its street.
  * - showdown: the players { actor, cards?, cardKind?, handName, mark? } and the system decision
@@ -62,9 +64,9 @@ const EXAMPLE_HAND_3 = {
   heroCards: ['A♠', 'K♦'],
   heroCardKind: null,
   streets: [
-    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BTN', 'call', 1000)] },
-    { street: 'flop', board: ['K♥', '7♠', '2♦'], pot: 3000, actions: [action('Hero', 'bet', 1200), action('BTN', 'call', 1200)] },
-    { street: 'turn', board: ['5♣'], pot: 5400, actions: [action('Hero', 'bet', 3000), action('BTN', 'call', 3000)] },
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BTN', 'call')] },
+    { street: 'flop', board: ['K♥', '7♠', '2♦'], pot: 3000, actions: [action('Hero', 'bet', 1200), action('BTN', 'call')] },
+    { street: 'turn', board: ['5♣'], pot: 5400, actions: [action('Hero', 'bet', 3000), action('BTN', 'call')] },
     { street: 'river', board: ['9♥'], pot: 11400, actions: [action('Hero', 'check'), action('BTN', 'check')] },
   ],
   showdown: {
@@ -82,7 +84,7 @@ const EXAMPLE_HAND_1 = {
   heroCards: ['A', 'K'],
   heroCardKind: 'o',
   streets: [
-    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BB', 'call', 1000)] },
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BB', 'call')] },
     { street: 'flop', board: null, actions: [] },
     { street: 'turn', board: null, actions: [] },
     { street: 'river', board: null, actions: [] },
@@ -96,7 +98,7 @@ const EXAMPLE_HAND_2 = {
   heroCards: ['A', 'Q'],
   heroCardKind: 's',
   streets: [
-    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', null), action('BB', 'call', null)] },
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', null), action('BB', 'call')] },
     {
       street: 'flop',
       board: ['Q', '7', '2'],
@@ -113,7 +115,7 @@ const DRAFT_26_COMPLETED = {
   heroCards: ['A', 'K'],
   heroCardKind: 'o',
   streets: [
-    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BB', 'call', 1000)] },
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BB', 'call')] },
     {
       street: 'flop',
       board: ['K', '7', '2'],
@@ -145,7 +147,7 @@ const EARLIER_HAND_21 = {
           sourceText: 'raise 3k',
           readings: [
             { type: 'raiseTo', chips: 3000, pot: 4600 },
-            { type: 'raiseBy', chips: 3000, totalChips: 4000, pot: 5600 },
+            { type: 'raiseBy', chips: 3000, pot: 5600 },
           ],
         },
         action('Hero', 'fold'),
@@ -187,7 +189,7 @@ const HAND_26 = {
   heroCards: ['A', 'K'],
   heroCardKind: 'o',
   streets: [
-    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 800), action('BB', 'call', 800)] },
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 800), action('BB', 'call')] },
     { street: 'flop', board: ['K', '7', '2'], pot: 2000, actions: [action('Hero', 'bet', 1000), action('BB', 'fold')] },
   ],
   result: 'Hero wins, no showdown',
@@ -240,7 +242,7 @@ const HAND_20 = {
   heroCards: ['A', '?'],
   heroCardKind: null,
   streets: [
-    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', null), action('BB', 'call', null)] },
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', null), action('BB', 'call')] },
     { street: 'flop', board: ['K', '7', '2'], pot: null, actions: [] },
     { street: 'turn', board: null, actions: [] },
     { street: 'river', board: null, actions: [] },
@@ -255,7 +257,7 @@ const HAND_13 = {
   heroCards: ['J', 'J'],
   heroCardKind: null,
   streets: [
-    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 500), action('BB', 'call', 500)] },
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 500), action('BB', 'call')] },
     { street: 'flop', board: ['T', '5', '2'], pot: 1300, actions: [action('Hero', 'bet', 900), action('BB', 'fold')] },
   ],
   result: 'Hero wins, no showdown',
@@ -278,8 +280,8 @@ const HAND_29_HERO_NOT_IN = {
   heroCardKind: null,
   isHeroIn: false,
   streets: [
-    { street: 'preflop', board: [], actions: [action('UTG', 'raiseTo', 1000), action('BTN', 'call', 1000)] },
-    { street: 'flop', board: ['T', '8', '4'], pot: 3000, actions: [action('UTG', 'bet', 1200), action('BTN', 'call', 1200)] },
+    { street: 'preflop', board: [], actions: [action('UTG', 'raiseTo', 1000), action('BTN', 'call')] },
+    { street: 'flop', board: ['T', '8', '4'], pot: 3000, actions: [action('UTG', 'bet', 1200), action('BTN', 'call')] },
     { street: 'turn', board: ['2'], pot: 5400, actions: [action('UTG', 'check'), action('BTN', 'bet', 3000), action('UTG', 'fold')] },
   ],
   result: 'BTN wins',
@@ -291,7 +293,7 @@ const PAST_HAND = {
   heroCards: ['Q', 'Q'],
   heroCardKind: null,
   streets: [
-    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BTN', 'call', 1000)] },
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BTN', 'call')] },
     { street: 'flop', board: null, actions: [] },
     { street: 'turn', board: null, actions: [] },
     { street: 'river', board: null, actions: [] },
@@ -309,25 +311,25 @@ const HAND_15_SIDE_POT = {
     {
       street: 'preflop',
       board: [],
-      actions: [action('Hero', 'raiseTo', 750), action('BTN', 'call', 750), action('BB', 'call', 750)],
+      actions: [action('Hero', 'raiseTo', 750), action('BTN', 'call'), action('BB', 'call')],
     },
     {
       street: 'flop',
       board: ['K♥', '7♠', '2♦'],
       pot: 2700,
-      actions: [action('BB', 'check'), action('Hero', 'bet', 900), action('BTN', 'call', 900), action('BB', 'call', 900)],
+      actions: [action('BB', 'check'), action('Hero', 'bet', 900), action('BTN', 'call'), action('BB', 'call')],
     },
     {
       street: 'turn',
       board: ['5♣'],
       pot: 5400,
-      actions: [action('BB', 'check'), action('Hero', 'bet', 700), action('BTN', 'call', 700), action('BB', 'call', 700)],
+      actions: [action('BB', 'check'), action('Hero', 'bet', 700), action('BTN', 'call'), action('BB', 'call')],
     },
     {
       street: 'river',
       board: ['9♥'],
       pot: 7500,
-      actions: [action('BB', 'allIn', 2700), action('Hero', 'bet', 9000), action('BTN', 'call', 9000)],
+      actions: [action('BB', 'allIn', 2700), action('Hero', 'bet', 9000), action('BTN', 'call')],
     },
   ],
   showdown: {
@@ -348,18 +350,18 @@ const HAND_9_TIE = {
   heroCards: ['7♥', '7♦'],
   heroCardKind: null,
   streets: [
-    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 500), action('BB', 'call', 500)] },
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 500), action('BB', 'call')] },
     {
       street: 'flop',
       board: ['A♠', 'K♠', 'Q♠'],
       pot: 1300,
-      actions: [action('BB', 'check'), action('Hero', 'bet', 600), action('BB', 'call', 600)],
+      actions: [action('BB', 'check'), action('Hero', 'bet', 600), action('BB', 'call')],
     },
     {
       street: 'turn',
       board: ['J♠'],
       pot: 2500,
-      actions: [action('BB', 'check'), action('Hero', 'bet', 450), action('BB', 'call', 450)],
+      actions: [action('BB', 'check'), action('Hero', 'bet', 450), action('BB', 'call')],
     },
     { street: 'river', board: ['T♠'], pot: 3400, actions: [action('BB', 'check'), action('Hero', 'check')] },
   ],
@@ -379,18 +381,18 @@ const HAND_17_RANKS_ONLY = {
   heroCards: ['A', 'K'],
   heroCardKind: 'o',
   streets: [
-    { street: 'preflop', board: [], actions: [action('BTN', 'raiseTo', 750), action('Hero', 'call', 750)] },
+    { street: 'preflop', board: [], actions: [action('BTN', 'raiseTo', 750), action('Hero', 'call')] },
     {
       street: 'flop',
       board: ['A', '5', '7'],
       pot: 2100,
-      actions: [action('Hero', 'check'), action('BTN', 'bet', 675), action('Hero', 'call', 675)],
+      actions: [action('Hero', 'check'), action('BTN', 'bet', 675), action('Hero', 'call')],
     },
     {
       street: 'turn',
       board: ['J'],
       pot: 3450,
-      actions: [action('Hero', 'check'), action('BTN', 'bet', 600), action('Hero', 'call', 600)],
+      actions: [action('Hero', 'check'), action('BTN', 'bet', 600), action('Hero', 'call')],
     },
     { street: 'river', board: ['2'], pot: 4650, actions: [action('Hero', 'check'), action('BTN', 'check')] },
   ],
@@ -410,10 +412,10 @@ const HAND_10_FLUSH_POSSIBLE = {
   heroCards: ['A', 'K'],
   heroCardKind: 'o',
   streets: [
-    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 500), action('BTN', 'call', 500)] },
-    { street: 'flop', board: ['K♠', '7♠', '2♠'], pot: 1500, actions: [action('Hero', 'bet', 900), action('BTN', 'call', 900)] },
-    { street: 'turn', board: ['5♦'], pot: 3300, actions: [action('Hero', 'bet', 1000), action('BTN', 'call', 1000)] },
-    { street: 'river', board: ['9♥'], pot: 5300, actions: [action('Hero', 'bet', 2000), action('BTN', 'call', 2000)] },
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 500), action('BTN', 'call')] },
+    { street: 'flop', board: ['K♠', '7♠', '2♠'], pot: 1500, actions: [action('Hero', 'bet', 900), action('BTN', 'call')] },
+    { street: 'turn', board: ['5♦'], pot: 3300, actions: [action('Hero', 'bet', 1000), action('BTN', 'call')] },
+    { street: 'river', board: ['9♥'], pot: 5300, actions: [action('Hero', 'bet', 2000), action('BTN', 'call')] },
   ],
   showdown: {
     players: [
@@ -436,7 +438,7 @@ const HAND_7_ONE_CARD_UNKNOWN = {
     {
       street: 'preflop',
       board: [],
-      actions: [action('BTN', 'raiseTo', 300), action('SB', 'call', 300), action('Hero', 'call', 300)],
+      actions: [action('BTN', 'raiseTo', 300), action('SB', 'call'), action('Hero', 'call')],
     },
     {
       street: 'flop',
@@ -447,14 +449,14 @@ const HAND_7_ONE_CARD_UNKNOWN = {
         action('Hero', 'check'),
         action('BTN', 'bet', 300),
         action('SB', 'fold'),
-        action('Hero', 'call', 300),
+        action('Hero', 'call'),
       ],
     },
     {
       street: 'turn',
       board: ['J'],
       pot: 1650,
-      actions: [action('Hero', 'check'), action('BTN', 'bet', 225), action('Hero', 'call', 225)],
+      actions: [action('Hero', 'check'), action('BTN', 'bet', 225), action('Hero', 'call')],
     },
     { street: 'river', board: ['2'], pot: 2100, actions: [action('Hero', 'check'), action('BTN', 'check')] },
   ],
@@ -497,19 +499,19 @@ const ENDED_HAND_59 = {
   heroCards: ['A', 'J'],
   heroCardKind: 'o',
   streets: [
-    { street: 'preflop', board: [], actions: [action('BTN', 'raiseTo', null), action('Hero', 'call', null)] },
+    { street: 'preflop', board: [], actions: [action('BTN', 'raiseTo', null), action('Hero', 'call')] },
     {
       street: 'flop',
       board: ['J', '7', '2'],
       pot: null,
-      actions: [action('Hero', 'check'), action('BTN', 'bet', null), action('Hero', 'call', null)],
+      actions: [action('Hero', 'check'), action('BTN', 'bet', null), action('Hero', 'call')],
     },
     { street: 'turn', board: ['5♦'], pot: null, actions: [action('Hero', 'check'), action('BTN', 'check')] },
     {
       street: 'river',
       board: ['K♠'],
       pot: null,
-      actions: [action('Hero', 'check'), action('BTN', 'bet', null), action('Hero', 'call', null)],
+      actions: [action('Hero', 'check'), action('BTN', 'bet', null), action('Hero', 'call')],
     },
   ],
   showdown: {
@@ -530,19 +532,19 @@ const ENDED_HAND_85 = {
   heroCards: ['Q', '9'],
   heroCardKind: 'o',
   streets: [
-    { street: 'preflop', board: [], actions: [action('BTN', 'raiseTo', null), action('Hero', 'call', null)] },
+    { street: 'preflop', board: [], actions: [action('BTN', 'raiseTo', null), action('Hero', 'call')] },
     {
       street: 'flop',
       board: ['9♣', '5♦', '2♥'],
       pot: null,
-      actions: [action('Hero', 'check'), action('BTN', 'bet', null), action('Hero', 'call', null)],
+      actions: [action('Hero', 'check'), action('BTN', 'bet', null), action('Hero', 'call')],
     },
     { street: 'turn', board: ['K♠'], pot: null, actions: [action('Hero', 'check'), action('BTN', 'check')] },
     {
       street: 'river',
       board: ['3♦'],
       pot: null,
-      actions: [action('Hero', 'check'), action('BTN', 'bet', null), action('Hero', 'call', null)],
+      actions: [action('Hero', 'check'), action('BTN', 'bet', null), action('Hero', 'call')],
     },
   ],
   showdown: {

@@ -5,6 +5,7 @@ import { ANTE_TYPE, anteTypeOf, forcedBetsOf, withAnteType } from '../js/forced-
 import { handStatusText, notRecordedText } from '../js/hand-status-labels.js';
 import { withActionEdit, withNet, withResult } from '../js/hand-record.js';
 import { SAMPLE_DATA } from '../js/sample-data/index.js';
+import { settledRecordOf } from '../js/settled-record.js';
 import { HAND_STATUS, settleRecord } from '../js/settlement.js';
 
 const L5_BLINDS = { smallBlind: 200, bigBlind: 400, ante: 400 };
@@ -152,6 +153,14 @@ describe('a "Fold" with an input: the App saves the text and "Hero folds" (M4-04
     assert.equal(statusOf(settleRecord(usualFold('test', 'CO'), { standard: withResultOfText })), 'Lose -2.5BB');
   });
 
+  test('the showdown of the text does not apply to a usual fold (M4-12-R15)', () => {
+    const { text } = SAMPLE_DATA.records.inProgress.find((row) => row.recordId === 19);
+    const settlement = settleRecord(usualFold(text, 'CO'));
+    const shown = settledRecordOf(usualFold(text, 'CO'), settlement);
+    assert.deepEqual([settlement.net, statusOf(settlement)], [-5200, 'Lose -13BB']);
+    assert.deepEqual([shown.showdown, shown.result, shown.actual.net], [null, 'Hero folded', -5200]);
+  });
+
   test('a net that the player types replaces the net of the fold (M4-12-R7)', () => {
     assert.equal(settleRecord(withNet(usualFold('AKo r2.5bb BB c', 'CO'), -1200)).net, -1200);
   });
@@ -222,6 +231,48 @@ describe('the net of a hand: pot won + bet not called − total paid in (M4-12-R
     const blinds = { smallBlind: 100, bigBlind: 200, ante: 200 };
     const settlement = settleRecord(savedHand(text, 'CO', { blinds }));
     assert.deepEqual([settlement.net, settlement.isUnsure], [-4400, false]);
+  });
+});
+
+describe('a change of an action on P08 settles the hand again (M4-03-R16, M5-05-R4)', () => {
+  const HAND_26 = 'AKo r2bb BB c / K72 b1k BB f';
+
+  function settledAfter(text, position, fieldId, value) {
+    return settleRecord(withActionEdit(savedHand(text, position), fieldId, value));
+  }
+
+  test('the opponent folds and does not call: Hero wins with no missing item (M4-10-R1, M4-12-R15)', () => {
+    const settlement = settledAfter('AKo r2.5bb BB c', 'CO', 'preflop-1', { type: 'fold' });
+    // Hero wins the SB, the BB, and the BB Ante.
+    assert.deepEqual([settlement.net, settlement.missing, statusOf(settlement)], [1000, [], 'Win +2.5BB']);
+  });
+
+  test('the opponent calls and does not fold: the hand waits for the result', () => {
+    const waiting = withActionEdit(savedHand(HAND_26, 'SB'), 'flop-1', { type: 'call' });
+    assert.deepEqual([statusOf(settleRecord(waiting)), settleRecord(waiting).missing], ['Pending', ['result']]);
+    assert.equal(settleRecord(withResult(waiting, 'lost')).net, -1800);
+  });
+
+  test('Hero folds: the total paid in is lost, also with a showdown in the text', () => {
+    assert.equal(settledAfter(HAND_26, 'SB', 'flop-0', { type: 'fold' }).net, -800);
+    const { text } = SAMPLE_DATA.records.inProgress.find((row) => row.recordId === 19);
+    assert.equal(settledAfter(text, 'CO', 'river-0', { type: 'fold' }).net, -5200);
+  });
+
+  test('a "Raise by" gives the total bet of the player and of the call after it (M4-07-R4)', () => {
+    const standard = standardOf([preflop(action('Hero', 'raiseTo', 1000), action('BB', 'raiseBy', 2000), action('Hero', 'call'))], {
+      playerResult: 'lost',
+    });
+    const record = savedHand('test', 'CO');
+    assert.equal(settleRecord(record, { standard }).net, -3000);
+    assert.equal(settleRecord(withActionEdit(record, 'preflop-0', { type: 'raiseTo', chips: 1200 }), { standard }).net, -3200);
+  });
+
+  test('a call of a bet that is not sure gives a net that is not sure (M4-03-R15)', () => {
+    const raise = { ...action('BTN', 'raiseTo', 1000), readings: [{ type: 'raiseTo', chips: 1000 }, { type: 'raiseBy', chips: 1000 }] };
+    const standard = standardOf([preflop(raise, action('Hero', 'call')), { street: 'flop', board: ['K', '7', '2'], actions: [action('Hero', 'fold')] }]);
+    const settlement = settleRecord(savedHand('test', 'CO'), { standard });
+    assert.deepEqual([settlement.net, settlement.isUnsure], [-1000, true]);
   });
 });
 

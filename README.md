@@ -175,6 +175,7 @@ Rules of the build:
 | `js/tournament-status.js` | The status values of a tournament and of its clock |
 | `js/cards.js` | The notation of a card: "A♠", "A" (no suit), or "?" (unknown card) |
 | `js/hand-record.js` | The standard record of a hand and the changes of the player, the missing items, and the rule for a hand that is over |
+| `js/hand-actions.js` | The kinds of an action, the calculated amounts (a call, and the total bet of a "Raise by"), and the folds that decide a hand |
 | `js/hand-detail-model.js`, `js/hand-detail-labels.js` | The content of P08 and its English texts |
 | `js/hand-detail-view.js`, `js/hand-detail-state.js` | The panel and the dialog of P08, and the transitions of its controls |
 | `js/record-facts.js` | The facts of a record: the content, the missing items, and the parse with the sample data |
@@ -286,7 +287,7 @@ The prototype has all the pages of the page map (section 8 of the main page "Pok
 | P05 | Table and position | "Page P05" | No time rule for "to calibrate". No parse of the position in the text of a hand. |
 | P06 | On-site main screen | "Pages P06 and P07" | The clock of the phone gives the time of a record. |
 | P07 | Hand input | "Pages P06 and P07" | No AI parse: only the sample texts have a standard record. |
-| P08 | Hand detail | "Page P08" | No hand evaluator: the Showdown decisions and the nets are sample data. |
+| P08 | Hand detail | "Page P08" | No hand evaluator: the pots and the Showdown decisions are sample data. |
 | P09 | Hand list and queue | "Pages P09 and P10" | The time of a new record is the time of the phone. |
 | P10 | Chips | "Pages P09 and P10" | No photo of the chips. |
 | P11 | AI hand review | "Pages P11 and P12" | No AI service: a review is the sample text of a draft, after a wait of 3 seconds. |
@@ -321,6 +322,8 @@ The rules come from "Poker PRD Part 2" (M4-04, M4-10 to M4-12, M5-01 to M5-05) a
 
 - Net = pot won + bet not called − total paid in. The total paid in includes the blind and the ante of Hero. Thus a blind or an ante counts one time only.
 - A net above 0 or a split pot is a "Win". A net below 0 is a "Lose". No chip change is a "Fold". If the App cannot calculate the net, the hand is "Pending".
+- A call with no amount gets the last bet or raise before it, or the BB. Thus a new amount of a bet also changes the calls after it, the net, and the balance. Example: in hand 26, the raise 1,000 in the place of 800 gives "Call 1,000", the net +1,400, and the balance 24,600. An amount that the text or the player gives for a call stays.
+- A fold decides a hand with no showdown. If Hero folded, the hand shows "Hero folded" and no winner. If each opponent of the record folded, Hero wins.
 - The blind and the ante come from the position, the Level, and the type of the Ante. With the BB Ante (the preset value), only the BB pays the Ante. With an Ante for each player, each player pays it. They need no network.
 - The balance is the last snapshot and the chip changes of the later hands. The App calculates it again each time. It does not keep a stored value, thus a second settlement of the same hand changes nothing.
 - A pending hand stops the balance. The status bar then shows the last confirmed balance with "Pending". A new snapshot removes "Pending".
@@ -388,7 +391,7 @@ Each control saves at once. Each tap is one user action.
 | Control | Result |
 |---|---|
 | A tap on a highlighted field | The readings (P08-E). A tap on a reading saves it and removes the highlight. "Enter a different value" opens the edit panel. |
-| A tap on an action | The edit panel (P08-F): the kind of the action, the amount in chips or in BB, and "Done". An empty amount is "Unknown". |
+| A tap on an action | The edit panel (P08-F): the kind of the action, the amount in chips or in BB, and "Done". An empty amount is "Unknown". For a call, an empty amount means that the App calculates it. "Done" with no change of a calculated call saves nothing. |
 | A tap on a card | The card panel: rank keys, suit keys, and "Done" (P2-Q34). A second tap on the selected suit removes it. |
 | "+ Result" | The values "Won", "Lost", and "Split pot" in place (P08-C). A tap on a value saves it. |
 | "+ Opponents still in the hand", "Complete", "Edit text" | P07 with the text and the caret at the end. "Save" in P07 goes back to P08. A hand that is not recorded opens P07 with an empty box (M4-10-R14). |
@@ -412,8 +415,8 @@ Each control saves at once. Each tap is one user action.
 
 ### Limits of P08
 
-- The pot and the Showdown decision are sample data. After a change, the prototype does not calculate them again. The net is a calculation: a new amount or a new result changes it. Example: a new suit of the BTN cards in P08-M does not change the system decision.
-- A new amount of a "Raise by" does not get a total bet. A reading of the sample data has its total bet.
+- The pot and the Showdown decision are sample data. After a change, the prototype does not calculate them again. The calls, the net, and the missing items are calculations: a new amount, a new kind of an action, or a new result changes them. Example: a new suit of the BTN cards in P08-M does not change the system decision.
+- A change of a fold can decide the hand. Then the showdown, the result, and the net of the sample data do not apply. If no fold decides a hand with no showdown after the change, the result is missing, and the hand is a Draft.
 - After a change of the text in P07, the page shows the standard record of the new text, if the file has one. The changes of the player stay for the fields that the new record also has.
 - After "Send to Mika" on P15, P08 shows the strip "Sent to Mika" with "Go to chat" below the title bar (P15-N). After a system share, it shows "Shared" (P15-O). A different page removes the strip.
 - The text of the reason "Nothing to share: no hole cards and no actions." is a text of the prototype. Part 2 and Part 3 have no draft for it.

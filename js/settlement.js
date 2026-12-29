@@ -10,7 +10,8 @@
  * O16 of POKER-54. All functions are pure.
  */
 import { forcedBetsOf, smallBlindPosition, totalAntesOf } from './forced-bets.js';
-import { ACTION_TYPE, editsOf, OUTCOME, resolveStandardRecord, standardRecordOf, STREET } from './hand-record.js';
+import { ACTION_TYPE, actorsOf, FOLD_DECISION, foldDecisionOf, foldedActorsOf } from './hand-actions.js';
+import { editsOf, OUTCOME, resolveStandardRecord, standardRecordOf, STREET } from './hand-record.js';
 import { isPlainFold } from './tournament.js';
 
 /** The status of a hand (M4-12-R16). */
@@ -76,13 +77,9 @@ export function outcomeOf(resolved) {
   if (resolved.playerResult) {
     return resolved.playerResult;
   }
-  const folded = foldedActors(resolved);
-  if (folded.has(HERO)) {
-    return OUTCOME.LOST;
-  }
-  const opponents = [...actorsOf(resolved)].filter((actor) => actor !== HERO);
-  if (opponents.length > 0 && opponents.every((actor) => folded.has(actor))) {
-    return OUTCOME.WON;
+  const foldDecision = foldDecisionOf(resolved.streets);
+  if (foldDecision) {
+    return foldDecision === FOLD_DECISION.HERO_FOLDED ? OUTCOME.LOST : OUTCOME.WON;
   }
   return resolved.showdown ? resolved.showdown.decision.outcome ?? null : null;
 }
@@ -106,7 +103,7 @@ function settleActions(record, resolved, { forced, outcome, startChips }) {
   const streets = paidByStreet(resolved, context, { forced, startChips });
   const heroPaid = sumOf(streets.map((paid) => paid.get(HERO) ?? 0)) + forced.ante;
   const isUnsure = isContextUnsure(record);
-  if (foldedActors(resolved).has(HERO) && outcome === OUTCOME.LOST) {
+  if (foldedActorsOf(resolved.streets).has(HERO) && outcome === OUTCOME.LOST) {
     // The amounts of the opponents are not necessary when Hero folds (M4-12-R7).
     return Number.isFinite(heroPaid)
       ? settled(-heroPaid, { forced, isUnsure: isUnsure || hasUnsureAction(resolved, HERO), detail: detailOf(0, 0, heroPaid) })
@@ -171,7 +168,10 @@ function blindsPaid(context) {
   ]);
 }
 
-/** The total bet of a player on the street after an action; null for a check or a fold, which pays nothing. */
+/**
+ * The total bet of a player on the street after an action; null for a check or a fold, which pays nothing. The highest
+ * bet applies when the record does not know the amount, because an all-in of Hero before it uses the start chips.
+ */
 function totalBetOf(action, highest, allInChips) {
   switch (action.type) {
     case ACTION_TYPE.CHECK:
@@ -204,18 +204,9 @@ function notCalledOf(paid) {
 
 function canHaveSidePot(resolved) {
   const actions = resolved.streets.flatMap((street) => street.actions);
-  const folded = foldedActors(resolved);
-  const playersLeft = [...actorsOf(resolved)].filter((actor) => !folded.has(actor)).length;
+  const folded = foldedActorsOf(resolved.streets);
+  const playersLeft = [...actorsOf(resolved.streets)].filter((actor) => !folded.has(actor)).length;
   return actions.some((action) => action.type === ACTION_TYPE.ALL_IN) && playersLeft >= SIDE_POT_PLAYER_COUNT;
-}
-
-function actorsOf(resolved) {
-  return new Set(resolved.streets.flatMap((street) => street.actions.map((action) => action.actor)));
-}
-
-function foldedActors(resolved) {
-  const folds = resolved.streets.flatMap((street) => street.actions).filter((action) => action.type === ACTION_TYPE.FOLD);
-  return new Set(folds.map((action) => action.actor));
 }
 
 function hasUnsureAction(resolved, actor = null) {

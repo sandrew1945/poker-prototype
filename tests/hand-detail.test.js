@@ -380,6 +380,34 @@ describe('P08: the controls (each saves at once)', () => {
     assert.deepEqual(recordOf(check).edits.actions['flop-0'], { type: 'check' });
   });
 
+  test('a new amount of the raise changes the call and the net on the page: hand 26 (M5-05-A4)', () => {
+    const opened = openField(navigateTo(startFreeSession('in-progress', NOW), createRoute('P08', 26)), 26, 'preflop-0');
+    const saved = saveActionPanel(opened, 26, '1000');
+    assert.deepEqual(actionTexts(streetOf(modelOf(saved), 'preflop')), ['Hero Raise to 1,000 (2.5BB) | total bet', 'BB Call 1,000 (2.5BB) | total bet']);
+    assert.equal(text(modelOf(saved).actualRow.segments), 'Net +1,400 (+3.5BB)');
+    assert.equal(balanceOf(saved.data.tournament).chips, 24600);
+  });
+
+  test('"Done" with no change of a calculated call saves nothing: the call continues to follow the raise', () => {
+    const start = navigateTo(startFreeSession('in-progress', NOW), createRoute('P08', 26));
+    const closed = saveActionPanel(openField(start, 26, 'preflop-1'), 26, '800');
+    assert.deepEqual([closed.handDetail.panel, recordOf(closed).edits], [null, undefined]);
+    const given = saveActionPanel(openField(start, 26, 'preflop-1'), 26, '700');
+    assert.deepEqual(recordOf(given).edits.actions['preflop-1'], { type: 'call', chips: 700 });
+    const calculatedAgain = saveActionPanel(openField(given, 26, 'preflop-1'), 26, '');
+    assert.equal(actionTexts(streetOf(modelOf(calculatedAgain), 'preflop'))[1], 'BB Call 800 (2BB) | total bet');
+  });
+
+  test('a change of a fold sets or removes the mark "Draft" (M4-09-R10, M4-10-R1, R8)', () => {
+    const start = navigateTo(startFreeSession('in-progress', NOW), createRoute('P08', 26));
+    const called = saveActionPanel(setPanelActionType(openField(start, 26, 'flop-1'), 26, 'call', ''), 26, '');
+    assert.deepEqual([recordOf(called).isDraft, modelOf(called).resultRow.isUnknown], [true, true]);
+    const folded = saveActionPanel(setPanelActionType(openField(called, 26, 'flop-1'), 26, 'fold', ''), 26, '');
+    assert.deepEqual([recordOf(folded).isDraft, text(modelOf(folded).actualRow.segments)], [false, 'Net +1,200 (+3BB)']);
+    const stopped = saveActionPanel(setPanelActionType(openField(stopCompleting(called, 26), 26, 'flop-1'), 26, 'raiseTo', '3000'), 26, '3000');
+    assert.equal(recordOf(stopped).isDraft, false);
+  });
+
   test('a wrong amount keeps the panel open with a message and the typed text', () => {
     const state = saveActionPanel(openState('P08-F'), 19, '12x');
     assert.equal(state.handDetail.panel.hasError, true);

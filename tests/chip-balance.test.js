@@ -110,11 +110,26 @@ describe('one settlement for each hand (M5-05-R4, A4)', () => {
     assert.deepEqual(settleTournament(JSON.parse(JSON.stringify(tournament))), first);
   });
 
-  test('a change of the raise from 800 to 1,000 replaces the old value: +1,400 and 24,600', () => {
-    const changed = change(sampleTournament(), 26, (record) =>
-      withActionEdit(withActionEdit(record, 'preflop-0', { type: 'raiseTo', chips: 1000 }), 'preflop-1', { type: 'call', chips: 1000 }),
-    );
+  test('a change of only the raise from 800 to 1,000 also changes the call: +1,400 and 24,600', () => {
+    const changed = change(sampleTournament(), 26, (record) => withActionEdit(record, 'preflop-0', { type: 'raiseTo', chips: 1000 }));
     assert.deepEqual([settlementOf(changed, 26).net, balanceOf(changed).chips], [1400, 24600]);
+    const back = change(changed, 26, (record) => withActionEdit(record, 'preflop-0', { type: 'raiseTo', chips: 800 }));
+    assert.deepEqual([settlementOf(back, 26).net, balanceOf(back).chips], [1200, 24400]);
+  });
+
+  test('the call follows a new bet on each street: hand 19 gives +7,000, and hand 13 gives +1,000', () => {
+    const newFlopBet = change(sampleTournament(), 19, (record) => withActionEdit(record, 'flop-0', { type: 'bet', chips: 2000 }));
+    assert.equal(settlementOf(newFlopBet, 19).net, 7000);
+    const newRaise = change(sampleTournament(), 13, (record) => withActionEdit(record, 'preflop-0', { type: 'raiseTo', chips: 700 }));
+    assert.equal(settlementOf(newRaise, 13).net, 1000);
+  });
+
+  test('an amount that the player gives for a call stays after a change of the raise', () => {
+    const changed = change(sampleTournament(), 26, (record) =>
+      withActionEdit(withActionEdit(record, 'preflop-1', { type: 'call', chips: 700 }), 'preflop-0', { type: 'raiseTo', chips: 1000 }),
+    );
+    // Pot 700 + 700 + 400 = 1,800; bet not called 300 + 1,000; total paid in 2,000.
+    assert.deepEqual([settlementOf(changed, 26).net, balanceOf(changed).chips], [1100, 24300]);
   });
 
   test('a net that the player types replaces the calculated net (M4-12-A21)', () => {

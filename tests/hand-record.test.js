@@ -177,6 +177,35 @@ describe('the record that P08 shows, with the changes of the player', () => {
     assert.equal(findField(current, 'preflop-1').field.isUnsure, false);
   });
 
+  test('a change of a fold changes the end of the hand: the showdown, the result, and the missing items (M4-03-R16)', () => {
+    const endingAfter = (recordId, fieldId, value) => {
+      const { record } = sessionRecord(recordId);
+      const resolved = resolveStandardRecord(findStandardRecord(record.text), withActionEdit(record, fieldId, value));
+      return [resolved.showdown === null, resolved.result, resolved.missingItems];
+    };
+    const fold = { type: ACTION_TYPE.FOLD };
+    const call = { type: ACTION_TYPE.CALL };
+    // Hero folds: the App does not name the winner (M4-12-R15).
+    assert.deepEqual(endingAfter(19, 'river-0', fold), [true, 'Hero folded', []]);
+    assert.deepEqual(endingAfter(26, 'flop-0', fold), [true, 'Hero folded', []]);
+    assert.deepEqual(endingAfter(19, 'river-1', fold), [true, 'Hero wins, no showdown', []]);
+    // No fold decides the hand: the result is missing (M4-10-R1).
+    assert.deepEqual(endingAfter(26, 'flop-1', call), [true, null, [MISSING_ITEM.RESULT]]);
+    assert.deepEqual(endingAfter(23, 'preflop-2', call), [true, null, [MISSING_ITEM.RESULT]]);
+    // A change of an amount does not change the end of the hand.
+    assert.deepEqual(endingAfter(26, 'flop-0', { type: ACTION_TYPE.BET, chips: 900 }), [true, 'Hero wins, no showdown', []]);
+  });
+
+  test('the result and the net that the text gives do not apply after a fold decides the hand', () => {
+    const { text } = SAMPLE_DATA.handDetailStateRecords.hand10;
+    const changed = withActionEdit({ kind: RECORD_KIND.HAND, text }, 'river-1', { type: ACTION_TYPE.FOLD });
+    const resolved = resolveStandardRecord(findStandardRecord(text), changed);
+    assert.deepEqual([resolved.playerResult, resolved.playerResultHint, resolved.result], [null, null, 'Hero wins, no showdown']);
+    const sidePot = SAMPLE_DATA.handDetailStateRecords.hand15.text;
+    const heroFolds = withActionEdit({ kind: RECORD_KIND.HAND, text: sidePot }, 'river-1', { type: ACTION_TYPE.FOLD });
+    assert.equal(resolveStandardRecord(findStandardRecord(sidePot), heroFolds).actual, null);
+  });
+
   test('an edited action and an edited card replace the values of the parse (M4-03-R16)', () => {
     const { record } = sessionRecord(19);
     const edited = withCardEdit(withActionEdit(record, 'flop-0', { type: 'bet', chips: 1250 }), 'board-0', 'K♠');

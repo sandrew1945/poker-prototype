@@ -3,9 +3,10 @@
  * each takes the state of the prototype and returns a new state. The page code
  * (pages/p08-hand-detail.js) counts each tap as a user action before it calls them.
  *
- * Each change of the player saves at once (M4-03-R16, M4-10-R6). The prototype
- * does not calculate the pot, the net result, or the Showdown decision again
- * after a change (card POKER-28).
+ * Each change of the player saves at once (M4-03-R16, M4-10-R6). The App then
+ * calculates the calls, the net result, and the missing items again
+ * (hand-record.js, settlement.js). The prototype does not calculate the pot or
+ * the Showdown decision again after a change (card POKER-28).
  *
  * Sources: "Poker PRD Part 2", M4-03-R16, M4-07-R10, M4-08-R7, M4-10-R5 to R10,
  * R17, R18, M4-12-R7 to R10, P2-Q34, the drafts P08-hand-detail-v2-1 to -6, and
@@ -30,7 +31,7 @@ import { createRoute, popRoute, pushRoute } from './navigation.js';
 import { PAGE_ID } from './page-map.js';
 import { displayPositionNames, positionsFor } from './positions.js';
 import { TAG_ID, tagsOf, toggleTag } from './tags.js';
-import { deleteRecord, findRecord, replaceRecord } from './tournament.js';
+import { deleteRecord, findRecord, RECORD_KIND, replaceRecord } from './tournament.js';
 
 const LEVEL_PATTERN = /^L([1-9]\d?)$/i;
 const HAND_LIST_ROUTE = createRoute(PAGE_ID.HAND_LIST);
@@ -118,7 +119,7 @@ export function selectOutcome(state, recordId, outcome) {
   if (!Object.values(OUTCOME).includes(outcome)) {
     return state;
   }
-  const changed = changeRecord(state, recordId, (record) => completeIfNoMissingItems(withResult(record, outcome)));
+  const changed = changeRecord(state, recordId, (record) => withDraftMark(withResult(record, outcome)));
   return withView(changed, { ...viewOf(changed, recordId), openItem: null });
 }
 
@@ -255,7 +256,8 @@ export function setPanelAmountUnit(state, recordId, unit, amountText) {
 
 /**
  * "Done" of the edit panel (P08-F): the App saves the action at once. An empty
- * amount is "Unknown". An amount that is not a number keeps the panel open with a message.
+ * amount is "Unknown"; for a call, the App calculates it (M4-07-R5). An amount
+ * that is not a number keeps the panel open with a message.
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
  * @param {string} amountText - the text of the box "Amount"
@@ -273,7 +275,10 @@ export function saveActionPanel(state, recordId, amountText) {
     return changeActionPanel(state, recordId, { amountText: String(amountText ?? ''), hasError: true });
   }
   const value = { type: panel.actionType, chips };
-  const changed = changeRecord(state, recordId, (record) => withActionEdit(record, panel.fieldId, value));
+  if (isCalculatedCall(state, recordId, panel.fieldId, value)) {
+    return closePanel(state, recordId);
+  }
+  const changed = changeRecord(state, recordId, (record) => withDraftMark(withActionEdit(record, panel.fieldId, value)));
   return closePanel(changed, recordId);
 }
 
@@ -318,7 +323,7 @@ export function saveCardPanel(state, recordId) {
     return state;
   }
   const card = formatCard(panel.rank, panel.suit);
-  const changed = changeRecord(state, recordId, (record) => completeIfNoMissingItems(withCardEdit(record, panel.fieldId, card)));
+  const changed = changeRecord(state, recordId, (record) => withDraftMark(withCardEdit(record, panel.fieldId, card)));
   return closePanel(changed, recordId);
 }
 
@@ -502,13 +507,26 @@ function changeRecord(state, recordId, change) {
   return { ...state, data: { ...state.data, tournament } };
 }
 
-/** A Draft that has no more missing items after a change in place is no longer a Draft (M4-09-R10, M4-10-R8). */
-function completeIfNoMissingItems(record) {
+/**
+ * Tells if the panel has the amount that the App calculated for a call. "Done" then changes nothing, and the call
+ * continues to follow the bet before it. A call that is not sure becomes a fact with "Done" (M4-03-R16).
+ */
+function isCalculatedCall(state, recordId, fieldId, { type, chips }) {
+  const resolved = resolvedOf(state, recordId);
+  const field = resolved ? findField(resolved, fieldId)?.field : null;
+  return Boolean(field?.isAmountCalculated) && !field.isUnsure && type === field.type && chips === field.chips;
+}
+
+/**
+ * Sets the mark "Draft" after a change in place: a hand with a missing item is a Draft, and a hand with none is not
+ * (M4-09-R10, M4-10-R1, R8). A usual fold and a hand with "Stop completing" are never a Draft.
+ */
+function withDraftMark(record) {
   const standard = standardRecordOf(record);
-  if (!record.isDraft || !standard || missingItemsOf(standard, record).length > 0) {
+  if (!standard || record.kind !== RECORD_KIND.HAND || record.isCompletionStopped) {
     return record;
   }
-  return { ...record, isDraft: false };
+  return { ...record, isDraft: missingItemsOf(standard, record).length > 0 };
 }
 
 /** Gives the amount in chips; null for an empty box ("Unknown"); undefined for a text that is not valid. */
