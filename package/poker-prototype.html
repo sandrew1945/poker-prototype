@@ -11520,7 +11520,8 @@ function recordFold(tournament, { time, text = '', tags = [], context = buildHan
 
 /**
  * Deletes the last fold and moves the Button back (M4-04-R7). The hand is the current hand again and keeps its
- * internal number. The undo is available until the next record.
+ * internal number. The undo is available until the next record. A snapshot after the fold is then after the hand
+ * before it.
  * @param {object} tournament - the tournament
  * @returns {object} the new tournament, or the same tournament if no undo is available
  */
@@ -11536,6 +11537,7 @@ function undoLastFold(tournament) {
     table: withEventsMoved(moved.table, tournament.currentRecordId, lastRecord.id),
     currentRecordId: lastRecord.id,
     records: tournament.records.slice(0, -1),
+    chipSnapshots: withSnapshotsMoved(tournament.chipSnapshots, lastRecord.id, tournament.records.at(-2)?.id ?? null),
     lastResult: null,
     cardKeysRecordId: null,
   };
@@ -11709,9 +11711,7 @@ function deleteRecord(tournament, recordId) {
   return {
     ...tournament,
     records: withHandNumbers(records.filter((record) => record.id !== recordId)),
-    chipSnapshots: (tournament.chipSnapshots ?? []).map((snapshot) =>
-      snapshot.afterRecordId === recordId ? { ...snapshot, afterRecordId: previousId } : snapshot,
-    ),
+    chipSnapshots: withSnapshotsMoved(tournament.chipSnapshots, recordId, previousId),
     table: withEventsMoved(tournament.table, recordId, nextId),
     lastResult: lastResult && lastResult.recordId === recordId ? null : lastResult,
     continuationRecordId: kept(tournament.continuationRecordId),
@@ -11766,6 +11766,13 @@ function draftQueue(tournament) {
 function lastChipSnapshot(tournament) {
   const snapshots = tournament.chipSnapshots ?? [];
   return snapshots.length > 0 ? snapshots[snapshots.length - 1] : null;
+}
+
+/** Gives the snapshots after a deleted record their new place: after the record before it. */
+function withSnapshotsMoved(snapshots, fromRecordId, toRecordId) {
+  return (snapshots ?? []).map((snapshot) =>
+    snapshot.afterRecordId === fromRecordId ? { ...snapshot, afterRecordId: toRecordId } : snapshot,
+  );
 }
 
 /** A record of the current hand: it gets the internal number of the current hand. */
@@ -16780,7 +16787,7 @@ const { isKnownPageId, TOOL_PAGE_ID } = __builtModules.get("js/page-map.js");
  * The routes of the prototype and the trail of the pages.
  *
  * A route is { page, param }: the ID of an App page (P01 to P19) or of a tool
- * page, and an optional parameter, for example the number of a hand. The
+ * page, and an optional parameter, for example the internal number of a hand. The
  * address of a route is a hash, for example "#/P08/19".
  *
  * The trail is the list of the routes from which the player came, the current
@@ -26908,6 +26915,7 @@ const { createRoute, currentRoute, HOME_ROUTE, isValidTrail, popRoute, pushRoute
 const { createDetailView, isValidDetailView } = __builtModules.get("js/hand-detail-view.js");
 const { HAND_LIST_SEGMENT, handListViewOf, isValidHandListView } = __builtModules.get("js/hand-list-model.js");
 const { findStandardRecord, missingItemsOf } = __builtModules.get("js/hand-record.js");
+const { handNumberOf } = __builtModules.get("js/hand-numbers.js");
 const { advanceHandReviews, handReviewOf, isValidHandReviews } = __builtModules.get("js/hand-review.js");
 const { findAppPage, isAppPageId, isToolPageId, PAGE_ID, TOOL_PAGE_ID } = __builtModules.get("js/page-map.js");
 const { advancePostResultsOfData, isPostResultPending, isValidPostResults, postResultOf, POST_RESULT_KIND } = __builtModules.get("js/post-tournament-ai.js");
@@ -27349,7 +27357,7 @@ function listedDraftBase(tournament, spec) {
 function requireRecord(tournament, recordId) {
   const record = findRecord(tournament, recordId);
   if (!record) {
-    throw new RangeError(`No record has the number ${recordId}.`);
+    throw new RangeError(`No record has the internal number ${recordId}.`);
   }
   return record;
 }
@@ -27808,7 +27816,7 @@ function togglePastHandPicker(state) {
  * Puts the past hand after a different record (P07-J, M4-10-R15). One tap
  * completes the selection. The Level and the blinds come from that record (M4-10-R16).
  * @param {object} state - the state
- * @param {number} recordId - the number of the selected record
+ * @param {number} recordId - the internal number of the selected record
  * @returns {object} the new state; the same state if the input is not a past hand
  */
 function selectPastHandAnchor(state, recordId) {
@@ -27952,7 +27960,7 @@ function reportShownAiResult(state, nowMs) {
     if (!entry || !entry.review) {
       return state;
     }
-    const text = `AI review of hand ${recordId}`;
+    const text = `AI review of hand ${handNumberOf(tournament, recordId)}`;
     return reportEvent(state, createAppEvent(APP_EVENT.AI_REVIEW_SHOWN, { recordId, text }), nowMs);
   }
   if (route.page === PAGE_ID.STAGE_REVIEW && route.param === null) {
@@ -36705,10 +36713,11 @@ __builtModules.set("js/hand-detail-state.js", (() => {
 const { readTypedAmount, readTypedNet, readTypedWholeNumber } = __builtModules.get("js/amount.js");
 const { APP_EVENT, createAppEvent } = __builtModules.get("js/app-events.js");
 const { navigateTo, openRecordInput, reportEvent } = __builtModules.get("js/app-state.js");
-const { outcomeChoiceText } = __builtModules.get("js/hand-detail-labels.js");
 const { formatCard } = __builtModules.get("js/cards.js");
+const { outcomeChoiceText } = __builtModules.get("js/hand-detail-labels.js");
 const { AMOUNT_INPUT_UNIT, canSaveCard, createActionPanel, createCardPanel, createContextPanel, detailViewFor, OPEN_ITEM, PANEL_KIND, REVIEW_TARGET } = __builtModules.get("js/hand-detail-view.js");
 const { actionHasAmount, findField, isHandOver, MISSING_ITEM, missingItemsOf, OUTCOME, resolveStandardRecord, standardRecordOf, withActionEdit, withCardEdit, withContextEdit, withNet, withReading, withResult } = __builtModules.get("js/hand-record.js");
+const { handNumberOf } = __builtModules.get("js/hand-numbers.js");
 const { openHandReview } = __builtModules.get("js/hand-review-state.js");
 const { createRoute, popRoute, pushRoute } = __builtModules.get("js/navigation.js");
 const { PAGE_ID } = __builtModules.get("js/page-map.js");
@@ -36833,7 +36842,7 @@ function addResult(state, recordId, outcome, nowMs) {
   if (changed === state) {
     return state;
   }
-  const text = `Hand ${recordId}: ${outcomeChoiceText(outcome)}`;
+  const text = `Hand ${handNumberOf(changed.data.tournament, recordId)}: ${outcomeChoiceText(outcome)}`;
   return reportEvent(changed, createAppEvent(APP_EVENT.RESULT_ADDED, { recordId, outcome, text }), nowMs);
 }
 
@@ -43862,8 +43871,8 @@ const { readInput, renderWhenChanged } = __builtModules.get("js/ui/part1-view.js
 const { buildSharePage, NOTE_INPUT_ID, SHARE_BODY_ID, SHARE_CONTROL } = __builtModules.get("js/ui/share-page-view.js");
 /**
  * The page P15 (Hand card and share): the drafts P15-card-share-v2-1 to -5
- * of "Poker PRD Part 3", section 5.3. The route has the number of the hand,
- * for example "#/P15/19". It is an on-site page: it shows the status bar
+ * of "Poker PRD Part 3", section 5.3. The route has the internal
+ * number of the hand, for example "#/P15/19". It is an on-site page: it shows the status bar
  * while a tournament is in progress.
  *
  * Entries: "Share" on P08 (after the question "Is this hand over?" of P08-Q,

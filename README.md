@@ -306,6 +306,7 @@ The rules come from "Poker PRD Part 2" (M4-04, M4-10 to M4-12, M5-01 to M5-05) a
 - Each record has a fixed internal number (`id`). It never changes, and no other record gets it. The routes, the hand cards, the share links, the table events, the snapshots, and the AI results use it.
 - The display number (`handNumber`) comes from the order of the hands. An insert moves the later numbers up. A delete moves them down.
 - The current hand has an internal number before its save. After "Undo", the hand keeps that number.
+- A snapshot after a hand that goes away ("Undo" or "Delete") is then after the hand before it.
 - A sent hand card keeps the display number of the send. A saved AI text shows the display numbers of now. For a deleted hand, it shows "a deleted hand".
 
 ### Fold and tags
@@ -618,7 +619,7 @@ The page uses the revised "Poker PRD Part 1" and its new drafts `P05-table-posit
 
 ## Pages P11 and P12
 
-The pages use the revised "Poker PRD Part 3" and its new drafts `P11-ai-hand-review-v2-1` to `-4` and `P12-stage-review-v2-1` to `-4`. The text of the pages comes from the tables of the texts below the drafts. The route of P11 has the number of the hand, for example `#/P11/19`. The route of an earlier stage review has its ID, for example `#/P12/review-1`.
+The pages use the revised "Poker PRD Part 3" and its new drafts `P11-ai-hand-review-v2-1` to `-4` and `P12-stage-review-v2-1` to `-4`. The text of the pages comes from the tables of the texts below the drafts. The route of P11 has the internal number of the hand, for example `#/P11/19`. The route of an earlier stage review has its ID, for example `#/P12/review-1`.
 
 ### AI results in the prototype
 
