@@ -26,7 +26,8 @@ import { isObject } from './data-utils.js';
 import { createEntry, isBlankText, textForSave } from './keyboard.js';
 import { tagsOf } from './tags.js';
 import {
-  buildHandContext, findRecord, isPlainFold, pastHandContext, saveNewHand, undoLastFold, updateHand, withCardKeysOf,
+  buildHandContext, findRecord, isPlainFold, pastHandContext, saveNewHand, savePastHand, undoLastFold, updateHand,
+  withCardKeysOf,
 } from './tournament.js';
 
 const EMPTY_INPUT = Object.freeze({
@@ -121,6 +122,32 @@ export function recordInput(record) {
   return createInput({
     ...createEntry(record.text), tags: tagsOf(record), context: record.context, continuesRecordId: record.id, recordText: record.text,
   });
+}
+
+/**
+ * Opens an input: the page shows it with the poker keyboard and with the caret at the end of the text (M4-01-R2,
+ * M4-09-R15). The text and the tags stay.
+ * @param {object} input - the input
+ * @returns {object} the new input
+ */
+export function openedInput(input) {
+  return { ...input, caret: input.text.length, usesSystemKeyboard: false };
+}
+
+/**
+ * Opens the input of the current hand or of the current Draft. If the player emptied the box of the current Draft, the
+ * text of its record shows again (M4-09-R15). The back control from a tool page does not open the input: the page shows
+ * it as the player left it.
+ * @param {object} tournament - the tournament
+ * @returns {object} the new tournament; the same tournament if the current hand has no input yet
+ */
+export function withCurrentInputOpened(tournament) {
+  if (!tournament.currentInput) {
+    return tournament;
+  }
+  const input = currentInputOf(tournament);
+  const draft = currentDraftOf(tournament);
+  return { ...tournament, currentInput: openedInput(draft && !hasInputText(input) ? recordInput(draft) : input) };
 }
 
 /**
@@ -307,6 +334,24 @@ export function pastHandInput(recordBefore, time, isPickerOpen = false) {
  */
 export function otherInputParam(input) {
   return input.pastHand ? PAST_HAND_PARAM : String(input.continuesRecordId);
+}
+
+/**
+ * Keeps the typed text of a different hand that the player leaves before "Save" (section 4.3, T10): a changed record
+ * keeps its marks, and a missed hand becomes a Draft. With no text, nothing changes (M4-10-R15).
+ * @param {object} tournament - the tournament
+ * @param {object} input - the input of the different hand
+ * @returns {object} the new tournament
+ */
+export function withOtherInputKept(tournament, input) {
+  if (!hasInputText(input)) {
+    return tournament;
+  }
+  const { tags, context, pastHand } = input;
+  const text = textForSave(input.text);
+  return pastHand
+    ? savePastHand(tournament, { text, tags, afterRecordId: pastHand.afterRecordId, isDraft: true, time: context.time })
+    : updateHand(tournament, input.continuesRecordId, { text, tags, isSave: false });
 }
 
 // ---- Check -------------------------------------------------------------------------------------

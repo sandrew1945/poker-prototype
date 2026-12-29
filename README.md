@@ -353,11 +353,11 @@ The page uses the revised "Poker PRD Part 2" (M4-01, M4-02, M4-04, M4-08, M4-09,
 
 ### P06 Quick input
 
-- Entries: "Continue" on P02 and P03, "Start tournament", and "Back to quick input" on P11 and P12. The page opens in the input state, with the poker keyboard. The first tap on a key writes text.
+- Entries: "Continue" on P02 and P03, "Start tournament", and "Back to quick input" on P11 and P12. The page opens in the input state, with the poker keyboard and the caret at the end of the text. The first tap on a key writes text. A reload also opens the page in this way.
 - The parts from top to bottom: the status bar, the strip (only when it is necessary), the last-hand strip, the title and the context line of the current hand, the box, the conversion bar, the poker keyboard, and the keys "Fold" and "Save + next".
 - The full page shows with no scroll. The box takes the free height. On 360 × 640 pixels, the box has a minimum of about one line.
 - The poker keyboard has the rows K1 to K6. The position keys use the number of players of the hand. The key of Hero has the mark "Hero". The keys H (Hero) and V (the main opponent) put their text into the box with no change to "ABC".
-- "ABC" opens the system keyboard. Then a row with "Poker keys", "Fold", and "Save + next" shows above it. After the save, the poker keyboard shows again.
+- "ABC" opens the system keyboard. Then a row with "Poker keys", "Fold", and "Save + next" shows above it. After the save, the poker keyboard shows again. The back control of a tool page (P04, P05, P09, P10) keeps the keyboard and the caret of the player.
 - The context line shows the position, the players, and the chips, for example "CO - 9 players - 24,400 (61BB)". It also shows the Level when the hand started in a different Level. While an earlier hand is pending, it shows the last confirmed chips with "Pending".
 
 ### The end of a hand
@@ -373,15 +373,15 @@ A hand starts at its first key. At that moment, the App takes the Level, the bli
 | "Undo" | Cancels only the last "Fold". A fold with a text gives the text and the tags back, so it has "Undo" only while the box is empty. A text of the next hand stays after the undo of a fold with no text. |
 | The status bar, "History", and "Check" | P04, P05, P10, P09, and P08 do not end the hand. The number, the text, and the tags stay. A reload of the page also keeps them. |
 
-- The Draft of an exit is the current Draft. "Continue" opens it with its text and its tags. "Save + next" and "Fold" then end the Draft, and the Button does not move again.
+- The Draft of an exit is the current Draft. "Continue" opens it with its text and its tags. If the player emptied the box, the text of the Draft shows again. "Save + next" and "Fold" then end the Draft, and the Button does not move again.
 - P08 of the current Draft shows the newest text. "Complete" on that page opens the current Draft, as "Continue" does.
 - With the condition "Phone storage: Full", "Save + next", "Fold", and the exit to P03 fail. The page shows "Not saved: the phone storage is full". The number, the text, and the tags stay. A retry makes one record.
-- The end of a tournament keeps a text of the current hand as a Draft (Part 1, M1-01-R23).
+- The end of a tournament keeps a text of the current hand as a Draft (Part 1, M1-01-R23). "End tournament" of the question P10-G also keeps the text of a different hand that is open on P06.
 
 ### Last hand, tags, and strips
 
 - The last-hand strip shows the number, the status, and the text of the last hand, for example "#26 Win +3BB". A hand that waits for the parse shows "Saved" and "Pending". "Check" shows after the settlement and opens P08. "History 27" opens P09 with the segment that P09 showed last.
-- "+ Add cards" opens the card keys in the place of the strip: the 13 ranks, "s", "o", and the delete key. Each key saves the cards at once, for example "72o f". "Done", or a tap on a different control, closes the card keys. The input of the current hand does not change.
+- "+ Add cards" opens the card keys in the place of the strip: the 13 ranks, "s", "o", and the delete key. Each key saves the cards at once, for example "72o f". "Done", or a tap on a different control, closes the card keys. A save closes them also when it fails. The input of the current hand does not change.
 - "Tags" opens the panel with the four stars. Each star has a color and a text. The panel does not change the input, and it saves nothing.
 - One strip shows at a time, in this order: a save that failed, the undo of "Next level" (SB-11), "Chips 0", a new snapshot, the calibration of the position, the set-up before the start, no network, and the break.
 - The strip "Chips 0" shows when a settled hand makes the balance 0. "End tournament" opens the end panel of P03. "Re-buy" adds a Buy-in and opens P10. "Not now" closes the strip for this hand. A snapshot of 0 has its own question (P10-G).

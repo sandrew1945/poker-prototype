@@ -16396,7 +16396,7 @@ __builtModules.set("js/quick-input.js", (() => {
 const { isObject } = __builtModules.get("js/data-utils.js");
 const { createEntry, isBlankText, textForSave } = __builtModules.get("js/keyboard.js");
 const { tagsOf } = __builtModules.get("js/tags.js");
-const { buildHandContext, findRecord, isPlainFold, pastHandContext, saveNewHand, undoLastFold, updateHand, withCardKeysOf } = __builtModules.get("js/tournament.js");
+const { buildHandContext, findRecord, isPlainFold, pastHandContext, saveNewHand, savePastHand, undoLastFold, updateHand, withCardKeysOf } = __builtModules.get("js/tournament.js");
 /**
  * The input of the quick input page (P06): the text, the tags, and the context of a hand before its save.
  *
@@ -16514,6 +16514,32 @@ function recordInput(record) {
   return createInput({
     ...createEntry(record.text), tags: tagsOf(record), context: record.context, continuesRecordId: record.id, recordText: record.text,
   });
+}
+
+/**
+ * Opens an input: the page shows it with the poker keyboard and with the caret at the end of the text (M4-01-R2,
+ * M4-09-R15). The text and the tags stay.
+ * @param {object} input - the input
+ * @returns {object} the new input
+ */
+function openedInput(input) {
+  return { ...input, caret: input.text.length, usesSystemKeyboard: false };
+}
+
+/**
+ * Opens the input of the current hand or of the current Draft. If the player emptied the box of the current Draft, the
+ * text of its record shows again (M4-09-R15). The back control from a tool page does not open the input: the page shows
+ * it as the player left it.
+ * @param {object} tournament - the tournament
+ * @returns {object} the new tournament; the same tournament if the current hand has no input yet
+ */
+function withCurrentInputOpened(tournament) {
+  if (!tournament.currentInput) {
+    return tournament;
+  }
+  const input = currentInputOf(tournament);
+  const draft = currentDraftOf(tournament);
+  return { ...tournament, currentInput: openedInput(draft && !hasInputText(input) ? recordInput(draft) : input) };
 }
 
 /**
@@ -16702,6 +16728,24 @@ function otherInputParam(input) {
   return input.pastHand ? PAST_HAND_PARAM : String(input.continuesRecordId);
 }
 
+/**
+ * Keeps the typed text of a different hand that the player leaves before "Save" (section 4.3, T10): a changed record
+ * keeps its marks, and a missed hand becomes a Draft. With no text, nothing changes (M4-10-R15).
+ * @param {object} tournament - the tournament
+ * @param {object} input - the input of the different hand
+ * @returns {object} the new tournament
+ */
+function withOtherInputKept(tournament, input) {
+  if (!hasInputText(input)) {
+    return tournament;
+  }
+  const { tags, context, pastHand } = input;
+  const text = textForSave(input.text);
+  return pastHand
+    ? savePastHand(tournament, { text, tags, afterRecordId: pastHand.afterRecordId, isDraft: true, time: context.time })
+    : updateHand(tournament, input.continuesRecordId, { text, tags, isSave: false });
+}
+
 // ---- Check -------------------------------------------------------------------------------------
 
 /**
@@ -16721,7 +16765,7 @@ function isValidInput(value) {
   const flags = [value.usesSystemKeyboard, value.isTagPanelOpen, value.hasSaveFailed];
   return hasRecord && isPastHandValid && flags.every((flag) => typeof flag === 'boolean');
 }
-return Object.freeze({ PAST_HAND_PARAM, createInput, hasInputText, currentDraftOf, currentInputOf, withCurrentInput, recordInput, withInputAsDraft, withFoldUndone, canUndoFold, lastHandOf, withPositionOfNow, withQuickInputClosed, withPanelsClosed, withEntry, inputContextOf, inputPlayerCount, inputRecordId, pastHandInput, otherInputParam, isValidInput });
+return Object.freeze({ PAST_HAND_PARAM, createInput, hasInputText, currentDraftOf, currentInputOf, withCurrentInput, recordInput, openedInput, withCurrentInputOpened, withInputAsDraft, withFoldUndone, canUndoFold, lastHandOf, withPositionOfNow, withQuickInputClosed, withPanelsClosed, withEntry, inputContextOf, inputPlayerCount, inputRecordId, pastHandInput, otherInputParam, withOtherInputKept, isValidInput });
 })());
 
 // ---- js/tournaments.js
@@ -27606,7 +27650,7 @@ const { findAppPage, isAppPageId, isToolPageId, PAGE_ID, TOOL_PAGE_ID } = __buil
 const { advancePostResultsOfData, isPostResultPending, isValidPostResults, postResultOf, POST_RESULT_KIND } = __builtModules.get("js/post-tournament-ai.js");
 const { endedTournamentOf, isValidPostView, postViewOf, readPostTournamentParam } = __builtModules.get("js/post-tournament-route.js");
 const { isValidPartOneViews, listedPartOneViews, withPartOneViewsClosed } = __builtModules.get("js/part1-views.js");
-const { createInput, currentInputOf, isValidInput, otherInputParam, PAST_HAND_PARAM, pastHandInput, recordInput, withCurrentInput, withEntry, withPanelsClosed, withQuickInputClosed } = __builtModules.get("js/quick-input.js");
+const { createInput, currentInputOf, isValidInput, openedInput, otherInputParam, PAST_HAND_PARAM, pastHandInput, recordInput, withCurrentInput, withCurrentInputOpened, withEntry, withPanelsClosed, withQuickInputClosed } = __builtModules.get("js/quick-input.js");
 const { parsedRecord } = __builtModules.get("js/record-facts.js");
 const { buildTaskRow, TASK_RESULT } = __builtModules.get("js/results.js");
 const { findTestSet, findTestTask, matchesExpected, testTasksOfSet } = __builtModules.get("js/session-plan.js");
@@ -27724,8 +27768,9 @@ function currentPageRoute(state) {
  * Opens a page. The current page goes into the trail. The card keys and the
  * tag panel of P06 close, because the player tapped a different control
  * (M4-04-R13). The input of P06 stays (M4-09-R12). A panel of P08 closes. The
- * result strip of a snapshot goes. P10 opens with the input (drafts P10-F and
- * P10-I, note). The panels and the dialogs of P01 to P03 close.
+ * result strip of a snapshot goes. P06 opens with the poker keyboard (M4-01-R2).
+ * P10 opens with the input (drafts P10-F and P10-I, note). The panels and the
+ * dialogs of P01 to P03 close.
  * @param {object} state - the state
  * @param {object} route - the route of the page
  * @returns {object} the new state
@@ -27748,6 +27793,9 @@ function navigateTo(state, route) {
     postView: null,
     trail: pushRoute(state.trail, route),
   };
+  if (routesEqual(route, LIVE_MAIN_ROUTE)) {
+    return withQuickInputOpened(opened);
+  }
   if (route.page === PAGE_ID.CHIPS) {
     return { ...opened, chipsInput: enterChipsInput(opened.chipsInput) };
   }
@@ -28347,8 +28395,9 @@ function aiRequestInput(state, nowMs) {
 
 /**
  * Opens the quick input page: "Continue" on P02 and P03, "Start tournament", and "Back to quick input" on P11 and P12
- * (M6-01-R17). The page shows the current Draft, or the current hand (M4-09-R15). If the page is in the trail, the
- * trail goes back to it. Else P03 is the page before it, because its back control opens P03 (P06-C5).
+ * (M6-01-R17). The page shows the current Draft, or the current hand, with the poker keyboard and the caret at the end
+ * of the text (M4-01-R2, M4-09-R15). If the page is in the trail, the trail goes back to it. Else P03 is the page before
+ * it, because its back control opens P03 (P06-C5).
  * @param {object} state - the state
  * @returns {object} the new state; the same state if P06 cannot show (no tournament in progress)
  */
@@ -28358,7 +28407,7 @@ function openLiveMain(state) {
   }
   const index = state.trail.findLastIndex((route) => routesEqual(route, LIVE_MAIN_ROUTE));
   if (index !== -1) {
-    return { ...goBack(state), trail: state.trail.slice(0, index + 1) };
+    return withQuickInputOpened({ ...goBack(state), trail: state.trail.slice(0, index + 1) });
   }
   const infoRoute = tournamentInfoRouteOf(state);
   return navigateTo(navigateTo(state, infoRoute), LIVE_MAIN_ROUTE);
@@ -28456,8 +28505,8 @@ function reportShownPostResult(state, route, nowMs) {
 
 /**
  * Applies the interruption rules after the page opens again (Part 2, section 4.3): the number, the text, and the tags
- * of the quick input page stay, and the App makes no Draft (M4-09-R12, P2-Q39). A current test task ends with the
- * result "stopped" at the time of its last user action.
+ * of the quick input page stay, and the App makes no Draft (M4-09-R12, P2-Q39). The page opens again with the poker
+ * keyboard (M4-01-R2, M4-09-R15). A current test task ends with the result "stopped" at the time of its last user action.
  * @param {object} state - the state that the browser kept
  * @returns {object} the new state
  */
@@ -28470,7 +28519,8 @@ function recoverAfterReload(state) {
   if (state.mode === MODE.TEST) {
     return { ...state, otherInput: null, trail: [currentTask(state) ? TASK_ROUTE : RESULTS_ROUTE] };
   }
-  return state;
+  const opened = withQuickInputOpened(state);
+  return opened.otherInput ? { ...opened, otherInput: openedInput(opened.otherInput) } : opened;
 }
 
 /** The text that the player typed on the quick input page, for the results of a stopped test task. */
@@ -28610,6 +28660,13 @@ function withParsedHands(state) {
 
 function withMeasurement(state, measurement) {
   return { ...state, test: { ...state.test, measurement } };
+}
+
+/** P06 opens in the input state: the poker keyboard, and the caret at the end of the text (M4-01-R2, M4-09-R15). */
+function withQuickInputOpened(state) {
+  const tournament = state.data ? state.data.tournament : null;
+  const opened = tournament ? withCurrentInputOpened(tournament) : tournament;
+  return opened === tournament ? state : withTournament(state, opened);
 }
 
 /** A tap on a different control closes the card keys, the tag panel, and the notice of a failed save (P06-C19, C21). */
@@ -28985,7 +29042,7 @@ const { createRoute, popRoute } = __builtModules.get("js/navigation.js");
 const { PAGE_ID } = __builtModules.get("js/page-map.js");
 const { moneyText } = __builtModules.get("js/part1-labels.js");
 const { DEFAULT_RESULT, FORM_FIELD, MAX_TEXT_LENGTH, PANEL_KIND, tournamentInfoViewOf } = __builtModules.get("js/part1-views.js");
-const { withInputAsDraft } = __builtModules.get("js/quick-input.js");
+const { withInputAsDraft, withOtherInputKept } = __builtModules.get("js/quick-input.js");
 const { activeTournament } = __builtModules.get("js/situations.js");
 const { addBuyIn, changeBuyIn, changeDetails, changePrize, createTournament, CURRENCIES, dateOfTime, deleteTournament, endTournament, findTournament, isInProgress, makeCurrent, NEW_TOURNAMENT_PARAM, readMoney, readTournamentForm, removeBuyIn, reopenTournament, replaceTournament, TOURNAMENT_RESULTS } = __builtModules.get("js/tournaments.js");
 /**
@@ -29225,7 +29282,8 @@ function openEndPanel(state) {
 /**
  * Opens P03 of the tournament in progress with the panel of the end. The
  * question "You are out of chips" and the strip "Chips 0" use it ("End tournament", M1-01-R12).
- * P03 is not a tool page: a text of the current hand becomes the current Draft (Part 2, M4-09-R8).
+ * P03 is not a tool page: a text of the current hand becomes the current Draft (Part 2, M4-09-R8), and a text of a
+ * different hand stays in its record (Part 2, section 4.3, T10).
  * @param {object} state - the state
  * @returns {object} the new state; the same state if no tournament is in progress
  */
@@ -29234,7 +29292,8 @@ function openEndOfTournament(state) {
   if (!tournament) {
     return state;
   }
-  const left = withTournament(state, withInputAsDraft(tournament));
+  const kept = state.otherInput ? withOtherInputKept(tournament, state.otherInput) : tournament;
+  const left = withTournament({ ...state, otherInput: null }, withInputAsDraft(kept));
   return openEndPanel(navigateTo(left, createRoute(PAGE_ID.TOURNAMENT_INFO, tournament.id)));
 }
 
@@ -29490,7 +29549,7 @@ const { findKey, pressKey, removeSelection, replaceEntryText, textForSave } = __
 const { clockTimeText } = __builtModules.get("js/labels.js");
 const { createRoute, currentRoute, popRoute, pushRoute } = __builtModules.get("js/navigation.js");
 const { PAGE_ID } = __builtModules.get("js/page-map.js");
-const { canUndoFold, currentDraftOf, currentInputOf, hasInputText, inputPlayerCount, inputRecordId, lastHandOf, otherInputParam, pastHandInput, recordInput, withCurrentInput, withEntry, withFoldUndone, withInputAsDraft } = __builtModules.get("js/quick-input.js");
+const { canUndoFold, currentDraftOf, currentInputOf, hasInputText, inputPlayerCount, inputRecordId, lastHandOf, otherInputParam, pastHandInput, recordInput, withCurrentInput, withEntry, withFoldUndone, withInputAsDraft, withOtherInputKept } = __builtModules.get("js/quick-input.js");
 const { activeTournament } = __builtModules.get("js/situations.js");
 const { toggleTag } = __builtModules.get("js/tags.js");
 const { findRecord, foldDraft, foldRecordText, isPlainFold, needsHoleCards, pastHandContext, RECORD_KIND, recordFold, saveNewHand, savePastHand, setFoldCards, updateHand, withCardKeysOf } = __builtModules.get("js/tournament.js");
@@ -29702,14 +29761,14 @@ function leaveQuickInput(state, nowMs) {
   return reportEvent(left, createAppEvent(APP_EVENT.HAND_INPUT_LEFT, { text: textForSave(input.text) }), nowMs);
 }
 
-/** The next hand: the input and the tags are empty, and the strip of a snapshot goes. */
+/** The next hand: the input and the tags are empty. The card keys (M4-04-R13) and the strip of a snapshot go. */
 function withNextHand(state, tournament) {
-  return { ...withTournament(state, { ...tournament, currentInput: null }), chipNotice: null };
+  return { ...closeCardKeys(withTournament(state, { ...tournament, currentInput: null })), chipNotice: null };
 }
 
-/** The hand does not end: the number, the text, and the tags stay (M4-09-R13, M8-01-R7). */
+/** The hand does not end: the number, the text, and the tags stay (M4-09-R13, M8-01-R7). The card keys close. */
 function withSaveFailed(state) {
-  return withShownInput(state, { ...shownInputOf(state), hasSaveFailed: true });
+  return closeCardKeys(withShownInput(state, { ...shownInputOf(state), hasSaveFailed: true }));
 }
 
 // ---- The entries of the current hand -----------------------------------------------------------
@@ -29882,7 +29941,7 @@ function saveOtherHand(state, nowMs) {
   }
   const { tournament } = state.data;
   const recordId = inputRecordId(tournament, input);
-  const saved = withTournament({ ...state, otherInput: null }, storeOtherHand(tournament, input, true));
+  const saved = withTournament({ ...state, otherInput: null }, withOtherHandSaved(tournament, input));
   const shown = input.pastHand ? showHandListAfterPastHand(saved, recordId) : goBack(saved);
   const details = { recordId, text: textForSave(input.text), endKey: HAND_END_KEY.SAVE };
   return reportEvent(shown, createAppEvent(APP_EVENT.HAND_SAVED, details), nowMs);
@@ -29892,23 +29951,21 @@ function openOtherInput(state, input) {
   return navigateTo({ ...state, otherInput: input }, createRoute(PAGE_ID.LIVE_MAIN, otherInputParam(input)));
 }
 
-/** The App keeps a typed text: a changed record keeps its marks, and a missed hand becomes a Draft (section 4.3, T10). */
+/** The page before shows, and a typed text stays in its record. */
 function leaveOtherHand(state, nowMs) {
   const input = state.otherInput;
-  const { tournament } = state.data;
-  const stored = hasInputText(input) ? storeOtherHand(tournament, input, false) : tournament;
-  const left = goBack(withTournament({ ...state, otherInput: null }, stored));
+  const left = goBack(withTournament({ ...state, otherInput: null }, withOtherInputKept(state.data.tournament, input)));
   return reportEvent(left, createAppEvent(APP_EVENT.HAND_INPUT_LEFT, { text: textForSave(input.text) }), nowMs);
 }
 
-function storeOtherHand(tournament, input, isSave) {
+function withOtherHandSaved(tournament, input) {
   const { tags, context, pastHand } = input;
   const text = textForSave(input.text);
   if (!pastHand) {
-    return updateHand(tournament, input.continuesRecordId, { text, tags, isSave });
+    return updateHand(tournament, input.continuesRecordId, { text, tags, isSave: true });
   }
-  const marks = isSave ? pastHandMarks(text) : { isDraft: true, isToParse: false };
-  return savePastHand(tournament, { text, tags, afterRecordId: pastHand.afterRecordId, ...marks, time: context.time });
+  const { afterRecordId } = pastHand;
+  return savePastHand(tournament, { text, tags, afterRecordId, ...pastHandMarks(text), time: context.time });
 }
 
 /**

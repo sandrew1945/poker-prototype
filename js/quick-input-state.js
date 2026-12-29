@@ -26,7 +26,7 @@ import { createRoute, currentRoute, popRoute, pushRoute } from './navigation.js'
 import { PAGE_ID } from './page-map.js';
 import {
   canUndoFold, currentDraftOf, currentInputOf, hasInputText, inputPlayerCount, inputRecordId, lastHandOf, otherInputParam,
-  pastHandInput, recordInput, withCurrentInput, withEntry, withFoldUndone, withInputAsDraft,
+  pastHandInput, recordInput, withCurrentInput, withEntry, withFoldUndone, withInputAsDraft, withOtherInputKept,
 } from './quick-input.js';
 import { activeTournament } from './situations.js';
 import { toggleTag } from './tags.js';
@@ -228,14 +228,14 @@ export function leaveQuickInput(state, nowMs) {
   return reportEvent(left, createAppEvent(APP_EVENT.HAND_INPUT_LEFT, { text: textForSave(input.text) }), nowMs);
 }
 
-/** The next hand: the input and the tags are empty, and the strip of a snapshot goes. */
+/** The next hand: the input and the tags are empty. The card keys (M4-04-R13) and the strip of a snapshot go. */
 function withNextHand(state, tournament) {
-  return { ...withTournament(state, { ...tournament, currentInput: null }), chipNotice: null };
+  return { ...closeCardKeys(withTournament(state, { ...tournament, currentInput: null })), chipNotice: null };
 }
 
-/** The hand does not end: the number, the text, and the tags stay (M4-09-R13, M8-01-R7). */
+/** The hand does not end: the number, the text, and the tags stay (M4-09-R13, M8-01-R7). The card keys close. */
 function withSaveFailed(state) {
-  return withShownInput(state, { ...shownInputOf(state), hasSaveFailed: true });
+  return closeCardKeys(withShownInput(state, { ...shownInputOf(state), hasSaveFailed: true }));
 }
 
 // ---- The entries of the current hand -----------------------------------------------------------
@@ -408,7 +408,7 @@ export function saveOtherHand(state, nowMs) {
   }
   const { tournament } = state.data;
   const recordId = inputRecordId(tournament, input);
-  const saved = withTournament({ ...state, otherInput: null }, storeOtherHand(tournament, input, true));
+  const saved = withTournament({ ...state, otherInput: null }, withOtherHandSaved(tournament, input));
   const shown = input.pastHand ? showHandListAfterPastHand(saved, recordId) : goBack(saved);
   const details = { recordId, text: textForSave(input.text), endKey: HAND_END_KEY.SAVE };
   return reportEvent(shown, createAppEvent(APP_EVENT.HAND_SAVED, details), nowMs);
@@ -418,23 +418,21 @@ function openOtherInput(state, input) {
   return navigateTo({ ...state, otherInput: input }, createRoute(PAGE_ID.LIVE_MAIN, otherInputParam(input)));
 }
 
-/** The App keeps a typed text: a changed record keeps its marks, and a missed hand becomes a Draft (section 4.3, T10). */
+/** The page before shows, and a typed text stays in its record. */
 function leaveOtherHand(state, nowMs) {
   const input = state.otherInput;
-  const { tournament } = state.data;
-  const stored = hasInputText(input) ? storeOtherHand(tournament, input, false) : tournament;
-  const left = goBack(withTournament({ ...state, otherInput: null }, stored));
+  const left = goBack(withTournament({ ...state, otherInput: null }, withOtherInputKept(state.data.tournament, input)));
   return reportEvent(left, createAppEvent(APP_EVENT.HAND_INPUT_LEFT, { text: textForSave(input.text) }), nowMs);
 }
 
-function storeOtherHand(tournament, input, isSave) {
+function withOtherHandSaved(tournament, input) {
   const { tags, context, pastHand } = input;
   const text = textForSave(input.text);
   if (!pastHand) {
-    return updateHand(tournament, input.continuesRecordId, { text, tags, isSave });
+    return updateHand(tournament, input.continuesRecordId, { text, tags, isSave: true });
   }
-  const marks = isSave ? pastHandMarks(text) : { isDraft: true, isToParse: false };
-  return savePastHand(tournament, { text, tags, afterRecordId: pastHand.afterRecordId, ...marks, time: context.time });
+  const { afterRecordId } = pastHand;
+  return savePastHand(tournament, { text, tags, afterRecordId, ...pastHandMarks(text), time: context.time });
 }
 
 /**

@@ -3,12 +3,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
 import {
-  createInitialAppState, currentPageRoute, goBack, navigateTo, openHandList, openListedState, recoverAfterReload,
-  setCondition, startFreeSession, tickAppState,
+  createInitialAppState, currentPageRoute, goBack, navigateTo, openHandList, openListedState, openLiveMain,
+  recoverAfterReload, setCondition, startFreeSession, tickAppState,
 } from '../js/app-state.js';
 import { balanceOf } from '../js/chip-balance.js';
 import { buildChipNoticeModel } from '../js/chips-model.js';
-import { pressChipsKey, reBuyFromStrip, saveSnapshot } from '../js/chips-state.js';
+import { endTournamentFromQuestion, pressChipsKey, reBuyFromStrip, saveSnapshot } from '../js/chips-state.js';
 import { CONDITION_ID, NETWORK, STORAGE } from '../js/conditions.js';
 import { confirmDelete, openDeleteDialog, stopCompleting, toggleRecordKeyHand } from '../js/hand-detail-state.js';
 import { createRoute } from '../js/navigation.js';
@@ -366,6 +366,90 @@ describe('the current Draft (M4-09-R15)', () => {
   });
 });
 
+describe('the page opens with the poker keyboard and the caret at the end (M4-01-R2, M4-09-R15)', () => {
+  const EXAMPLE_TEXT = 'AKo r2';
+  const CARET_AFTER_AK = { start: 2, end: 2 };
+
+  /** [the system keyboard shows, the text, the caret] */
+  function openedInput(state) {
+    const input = currentInputOf(tournamentOf(state));
+    return [modelOf(state).usesSystemKeyboard, input.text, input.caret];
+  }
+
+  function exit(state) {
+    return leaveQuickInput(state, NOW);
+  }
+
+  /** The player exits, goes to P02, and taps "Continue". */
+  function continueFromList(state) {
+    return continueHand(navigateTo(state, createRoute('P02')), NOW);
+  }
+
+  /** The current Draft with "s" after "AK": the caret is in the middle of the text. */
+  function draftWithCaretInMiddle() {
+    const draft = continueHand(exit(press(start(), ['A', 'K', 'o', 'r', '2'])), NOW);
+    return pressInputKey(draft, 's', CARET_AFTER_AK, NOW);
+  }
+
+  test('after "ABC" with an empty box, "Continue" shows the poker keyboard, and the first key writes text', () => {
+    const left = exit(toggleSystemKeyboard(toggleInputTag(start(), 'question')));
+    const opened = continueFromList(left);
+    assert.deepEqual(openedInput(opened), [false, '', 0]);
+    assert.deepEqual(shownHand(press(opened, ['A'])), ['HAND 28', 'A', ['question'], 'CO']);
+  });
+
+  test('after "ABC" in the current Draft, each entry shows the poker keyboard', () => {
+    const draft = toggleSystemKeyboard(continueHand(exit(press(start(), AKO)), NOW));
+    assert.equal(modelOf(draft).usesSystemKeyboard, true);
+    const left = exit(draft);
+    const entries = {
+      'Continue on P03': continueHand(left, NOW),
+      'Continue on P02': continueFromList(left),
+      'Continue after a reload': continueHand(recoverAfterReload(JSON.parse(JSON.stringify(left))), NOW),
+      'the forward control of the browser': navigateTo(left, createRoute('P06')),
+      'Back to quick input on P12': openLiveMain(navigateTo(draft, createRoute('P12'))),
+      'Complete on P08': openRecordInput(navigateTo(draft, createRoute('P08', 28)), 28),
+    };
+    for (const [entry, state] of Object.entries(entries)) {
+      assert.equal(pageOf(state), 'P06', entry);
+      assert.deepEqual(openedInput(state), [false, 'AKo', 3], entry);
+    }
+  });
+
+  test('"Continue" and "Complete" put the caret at the end of the Draft after a key in the middle', () => {
+    const changed = draftWithCaretInMiddle();
+    assert.deepEqual(openedInput(changed), [false, 'AKso r2', 3]);
+    const entries = [continueFromList(exit(changed)), openRecordInput(navigateTo(changed, createRoute('P08', 28)), 28)];
+    for (const opened of entries) {
+      assert.deepEqual(openedInput(opened), [false, 'AKso r2', 7]);
+      assert.equal(modelOf(press(opened, ['BB'])).text, 'AKso r2 BB ');
+    }
+  });
+
+  test('"Complete" shows the text of the Draft again after the player emptied the box (M4-10-A5)', () => {
+    const draft = continueHand(exit(press(start(), ['A', 'K', 'o', 'r', '2'])), NOW);
+    const onDetail = navigateTo(syncInputText(draft, '', 0, NOW), createRoute('P08', 28));
+    assert.deepEqual(openedInput(openRecordInput(onDetail, 28)), [false, EXAMPLE_TEXT, EXAMPLE_TEXT.length]);
+  });
+
+  test('a reload on the page shows the poker keyboard; the number, the text, and the tags stay', () => {
+    const typed = toggleInputTag(syncInputText(toggleSystemKeyboard(start()), 'V is tight ', 3, NOW), 'question');
+    const reloaded = recoverAfterReload(JSON.parse(JSON.stringify(typed)));
+    assert.deepEqual(openedInput(reloaded), [false, 'V is tight ', 11]);
+    assert.deepEqual(shownHand(reloaded), shownHand(typed));
+    const other = toggleSystemKeyboard(press(openRecordInput(start(), 22), ['BB']));
+    const { otherInput } = recoverAfterReload(JSON.parse(JSON.stringify(other)));
+    assert.deepEqual([otherInput.usesSystemKeyboard, otherInput.text], [false, 'QQ ai BB ']);
+  });
+
+  test('the back control of a tool page keeps the keyboard and the caret of the player', () => {
+    const typed = toggleSystemKeyboard(draftWithCaretInMiddle());
+    for (const page of TOOL_PAGES) {
+      assert.deepEqual(openedInput(goBack(navigateTo(typed, createRoute(page)))), [true, 'AKso r2', 3], page);
+    }
+  });
+});
+
 describe('a save that fails (M4-09-R13, A13, M8-01-R7)', () => {
   test('"Save + next": the number, the text, and the tags stay; a retry makes one record and one settlement', () => {
     const typed = toggleInputTag(press(start(), ['7', '2', 'o', 'f']), 'keyHand');
@@ -451,6 +535,27 @@ describe('"+ Add cards" does not change the current input (M4-04-R13, A9, A18)',
     }
   });
 
+  test('the end of the current Draft closes the card keys, and the strip shows the saved hand', () => {
+    const draft = continueHand(leaveQuickInput(press(start(), AKO), NOW), NOW);
+    const opened = openCardKeys(draft);
+    assert.equal(modelOf(opened).cardKeys.title, '#27 cards:');
+    for (const transition of [saveAndNext, tapFold]) {
+      const model = modelOf(transition(opened, NOW));
+      assert.equal(model.hand.title, 'HAND 29', transition.name);
+      assert.equal(model.cardKeys, null, transition.name);
+      assert.match(model.lastHand.title, /^#28 /, transition.name);
+    }
+  });
+
+  test('a save that fails also closes the card keys: the tap is on a different control', () => {
+    const opened = openCardKeys(withStorageFull(press(start(), AKO)));
+    for (const transition of [saveAndNext, tapFold, leaveQuickInput]) {
+      const failed = transition(opened, NOW);
+      assert.deepEqual([modelOf(failed).cardKeys, stripOf(failed).id], [null, 'saveFailed'], transition.name);
+      assert.deepEqual(shownHand(failed), shownHand(opened), transition.name);
+    }
+  });
+
   test('a hand with a text has no "+ Add cards" (it waits for the parse, or it has hole cards)', () => {
     const saved = saveAndNext(press(start(), ['r', '3', 'k']), NOW);
     assert.equal(modelOf(saved).lastHand.canAddCards, false);
@@ -514,6 +619,23 @@ describe('a hand of the history and a missed hand (M4-10-R20, A19, M4-09-R16)', 
     assert.deepEqual([record.isDraft, record.isPastHand, currentDraftOf(left)], [true, true, null]);
     const before = start(SITUATION_ID.BEFORE_START);
     assert.equal(openPastHandInput(before, NOW), before);
+  });
+
+  test('"End tournament" after a snapshot of 0 keeps the text of the different hand and of the current hand', () => {
+    /** A snapshot of 0 on P10, then "End tournament" of its question (P10-G). */
+    const endFrom = (state) =>
+      endTournamentFromQuestion(saveSnapshot(pressChipsKey(navigateTo(state, createRoute('P10')), '0', NOW), NOW));
+    const typed = press(start(), ['K', 'Q', 's']);
+    const completing = endFrom(press(openRecordInput(typed, 22), ['win']));
+    assert.deepEqual([pageOf(completing), completing.otherInput], [`P03/${TOURNAMENT_ID}`, null]);
+    const { records } = tournamentOf(endWithoutPrize(completing, NOW));
+    const textOf = (recordId) => records.find((record) => record.id === recordId).text;
+    assert.deepEqual([textOf(22), textOf(28), records.length], ['QQ ai win', 'KQs', 28]);
+
+    const inserting = tournamentOf(endFrom(press(openPastHandInput(typed, NOW), ['Q', 'Q'])));
+    const marksOf = ({ handNumber, text, isDraft, isPastHand = false }) => [handNumber, text, isDraft, isPastHand];
+    assert.deepEqual(inserting.records.slice(-2).map(marksOf), [[28, 'QQ', true, true], [29, 'KQs', true, false]]);
+    assert.equal(tournamentOf(endFrom(openPastHandInput(typed, NOW))).records.length, 28);
   });
 
   test('"Save" of a different hand fails with a full storage, and the text stays', () => {

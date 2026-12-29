@@ -21,7 +21,7 @@ import { moneyText } from './part1-labels.js';
 import {
   DEFAULT_RESULT, FORM_FIELD, MAX_TEXT_LENGTH, PANEL_KIND, tournamentInfoViewOf,
 } from './part1-views.js';
-import { withInputAsDraft } from './quick-input.js';
+import { withInputAsDraft, withOtherInputKept } from './quick-input.js';
 import { activeTournament } from './situations.js';
 import {
   addBuyIn, changeBuyIn, changeDetails, changePrize, createTournament, CURRENCIES, dateOfTime, deleteTournament,
@@ -251,7 +251,8 @@ export function openEndPanel(state) {
 /**
  * Opens P03 of the tournament in progress with the panel of the end. The
  * question "You are out of chips" and the strip "Chips 0" use it ("End tournament", M1-01-R12).
- * P03 is not a tool page: a text of the current hand becomes the current Draft (Part 2, M4-09-R8).
+ * P03 is not a tool page: a text of the current hand becomes the current Draft (Part 2, M4-09-R8), and a text of a
+ * different hand stays in its record (Part 2, section 4.3, T10).
  * @param {object} state - the state
  * @returns {object} the new state; the same state if no tournament is in progress
  */
@@ -260,7 +261,8 @@ export function openEndOfTournament(state) {
   if (!tournament) {
     return state;
   }
-  const left = withTournament(state, withInputAsDraft(tournament));
+  const kept = state.otherInput ? withOtherInputKept(tournament, state.otherInput) : tournament;
+  const left = withTournament({ ...state, otherInput: null }, withInputAsDraft(kept));
   return openEndPanel(navigateTo(left, createRoute(PAGE_ID.TOURNAMENT_INFO, tournament.id)));
 }
 

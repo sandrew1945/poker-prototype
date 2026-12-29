@@ -64,8 +64,8 @@ import { advancePostResultsOfData, isPostResultPending, isValidPostResults, post
 import { endedTournamentOf, isValidPostView, postViewOf, readPostTournamentParam } from './post-tournament-route.js';
 import { isValidPartOneViews, listedPartOneViews, withPartOneViewsClosed } from './part1-views.js';
 import {
-  createInput, currentInputOf, isValidInput, otherInputParam, PAST_HAND_PARAM, pastHandInput, recordInput, withCurrentInput, withEntry,
-  withPanelsClosed, withQuickInputClosed,
+  createInput, currentInputOf, isValidInput, openedInput, otherInputParam, PAST_HAND_PARAM, pastHandInput, recordInput,
+  withCurrentInput, withCurrentInputOpened, withEntry, withPanelsClosed, withQuickInputClosed,
 } from './quick-input.js';
 import { parsedRecord } from './record-facts.js';
 import { buildTaskRow, TASK_RESULT } from './results.js';
@@ -150,8 +150,9 @@ export function currentPageRoute(state) {
  * Opens a page. The current page goes into the trail. The card keys and the
  * tag panel of P06 close, because the player tapped a different control
  * (M4-04-R13). The input of P06 stays (M4-09-R12). A panel of P08 closes. The
- * result strip of a snapshot goes. P10 opens with the input (drafts P10-F and
- * P10-I, note). The panels and the dialogs of P01 to P03 close.
+ * result strip of a snapshot goes. P06 opens with the poker keyboard (M4-01-R2).
+ * P10 opens with the input (drafts P10-F and P10-I, note). The panels and the
+ * dialogs of P01 to P03 close.
  * @param {object} state - the state
  * @param {object} route - the route of the page
  * @returns {object} the new state
@@ -174,6 +175,9 @@ export function navigateTo(state, route) {
     postView: null,
     trail: pushRoute(state.trail, route),
   };
+  if (routesEqual(route, LIVE_MAIN_ROUTE)) {
+    return withQuickInputOpened(opened);
+  }
   if (route.page === PAGE_ID.CHIPS) {
     return { ...opened, chipsInput: enterChipsInput(opened.chipsInput) };
   }
@@ -773,8 +777,9 @@ export function aiRequestInput(state, nowMs) {
 
 /**
  * Opens the quick input page: "Continue" on P02 and P03, "Start tournament", and "Back to quick input" on P11 and P12
- * (M6-01-R17). The page shows the current Draft, or the current hand (M4-09-R15). If the page is in the trail, the
- * trail goes back to it. Else P03 is the page before it, because its back control opens P03 (P06-C5).
+ * (M6-01-R17). The page shows the current Draft, or the current hand, with the poker keyboard and the caret at the end
+ * of the text (M4-01-R2, M4-09-R15). If the page is in the trail, the trail goes back to it. Else P03 is the page before
+ * it, because its back control opens P03 (P06-C5).
  * @param {object} state - the state
  * @returns {object} the new state; the same state if P06 cannot show (no tournament in progress)
  */
@@ -784,7 +789,7 @@ export function openLiveMain(state) {
   }
   const index = state.trail.findLastIndex((route) => routesEqual(route, LIVE_MAIN_ROUTE));
   if (index !== -1) {
-    return { ...goBack(state), trail: state.trail.slice(0, index + 1) };
+    return withQuickInputOpened({ ...goBack(state), trail: state.trail.slice(0, index + 1) });
   }
   const infoRoute = tournamentInfoRouteOf(state);
   return navigateTo(navigateTo(state, infoRoute), LIVE_MAIN_ROUTE);
@@ -882,8 +887,8 @@ function reportShownPostResult(state, route, nowMs) {
 
 /**
  * Applies the interruption rules after the page opens again (Part 2, section 4.3): the number, the text, and the tags
- * of the quick input page stay, and the App makes no Draft (M4-09-R12, P2-Q39). A current test task ends with the
- * result "stopped" at the time of its last user action.
+ * of the quick input page stay, and the App makes no Draft (M4-09-R12, P2-Q39). The page opens again with the poker
+ * keyboard (M4-01-R2, M4-09-R15). A current test task ends with the result "stopped" at the time of its last user action.
  * @param {object} state - the state that the browser kept
  * @returns {object} the new state
  */
@@ -896,7 +901,8 @@ export function recoverAfterReload(state) {
   if (state.mode === MODE.TEST) {
     return { ...state, otherInput: null, trail: [currentTask(state) ? TASK_ROUTE : RESULTS_ROUTE] };
   }
-  return state;
+  const opened = withQuickInputOpened(state);
+  return opened.otherInput ? { ...opened, otherInput: openedInput(opened.otherInput) } : opened;
 }
 
 /** The text that the player typed on the quick input page, for the results of a stopped test task. */
@@ -1036,6 +1042,13 @@ function withParsedHands(state) {
 
 function withMeasurement(state, measurement) {
   return { ...state, test: { ...state.test, measurement } };
+}
+
+/** P06 opens in the input state: the poker keyboard, and the caret at the end of the text (M4-01-R2, M4-09-R15). */
+function withQuickInputOpened(state) {
+  const tournament = state.data ? state.data.tournament : null;
+  const opened = tournament ? withCurrentInputOpened(tournament) : tournament;
+  return opened === tournament ? state : withTournament(state, opened);
 }
 
 /** A tap on a different control closes the card keys, the tag panel, and the notice of a failed save (P06-C19, C21). */
