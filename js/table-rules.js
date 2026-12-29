@@ -14,7 +14,7 @@
  *   of the last hand. The next hand comes from them (M3-03-R11, R12). After a
  *   set-up or a calibration, they are the seats that give the Button seat.
  * - buttonSeat: the Button seat of the next hand. withTablePositions() keeps it current.
- * - blindsBeforeRecord: lastBlinds before the last record, for the undo of a one-tap record.
+ * - blindsBeforeRecord: lastBlinds before the last record, for the undo of a fold.
  * All functions are pure.
  */
 import { displayPositionNames, positionsFor } from './positions.js';
@@ -228,7 +228,7 @@ export function positionNameOf(table, position) {
 }
 
 /**
- * Moves the Button after a record of a hand, a fold, or a skip (M3-03-R2).
+ * Moves the Button after a record of a hand or a fold (M3-03-R2).
  * The SB and the BB of the next hand become the seats of the last hand.
  * @param {object} table - the table
  * @returns {object} the new table; the same table if the next hand is not known
@@ -246,7 +246,7 @@ export function advanceHand(table) {
 }
 
 /**
- * Moves the Button back: the undo of a one-tap record (M4-04-R7).
+ * Moves the Button back: the undo of a fold (M4-04-R7).
  * @param {object} table - the table
  * @returns {object} the new table; the same table if no record moved the Button
  */

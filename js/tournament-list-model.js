@@ -9,7 +9,7 @@
  * P02-tournament-list-v2-1 and -2. All functions are pure.
  */
 import {
-  currencyHeaderText, endedRowDetailText, endQuestionText, handsRecordedText, inProgressDetailText, LIST_TEXT,
+  currencyHeaderText, endedRowDetailText, endQuestionText, handCountText, inProgressDetailText, LIST_TEXT,
   moneyText, netText, notCountedText, percentText, periodText, roiText,
 } from './part1-labels.js';
 import { PERIOD_OPTION, tournamentListViewOf } from './part1-views.js';
@@ -17,7 +17,7 @@ import { formatBlinds } from './status-bar.js';
 import { buildSummary } from './summary.js';
 import { CLOCK_STATUS } from './tournament-status.js';
 import {
-  allTournaments, buyInTotalOf, endedTournaments, handsRecordedOf, isInProgress, netResultOf,
+  allTournaments, buyInTotalOf, endedTournaments, handCountOf, isInProgress, netResultOf,
 } from './tournaments.js';
 
 /**
@@ -49,7 +49,7 @@ function buildInProgressCard(tournament) {
     label: LIST_TEXT.IN_PROGRESS,
     name: tournament.name,
     detail: inProgressDetailText(tournament.game, isSynced ? tournament.level : null, isSynced ? formatBlinds(tournament.blinds) : null),
-    hands: handsRecordedText(handsRecordedOf(tournament)),
+    hands: handCountText(handCountOf(tournament)),
     continueText: LIST_TEXT.CONTINUE,
   };
 }

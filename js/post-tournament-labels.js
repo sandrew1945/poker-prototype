@@ -26,7 +26,7 @@ export const POST_TEXT = Object.freeze({
   NO_CHIP_SNAPSHOT: 'No chip snapshot',
   RECORD_COVERAGE: 'Record coverage',
   INFORMATION_COMPLETENESS: 'Information completeness',
-  NO_HAND_WITH_CONTENT: 'No hand with content',
+  NO_RECORDED_HAND: 'No recorded hand',
   UNEXPLAINED: 'Unexplained difference',
   MILESTONES: 'Milestones',
   REGISTRATION_CLOSED: 'Registration closed',
@@ -39,7 +39,6 @@ export const POST_TEXT = Object.freeze({
   KEY_HANDS: 'Key hands',
   NO_KEY_HANDS: 'No key hands',
   ALL_IN: 'All-in',
-  IMPORTANT: 'Important',
   DRAFT: 'Draft',
   NET_UNKNOWN: 'Net result unknown',
   AI_SUMMARY: 'AI summary',
@@ -59,7 +58,7 @@ export const POST_TEXT = Object.freeze({
   REVIEW_NOT_MADE: 'Review not made',
   REVIEW_FAILED: 'The review failed. Your data did not change.',
   NO_HANDS_TO_ANALYZE: 'No hands to analyze',
-  ONLY_FOLDS_AND_SKIPS: 'This tournament has only one-tap folds and skips.',
+  ONLY_NOT_RECORDED: 'This tournament has only hands that are not recorded.',
   /** Prototype: a past sample tournament has no records (README, "Sample data of P01, P02, and P03"). */
   NO_RECORDS: 'This tournament has no records.',
   SUMMARY_NEEDS_HAND: 'The summary needs a hand with hole cards or actions.',
@@ -78,7 +77,7 @@ export const POST_TEXT = Object.freeze({
   CARD_TITLE: 'Result card',
   LEVELS: 'Levels',
   HANDS_RECORDED: 'Hands recorded',
-  WITH_CONTENT: 'With content',
+  ALL_HANDS: 'All hands',
   COVERAGE: 'Coverage',
   CHIP_TREND: 'Chip trend',
   START: 'Start',
@@ -149,30 +148,30 @@ export function percentText(percent) {
 }
 
 /**
- * The counts below the record coverage, for example "Recorded 87 · Skipped 15".
- * @param {{ recorded: number, skipped: number }} counts - the counts
+ * The counts below the record coverage, for example "Recorded 32 · Not recorded 55".
+ * @param {{ recorded: number, notRecorded: number }} counts - the counts
  * @returns {string} the text
  */
-export function recordedSkippedText(counts) {
-  return `Recorded ${counts.recorded}${SEPARATOR}Skipped ${counts.skipped}`;
+export function recordedText(counts) {
+  return `Recorded ${counts.recorded}${SEPARATOR}Not recorded ${counts.notRecorded}`;
 }
 
 /**
  * The counts below the information completeness, for example "No missing items 22 of 32".
- * @param {{ noMissingItems: number, hands: number }} counts - the counts
+ * @param {{ complete: number, recorded: number }} counts - the counts
  * @returns {string} the text
  */
 export function noMissingItemsText(counts) {
-  return counts.hands === 0 ? POST_TEXT.NO_HAND_WITH_CONTENT : `No missing items ${counts.noMissingItems} of ${counts.hands}`;
+  return counts.recorded === 0 ? POST_TEXT.NO_RECORDED_HAND : `No missing items ${counts.complete} of ${counts.recorded}`;
 }
 
 /**
- * The line of the kinds of records, for example "One-tap folds 55 · Hands 32 · To complete 10".
- * @param {{ oneTapFolds: number, hands: number, toComplete: number }} counts - the counts
+ * The line of all the hands and of the Drafts, for example "All 87 hands · To complete 10".
+ * @param {{ all: number, toComplete: number }} counts - the counts
  * @returns {string} the text
  */
-export function recordKindsText(counts) {
-  return [`One-tap folds ${counts.oneTapFolds}`, `Hands ${counts.hands}`, `To complete ${counts.toComplete}`].join(SEPARATOR);
+export function allHandsText(counts) {
+  return `All ${counts.all} hands${SEPARATOR}To complete ${counts.toComplete}`;
 }
 
 /**
@@ -272,15 +271,14 @@ export function changedHandsText(handNumbers) {
 }
 
 /**
- * The conditions of the AI summary (M6-04-R7), for example "102 records · 32 hands with content · 10 Drafts" and
+ * The conditions of the AI summary (M6-04-R7), for example "87 hands · 32 recorded · 10 Drafts" and
  * "12 chip snapshots · Registration closed 16:00 · ITM 21:10".
  * @param {object} facts - the facts of tournament-facts.js
  * @returns {string[]} the two lines
  */
 export function summaryConditionLines(facts) {
   const { counts, milestones } = facts;
-  const records = counts.recorded + counts.skipped;
-  const first = [`${records} records`, `${counts.hands} hands with content`, `${counts.toComplete} Drafts`].join(SEPARATOR);
+  const first = [`${counts.all} hands`, `${counts.recorded} recorded`, `${counts.toComplete} Drafts`].join(SEPARATOR);
   const second = [snapshotCountText(facts.snapshots.length)];
   if (milestones.registration) {
     second.push(`${POST_TEXT.REGISTRATION_CLOSED} ${milestones.registration.time}`);
@@ -292,13 +290,12 @@ export function summaryConditionLines(facts) {
 }
 
 /**
- * The line of the conditions of the message (M6-07-R7), for example "Based on 102 records and 12 chip snapshots.".
+ * The line of the conditions of the message (M6-07-R7), for example "Based on 32 recorded hands and 12 chip snapshots.".
  * @param {object} facts - the facts of tournament-facts.js
  * @returns {string} the text
  */
 export function messageBasisText(facts) {
-  const records = facts.counts.recorded + facts.counts.skipped;
-  return `Based on ${records} records and ${snapshotCountText(facts.snapshots.length)}.`;
+  return `Based on ${facts.counts.recorded} recorded hands and ${snapshotCountText(facts.snapshots.length)}.`;
 }
 
 /**

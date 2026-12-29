@@ -8,11 +8,11 @@ import {
 } from '../js/app-state.js';
 import { addSnapshot, reconcile } from '../js/chips.js';
 import { AI_RESULT, CONDITION_ID, NETWORK } from '../js/conditions.js';
-import { buildHandListModel, countStatistics } from '../js/hand-list-model.js';
+import { buildHandListModel } from '../js/hand-list-model.js';
 import { createRoute } from '../js/navigation.js';
 import { activeTournament, SITUATION_ID } from '../js/situations.js';
-import { buildStageData, createStage, STAGE_KIND, stageOptions } from '../js/stage-data.js';
-import { savedReviewsOf, stageFocus } from '../js/stage-review.js';
+import { buildStageData, createStage, STAGE_KIND, stageOptions, stageRecords } from '../js/stage-data.js';
+import { newDataOf, savedReviewsOf, stageFocus } from '../js/stage-review.js';
 import { buildSavedReviewModel, buildStageReviewModel, STAGE_AI_KIND, STAGE_SEGMENT } from '../js/stage-review-model.js';
 import {
   backToMainFromStage, closeStageSheet, completeFromStage, leaveStageReview, openKeyHand, openSavedReview, rateStage,
@@ -21,6 +21,7 @@ import {
 import { stageViewOf } from '../js/stage-view.js';
 import { findListedState } from '../js/state-list.js';
 import { clockTimeText } from '../js/structure.js';
+import { countHands, deleteRecord, savePastHand } from '../js/tournament.js';
 
 const NOW = new Date(2026, 10, 28, 17, 6, 0).getTime();
 
@@ -72,13 +73,13 @@ describe('T13: the data of the stage show at once, with no AI (M6-02-R1 to R6, R
     assert.equal(model.stageLine, '15:30 to now · L4–L6 · after the review of 15:30');
   });
 
-  test('the data agree with the draft P12-C', () => {
+  test('the data agree with the sample data of the draft P12-M (POKER-63)', () => {
     assert.deepEqual(rowsOf(model), {
       Blinds: 'L4 150/300/300 → L6 300/600/600',
-      'Next level': 'L7 400/800/800 · 24,000 = 30BB',
-      Records: 'Recorded 12 · Skipped 2 · Coverage 86%',
-      Completeness: '50% · No missing items 3 of 6 · Drafts 3',
-      Unexplained: '−600 (−1.5BB) · 15:31 → 16:02',
+      'Next level': 'L7 400/800/800 · 24,400 = 31BB',
+      Records: 'Recorded 7 · Not recorded 2 · Coverage 78%',
+      Completeness: '71% · No missing items 5 of 7 · Drafts 2',
+      Unexplained: '+1,600 (+4BB) · 15:31 → 16:08',
       Players: '148 / 412 left · 54 paid · 94 to the money',
       'Avg stack': '31,200 · synced 15:58',
     });
@@ -86,11 +87,13 @@ describe('T13: the data of the stage show at once, with no AI (M6-02-R1 to R6, R
     assert.deepEqual(model.curve.points.map((point) => [point.chips, point.bigBlind]), [[18400, 300], [24000, 400]]);
   });
 
-  test('the key hands: "Important" or all-in first, then the largest known net (M6-02-R6)', () => {
+  test('the key hands: the gold star or all-in first, then the largest known net (M6-02-R6)', () => {
     assert.deepEqual(model.keyHands.rows.map((row) => [row.numberText, row.line, row.reason]), [
-      ['#22', 'QQ · L5 · MP2', 'Important · All-in'],
+      ['#26', 'AKo · L5 · SB', 'Key hand'],
+      ['#22', 'QQ · L5 · MP2', 'All-in'],
+      ['#20', 'A? · L5 · HJ', 'Key hand'],
       ['#19', 'A♠K♦ · L5 · CO', '+6,200 (+15.5BB)'],
-      ['#21', 'AQs · L5 · LJ', '−1,000 (−2.5BB)'],
+      ['#23', 'KJs · L5 · MP1', '−1,200 (−3BB)'],
     ]);
   });
 
@@ -99,7 +102,7 @@ describe('T13: the data of the stage show at once, with no AI (M6-02-R1 to R6, R
       STAGE_AI_KIND.NOT_MADE, 'Not made yet. The App makes them when you ask.', 'Generate review',
     ]);
     assert.equal(onStageReview().data.tournament.stageRequest, null);
-    assert.deepEqual(model.recordKeys, { recordChipsText: 'Record chips', completeText: 'Complete · 3' });
+    assert.deepEqual(model.recordKeys, { recordChipsText: 'Record chips', completeText: 'Complete · 2' });
     assert.deepEqual(model.earlierReviews.rows.map((row) => row.text), ['15:30 · L1–L3']);
     assert.equal(model.backToMain.isAccent, false);
   });
@@ -107,7 +110,7 @@ describe('T13: the data of the stage show at once, with no AI (M6-02-R1 to R6, R
   test('the data agree with P09 and P10 (M6-02-R5, A2): the full tournament and the intervals', () => {
     const tournament = onStageReview().data.tournament;
     const full = buildStageData(tournament, stageFocus(tournament, { kind: STAGE_KIND.TOURNAMENT_SO_FAR, levelId: null }).stage);
-    assert.deepEqual(full.counts, countStatistics(tournament.records));
+    assert.deepEqual(full.counts, countHands(tournament.records));
     assert.equal(`${full.coverage}%`, buildHandListModel(tournament, null).statistics.coverage);
     assert.deepEqual(full.intervals.map((interval) => interval.unexplained), reconcile(tournament).map((interval) => interval.unexplained));
   });
@@ -124,20 +127,20 @@ describe('T13: "Generate review", the wait, and the result (M6-02-R7, R8, R12, R
       'Generating summary and advice…',
       ['The data above do not need the network.', 'You can record chips or complete hands now.'],
     ]);
-    assert.equal(rowsOf(model).Records, 'Recorded 12 · Skipped 2 · Coverage 86%');
+    assert.equal(rowsOf(model).Records, 'Recorded 7 · Not recorded 2 · Coverage 78%');
   });
 
-  test('after the wait, the summary and the advice of the draft P12-B show', () => {
+  test('after the wait, the summary and the advice of the sample show', () => {
     const { ai } = modelOf(shown);
     assert.equal(ai.head, 'Since last review · 15:30 to now · L4–L6');
     assert.equal(ai.summary.length, 4);
-    assert.match(ai.summary[0], /^Chips went from 18,400 \(61BB\) to 24,000 \(60BB\)\./);
-    assert.deepEqual(ai.nextLevel, { isUnknown: false, text: 'Next level L7 400/800/800', detail: '24,000 = 30BB' });
+    assert.match(ai.summary[0], /^Chips went from 18,400 \(61BB\) to 24,400 \(41BB\)\./);
+    assert.deepEqual(ai.nextLevel, { isUnknown: false, text: 'Next level L7 400/800/800', detail: '24,400 = 31BB' });
     assert.deepEqual(ai.advice.map((item) => item.basis), [
-      'Basis: #21 (fold to a re-raise) · 24,000 = 30BB at L7',
+      'Basis: #21 and #23 (folds to a re-raise) · 24,400 = 31BB at L7',
       'Basis: L7 400/800/800 · #19 (open from CO)',
     ]);
-    assert.deepEqual(ai.conditions, ['14 records · 6 hands with content · 3 Drafts', '2 chip snapshots · 148 players left (synced 15:58)']);
+    assert.deepEqual(ai.conditions, ['9 hands · 7 recorded · 2 Drafts', '2 chip snapshots · 148 players left (synced 15:58)']);
     assert.equal(ai.limits[0], 'Hands with no record are not in the analysis.');
     assert.equal(ai.generatedText, `Generated ${clockTimeText(NOW + AI_WAIT_MS)}`);
     assert.doesNotMatch(JSON.stringify(ai), /GTO|ICM|Solver|VPIP|PFR/);
@@ -201,25 +204,28 @@ describe('the stages of P12 (M6-02-R2, R18; P12-D, P12-E, P12-F)', () => {
     ]);
     const tournament = openListedState(findListedState('P12-E')).data.tournament;
     const focus = stageFocus(tournament, { kind: STAGE_KIND.SINCE_LAST_REVIEW, levelId: null });
-    assert.deepEqual([focus.stage.from, focus.reviewTime], ['17:06', '17:06']);
+    assert.deepEqual([focus.stage.from, focus.reviewTime], ['16:17', '16:17']);
   });
 
-  test('the stage L4 has only one-tap folds and skips: no AI part and no "Generate review" (P12-F, M6-02-A7)', () => {
+  test('the stage L4 has no hands: no AI part and no "Generate review" (P12-F, M6-02-A7)', () => {
     const level = tapAt(onStageReview(), NOW, (current) => selectStage(current, { kind: STAGE_KIND.LEVEL, levelId: 'L4' }));
     const model = modelOf(level);
     assert.equal(model.segments[2].text, 'L4');
     assert.equal(model.stageLine, '15:30–16:00 · L4');
     assert.deepEqual(rowsOf(model), {
       Blinds: 'L4 150/300/300',
-      'Next level': 'L7 400/800/800 · 24,000 = 30BB',
-      Records: 'Recorded 4 · Skipped 1 · Coverage 80%',
-      Completeness: '— · No hands with content · Drafts 0',
+      'Next level': 'L7 400/800/800 · 24,400 = 31BB',
+      Records: 'Recorded 0 · Not recorded 0 · Coverage —',
+      Completeness: '— · No recorded hands · Drafts 0',
       Unexplained: '— · needs two chip snapshots',
       Players: '148 / 412 left · 54 paid · 94 to the money',
       'Avg stack': '31,200 · synced 15:58',
     });
     assert.equal(model.keyHands.rows.length, 0);
-    assert.deepEqual([model.ai.title, model.ai.action], ['No hands to analyze', null]);
+    assert.deepEqual([model.ai.title, model.ai.lines[0], model.ai.action], ['No hands to analyze', 'This stage has no hands.', null]);
+    const first = selectStage(onStageReview(), { kind: STAGE_KIND.LEVEL, levelId: 'L1' });
+    assert.equal(rowsOf(modelOf(first)).Records, 'Recorded 0 · Not recorded 3 · Coverage 0%');
+    assert.equal(modelOf(first).ai.lines[0], 'This stage has only hands that are not recorded.');
   });
 
   test('a node with a time that is not known gives no option (M6-02-R18, A14)', () => {
@@ -240,14 +246,14 @@ describe('the states of a request on P12 (M6-02-R14, R19)', () => {
     assert.equal(offline.ai.text, 'Not made yet. The App makes them when you ask.');
     assert.deepEqual(offline.ai.network, { title: 'Needs network', text: 'The data above do not need the network.' });
     assert.deepEqual(offline.ai.action, { control: 'generate', text: 'Generate review' });
-    assert.equal(rowsOf(offline).Records, 'Recorded 12 · Skipped 2 · Coverage 86%');
+    assert.equal(rowsOf(offline).Records, 'Recorded 7 · Not recorded 2 · Coverage 78%');
   });
 
   test('with no network, "Generate review" keeps the request; the summary comes when the network is back (P12-G, A4)', () => {
     const offline = setCondition(onStageReview(), CONDITION_ID.NETWORK, NETWORK.OFF);
     const kept = tickAppState(generate(offline), NOW + 60_000);
     assert.equal(modelOf(kept).ai.title, 'Needs network');
-    assert.equal(rowsOf(modelOf(kept)).Records, 'Recorded 12 · Skipped 2 · Coverage 86%');
+    assert.equal(rowsOf(modelOf(kept)).Records, 'Recorded 7 · Not recorded 2 · Coverage 78%');
     const online = tickAppState(setCondition(kept, CONDITION_ID.NETWORK, NETWORK.ON), NOW + 61_000);
     assert.equal(modelOf(online).ai.kind, STAGE_AI_KIND.PROGRESS);
     assert.equal(modelOf(tickAppState(online, NOW + 61_000 + AI_WAIT_MS)).ai.kind, STAGE_AI_KIND.RESULT);
@@ -274,12 +280,31 @@ describe('saved reviews, new data, and the earlier reviews (M6-02-R12, R15; P12-
     const listed = openListedState(findListedState('P12-J'));
     const model = modelOf(listed);
     assert.deepEqual(model.newDataBar, { title: 'New data', text: '1 new record · 1 new chip snapshot', actionText: 'Regenerate' });
-    assert.equal(model.ai.head, 'Since last review · 15:30–17:06 · L4–L6');
-    assert.equal(model.ai.generatedText, 'Generated 17:06');
+    assert.equal(model.ai.head, 'Since last review · 15:30–16:17 · L4–L5');
+    assert.equal(model.ai.generatedText, 'Generated 16:17');
     const regenerated = afterWait(generate(listed));
     assert.equal(savedReviewsOf(regenerated.data.tournament).length, 3);
     assert.equal(modelOf(regenerated).newDataBar, null);
-    assert.deepEqual(modelOf(regenerated).earlierReviews.rows.map((row) => row.text), ['17:06 · L4–L6', '15:30 · L1–L3']);
+    assert.deepEqual(modelOf(regenerated).earlierReviews.rows.map((row) => row.text), ['16:17 · L4–L5', '15:30 · L1–L3']);
+  });
+
+  test('a saved review shows the hand numbers of now (M4-10-R19): an insert after #12 moves #19 to #20', () => {
+    const listed = openListedState(findListedState('P12-B'));
+    assert.match(modelOf(listed).ai.summary[1], /^#19: top pair/);
+    const past = { text: '72o f', tags: [], afterRecordId: 12, isDraft: false, time: '16:20' };
+    const inserted = { ...listed, data: { ...listed.data, tournament: savePastHand(listed.data.tournament, past) } };
+    assert.match(modelOf(inserted).ai.summary[1], /^#20: top pair/);
+    assert.equal(modelOf(inserted).ai.advice[0].basis, 'Basis: #22 and #24 (folds to a re-raise) · 24,400 = 41BB');
+    assert.equal(modelOf(inserted).newDataBar.text, '1 new record');
+  });
+
+  test('a delete of a hand is not a new hand, and a stage keeps its other hands', () => {
+    const { tournament } = openListedState(findListedState('P12-B')).data;
+    const deleted = deleteRecord(tournament, 18);
+    const focus = stageFocus(deleted, { kind: STAGE_KIND.SINCE_LAST_REVIEW, levelId: null });
+    assert.equal(newDataOf(deleted, focus.shownReview).hasNewData, false);
+    // The stage starts after the deleted hand #18: it still has the hands #19 to #27.
+    assert.deepEqual(stageRecords(deleted, focus.stage).map((record) => record.id), [19, 20, 21, 22, 23, 24, 25, 26, 27]);
   });
 
   test('"View" opens an earlier review that the player cannot change (P12-K); the back control goes back', () => {
@@ -290,9 +315,9 @@ describe('saved reviews, new data, and the earlier reviews (M6-02-R12, R15; P12-
     assert.deepEqual(rowsOf(model), {
       Blinds: 'L1 50/100/100 → L3 100/200/200',
       Chips: '20,000 (200BB) → 21,500 (143BB)',
-      Records: 'Recorded 11 · Skipped 2 · Coverage 85%',
+      Records: 'Recorded 2 · Not recorded 16 · Coverage 11%',
     });
-    assert.deepEqual(model.ai.nextLevel, { isUnknown: false, text: 'Next level L4 150/300/300', detail: '21,500 = 72BB' });
+    assert.deepEqual(model.ai.nextLevel, { isUnknown: false, text: 'Next level L4 150/300/300', detail: '21,700 = 72BB' });
     assert.equal(model.ai.rating, RATING.USEFUL);
     assert.equal(pageOf(tapAt(opened, NOW, (current, time) => leaveStageReview(current, time))), 'P12');
   });
@@ -354,14 +379,6 @@ describe('the chip curve of a stage: a snapshot after the last Level of the stag
     const [, , x] = points.at(-1);
     assert.ok(x >= 6 / 7 && x < 1, `x is ${x}`);
     assert.ok(points.slice(0, -1).every((point) => point[2] < 6 / 7));
-  });
-
-  test('P12-J: the new snapshot of 17:10 (L7) is a point in the column "Break", not on the point of 16:02', () => {
-    const { columns, points } = curveOf(modelOf(openListedState(findListedState('P12-J'))).curve);
-    assert.deepEqual(columns, ['L4', 'L5', 'L6', 'Break']);
-    assert.deepEqual(points.map(([chips, bigBlind]) => [chips, bigBlind]), [[18400, 300], [24000, 400], [24000, 800]]);
-    assert.equal(points[2][2], Number(((3 + 10 / 15) / 4).toFixed(4)));
-    assert.ok(points[2][2] > points[1][2]);
   });
 
   test('a stage with no column "Break" gets the column of the later Level, after the last Level column', () => {

@@ -16,11 +16,12 @@
 import { reconcile, snapshotBigBlind } from './chips.js';
 import { isObject } from './data-utils.js';
 import { recordSignature } from './hand-review.js';
-import { countStatistics, percentOf } from './hand-list-model.js';
+import { percentOf } from './hand-list-model.js';
 import { milestonesOf } from './milestones.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { keyHandsOf } from './stage-data.js';
 import { findLevel, hasLevel, levelAtTime, levelNumberOf, minutesOf } from './structure.js';
+import { countHands } from './tournament.js';
 
 const MINUTES_PER_DAY = 24 * 60;
 
@@ -50,13 +51,13 @@ export function isSampleEndedTournament(tournament) {
  */
 export function buildTournamentFacts(tournament) {
   const records = recordsOf(tournament);
-  const counts = countStatistics(records);
+  const counts = countHands(records);
   const snapshots = snapshotsWithBigBlind(tournament);
   const milestones = knownMilestones(tournament);
   return {
     counts,
-    coverage: percentOf(counts.recorded, counts.recorded + counts.skipped),
-    completeness: percentOf(counts.noMissingItems, counts.hands),
+    coverage: percentOf(counts.recorded, counts.all),
+    completeness: percentOf(counts.complete, counts.recorded),
     startTime: tournament.startTime ?? null,
     endTime: tournament.endTime ?? null,
     durationMinutes: durationMinutesOf(tournament),
@@ -65,24 +66,25 @@ export function buildTournamentFacts(tournament) {
     milestones,
     clockSync: clockSyncOf(tournament),
     entries: firstKnown(tournament.entries, clockStatsOf(tournament)?.entries),
-    keyHands: keyHandsOf(records),
+    keyHands: keyHandsOf(tournament, records),
     unexplained: unexplainedOf(tournament, snapshots),
     chipTrend: chipTrendOf(tournament, snapshots),
     importantStages: importantStagesOf(milestones, snapshots),
-    hasContent: counts.hands > 0,
+    hasContent: counts.recorded > 0,
     hasSnapshot: snapshots.length > 0,
   };
 }
 
 /**
  * The basis of an AI result of a tournament: the signature of each record, the chip snapshots, and the result. A
- * different basis means that the records changed after the result (M6-04-R10, M6-05-R6, M6-07-R10).
+ * different basis means that the records changed after the result (M6-04-R10, M6-05-R6, M6-07-R10). The basis uses the
+ * internal numbers: a new display number alone is not a change.
  * @param {object} tournament - the tournament
  * @returns {{ records: [number, string][], snapshots: string, result: string | null }} the basis
  */
 export function tournamentBasis(tournament) {
   return {
-    records: recordsOf(tournament).map((record) => [record.handNumber, `${record.kind}|${recordSignature(record)}`]),
+    records: recordsOf(tournament).map((record) => [record.id, `${record.kind}|${recordSignature(record)}`]),
     snapshots: JSON.stringify(snapshotsOf(tournament).map((snapshot) => [snapshot.time, snapshot.levelId ?? null, snapshot.chips])),
     result: tournament.result ?? null,
   };
@@ -93,15 +95,16 @@ export function tournamentBasis(tournament) {
  * @param {object} basis - the basis of the result (tournamentBasis)
  * @param {object} tournament - the tournament now
  * @returns {{ isChanged: boolean, handNumbers: number[] }} true if a record, a snapshot, or the result changed, and
- *   the numbers of the records that changed, came, or went, in their order
+ *   the display numbers of the records that changed or came, in their order (a deleted record has no number)
  */
 export function compareBasis(basis, tournament) {
   const now = tournamentBasis(tournament);
   const before = new Map(basis.records);
-  const after = new Map(now.records);
-  const numbers = new Set([...before.keys(), ...after.keys()]);
-  const handNumbers = [...numbers].filter((number) => before.get(number) !== after.get(number)).sort((first, second) => first - second);
-  const isChanged = handNumbers.length > 0 || basis.snapshots !== now.snapshots || basis.result !== now.result;
+  const keptIds = new Set(now.records.map(([recordId]) => recordId));
+  const changedIds = new Set(now.records.filter(([recordId, signature]) => before.get(recordId) !== signature).map(([recordId]) => recordId));
+  const hasDeletedRecord = basis.records.some(([recordId]) => !keptIds.has(recordId));
+  const handNumbers = recordsOf(tournament).filter((record) => changedIds.has(record.id)).map((record) => record.handNumber);
+  const isChanged = hasDeletedRecord || changedIds.size > 0 || basis.snapshots !== now.snapshots || basis.result !== now.result;
   return { isChanged, handNumbers };
 }
 

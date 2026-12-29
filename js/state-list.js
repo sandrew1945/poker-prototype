@@ -45,10 +45,12 @@ import { AUTOMATIC_CHANGE_STATE, CLOCK_PAGE_STATES, STRUCTURE_ENDED_CHANGES } fr
 import { HAND_DETAIL_STATES } from './state-list-hand-detail.js';
 import { HAND_LIST_AND_CHIPS_STATES } from './state-list-hands-chips.js';
 import { POST_TOURNAMENT_STATES } from './state-list-post.js';
+import { DRAFT_26_CHANGES, SAMPLE_TIME_NOW, tournamentChange, tournamentWithHand28 } from './state-list-records.js';
 import { SHARE_STATES } from './state-list-share.js';
 import { SOCIAL_STATES } from './state-list-social.js';
 import { SEAT_4_BUST_CHANGES, TABLE_PAGE_STATES, TEN_SEATS_CHANGES } from './state-list-table.js';
 import { TOURNAMENT_PAGE_STATES } from './state-list-tournaments.js';
+import { TAG_ID } from './tags.js';
 import { RECORD_KIND } from './tournament.js';
 
 /** The kinds of the input of a listed state of P07. */
@@ -60,8 +62,6 @@ const GROUP_TITLES = Object.freeze({ SB: 'Status bar', SF: 'M8-01 Save failed (n
 const P06 = createRoute('P06');
 const P07 = createRoute('P07');
 
-/** The time of the input of hand 28 in the drafts of Part 2. */
-const HAND_28_TIME = '16:17';
 const L5_BLINDS = Object.freeze({ smallBlind: 200, bigBlind: 400, ante: 400 });
 /**
  * After "Next level" at L5 · 12:34: L6 with its full duration and the undo bar (SB-7). In the state list,
@@ -89,41 +89,13 @@ const UNDO_LEVEL_CHANGES = Object.freeze([
     },
   },
 ]);
-/** The result strip of the one-tap fold of hand 27 (draft P06-A). */
-const FOLD_27_RESULT = Object.freeze({ handNumber: 27, kind: RECORD_KIND.FOLD, text: '', canUndo: true, isUpdate: false });
+/** The result strip of the fold of hand 27 with no input (draft P06-A). */
+const FOLD_27_RESULT = Object.freeze({ recordId: 27, kind: RECORD_KIND.FOLD, text: '', canUndo: true, isUpdate: false });
 /** The text of hand 28 that waits for the parse in P06-F (draft P06-live-main-v2-4 of the card POKER-49). */
 const P06_F_HAND_28_TEXT = 'KQs r1k BB c';
 
-/**
- * The record of hand 28 at 16:17 in L5, at CO, with 24,000 chips (drafts P06-B and P06-F).
- * @param {{ text: string, isDraft: boolean }} hand - the text, and true for a Draft
- * @returns {object} the record
- */
-function hand28Record({ text, isDraft }) {
-  return {
-    handNumber: 28,
-    kind: RECORD_KIND.HAND,
-    text,
-    isImportant: false,
-    isDraft,
-    isPositionToCalibrate: false,
-    isToParse: !isDraft,
-    context: { time: HAND_28_TIME, level: 'L5', blinds: L5_BLINDS, heroPosition: 'CO', isPositionToCalibrate: false, chips: 24000 },
-  };
-}
-
-/** Hand 28 after the records #1 to #27: the Button moved, so the next hand is 29 and Hero is in HJ. */
-function afterHand28(record, counts) {
-  return [
-    { path: 'tournament.records.27', value: record },
-    { path: 'tournament.nextHandNumber', value: 29 },
-    { path: 'tournament.heroPosition', value: 'HJ' },
-    { path: 'tournament.counts', value: counts },
-  ];
-}
-
 function newDraft(text, details = {}) {
-  return { kind: LISTED_DRAFT_KIND.NEW, time: HAND_28_TIME, text, ...details };
+  return { kind: LISTED_DRAFT_KIND.NEW, time: SAMPLE_TIME_NOW, text, ...details };
 }
 
 function statusBarState(stateId, name, situationId, changes = []) {
@@ -153,7 +125,7 @@ export const STATE_LIST = deepFreeze([
   statusBarState('SB-8', 'Structure ended', SITUATION_ID.IN_PROGRESS, STRUCTURE_ENDED_CHANGES),
   AUTOMATIC_CHANGE_STATE,
 
-  p06State('P06-A', 'Usual state, after a one-tap fold', {
+  p06State('P06-A', 'Usual state, after a fold with no input', {
     changes: [{ path: 'tournament.lastResult', value: FOLD_27_RESULT }],
   }),
   p06State('P06-E', 'Card keys after "+ Add cards"', {
@@ -161,13 +133,12 @@ export const STATE_LIST = deepFreeze([
       { path: 'tournament.records.26.text', value: '72o f' },
       { path: 'tournament.records.26.holeCards', value: '72o' },
       { path: 'tournament.lastResult', value: { ...FOLD_27_RESULT, text: '72o f' } },
-      { path: 'tournament.cardKeysHandNumber', value: 27 },
+      { path: 'tournament.cardKeysRecordId', value: 27 },
     ],
   }),
   p06State('P06-B', 'Continue bar and calibration bar', {
     changes: [
-      ...afterHand28(hand28Record({ text: 'AKo r2.5bb', isDraft: true }), { recorded: 24, skipped: 4, pending: 4 }),
-      { path: 'tournament.continuationHandNumber', value: 28 },
+      tournamentChange(tournamentWithHand28({ text: 'AKo r2.5bb', isDraft: true })),
       { path: 'tournament.table.isPositionToCalibrate', value: true },
     ],
   }),
@@ -175,24 +146,19 @@ export const STATE_LIST = deepFreeze([
   p06State('P06-D', 'Before the start', { situationId: SITUATION_ID.BEFORE_START }),
   p06State('P06-F', 'No network, after a save', {
     conditions: { network: 'off' },
-    changes: [
-      ...afterHand28(hand28Record({ text: P06_F_HAND_28_TEXT, isDraft: false }), { recorded: 24, skipped: 4, pending: 3 }),
-      {
-        path: 'tournament.lastResult',
-        value: { handNumber: 28, kind: RECORD_KIND.HAND, text: P06_F_HAND_28_TEXT, canUndo: false, isUpdate: false },
-      },
-    ],
+    changes: [tournamentChange(tournamentWithHand28({ text: P06_F_HAND_28_TEXT, isDraft: false }))],
   }),
   p06State('P06-G', 'Undo bar after "Next level"', { changes: UNDO_LEVEL_CHANGES }),
   p06State('P06-H', 'Structure ended', { changes: STRUCTURE_ENDED_CHANGES }),
 
   p07State('P07-A', 'Opened: full keyboard, "Save" not available', newDraft('')),
-  p07State('P07-B', 'During the input: BB to chips', newDraft('AKo r2.5bb', { isImportant: true })),
-  p07State('P07-C', 'Completion of a Draft that has text', {
-    kind: LISTED_DRAFT_KIND.RECORD,
-    handNumber: 26,
-    text: 'AKo r2.5bb BB c / K72 x BB b1200 f',
-  }),
+  p07State('P07-B', 'During the input: BB to chips', newDraft('AKo r2.5bb', { tags: [TAG_ID.KEY_HAND] })),
+  p07State(
+    'P07-C',
+    'Completion of a Draft that has text',
+    { kind: LISTED_DRAFT_KIND.RECORD, recordId: 26, text: 'AKo r2.5bb BB c / K72 x BB b1200 f' },
+    { changes: DRAFT_26_CHANGES },
+  ),
   p07State('P07-D', 'System keyboard', newDraft('AKo r2.5bb BB c villain is tight', { usesSystemKeyboard: true })),
   p07State('P07-G', 'Total bet and added amount', newDraft('AKo b4000 BB r+8000')),
   p07State('P07-H', 'BB not known', newDraft('AKo b4000'), {
@@ -201,10 +167,10 @@ export const STATE_LIST = deepFreeze([
   // The number of players comes from the table: seat 4 is empty (8 players), or the table has 10 seats (P07-E, P07-F).
   p07State('P07-E', 'Position keys for 8 players', newDraft('KQs r2.5bb MP c'), { changes: SEAT_4_BUST_CHANGES }),
   p07State('P07-F', 'Position keys for 10 players', newDraft('QQ r1k MP3 c'), { changes: TEN_SEATS_CHANGES }),
-  p07State('P07-I', 'Past hand', { kind: LISTED_DRAFT_KIND.PAST_HAND, time: HAND_28_TIME, text: 'QQ r1k BTN c' }),
+  p07State('P07-I', 'Past hand', { kind: LISTED_DRAFT_KIND.PAST_HAND, time: SAMPLE_TIME_NOW, text: 'QQ r1k BTN c' }),
   p07State('P07-J', 'Past hand: selection of the record before it', {
     kind: LISTED_DRAFT_KIND.PAST_HAND,
-    time: HAND_28_TIME,
+    time: SAMPLE_TIME_NOW,
     text: 'QQ r1k BTN c',
     isPickerOpen: true,
   }),

@@ -141,7 +141,7 @@ describe('calibration (M3-04)', () => {
 
 describe('table events (M3-02)', () => {
   const table = withSetupSeats(setUpTable({ heroSeat: 5, buttonSeat: 6, emptySeats: [7] }));
-  const event = (kind, seat) => ({ kind, seat, time: '15:00', beforeHandNumber: 20 });
+  const event = (kind, seat) => ({ kind, seat, time: '15:00', beforeRecordId: 20 });
 
   test('an event changes the seat, and the rotation follows', () => {
     const { table: changed, lastEvent } = addTableEvent(table, event(TABLE_EVENT_KIND.BUST, 2));
@@ -172,8 +172,8 @@ describe('table events (M3-02)', () => {
 
   test('an edit changes the time and the hand number of an event, not the seats (P05-G)', () => {
     const { table: changed, lastEvent } = addTableEvent(table, event(TABLE_EVENT_KIND.SIT_OUT, 2));
-    const edited = editTableEvent(changed, lastEvent.id, { time: '14:58', beforeHandNumber: 19 });
-    assert.deepEqual([findTableEvent(edited, lastEvent.id).time, findTableEvent(edited, lastEvent.id).beforeHandNumber], ['14:58', 19]);
+    const edited = editTableEvent(changed, lastEvent.id, { time: '14:58', beforeRecordId: 19 });
+    assert.deepEqual([findTableEvent(edited, lastEvent.id).time, findTableEvent(edited, lastEvent.id).beforeRecordId], ['14:58', 19]);
     assert.equal(seatStateOf(edited, 2), SEAT_STATE.SIT_OUT);
   });
 
@@ -204,12 +204,12 @@ describe('table events (M3-02)', () => {
 
   test('a move keeps the earlier table and its events in the tournament, with the time and the hand (M3-02-R7)', () => {
     const { table: withEvent } = addTableEvent(table, event(TABLE_EVENT_KIND.BUST, 2));
-    const first = keepEarlierTable({ table: withEvent }, { time: '16:00', beforeHandNumber: 30 });
-    assert.deepEqual(first.earlierTables, [{ time: '16:00', beforeHandNumber: 30, table: withEvent }]);
-    const second = keepEarlierTable({ ...first, table }, { time: '17:00', beforeHandNumber: 41 });
-    assert.deepEqual(second.earlierTables.map((earlier) => earlier.beforeHandNumber), [30, 41]);
+    const first = keepEarlierTable({ table: withEvent }, { time: '16:00', beforeRecordId: 30 });
+    assert.deepEqual(first.earlierTables, [{ time: '16:00', beforeRecordId: 30, table: withEvent }]);
+    const second = keepEarlierTable({ ...first, table }, { time: '17:00', beforeRecordId: 41 });
+    assert.deepEqual(second.earlierTables.map((earlier) => earlier.beforeRecordId), [30, 41]);
     const notSet = { table: createEmptyTable() };
-    assert.equal(keepEarlierTable(notSet, { time: '16:00', beforeHandNumber: 1 }), notSet);
+    assert.equal(keepEarlierTable(notSet, { time: '16:00', beforeRecordId: 1 }), notSet);
   });
 });
 

@@ -27,29 +27,29 @@ import { findRecord } from '../js/tournament.js';
 const NOW = new Date(2026, 10, 28, 16, 20, 0).getTime();
 
 /** A free session on P08 of a hand, from P09. */
-function onHandDetail(handNumber, situationId = SITUATION_ID.IN_PROGRESS) {
+function onHandDetail(recordId, situationId = SITUATION_ID.IN_PROGRESS) {
   const session = startFreeSession(situationId);
-  return navigateTo(navigateTo(session, createRoute('P09')), createRoute('P08', handNumber));
+  return navigateTo(navigateTo(session, createRoute('P09')), createRoute('P08', recordId));
 }
 
 function tapAt(state, nowMs, transition) {
   return transition(registerTap(state, nowMs), nowMs);
 }
 
-function openReview(state, handNumber, nowMs = NOW) {
-  return tapAt(state, nowMs, (current, time) => requestReview(current, handNumber, REVIEW_TARGET.AI_REVIEW, time));
+function openReview(state, recordId, nowMs = NOW) {
+  return tapAt(state, nowMs, (current, time) => requestReview(current, recordId, REVIEW_TARGET.AI_REVIEW, time));
 }
 
 function afterWait(state, startMs = NOW) {
   return tickAppState(state, startMs + AI_WAIT_MS);
 }
 
-function modelOf(state, handNumber) {
+function modelOf(state, recordId) {
   const tournament = state.data.tournament;
   return buildHandReviewModel({
-    record: findRecord(tournament, handNumber),
+    record: findRecord(tournament, recordId),
     tournament,
-    entry: handReviewOf(tournament, handNumber),
+    entry: handReviewOf(tournament, recordId),
     canOpenMainScreen: activeTournament(state.data) !== null,
   });
 }
@@ -59,10 +59,10 @@ function pageOf(state) {
   return route.param === null ? route.page : `${route.page}/${route.param}`;
 }
 
-function aiKeyOf(state, handNumber) {
+function aiKeyOf(state, recordId) {
   const tournament = state.data.tournament;
-  const record = findRecord(tournament, handNumber);
-  return buildHandDetailModel({ record, tournament, isNetworkOn: true, view: detailViewFor(state.handDetail, handNumber) }).buttons.aiReview;
+  const record = findRecord(tournament, recordId);
+  return buildHandDetailModel({ record, tournament, isNetworkOn: true, view: detailViewFor(state.handDetail, recordId) }).buttons.aiReview;
 }
 
 describe('T12: "AI review" on P08 opens P11 and starts the review (M6-01-R1, R9, R10)', () => {
@@ -151,8 +151,15 @@ function onHandDetailFrom(state) {
 }
 
 describe('the results of P11 for other hands (M6-01-R3, R4, R7, R8)', () => {
-  test('the Draft 26 has the review of the draft P11-I: the limits name the Draft and the unknown suits', () => {
-    const shown = afterWait(openReview(onHandDetail(26), 26));
+  test('hand 26 has the review of the draft P11-N', () => {
+    const model = modelOf(afterWait(openReview(onHandDetail(26), 26)), 26);
+    assert.equal(model.result.conclusion, 'A sound hand. You won it with one bet on the flop.');
+    assert.equal(model.summary.net, 'Net +1,200 (+3BB)');
+    assert.equal(model.result.conditions[0], 'L5 · 200/400/400 · SB · 9 players · Hero 23,200 (58BB)');
+  });
+
+  test('the earlier Draft 26 has the review of the draft P11-I: the limits name the Draft and the unknown suits', () => {
+    const shown = openListedState(findListedState('P11-I'));
     const model = modelOf(shown, 26);
     assert.deepEqual(model.summary.cards, ['A', 'K']);
     assert.equal(model.summary.cardKind, 'o');
@@ -171,13 +178,13 @@ describe('the results of P11 for other hands (M6-01-R3, R4, R7, R8)', () => {
     assert.deepEqual(result.limits, ['The review uses this hand only.']);
   });
 
-  test('a one-tap fold has no hole cards and no actions: "Not enough data" with "Complete" (P11-E, M6-01-A5)', () => {
+  test('a hand that is not recorded has no hole cards and no actions: "Not enough data" with "Complete" (P11-E, M6-01-A5)', () => {
     const opened = openReview(onHandDetail(27), 27);
     const model = modelOf(opened, 27);
     assert.equal(handReviewOf(opened.data.tournament, 27).request.status, AI_REQUEST_STATUS.NOT_ENOUGH_DATA);
     assert.deepEqual([model.status.title, model.status.action.text], ['Not enough data', 'Complete']);
     assert.deepEqual(model.summary.cards, ['?', '?']);
-    assert.equal(model.summary.line, 'Fold (cards unknown)');
+    assert.equal(model.summary.line, 'Fold - not recorded');
     assert.equal(model.backToMain.isAccent, false);
     assert.equal(pageOf(completeFromReview(opened, 27)), 'P07');
   });

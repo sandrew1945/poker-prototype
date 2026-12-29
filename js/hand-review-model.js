@@ -13,15 +13,15 @@
  */
 import { AI_REQUEST_STATUS } from './ai-request.js';
 import { AI_RESULT_TEXT, generatedText, timedOutText } from './ai-result-labels.js';
-import { netText, oneTapResultText } from './hand-detail-labels.js';
-import { resolveStandardRecord, standardRecordOf, STREET } from './hand-record.js';
+import { settlementOf, startChipsOf } from './chip-balance.js';
+import { netText } from './hand-detail-labels.js';
+import { STREET } from './hand-record.js';
 import { canReviewRecord, isRecordChanged, sampleHandReview } from './hand-review.js';
 import {
   HAND_REVIEW_TEXT, handReviewTitleText, handSummaryTitleText, reviewContextText,
 } from './hand-review-labels.js';
-import { contextParts } from './labels.js';
-import { knownNetOf } from './record-facts.js';
-import { RECORD_KIND } from './tournament.js';
+import { contextParts, recordDescription } from './labels.js';
+import { settledRecordOf } from './settled-record.js';
 
 /** The kinds of the part that shows the state of the request. */
 export const REVIEW_STATUS_KIND = Object.freeze({ PROGRESS: 'progress', NOTICE: 'notice' });
@@ -40,12 +40,11 @@ export function buildHandReviewModel({ record, tournament, entry, canOpenMainScr
   const isChanged = Boolean(result) && isRecordChanged(entry, record);
   const hasOtherMainAction = Boolean(status && status.action) || isChanged;
   return {
-    handNumber: record.handNumber,
     title: handReviewTitleText(record.handNumber),
     changedBar: isChanged
       ? { title: HAND_REVIEW_TEXT.RECORD_CHANGED, text: HAND_REVIEW_TEXT.EARLIER_RECORD, actionText: HAND_REVIEW_TEXT.REVIEW_AGAIN }
       : null,
-    summary: buildSummary(record),
+    summary: buildSummary(record, tournament),
     status,
     usedData: status && status.kind === REVIEW_STATUS_KIND.PROGRESS ? buildUsedData() : null,
     result,
@@ -58,12 +57,12 @@ export function buildHandReviewModel({ record, tournament, entry, canOpenMainScr
 
 /**
  * The summary of the hand (M6-01-R10): the hole cards, the number and the time, the context, the board, and
- * the net result. A one-tap record shows unknown cards and its result (P11-E). A Draft has the mark "Draft" (P11-I).
+ * the net result. A hand that is not recorded shows unknown cards and its status (P11-E). A Draft has the mark "Draft" (P11-I).
  */
-function buildSummary(record) {
-  const standard = standardRecordOf(record);
-  const resolved = standard ? resolveStandardRecord(standard, record) : null;
-  const [level, blinds, position, chips] = contextParts(record.context);
+function buildSummary(record, tournament) {
+  const settlement = settlementOf(tournament, record.id);
+  const resolved = settledRecordOf(record, settlement);
+  const [level, blinds, position, chips] = contextParts(record.context, startChipsOf(tournament, record.id));
   return {
     title: handSummaryTitleText(record.handNumber, record.context.time),
     context: [level, blinds, position, chips].join(' · '),
@@ -71,18 +70,17 @@ function buildSummary(record) {
     draftText: HAND_REVIEW_TEXT.DRAFT,
     cards: resolved ? resolved.heroCards.map((field) => field.card) : [UNKNOWN_CARD, UNKNOWN_CARD],
     cardKind: resolved ? resolved.heroCardKind : null,
-    ...summaryResult(record, resolved),
+    ...summaryResult(record, resolved, settlement),
   };
 }
 
-function summaryResult(record, resolved) {
+function summaryResult(record, resolved, settlement) {
   if (!resolved) {
-    const isOneTap = !record.text && record.kind !== RECORD_KIND.HAND;
-    return { boardLabel: null, board: [], line: isOneTap ? oneTapResultText(record.kind) : record.text, net: null };
+    return { boardLabel: null, board: [], line: recordDescription(record, settlement), net: null };
   }
   const board = resolved.streets.filter((street) => street.street !== STREET.PREFLOP && street.isKnown).flatMap((street) => street.board);
-  const known = knownNetOf(record);
-  const net = known ? netText(known.net, record.context.blinds ? record.context.blinds.bigBlind : null) : null;
+  const bigBlind = record.context.blinds ? record.context.blinds.bigBlind : null;
+  const net = settlement.net === null ? null : netText(settlement.net, bigBlind);
   if (board.length === 0) {
     return { boardLabel: null, board: [], line: net ? HAND_REVIEW_TEXT.BOARD_UNKNOWN : HAND_REVIEW_TEXT.BOARD_AND_RESULT_UNKNOWN, net };
   }
@@ -155,7 +153,7 @@ function buildResult(record, tournament, entry) {
     problemsTitle: HAND_REVIEW_TEXT.PROBLEMS,
     items: sample ? sample.items.map((item) => ({ ...item })) : [],
     conditionsTitle: AI_RESULT_TEXT.CONDITIONS,
-    conditions: sample ? [...sample.conditions] : [reviewContextText(contextParts(record.context), tournament.playerCount)],
+    conditions: sample ? [...sample.conditions] : [reviewContextText(contextParts(record.context, startChipsOf(tournament, record.id)), tournament.playerCount)],
     limitsTitle: AI_RESULT_TEXT.LIMITS,
     limits: sample ? [...sample.limits] : recordLimits(record),
     generatedText: generatedText(review.generatedAt),

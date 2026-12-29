@@ -101,11 +101,11 @@ export function openSavedStageReview(state, reviewId) {
 /**
  * A row of a key hand on P18 or P19: P08 of the hand (M6-04-R2, M6-05-R2).
  * @param {object} state - the state
- * @param {number} handNumber - the number of the hand
+ * @param {number} recordId - the internal number of the hand
  * @returns {object} the new state; the same state if P08 cannot show the hand
  */
-export function openPostKeyHand(state, handNumber) {
-  const route = createRoute(PAGE_ID.HAND_DETAIL, handNumber);
+export function openPostKeyHand(state, recordId) {
+  const route = createRoute(PAGE_ID.HAND_DETAIL, recordId);
   return isRouteAvailable(state, route) ? navigateTo(state, route) : state;
 }
 

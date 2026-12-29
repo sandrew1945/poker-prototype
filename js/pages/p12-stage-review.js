@@ -53,7 +53,7 @@ export const P12_PAGE = Object.freeze({
     onDataClick(section, 'segment', onTap(selectStageSegment));
     onDataClick(section, 'stageLevel', onTap((state, levelId) => selectStage(state, { kind: STAGE_KIND.LEVEL, levelId })));
     onDataClick(section, 'stageNode', onTap((state, kind) => selectStage(state, { kind, levelId: null })));
-    onDataClick(section, 'keyHand', onTap((state, handNumber) => openKeyHand(state, Number(handNumber))));
+    onDataClick(section, 'keyHand', onTap((state, recordId) => openKeyHand(state, Number(recordId))));
     onDataClick(section, 'review', onTap(openSavedReview));
     onDataClick(section, 'rating', onTap((state, rating, target) => rateStage(state, reviewIdOf(target), rating)));
     bindLayer(context, section);

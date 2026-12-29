@@ -16,6 +16,7 @@
  */
 import { AI_REQUEST_STATUS } from './ai-request.js';
 import { AI_RESULT_TEXT, generatedText, timedOutText } from './ai-result-labels.js';
+import { withHandNumbersOfNow } from './hand-numbers.js';
 import { buildStageData, holeCardsTextOf, STAGE_KIND, stageLevels, stageOptions, timedStageOf } from './stage-data.js';
 import {
   DEFAULT_STAGE_LIMITS, DEFAULT_STAGE_SELECTION, findSavedReview, hasEnoughStageData, newDataOf, savedReviewsOf,
@@ -114,7 +115,7 @@ export function buildSavedReviewModel({ tournament, reviewId, canOpenMainScreen 
       { label: STAGE_REVIEW_TEXT.RECORDS, value: recordsRowText(data.counts, data.coverage) },
     ],
     keyHands: null,
-    ai: { ...resultOf(review, { isCurrent: false }), head: null },
+    ai: { ...resultOf(tournament, review, { isCurrent: false }), head: null },
     recordKeys: null,
     earlierReviews: null,
     backToMain: { text: AI_RESULT_TEXT.BACK_TO_MAIN_SCREEN, isAccent: false, isEnabled: canOpenMainScreen },
@@ -195,7 +196,7 @@ function buildKeyHands(keyHands) {
       const { record } = hand;
       const bigBlind = record.context.blinds ? record.context.blinds.bigBlind : null;
       return {
-        handNumber: record.handNumber,
+        recordId: record.id,
         numberText: `#${record.handNumber}`,
         line: keyHandLineText(holeCardsTextOf(record), record.context),
         reason: keyHandReasonText(hand, bigBlind),
@@ -243,10 +244,11 @@ function buildAiPart({ tournament, focus, data, outcome, isNetworkOn }) {
     return notice(AI_RESULT_TEXT.REVIEW_FAILED, [STAGE_REVIEW_TEXT.COULD_NOT_MAKE], retryAction());
   }
   if (focus.shownReview && status !== AI_REQUEST_STATUS.NOT_ENOUGH_DATA) {
-    return resultOf(focus.shownReview, { isCurrent: true });
+    return resultOf(tournament, focus.shownReview, { isCurrent: true });
   }
   if (status === AI_REQUEST_STATUS.NOT_ENOUGH_DATA || !hasEnoughStageData(data, outcome)) {
-    const lines = [STAGE_REVIEW_TEXT.ONLY_FOLDS_AND_SKIPS, STAGE_REVIEW_TEXT.NO_SUMMARY_MADE];
+    const reason = data.counts.all === 0 ? STAGE_REVIEW_TEXT.NO_HANDS : STAGE_REVIEW_TEXT.ONLY_NOT_RECORDED;
+    const lines = [reason, STAGE_REVIEW_TEXT.NO_SUMMARY_MADE];
     return notice(STAGE_REVIEW_TEXT.NO_HANDS_TO_ANALYZE, lines, null);
   }
   return {
@@ -270,21 +272,22 @@ function retryAction() {
  * The result of a saved review (P12-B, P12-J, P12-K, P12-L): the AI summary, the advice with the next Level,
  * the conditions and the limits, the time, and the rating. A stage with no sample has a line of the prototype.
  */
-function resultOf(review, { isCurrent }) {
+function resultOf(tournament, review, { isCurrent }) {
   const { content } = review;
+  const textOfNow = (text) => withHandNumbersOfNow(text, tournament);
   return {
     kind: STAGE_AI_KIND.RESULT,
     reviewId: review.id,
     summaryTitle: STAGE_REVIEW_TEXT.AI_SUMMARY,
-    summary: content ? [...content.summary] : [STAGE_REVIEW_TEXT.NO_SAMPLE],
+    summary: content ? content.summary.map(textOfNow) : [STAGE_REVIEW_TEXT.NO_SAMPLE],
     adviceTitle: STAGE_REVIEW_TEXT.ADVICE,
     nextLevel: nextLevelPart(review.nextLevel),
     noSnapshot: isCurrent && review.stageSnapshotCount === 0 && review.lastSnapshot ? noSnapshotPart(review.lastSnapshot) : null,
-    advice: content ? content.advice.map((item) => ({ ...item })) : [],
+    advice: content ? content.advice.map((item) => ({ text: textOfNow(item.text), basis: textOfNow(item.basis) })) : [],
     conditionsTitle: AI_RESULT_TEXT.CONDITIONS,
     conditions: [...review.conditions],
     limitsTitle: AI_RESULT_TEXT.LIMITS,
-    limits: content ? [...content.limits] : [...DEFAULT_STAGE_LIMITS],
+    limits: content ? content.limits.map(textOfNow) : [...DEFAULT_STAGE_LIMITS],
     generatedText: generatedText(review.generatedAt),
     rating: review.rating,
   };

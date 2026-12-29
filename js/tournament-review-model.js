@@ -11,11 +11,12 @@ import { RATING } from './ai-request.js';
 import { hasEnoughPostData, postResultOf, POST_RESULT_KIND } from './post-tournament-ai.js';
 import {
   averageStackLabel, durationLabelText, durationText, intervalCountText, itmValueText, largestIntervalText, lastSyncText,
-  levelsPlayedText, noMissingItemsText, percentText, POST_TEXT, recordedSkippedText, recordKindsText, registrationValueText,
+  levelsPlayedText, noMissingItemsText, percentText, POST_TEXT, recordedText, allHandsText, registrationValueText,
   savedRatingText, savedStageLineText, savedStageReviewTitle, stageRangeText, stageReviewRowText, summaryConditionLines,
   syncValueText,
 } from './post-tournament-labels.js';
 import { buildCurveModel, buildKeyHandRows, buildPostAiPart, POST_AI_KIND } from './post-tournament-model.js';
+import { withHandNumbersOfNow } from './hand-numbers.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { stageLevels } from './stage-data.js';
 import { savedReviewsOf } from './stage-review.js';
@@ -124,11 +125,11 @@ function buildStats(counts, facts) {
   return {
     coverageLabel: POST_TEXT.RECORD_COVERAGE,
     coverage: percentText(facts.coverage),
-    recordedLine: recordedSkippedText(counts),
+    recordedLine: recordedText(counts),
     completenessLabel: POST_TEXT.INFORMATION_COMPLETENESS,
     completeness: percentText(facts.completeness),
     completenessLine: noMissingItemsText(counts),
-    kindsLine: recordKindsText(counts),
+    kindsLine: allHandsText(counts),
   };
 }
 
@@ -202,11 +203,12 @@ function buildSummaryPart(tournament, facts, isNetworkOn) {
     return part;
   }
   const sample = isSampleEndedTournament(tournament) ? SAMPLE_DATA.part3.postTournament.summary : null;
+  const textOfNow = (text) => withHandNumbersOfNow(text, tournament);
   return {
     ...part,
     title: POST_TEXT.AI_SUMMARY,
-    stages: sample ? sample.stages : [],
-    repeatedProblem: sample ? { title: POST_TEXT.REPEATED_PROBLEM, text: sample.repeatedProblem } : null,
+    stages: sample ? sample.stages.map((stage) => ({ ...stage, text: textOfNow(stage.text) })) : [],
+    repeatedProblem: sample ? { title: POST_TEXT.REPEATED_PROBLEM, text: textOfNow(sample.repeatedProblem) } : null,
     nextTournament: sample ? { title: POST_TEXT.FOR_NEXT_TOURNAMENT, text: sample.nextTournament } : null,
     noSampleText: sample ? null : POST_TEXT.NO_SAMPLE_SUMMARY,
     conditions: summaryConditionLines(facts),
@@ -217,6 +219,6 @@ function buildSummaryPart(tournament, facts, isNetworkOn) {
 /** What is missing for a summary (M6-04-R9; P18-H). */
 function noDataLines(facts) {
   const { counts } = facts;
-  const first = counts.recorded + counts.skipped === 0 ? POST_TEXT.NO_RECORDS : POST_TEXT.ONLY_FOLDS_AND_SKIPS;
+  const first = counts.all === 0 ? POST_TEXT.NO_RECORDS : POST_TEXT.ONLY_NOT_RECORDED;
   return [first, POST_TEXT.SUMMARY_NEEDS_HAND];
 }

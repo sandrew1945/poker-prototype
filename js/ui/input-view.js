@@ -5,8 +5,11 @@
  * to -4 of "Poker PRD Part 2", section 4.4. Typed text goes into the page only as text.
  */
 import { conversionText } from '../amount.js';
+import { balanceOf, settleTournament, startChipsOf } from '../chip-balance.js';
+import { handNumberOf } from '../hand-numbers.js';
 import { heroKeyId, isBlankText, keyboardRows } from '../keyboard.js';
 import { handContextText, inputTitleText, pastHandContextText, pickerRecordText, SAVE_FAILED_TEXT } from '../labels.js';
+import { hasGoldStar } from '../tags.js';
 import { findRecord } from '../tournament.js';
 import { buildElement, createElement, getElement, setText, setVisible } from './dom.js';
 import { buildNoticeBox } from './notice-view.js';
@@ -24,8 +27,8 @@ let builtKeyboardSignature = '';
  */
 export function renderInputScreen(draft, tournament) {
   const isPastHand = Boolean(draft.pastHand);
-  setText(getElement('input-title'), inputTitleText(draft.handNumber, isPastHand));
-  renderImportantButton(draft.isImportant);
+  setText(getElement('input-title'), inputTitleText(handNumberOf(tournament, draft.recordId), isPastHand));
+  renderKeyHandButton(draft);
   renderContextBar(draft, tournament);
   const bigBlind = draft.context.blinds ? draft.context.blinds.bigBlind : null;
   setText(getElement('conversion-bar'), conversionText(draft.text, bigBlind));
@@ -102,8 +105,8 @@ export function getShorthandBox() {
   return getElement('shorthand-input');
 }
 
-function renderImportantButton(isImportant) {
-  getElement('important-button').setAttribute('aria-pressed', String(isImportant));
+function renderKeyHandButton(draft) {
+  getElement('key-hand-button').setAttribute('aria-pressed', String(hasGoldStar(draft)));
 }
 
 /**
@@ -114,8 +117,8 @@ function renderImportantButton(isImportant) {
 function renderContextBar(draft, tournament) {
   const bar = getElement('context-bar');
   const isPastHand = Boolean(draft.pastHand);
-  const record = draft.continuesHandNumber === null ? null : findRecord(tournament, draft.continuesHandNumber);
-  setText(getElement('context-text'), isPastHand ? pastHandContextText(draft.pastHand.afterHandNumber) : handContextText(draft.context));
+  const record = draft.continuesRecordId === null ? null : findRecord(tournament, draft.continuesRecordId);
+  setText(getElement('context-text'), contextText(draft, tournament));
   setVisible(getElement('context-draft-mark'), Boolean(record && record.isDraft));
   setVisible(getElement('context-change'), isPastHand);
   bar.classList.toggle('is-control', isPastHand);
@@ -124,6 +127,17 @@ function renderContextBar(draft, tournament) {
   } else {
     delete bar.dataset.control;
   }
+}
+
+/** The start chips of a saved hand come from its place; the start chips of the current hand are the balance of now. */
+function contextText(draft, tournament) {
+  if (draft.pastHand) {
+    return pastHandContextText(handNumberOf(tournament, draft.pastHand.afterRecordId));
+  }
+  const balance = balanceOf(tournament);
+  const balanceOfNow = balance.isPending ? null : balance.chips;
+  const chips = draft.continuesRecordId === null ? balanceOfNow : startChipsOf(tournament, draft.continuesRecordId);
+  return handContextText(draft.context, chips);
 }
 
 /** Builds rows K1 to K5 again only when the players or Hero's key change. */
@@ -164,16 +178,16 @@ function renderPastHandPicker(draft, tournament) {
   if (!isOpen) {
     return;
   }
-  const rows = [...tournament.records].reverse().map((record) => {
-    const isSelected = record.handNumber === draft.pastHand.afterHandNumber;
-    const { head, main } = pickerRecordText(record);
+  const rows = settleTournament(tournament).entries.reverse().map(({ record, settlement }) => {
+    const isSelected = record.id === draft.pastHand.afterRecordId;
+    const { head, main } = pickerRecordText(record, settlement);
     return buildElement('li', {}, [
       buildElement(
         'button',
         {
           className: 'picker-row',
           attributes: { type: 'button', 'aria-pressed': String(isSelected) },
-          data: { anchor: String(record.handNumber) },
+          data: { anchor: String(record.id) },
         },
         [
           buildElement('span', { className: 'picker-radio', attributes: { 'aria-hidden': 'true' } }),

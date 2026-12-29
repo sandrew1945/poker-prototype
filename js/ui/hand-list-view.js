@@ -101,7 +101,7 @@ function buildRow(row) {
       {
         className: row.isPastHand ? 'hand-row is-added-later' : 'hand-row',
         attributes: { type: 'button' },
-        data: { record: String(row.handNumber) },
+        data: { record: String(row.recordId) },
       },
       [
         buildElement('span', { className: 'hand-row-top' }, [

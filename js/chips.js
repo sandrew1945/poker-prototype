@@ -3,17 +3,17 @@
  * the change of the snapshots, the reconciliation, and the chip curve.
  *
  * A snapshot is { time, levelId, chips, isStartingChips?, blinds?,
- * afterHandNumber?, editedAt? }. "afterHandNumber" is the last record before
- * the snapshot; a sample snapshot without it uses its time. The list
- * tournament.chipSnapshots is in the order of time. tournament.chips is the
- * chip count of the status bar: the chips of the last snapshot.
+ * afterRecordId, editedAt? }. "afterRecordId" is the internal number of the
+ * last hand before the snapshot; null for a snapshot before the first hand.
+ * The list tournament.chipSnapshots is in the order of time. The balance of
+ * now comes from the last snapshot and the later hands (chip-balance.js).
  *
  * Sources: "Poker PRD Part 2", M5-01 (snapshot, "k" key, edit, delete),
  * M5-02 (curve, BB depth), M5-03 (reconciliation), P2-Q26 (the BB of an
  * interval is the BB of the later snapshot), and the drafts P10-chips-v2-1
  * to -3. All functions are pure.
  */
-import { knownNetOf } from './record-facts.js';
+import { settleTournament } from './chip-balance.js';
 import { findLevel, levelMinutesOf, levelStartMinutes, minutesOf } from './structure.js';
 import { upcomingLevel } from './tournament.js';
 
@@ -111,8 +111,8 @@ export function bigBlindsOf(chips, bigBlind) {
 
 /**
  * Saves a new snapshot ("Save snapshot", M5-01-R5, R6). The snapshot has the
- * time, the Level and the blinds of now, and the last record before it. The
- * status bar then shows its chips.
+ * time, the Level and the blinds of now, and the last record before it. It is
+ * then the balance (M5-05-R8).
  * @param {object} tournament - the tournament
  * @param {{ chips: number, time: string }} snapshot - the chips and the clock time
  * @returns {object} the new tournament
@@ -128,7 +128,7 @@ export function addSnapshot(tournament, { chips, time }) {
     blinds: blinds ? { ...blinds } : null,
     chips,
     isStartingChips: false,
-    afterHandNumber: lastRecord ? lastRecord.handNumber : null,
+    afterRecordId: lastRecord ? lastRecord.id : null,
   };
   return withSnapshots(tournament, [...snapshotsOf(tournament), snapshot]);
 }
@@ -165,27 +165,25 @@ export function removeSnapshot(tournament, index) {
 
 /**
  * Reconciles each interval between two snapshots (M5-03-R3, R5, R7).
- * Measured = later chips − earlier chips. Ledger = the sum of the known net
- * results of the records in the interval. Unexplained = measured − ledger.
+ * Measured = later chips − earlier chips. Ledger = the sum of the chip
+ * changes of the settled hands in the interval; a pending hand is not in it.
+ * Unexplained = measured − ledger.
  * The App does not give the difference to a hand (M5-03-R4).
  * @param {object} tournament - the tournament
  * @returns {object[]} one interval for each snapshot after the first, the oldest first:
- *   { fromIndex, toIndex, from, to, measured, ledger, unexplained, knownCount, unknownCount,
+ *   { fromIndex, toIndex, from, to, measured, ledger, unexplained, knownCount, pendingCount,
  *     isLedgerUnsure, bigBlind }
  */
 export function reconcile(tournament) {
   const snapshots = snapshotsOf(tournament);
-  const { records } = tournament;
-  const anchors = [];
-  for (const snapshot of snapshots) {
-    anchors.push(Math.max(anchorIndex(snapshot, records), anchors.at(-1) ?? -1));
-  }
+  const { entries } = settleTournament(tournament);
+  const places = snapshots.map((snapshot) => entries.findIndex((entry) => entry.record.id === snapshot.afterRecordId));
   return snapshots.slice(1).map((to, offset) => {
     const from = snapshots[offset];
-    const inside = records.slice(anchors[offset] + 1, anchors[offset + 1] + 1);
-    const nets = inside.map(knownNetOf).filter((net) => net !== null);
+    const inside = entries.slice(places[offset] + 1, places[offset + 1] + 1).map((entry) => entry.settlement);
+    const settledHands = inside.filter((settlement) => settlement.net !== null);
     const measured = to.chips - from.chips;
-    const ledger = nets.reduce((sum, net) => sum + net.net, 0);
+    const ledger = settledHands.reduce((sum, settlement) => sum + settlement.net, 0);
     return {
       fromIndex: offset,
       toIndex: offset + 1,
@@ -194,9 +192,9 @@ export function reconcile(tournament) {
       measured,
       ledger,
       unexplained: measured - ledger,
-      knownCount: nets.length,
-      unknownCount: inside.length - nets.length,
-      isLedgerUnsure: nets.some((net) => net.isUnsure),
+      knownCount: settledHands.length,
+      pendingCount: inside.length - settledHands.length,
+      isLedgerUnsure: settledHands.some((settlement) => settlement.isUnsure),
       bigBlind: snapshotBigBlind(to, tournament.structure),
     };
   });
@@ -261,10 +259,8 @@ function snapshotsOf(tournament) {
   return Array.isArray(tournament.chipSnapshots) ? tournament.chipSnapshots : [];
 }
 
-/** The status bar shows the chips of the last snapshot; with no snapshot, the chips are not known. */
 function withSnapshots(tournament, snapshots) {
-  const last = snapshots.at(-1);
-  return { ...tournament, chipSnapshots: snapshots, chips: last ? last.chips : null };
+  return { ...tournament, chipSnapshots: snapshots };
 }
 
 function assertChips(chips) {
@@ -277,30 +273,6 @@ function assertIndex(snapshots, index) {
   if (!Number.isInteger(index) || index < 0 || index >= snapshots.length) {
     throw new RangeError(`No snapshot has the index ${index}.`);
   }
-}
-
-/**
- * The index of the last record before a snapshot, or -1 if no record is before it.
- * A deleted record is replaced by the last earlier record that is not a past hand.
- */
-function anchorIndex(snapshot, records) {
-  if (snapshot.afterHandNumber === null) {
-    return -1;
-  }
-  if (Number.isInteger(snapshot.afterHandNumber)) {
-    const index = records.findIndex((record) => record.handNumber === snapshot.afterHandNumber);
-    if (index !== -1) {
-      return index;
-    }
-    return records.findLastIndex((record) => !record.isPastHand && record.handNumber < snapshot.afterHandNumber);
-  }
-  const minutes = safeMinutes(snapshot.time);
-  return minutes === null
-    ? -1
-    : records.findLastIndex((record) => {
-        const recordMinutes = safeMinutes(record.context.time);
-        return recordMinutes !== null && recordMinutes <= minutes;
-      });
 }
 
 function levelIndexOf(structure, levelId) {

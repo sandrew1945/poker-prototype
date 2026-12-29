@@ -1,6 +1,6 @@
 /**
  * The page P11 (AI hand review): the drafts P11-ai-hand-review-v2-1 to -3 of
- * "Poker PRD Part 3", section 5.3. The route has the number of the hand, for
+ * "Poker PRD Part 3", section 5.3. The route has the internal number of the hand, for
  * example "#/P11/19".
  *
  * Entry: "AI review" on P08 (M6-01-R1). The question "Is this hand over?"
@@ -27,9 +27,9 @@ import { buildHandReviewFrame, renderHandReviewPage } from '../ui/hand-review-vi
 const SECTION_ID = 'screen-review';
 const SECTION_CLASS = 'screen screen-review';
 
-/** The controls of P11 and their transitions. Each gets the state after the tap, the hand number, and the time. */
+/** The controls of P11 and their transitions. Each gets the state after the tap, the internal number of the hand, and the time. */
 const CONTROLS = Object.freeze({
-  'review-back': (state, handNumber, nowMs) => leaveHandReview(state, nowMs),
+  'review-back': (state, recordId, nowMs) => leaveHandReview(state, nowMs),
   retry: requestNewHandReview,
   'review-again': requestNewHandReview,
   'back-to-hand': backToHand,
@@ -47,22 +47,22 @@ export const P11_PAGE = Object.freeze({
     onDataClick(
       section,
       'rating',
-      context.safely((rating) => tap(context, (state, handNumber) => rateReviewOfHand(state, handNumber, rating))),
+      context.safely((rating) => tap(context, (state, recordId) => rateReviewOfHand(state, recordId, rating))),
     );
   },
 
   render(context, { route }) {
     const state = context.getState();
-    const handNumber = Number(route.param);
+    const recordId = Number(route.param);
     const tournament = state.data ? state.data.tournament : null;
-    const record = tournament ? findRecord(tournament, handNumber) : null;
+    const record = tournament ? findRecord(tournament, recordId) : null;
     if (!record) {
       return;
     }
     const model = buildHandReviewModel({
       record,
       tournament,
-      entry: handReviewOf(tournament, handNumber),
+      entry: handReviewOf(tournament, recordId),
       canOpenMainScreen: activeTournament(state.data) !== null,
     });
     renderHandReviewPage(context.ensureSection(SECTION_ID, SECTION_CLASS), model);
@@ -84,20 +84,20 @@ function handleControl(context, control) {
 function tap(context, transition) {
   const nowMs = context.now();
   const state = registerTap(context.getState(), nowMs);
-  context.commit(transition(state, handNumberOf(state), nowMs));
+  context.commit(transition(state, routeRecordId(state), nowMs));
 }
 
 /** "Complete" opens P07. After the end of the tournament, P07 cannot show (README, "Limits of P08"). */
 function openInput(context) {
   const nowMs = context.now();
   const state = registerTap(context.getState(), nowMs);
-  const opened = completeFromReview(state, handNumberOf(state));
+  const opened = completeFromReview(state, routeRecordId(state));
   context.commit(opened);
   if (opened === state) {
     context.showNotInPrototype();
   }
 }
 
-function handNumberOf(state) {
+function routeRecordId(state) {
   return Number(currentRoute(state.trail).param);
 }

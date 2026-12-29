@@ -132,6 +132,7 @@ function recordWithShownFields(record, isShown) {
   return {
     heroCards: areCardsShown ? deepCopy(record.heroCards) : [],
     heroCardKind: areCardsShown ? record.heroCardKind : null,
+    isHeroIn: record.isHeroIn,
     streets: record.streets.map((street) => ({
       street: street.street,
       isKnown: street.isKnown,

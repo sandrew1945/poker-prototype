@@ -20,9 +20,9 @@ function noticeSummary(bar) {
 }
 
 describe('status bar states of the new drafts (Part 1, section 7.3)', () => {
-  test('SB-1 normal: L5 · 12:34 · 200/400/400 · CO · 24,000 · 60BB', () => {
+  test('SB-1 normal: L5 · 12:34 · 200/400/400 · CO · 24,400 · 61BB', () => {
     const bar = statusBarOf('SB-1');
-    assert.deepEqual(zones(bar), ['L5', '12:34', 'Level · Time left', '200/400/400', 'SB/BB/Ante', 'CO', '24,000', '60BB']);
+    assert.deepEqual(zones(bar), ['L5', '12:34', 'Level · Time left', '200/400/400', 'SB/BB/Ante', 'CO', '24,400', '61BB']);
     assert.equal(bar.positionLabel, 'Position');
     assert.deepEqual(bar.notices, []);
   });
@@ -45,19 +45,19 @@ describe('status bar states of the new drafts (Part 1, section 7.3)', () => {
 
   test('SB-6 break: the break time, the blinds of the next Level, and "Stage review"', () => {
     const bar = statusBarOf('SB-6');
-    assert.deepEqual(zones(bar), ['Break', '09:58', 'Break · Time left', '400/800/800', 'Next: L7', 'CO', '24,000', '30BB']);
+    assert.deepEqual(zones(bar), ['Break', '09:58', 'Break · Time left', '400/800/800', 'Next: L7', 'CO', '24,400', '31BB']);
     assert.deepEqual(noticeSummary(bar), [['Break', ['Stage review']]]);
   });
 
-  test('SB-7 undo bar after "Next level": L6 · 30:00 · 300/600/600 · 40BB, and "Now in L6" with "Undo"', () => {
+  test('SB-7 undo bar after "Next level": L6 · 30:00 · 300/600/600 · 41BB, and "Now in L6" with "Undo"', () => {
     const bar = statusBarOf('SB-7');
-    assert.deepEqual(zones(bar), ['L6', '30:00', 'Level · Time left', '300/600/600', 'SB/BB/Ante', 'CO', '24,000', '40BB']);
+    assert.deepEqual(zones(bar), ['L6', '30:00', 'Level · Time left', '300/600/600', 'SB/BB/Ante', 'CO', '24,400', '41BB']);
     assert.deepEqual(noticeSummary(bar), [['Now in L6', ['Undo']]]);
   });
 
   test('SB-8 structure ended: L10 · --:-- · 800/1,600/1,600 · 15BB, and no bar', () => {
     const bar = statusBarOf('SB-8');
-    assert.deepEqual(zones(bar), ['L10', '--:--', 'Structure ended', '800/1,600/1,600', 'SB/BB/Ante', 'CO', '24,000', '15BB']);
+    assert.deepEqual(zones(bar), ['L10', '--:--', 'Structure ended', '800/1,600/1,600', 'SB/BB/Ante', 'CO', '24,400', '15BB']);
     assert.deepEqual(bar.notices, []);
   });
 });
@@ -65,7 +65,8 @@ describe('status bar states of the new drafts (Part 1, section 7.3)', () => {
 describe('status bar details', () => {
   test('with only one of the two set-up tasks done, the key of the other task stays (P1-Q35)', () => {
     const tournament = activeTournament(openListedState(findListedState('SB-2')).data);
-    const clockSynced = buildStatusBar({ ...tournament, clock: { ...tournament.clock, status: 'running' }, chips: 20000 });
+    const chipSnapshots = [{ time: '14:00', levelId: 'L1', chips: 20000, isStartingChips: true, afterRecordId: null }];
+    const clockSynced = buildStatusBar({ ...tournament, clock: { ...tournament.clock, status: 'running' }, chipSnapshots });
     assert.deepEqual(noticeSummary(clockSynced), [['Table not set.', ['Set up table']]]);
     assert.equal(clockSynced.position, '—');
     assert.equal(clockSynced.chips, '20,000');
@@ -85,6 +86,13 @@ describe('status bar details', () => {
     assert.equal(bar.position, 'MP ?');
     assert.equal(bar.isPositionHighlighted, true);
     assert.deepEqual(bar.notices[0].actions.slice(0, 3).map((action) => action.label), ['UTG', 'MP1', 'MP2']);
+  });
+
+  test('while a hand is pending, the chips are the last confirmed balance with the mark "Pending" (P2-Q40)', () => {
+    const tournament = activeTournament(openListedState(findListedState('SB-1')).data);
+    const records = tournament.records.map((record) => (record.id === 26 ? { ...record, isToParse: true } : record));
+    const bar = buildStatusBar({ ...tournament, records });
+    assert.deepEqual([bar.chips, bar.depth], ['23,200', '58BB · Pending']);
   });
 
   test('formats the blinds with thousands separators', () => {

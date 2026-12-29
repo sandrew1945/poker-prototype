@@ -46,6 +46,7 @@ import { TIMER_START, TIME_LIMIT_SECONDS } from './measurement.js';
 import { createRoute } from './navigation.js';
 import { CLOCK_STATUS, SITUATION_ID, TOURNAMENT_ID } from './situations.js';
 import { HAND_28_QUESTION_CHANGES } from './state-list-ai.js';
+import { DRAFT_26_CHANGES } from './state-list-records.js';
 import { SEAT_7_EMPTY_CHANGES } from './state-list-table.js';
 import { TABLE_EVENT_KIND } from './table-events.js';
 
@@ -74,7 +75,10 @@ const TIMING_NOTES = Object.freeze({
     'It stops at the end of the task.',
 });
 
-/** The Draft #26 of the sample data and its completion (Part 2, M4-10-A5 and M4-10-A10). */
+/**
+ * The Draft #26 at the start of the tasks of T10 (DRAFT_26_CHANGES), and its completion (Part 2, M4-10-A5 and
+ * M4-10-A10).
+ */
 const DRAFT_26_TEXT = 'AKo r2.5bb BB c';
 const DRAFT_26_ADDED_TEXT = '/ K72 x BB b1200 f';
 
@@ -113,7 +117,7 @@ export const TEST_TASKS = deepFreeze([
   {
     id: 'T08-fold',
     taskId: 'T08',
-    name: 'Record a fold or skip a hand',
+    name: 'Record a fold',
     variant: 'Fold, hole cards unknown',
     instruction: 'In this hand you folded before the flop. You do not remember the hole cards. Record this hand.',
     reference: null,
@@ -192,6 +196,7 @@ export const TEST_TASKS = deepFreeze([
     reference: DRAFT_26_ADDED_TEXT,
     keySequence: ['/', 'K', '7', '2', 'x', 'BB', 'b', '1', '2', '0', '0', 'f'],
     situationId: SITUATION_ID.IN_PROGRESS,
+    startChanges: DRAFT_26_CHANGES,
     startRoute: P06,
     conditions: {},
     timerStart: TIMER_START.FIRST_ACTION,
@@ -199,7 +204,7 @@ export const TEST_TASKS = deepFreeze([
     endEvents: RECORD_EVENTS,
     stopEvents: [APP_EVENT.HAND_INPUT_LEFT],
     timeLimitSeconds: null,
-    expected: { type: APP_EVENT.HAND_SAVED, handNumber: 26, text: `${DRAFT_26_TEXT} ${DRAFT_26_ADDED_TEXT}` },
+    expected: { type: APP_EVENT.HAND_SAVED, recordId: 26, text: `${DRAFT_26_TEXT} ${DRAFT_26_ADDED_TEXT}` },
     isInPaths: false,
   },
   {
@@ -220,7 +225,7 @@ export const TEST_TASKS = deepFreeze([
     endEvents: RECORD_EVENTS,
     stopEvents: [APP_EVENT.HAND_INPUT_LEFT],
     timeLimitSeconds: null,
-    expected: { type: APP_EVENT.HAND_SAVED, handNumber: 28, text: 'AKo r2.5bb BB c' },
+    expected: { type: APP_EVENT.HAND_SAVED, recordId: 28, text: 'AKo r2.5bb BB c' },
     isInPaths: false,
   },
   {
@@ -235,6 +240,7 @@ export const TEST_TASKS = deepFreeze([
     reference: null,
     keySequence: [],
     situationId: SITUATION_ID.IN_PROGRESS,
+    startChanges: DRAFT_26_CHANGES,
     startRoute: P06,
     conditions: {},
     timerStart: TIMER_START.FIRST_ACTION,
@@ -242,7 +248,7 @@ export const TEST_TASKS = deepFreeze([
     endEvents: [APP_EVENT.RESULT_ADDED],
     stopEvents: [APP_EVENT.HAND_INPUT_LEFT],
     timeLimitSeconds: null,
-    expected: { type: APP_EVENT.RESULT_ADDED, handNumber: 26, outcome: 'lost' },
+    expected: { type: APP_EVENT.RESULT_ADDED, recordId: 26, outcome: 'lost' },
     isInPaths: false,
     // Part 2, section 4.3: the player taps a hand in "To complete", and P09 keeps the last segment.
     startHandList: { segment: HAND_LIST_SEGMENT.TO_COMPLETE },
@@ -258,6 +264,7 @@ export const TEST_TASKS = deepFreeze([
     reference: DRAFT_26_ADDED_TEXT,
     keySequence: ['/', 'K', '7', '2', 'x', 'BB', 'b', '1', '2', '0', '0', 'f'],
     situationId: SITUATION_ID.IN_PROGRESS,
+    startChanges: DRAFT_26_CHANGES,
     startRoute: P06,
     conditions: {},
     timerStart: TIMER_START.FIRST_ACTION,
@@ -265,7 +272,7 @@ export const TEST_TASKS = deepFreeze([
     endEvents: [APP_EVENT.HAND_SAVED],
     stopEvents: [APP_EVENT.HAND_INPUT_LEFT],
     timeLimitSeconds: null,
-    expected: { type: APP_EVENT.HAND_SAVED, handNumber: 26, text: `${DRAFT_26_TEXT} ${DRAFT_26_ADDED_TEXT}` },
+    expected: { type: APP_EVENT.HAND_SAVED, recordId: 26, text: `${DRAFT_26_TEXT} ${DRAFT_26_ADDED_TEXT}` },
     isInPaths: false,
   },
   {
@@ -286,7 +293,8 @@ export const TEST_TASKS = deepFreeze([
     endEvents: [APP_EVENT.HAND_SAVED],
     stopEvents: [APP_EVENT.HAND_INPUT_LEFT],
     timeLimitSeconds: null,
-    expected: { type: APP_EVENT.HAND_SAVED, handNumber: 28, text: PAST_HAND_TEXT },
+    // The current hand has the internal number 28, so the past hand gets the next one.
+    expected: { type: APP_EVENT.HAND_SAVED, recordId: 29, text: PAST_HAND_TEXT },
     isInPaths: false,
   },
   {
@@ -450,7 +458,7 @@ export const TEST_TASKS = deepFreeze([
     id: 'T12-hand-over',
     variant: 'Hand that is over',
     instruction: 'Hand 19 is over: you won it at the showdown. Tap "AI review". The task ends when the review shows.',
-    handNumber: 19,
+    recordId: 19,
     isInPaths: true,
   }),
   aiReviewTask({
@@ -459,7 +467,7 @@ export const TEST_TASKS = deepFreeze([
     instruction:
       'Hand 28 is your newest record, and the hand is over. Tap "AI review". Then tap "Hand is over". ' +
       'The task ends when the review shows.',
-    handNumber: 28,
+    recordId: 28,
     startChanges: HAND_28_QUESTION_CHANGES,
     isInPaths: false,
   }),
@@ -672,7 +680,7 @@ function clockTask({ id, taskId, name, variant, instruction, situationId, startC
  * ends when the review shows, after the simulated wait. It stops when the player leaves P11 before (abandon).
  * T12 has no time limit; the limit of the wait of the App is 60 seconds (M6-01-R22).
  */
-function aiReviewTask({ id, variant, instruction, handNumber, startChanges = [], isInPaths }) {
+function aiReviewTask({ id, variant, instruction, recordId, startChanges = [], isInPaths }) {
   return {
     id,
     taskId: 'T12',
@@ -683,14 +691,14 @@ function aiReviewTask({ id, variant, instruction, handNumber, startChanges = [],
     keySequence: [],
     situationId: SITUATION_ID.IN_PROGRESS,
     startChanges,
-    startRoute: createRoute('P08', handNumber),
+    startRoute: createRoute('P08', recordId),
     conditions: {},
     timerStart: TIMER_START.FIRST_ACTION,
     startEvents: [],
     endEvents: [APP_EVENT.AI_REVIEW_SHOWN],
     stopEvents: [APP_EVENT.AI_REVIEW_LEFT],
     timeLimitSeconds: null,
-    expected: { type: APP_EVENT.AI_REVIEW_SHOWN, handNumber },
+    expected: { type: APP_EVENT.AI_REVIEW_SHOWN, recordId },
     isInPaths,
   };
 }

@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 
 import {
   currentPageRoute, goBack, isRouteAvailable, isValidAppState, leaveDraft, navigateTo, openLastRecord,
-  openListedState, pressDraftKey, readCondition, saveDraft, setCondition, startFreeSession,
+  openListedState, pressDraftKey, readCondition, saveDraft, setCondition, startFreeSession, tickAppState,
 } from '../js/app-state.js';
 import { CONDITION_ID, NETWORK } from '../js/conditions.js';
 import { DETAIL_TEXT, netText } from '../js/hand-detail-labels.js';
@@ -12,12 +12,14 @@ import {
   closePanel, confirmDelete, confirmHandOver, enterDifferentValue, openContextPanel, openDeleteDialog, openField,
   openMissingItem, openNetInput, openPlayerResult, requestReview, retryParse, saveActionPanel, saveCardPanel,
   saveContextPanel, saveNet, selectOutcome, selectReading, setContextPosition, setPanelActionType, setPanelAmountUnit,
-  setPanelCardPart, stopCompleting, toggleRecordImportant,
+  setPanelCardPart, stopCompleting, toggleRecordKeyHand,
 } from '../js/hand-detail-state.js';
 import { detailViewFor, OPEN_ITEM, PANEL_KIND, REVIEW_TARGET } from '../js/hand-detail-view.js';
 import { createRoute } from '../js/navigation.js';
 import { findListedState } from '../js/state-list.js';
-import { findRecord, RECORD_KIND } from '../js/tournament.js';
+import { balanceOf } from '../js/chip-balance.js';
+import { currentHandNumber } from '../js/hand-numbers.js';
+import { countHands, findRecord, RECORD_KIND } from '../js/tournament.js';
 import { NET_INPUT_MODE } from '../js/ui/detail-view.js';
 
 const NOW = 1_700_000_000_000;
@@ -26,20 +28,20 @@ function openState(stateId) {
   return openListedState(findListedState(stateId));
 }
 
-function handNumberOf(state) {
+function recordIdOf(state) {
   return Number(currentPageRoute(state).param);
 }
 
-function recordOf(state, handNumber = handNumberOf(state)) {
-  return findRecord(state.data.tournament, handNumber);
+function recordOf(state, recordId = recordIdOf(state)) {
+  return findRecord(state.data.tournament, recordId);
 }
 
-function modelOf(state, handNumber = handNumberOf(state)) {
+function modelOf(state, recordId = recordIdOf(state)) {
   return buildHandDetailModel({
-    record: recordOf(state, handNumber),
+    record: recordOf(state, recordId),
     tournament: state.data.tournament,
     isNetworkOn: readCondition(state, CONDITION_ID.NETWORK) === NETWORK.ON,
-    view: detailViewFor(state.handDetail, handNumber),
+    view: detailViewFor(state.handDetail, recordId),
   });
 }
 
@@ -125,7 +127,7 @@ describe('P08: the 17 states of the drafts in the tool "State list"', () => {
     }
     assert.equal(cards(streetOf(draft, 'flop').board), '? ? ?');
     assert.deepEqual(draft.resultRow, { text: 'Unknown', isUnknown: true });
-    assert.deepEqual(draft.missing.items.map((item) => item.text), ['+ Actions after pre-flop', '+ Result']);
+    assert.deepEqual(draft.missing.items.map((item) => item.text), ['+ Result']);
     assert.equal(draft.missing.canStopCompleting, true);
     assert.deepEqual([draft.buttons.first.text, draft.buttons.first.isAccent], ['Complete', true]);
     const selection = modelOf(openState('P08-C'));
@@ -190,31 +192,33 @@ describe('P08: the 17 states of the drafts in the tool "State list"', () => {
   });
 
   test('no network: a hand with the mark "To parse" keeps "AI review" gray (P08-G); with a network it is available', () => {
-    const offline = modelOf(setCondition(openLastRecordDetail(20), CONDITION_ID.NETWORK, NETWORK.OFF), 20);
+    const offline = modelOf(openState('P08-G'), 20);
     assert.deepEqual([offline.content, offline.buttons.aiReview.isEnabled], [DETAIL_CONTENT.WAITING, false]);
     assert.equal(modelOf(openLastRecordDetail(20), 20).buttons.aiReview.isEnabled, true);
   });
 
   test('a text with no standard record shows the line of the prototype when the phone has a network', () => {
-    const model = modelOf(openLastRecordDetail(20));
-    assert.deepEqual(model.marks, ['Draft', 'To parse']);
+    const state = openLastRecordDetail(27);
+    const typed = ['K', 'K'].reduce((current, keyId) => pressDraftKey(current, keyId, null, NOW), openMissingItem(state, 27, 'opponents'));
+    const model = modelOf(tickAppState(saveDraft(typed, NOW), NOW));
+    assert.deepEqual(model.marks, ['To parse']);
     assert.deepEqual([model.parseBox.title, model.parseBox.text], [null, 'The prototype has no parse for this text.']);
   });
 
-  test('P08-I: the past hand #28 after #12 with "Added later", a highlighted Level, and highlighted BB numbers', () => {
+  test('P08-I: the past hand #13 after #12 with "Added later", a highlighted Level, and highlighted BB numbers', () => {
     const state = openState('P08-I');
     const model = modelOf(state);
-    assert.equal(model.title, 'Hand 28');
+    assert.equal(model.title, 'Hand 13');
     assert.equal(model.context.addedText, 'Added 16:17 · after hand 12');
-    assert.equal(text(model.context.parts), 'L3 · 100/200/200 · Position unknown · Chips unknown');
+    assert.equal(text(model.context.parts), 'L3 · 100/200/200 · Position unknown · 21,400 (107BB)');
     assert.deepEqual(unsureTexts(model.context.parts), ['L3 · 100/200/200']);
     assert.deepEqual(model.marks, ['Added later', 'Draft']);
     assert.equal(model.hasLegend, true);
     assert.equal(model.streets[0].hero.label, 'Hero');
     assert.deepEqual(actionTexts(model.streets[0]), ['Hero Raise to 1,000 (5BB) | total bet', 'BTN Call 1,000 (5BB) | total bet']);
     assert.deepEqual(unsureTexts(model.streets[0].actions[0].segments), ['(5BB)']);
-    assert.deepEqual(state.data.tournament.records.slice(11, 14).map((record) => record.handNumber), [12, 28, 13]);
-    assert.equal(state.data.tournament.nextHandNumber, 29);
+    assert.deepEqual(state.data.tournament.records.slice(11, 14).map((record) => [record.id, record.handNumber]), [[12, 12], [29, 13], [13, 14]]);
+    assert.equal(currentHandNumber(state.data.tournament), 29);
   });
 
   test('P08-J to P08-N: the showdowns show the river first', () => {
@@ -243,12 +247,14 @@ describe('P08: the 17 states of the drafts in the tool "State list"', () => {
     assert.equal(text(tie.context.parts), '15:02 · L3 · 100/200/200 · BTN · 21,500 (108BB)');
     assert.equal(cards(tie.showdown.board), 'A♠ K♠ Q♠ J♠ T♠');
     assert.deepEqual(tie.showdown.players.map((player) => player.markText), ['Tie', 'Tie']);
-    assert.equal(tie.actualRow.needsCheck, 'Split pot: the App does not settle this hand.');
+    // The App divides a split pot (M4-12-R17): 3,400 / 2 − 1,550.
+    assert.equal(text(tie.actualRow.segments), 'Net +150 (+0.75BB)');
     const ranks = modelOf(openState('P08-L'));
     assert.equal(cards(ranks.showdown.board), 'A 5 7 J 2');
     assert.deepEqual([ranks.showdown.players[0].kind, ranks.showdown.decision.note], ['o', 'Ranks only']);
     assert.equal(ranks.showdown.decision.isUnsure, false);
-    assert.equal(text(ranks.actualRow.segments), 'Net +2,550 (+8.5BB)');
+    // The pot is 4,650, and Hero paid 750 + 675 + 600. The draft P08-L shows +2,550.
+    assert.equal(text(ranks.actualRow.segments), 'Net +2,625 (+8.75BB)');
     assert.equal(ranks.actualRow.note, 'Ranks only');
   });
 
@@ -264,6 +270,8 @@ describe('P08: the 17 states of the drafts in the tool "State list"', () => {
       choices: null,
     });
     assert.equal(model.hasLegend, true);
+    // The net follows the result of the player (M4-12-R10).
+    assert.equal(text(model.actualRow.segments), 'Net −4,400 (−22BB)');
   });
 
   test('P08-N: one hole card of Hero is not known; the decision is unknown', () => {
@@ -272,7 +280,7 @@ describe('P08: the 17 states of the drafts in the tool "State list"', () => {
     assert.equal(model.showdown.players[0].handName, '—');
     assert.equal(model.showdown.decision.text, 'Unknown');
     assert.equal(model.showdown.hint, 'Add the second card of Hero to get a decision.');
-    assert.deepEqual(model.missing.items.map((item) => item.text), ['+ Hole cards', '+ Result']);
+    assert.deepEqual(model.missing.items.map((item) => item.text), ['+ Result']);
     assert.equal(model.buttons.first.text, 'Complete');
   });
 
@@ -290,14 +298,14 @@ describe('P08: the 17 states of the drafts in the tool "State list"', () => {
     assert.deepEqual([modelOf(question).panel.title, modelOf(question).panel.text], [
       'Is this hand over?', 'AI review and share use only a hand that is over.',
     ]);
-    assert.equal(question.data.tournament.records.at(-1).handNumber, 26);
+    assert.equal(question.data.tournament.records.at(-1).id, 26);
   });
 });
 
 /** Opens P08 from the last records of P06, or with the route for an older record. */
-function openLastRecordDetail(handNumber) {
+function openLastRecordDetail(recordId) {
   const state = startFreeSession('in-progress');
-  return navigateTo(state, createRoute('P08', handNumber));
+  return navigateTo(state, createRoute('P08', recordId));
 }
 
 describe('P08: the controls (each saves at once)', () => {
@@ -305,8 +313,8 @@ describe('P08: the controls (each saves at once)', () => {
     const state = openLastRecord(startFreeSession('in-progress'), 27, NOW);
     assert.deepEqual(currentPageRoute(state), createRoute('P08', 27));
     const model = modelOf(state);
-    assert.equal(model.content, DETAIL_CONTENT.ONE_TAP);
-    assert.equal(model.resultRow.text, 'Fold (cards unknown)');
+    assert.equal(model.content, DETAIL_CONTENT.NOT_RECORDED);
+    assert.equal(model.resultRow.text, 'Fold - not recorded');
     assert.deepEqual(actionTexts(model.streets[0]), ['Hero Fold']);
     assert.equal(model.buttons.first.text, 'Complete');
   });
@@ -370,7 +378,7 @@ describe('P08: the controls (each saves at once)', () => {
     state = saveCardPanel(setPanelCardPart(openField(state, 10, 'player-BTN-1'), 10, { suit: '♠' }), 10);
     const btn = modelOf(state).showdown.players[1];
     assert.deepEqual([cards(btn.cards), btn.kind], ['J♠ T♠', null]);
-    const unknown = openMissingItem(openState('P08-N'), 7, 'holeCards');
+    const unknown = openField(openState('P08-N'), 7, 'hero-1');
     assert.equal(modelOf(unknown).panel.title, 'Hero · card 2');
     assert.equal(modelOf(unknown).panel.canSave, false);
     assert.equal(saveCardPanel(unknown, 7), unknown);
@@ -388,14 +396,13 @@ describe('P08: the controls (each saves at once)', () => {
     const lost = selectOutcome(openState('P08-C'), 26, 'lost');
     const model = modelOf(lost);
     assert.equal(model.resultRow.text, 'Hero lost');
-    assert.deepEqual(model.missing.items.map((item) => item.text), ['+ Actions after pre-flop']);
-    assert.equal(recordOf(lost).isDraft, true);
-    let hand7 = openMissingItem(openState('P08-N'), 7, 'holeCards');
-    hand7 = saveCardPanel(setPanelCardPart(hand7, 7, { rank: 'K' }), 7);
-    hand7 = selectOutcome(openMissingItem(hand7, 7, 'result'), 7, 'won');
-    assert.equal(recordOf(hand7, 7).isDraft, false);
-    assert.equal(hand7.data.tournament.counts.pending, 3);
-    assert.equal(modelOf(hand7, 7).buttons.first.text, 'Edit text');
+    assert.deepEqual(model.missing.items, []);
+    assert.equal(recordOf(lost).isDraft, false);
+    assert.equal(model.buttons.first.text, 'Edit text');
+    assert.equal(countHands(lost.data.tournament.records).toComplete, 2);
+    // Hero paid 1,000 in the SB: the balance has −1,000 and not the hand of the sample data (+1,200).
+    assert.equal(text(model.actualRow.segments), 'Net −1,000 (−2.5BB)');
+    assert.equal(balanceOf(lost.data.tournament).chips, 22200);
   });
 
   test('a second tap on "+ Result" hides the values', () => {
@@ -403,8 +410,8 @@ describe('P08: the controls (each saves at once)', () => {
     assert.equal(state.handDetail.openItem, null);
   });
 
-  test('"+ Actions after pre-flop" and "Complete" open P07 with the text; "Save" goes back to P08 (M4-10-R6, A5)', () => {
-    const opened = openMissingItem(openState('P08-B'), 26, 'actions');
+  test('"+ Opponents still in the hand" and "Complete" open P07 with the text; "Save" goes back to P08 (M4-10-R6, A5)', () => {
+    const opened = openMissingItem(openState('P08-B'), 26, 'opponents');
     assert.equal(currentPageRoute(opened).page, 'P07');
     assert.equal(opened.draft.text, 'AKo r2.5bb BB c');
     assert.equal(opened.draft.caret, 'AKo r2.5bb BB c'.length);
@@ -424,25 +431,25 @@ describe('P08: the controls (each saves at once)', () => {
     assert.equal(saved.data.tournament.heroPosition, 'CO', 'the Button does not move (M4-10-R7)');
   });
 
-  test('"Complete" of a one-tap fold: P07 opens empty; the saved text makes the fold a hand (M4-10-R14)', () => {
+  test('"Complete" of a hand that is not recorded: P07 opens empty; the saved text makes the fold a hand (M4-10-R14)', () => {
     const detail = openLastRecord(startFreeSession('in-progress'), 27, NOW);
-    const opened = openMissingItem(detail, 27, 'actions');
+    const opened = openMissingItem(detail, 27, 'opponents');
     assert.equal(opened.draft.text, '');
     const typed = ['7', '2', 'o', 'f'].reduce((current, keyId) => pressDraftKey(current, keyId, null, NOW), opened);
     const saved = saveDraft(typed, NOW);
     const record = recordOf(saved, 27);
     assert.deepEqual([record.kind, record.text, record.context.time], [RECORD_KIND.HAND, '72o f', '16:15']);
-    assert.deepEqual(saved.data.tournament.counts, { recorded: 23, skipped: 4, pending: 3 });
+    assert.deepEqual(countHands(saved.data.tournament.records), { all: 27, recorded: 10, notRecorded: 17, complete: 8, toComplete: 2 });
     assert.equal(modelOf(saved, 27).resultRow.text, 'Hero folds before the flop');
-    const skip = openLastRecord(startFreeSession('in-progress'), 25, NOW);
-    const left = leaveDraft(pressDraftKey(openMissingItem(skip, 25, 'actions'), 'A', null, NOW), NOW);
+    const inBigBlind = openLastRecord(startFreeSession('in-progress'), 25, NOW);
+    const left = leaveDraft(pressDraftKey(openMissingItem(inBigBlind, 25, 'opponents'), 'A', null, NOW), NOW);
     assert.deepEqual([recordOf(left, 25).kind, recordOf(left, 25).isDraft], [RECORD_KIND.HAND, true]);
-    assert.deepEqual(left.data.tournament.counts, { recorded: 24, skipped: 3, pending: 4 });
+    assert.deepEqual(countHands(left.data.tournament.records), { all: 27, recorded: 10, notRecorded: 17, complete: 7, toComplete: 3 });
   });
 
   test('after the end of the tournament, P07 does not open', () => {
-    const ended = navigateTo(startFreeSession('ended'), createRoute('P08', 89));
-    assert.equal(openMissingItem(ended, 89, 'actions'), ended);
+    const ended = navigateTo(startFreeSession('ended'), createRoute('P08', 81));
+    assert.equal(openMissingItem(ended, 81, 'opponents'), ended);
   });
 
   test('"Edit" of the context saves the values for this hand only (P08-O, M4-08-R7, A8)', () => {
@@ -466,10 +473,10 @@ describe('P08: the controls (each saves at once)', () => {
   });
 
   test('the highlighted Level of a past hand opens P08-O; after "Save" it is a fact', () => {
-    const opened = openContextPanel(openState('P08-I'), 28);
+    const opened = openContextPanel(openState('P08-I'), 29);
     assert.equal(modelOf(opened).panel.positions.some((position) => position.isSelected), false);
     const texts = { levelText: 'L3', smallBlindText: '100', bigBlindText: '200', anteText: '200' };
-    const model = modelOf(saveContextPanel(opened, 28, texts));
+    const model = modelOf(saveContextPanel(opened, 29, texts));
     assert.equal(model.context.isUnsure, false);
     assert.equal(model.hasLegend, false);
   });
@@ -501,19 +508,23 @@ describe('P08: the controls (each saves at once)', () => {
     assert.deepEqual(won.playerResultRow, { text: 'Hero won', differs: false, hint: null, choices: null });
   });
 
-  test('"Important", "Stop completing", and "Retry"', () => {
-    assert.equal(recordOf(toggleRecordImportant(openState('P08-A'), 19)).isImportant, true);
+  test('"Key hand", "Stop completing", and "Retry"', () => {
+    // The gold star does not change the orange star of hand 19.
+    const starred = toggleRecordKeyHand(openState('P08-A'), 19);
+    assert.deepEqual(recordOf(starred).tags, ['keyHand', 'turningPoint']);
+    assert.deepEqual([modelOf(openState('P08-A')).isKeyHand, modelOf(starred).isKeyHand], [false, true]);
+    assert.deepEqual(recordOf(toggleRecordKeyHand(starred, 19)).tags, ['turningPoint']);
     const stopped = stopCompleting(openState('P08-B'), 26);
     assert.equal(recordOf(stopped).isDraft, false);
     assert.equal(recordOf(stopped).text, 'AKo r2.5bb BB c');
-    assert.equal(stopped.data.tournament.counts.pending, 2);
-    assert.deepEqual(modelOf(stopped).missing.items.length, 2, 'the content does not change (M4-10-R10)');
+    assert.equal(countHands(stopped.data.tournament.records).toComplete, 2);
+    assert.deepEqual(modelOf(stopped).missing.items.length, 1, 'the content does not change (M4-10-R10)');
     assert.equal(modelOf(stopped).missing.canStopCompleting, false);
     const retried = retryParse(openState('P08-H'), 20);
-    assert.equal(modelOf(retried).parseBox.text, 'The prototype has no parse for this text.');
+    assert.equal(modelOf(retried).content, DETAIL_CONTENT.RECORD);
   });
 
-  test('"Delete" needs the confirmation; then P09 shows, and the number is not used again (M4-10-R17, R18)', () => {
+  test('"Delete" needs the confirmation; then P09 shows, and the later numbers move down (M4-10-R17, R18)', () => {
     const dialog = openDeleteDialog(openState('P08-B'), 26);
     assert.equal(dialog.handDetail.panel.kind, PANEL_KIND.DELETE);
     const cancelled = closePanel(dialog, 26);
@@ -521,8 +532,9 @@ describe('P08: the controls (each saves at once)', () => {
     const deleted = confirmDelete(dialog, 26);
     assert.equal(currentPageRoute(deleted).page, 'P09');
     assert.equal(findRecord(deleted.data.tournament, 26), null);
-    assert.deepEqual(deleted.data.tournament.counts, { recorded: 22, skipped: 4, pending: 2 });
-    assert.equal(deleted.data.tournament.nextHandNumber, 28);
+    assert.deepEqual(countHands(deleted.data.tournament.records), { all: 26, recorded: 8, notRecorded: 18, complete: 6, toComplete: 2 });
+    assert.equal(findRecord(deleted.data.tournament, 27).handNumber, 26);
+    assert.equal(currentHandNumber(deleted.data.tournament), 27);
     assert.equal(deleted.data.tournament.heroPosition, 'CO');
     const back = goBack(deleted);
     assert.equal(currentPageRoute(back).page, 'P06');
@@ -553,7 +565,7 @@ describe('P08: the controls (each saves at once)', () => {
     const state = JSON.parse(JSON.stringify(openState('P08-F')));
     assert.equal(isValidAppState(state), true);
     assert.equal(isValidAppState({ ...state, handDetail: { ...state.handDetail, panel: { kind: 'action', fieldId: 'flop-0' } } }), false);
-    assert.equal(isValidAppState({ ...state, handDetail: { handNumber: 'x' } }), false);
+    assert.equal(isValidAppState({ ...state, handDetail: { recordId: 'x' } }), false);
     assert.equal(isValidAppState({ ...state, version: 3 }), false);
   });
 

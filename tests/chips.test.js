@@ -4,7 +4,7 @@ import { describe, test } from 'node:test';
 import { APP_EVENT } from '../js/app-events.js';
 import {
   currentPageRoute, isValidAppState, navigateTo, openListedState, openNewDraft, pressDraftKey, saveDraft, setCondition,
-  startFreeSession, tapOneTapButton,
+  startFreeSession, tapFold,
 } from '../js/app-state.js';
 import {
   addSnapshot, applyChipsKey, buildCurve, changeSnapshot, readChipsText, reconcile, removeSnapshot,
@@ -16,11 +16,13 @@ import {
   pressChipsKey, reBuy, saveSnapshot, saveSnapshotEdit, showChipsInput, showChipsReview,
 } from '../js/chips-state.js';
 import { isValidChipsInput } from '../js/chips-view.js';
+import { balanceOf } from '../js/chip-balance.js';
 import { CONDITION_ID, STORAGE } from '../js/conditions.js';
 import { createRoute } from '../js/navigation.js';
 import { SITUATION_ID } from '../js/situations.js';
 import { findListedState } from '../js/state-list.js';
 import { buildStatusBar } from '../js/status-bar.js';
+import { deleteRecord } from '../js/tournament.js';
 
 const START = 1_700_000_000_000;
 const P10 = createRoute('P10');
@@ -78,50 +80,60 @@ describe('P10: the texts with chips and BB (M5-02-R11, R12)', () => {
 });
 
 describe('P10: the reconciliation (M5-03) and the curve (M5-02)', () => {
-  test('P10-B: the chip values of the three intervals of the draft, the newest first', () => {
+  test('P10-B: the chip values of the intervals of the draft P10-M, the newest first', () => {
     const { tournament } = startFreeSession(SITUATION_ID.IN_PROGRESS).data;
     const rows = reconcile(tournament).reverse().map((interval) => [
       `${interval.from.time}-${interval.to.time}`, interval.measured, interval.ledger, interval.unexplained,
       interval.isLedgerUnsure, interval.bigBlind,
     ]);
     assert.deepEqual(rows, [
-      ['15:31-16:02', 5600, 6200, -600, false, 400],
-      ['14:58-15:31', -3100, -2400, -700, true, 300],
-      ['14:00-14:58', 1500, 1900, -400, false, 150],
+      ['15:31-16:08', 5600, 4000, 1600, false, 400],
+      ['14:58-15:31', -3100, 200, -3300, false, 300],
+      ['14:00-14:58', 1500, -300, 1800, false, 150],
     ]);
   });
 
-  test('the known and the unknown hands come from the records of each interval', () => {
+  test('the settled and the pending hands come from the records of each interval', () => {
     const { tournament } = startFreeSession(SITUATION_ID.IN_PROGRESS).data;
-    const counts = reconcile(tournament).map((interval) => [interval.knownCount, interval.unknownCount]);
-    assert.deepEqual(counts, [[1, 7], [1, 4], [1, 5]]);
+    const counts = reconcile(tournament).map((interval) => [interval.knownCount, interval.pendingCount]);
+    assert.deepEqual(counts, [[7, 0], [11, 0], [3, 2]]);
   });
 
-  test('a new snapshot 21,300 gives −2,700 and −1,700 (M5-03-A1, draft P10-C)', () => {
+  test('a new snapshot 24,100 gives +100, +400, and −300 (M5-03-A1, draft P10-L)', () => {
     const { tournament } = startFreeSession(SITUATION_ID.IN_PROGRESS).data;
-    const saved = addSnapshot(tournament, { chips: 21300, time: '16:17' });
+    const saved = addSnapshot(tournament, { chips: 24100, time: '16:18' });
     const last = reconcile(saved).at(-1);
-    assert.deepEqual([last.measured, last.ledger, last.unexplained, last.knownCount, last.unknownCount], [-2700, -1000, -1700, 1, 7]);
-    assert.equal(saved.chips, 21300);
-    assert.equal(saved.chipSnapshots.at(-1).afterHandNumber, 27);
+    assert.deepEqual([last.measured, last.ledger, last.unexplained, last.knownCount, last.pendingCount], [100, 400, -300, 4, 0]);
+    assert.equal(balanceOf(saved).chips, 24100);
+    assert.equal(saved.chipSnapshots.at(-1).afterRecordId, 27);
+  });
+
+  test('a ledger with a value that is not sure has the highlight (M5-03-R7)', () => {
+    const { tournament } = startFreeSession(SITUATION_ID.IN_PROGRESS).data;
+    const records = tournament.records.map((record) =>
+      record.id === 25 ? { ...record, context: { ...record.context, isPositionToCalibrate: true } } : record,
+    );
+    assert.equal(reconcile(addSnapshot({ ...tournament, records }, { chips: 24100, time: '16:18' })).at(-1).isLedgerUnsure, true);
   });
 
   test('a deleted record is not in the ledger, and its snapshot keeps its place (M4-10-R18)', () => {
     const { tournament } = startFreeSession(SITUATION_ID.IN_PROGRESS).data;
-    const saved = addSnapshot(tournament, { chips: 21300, time: '16:17' });
-    const withoutHand21 = { ...saved, records: saved.records.filter((record) => record.handNumber !== 21 && record.handNumber !== 27) };
-    const last = reconcile(withoutHand21).at(-1);
-    assert.deepEqual([last.ledger, last.unexplained, last.knownCount, last.unknownCount], [0, -2700, 0, 6]);
+    const saved = addSnapshot(tournament, { chips: 24100, time: '16:18' });
+    const last = reconcile(deleteRecord(deleteRecord(saved, 25), 27)).at(-1);
+    assert.deepEqual([last.ledger, last.unexplained, last.knownCount, last.pendingCount], [1200, -1100, 2, 0]);
   });
 
   test('edit and delete change the status bar, the curve, and the reconciliation at once (M5-01-R9, A5)', () => {
     const { tournament } = startFreeSession(SITUATION_ID.IN_PROGRESS).data;
     const edited = changeSnapshot(tournament, 3, { chips: 21800, time: '16:20' });
-    assert.deepEqual([edited.chips, edited.chipSnapshots[3].editedAt], [21800, '16:20']);
+    // The balance also has the hands #25 (−800) and #26 (+1,200).
+    assert.deepEqual([balanceOf(edited).chips, edited.chipSnapshots[3].editedAt], [22200, '16:20']);
     assert.equal(reconcile(edited).at(-1).measured, 3400);
     const removed = removeSnapshot(edited, 3);
-    assert.deepEqual([removed.chips, removed.chipSnapshots.length, reconcile(removed).length], [18400, 3, 2]);
-    assert.equal(removeSnapshot(removeSnapshot(removeSnapshot(removed, 0), 0), 0).chips, null);
+    assert.deepEqual([removed.chipSnapshots.length, reconcile(removed).length], [3, 2]);
+    // Without the last snapshot, the balance waits for the Drafts #20 and #22: 18,400 + 6,200 (#19).
+    assert.deepEqual([balanceOf(removed).chips, balanceOf(removed).isPending], [24600, true]);
+    assert.equal(balanceOf(removeSnapshot(removeSnapshot(removeSnapshot(removed, 0), 0), 0)).chips, null);
     assert.throws(() => changeSnapshot(tournament, 9, { chips: 1, time: '16:20' }), RangeError);
     assert.throws(() => addSnapshot(tournament, { chips: -1, time: '16:20' }), RangeError);
   });
@@ -142,7 +154,7 @@ describe('P10: the page model', () => {
     const state = listedState('P10-A');
     const { input } = buildChipsModel(state.data.tournament, state.chipsInput);
     assert.deepEqual([input.lastSnapshot, input.typedChips, input.depth, input.change, input.isSaveEnabled], [
-      '24,000 (60BB) · 16:02 · L5', '= 21,300', '= 53BB (BB 400)', '−2,700 (−6.8BB) from the last snapshot', true,
+      '24,000 (60BB) · 16:08 · L5', '= 21,300', '= 53BB (BB 400)', '−2,700 (−6.8BB) from the last snapshot', true,
     ]);
   });
 
@@ -165,12 +177,12 @@ describe('P10: the page model', () => {
     };
     const full = review('P10-B');
     assert.deepEqual(full.intervals[0], {
-      interval: '15:31 → 16:02', counts: '1 known · 5 unknown', measured: '+5,600', measuredBigBlinds: '+14BB',
-      ledger: '+6,200', ledgerBigBlinds: '+15.5BB', unexplained: '−600', unexplainedBigBlinds: '−1.5BB',
+      interval: '15:31 → 16:08', counts: '3 known · 2 pending', measured: '+5,600', measuredBigBlinds: '+14BB',
+      ledger: '+4,000', ledgerBigBlinds: '+10BB', unexplained: '+1,600', unexplainedBigBlinds: '+4BB',
       isLedgerUnsure: false,
     });
     assert.deepEqual(full.snapshots.map((row) => row.text), [
-      '16:02 · L5 · 24,000 (60BB)', '15:31 · L4 · 18,400 (61BB)', '14:58 · L2 · 21,500 (143BB)', '14:00 · L1 · 20,000 (200BB)',
+      '16:08 · L5 · 24,000 (60BB)', '15:31 · L4 · 18,400 (61BB)', '14:58 · L2 · 21,500 (143BB)', '14:00 · L1 · 20,000 (200BB)',
     ]);
     assert.equal(full.snapshots[3].tag, 'Starting chips');
     assert.equal(review('P10-F').needsTwoText, 'Reconciliation needs two snapshots.');
@@ -181,7 +193,7 @@ describe('P10: the page model', () => {
   test('P10-D: the edit panel shows the new chips and the BB depth of the snapshot', () => {
     const state = listedState('P10-D');
     const { edit } = buildChipsModel(state.data.tournament, state.chipsInput);
-    assert.deepEqual([edit.title, edit.valueText, edit.depth, edit.isSaveEnabled], ['Snapshot 16:02 · L5', '24,300', '= 61BB (BB 400)', true]);
+    assert.deepEqual([edit.title, edit.valueText, edit.depth, edit.isSaveEnabled], ['Snapshot 16:08 · L5', '24,300', '= 61BB (BB 400)', true]);
   });
 });
 
@@ -195,7 +207,7 @@ describe('P10: the transitions', () => {
     assert.deepEqual(buildChipNoticeModel(saved.data.tournament, saved.chipNotice).lines, [
       'Snapshot saved: 21,300 (53BB)',
       'Change from the last snapshot: −2,700 (−6.8BB)',
-      'Unexplained difference: −1,700 (−4.3BB)',
+      'Unexplained difference: −3,100 (−7.8BB)',
     ]);
     assert.equal(saved.chipsInput, null);
     assert.equal(isValidAppState(JSON.parse(JSON.stringify(saved))), true);
@@ -203,7 +215,7 @@ describe('P10: the transitions', () => {
 
   test('the strip goes at the next record or at the next page', () => {
     const saved = saveSnapshot(pressKeys(openChips(), ['2', '1', '3', '0', '0']), START + 10);
-    assert.equal(tapOneTapButton(saved, 'fold', START + 20).chipNotice, null);
+    assert.equal(tapFold(saved, START + 20).chipNotice, null);
     assert.equal(navigateTo(saved, createRoute('P09')).chipNotice, null);
   });
 
@@ -227,7 +239,7 @@ describe('P10: the transitions', () => {
     assert.equal(bought.data.tournament.buyIns.length, saved.data.tournament.buyIns.length + 1);
     assert.equal(bought.chipNotice.isDialogOpen, false);
     const closed = closeOutOfChips(saved);
-    assert.deepEqual([closed.chipNotice.isDialogOpen, closed.data.tournament.chips], [false, 0]);
+    assert.deepEqual([closed.chipNotice.isDialogOpen, balanceOf(closed.data.tournament).chips], [false, 0]);
     assert.equal(currentPageRoute(endTournamentFromQuestion(saved)).page, 'P03');
   });
 
@@ -236,7 +248,7 @@ describe('P10: the transitions', () => {
     const left = leaveChips(typed, START + 10);
     assert.equal(currentPageRoute(left).page, 'P06');
     assert.equal(left.data.tournament.chipSnapshots.length, 4);
-    assert.equal(left.data.tournament.chips, 24000);
+    assert.equal(balanceOf(left.data.tournament).chips, 24400);
     const again = navigateTo(left, P10);
     assert.deepEqual([again.chipsInput.text, again.chipsInput.isNotSavedLastTime], ['21', true]);
     assert.equal(pressChipsKey(again, '0', START + 20).chipsInput.isNotSavedLastTime, false);
@@ -249,7 +261,7 @@ describe('P10: the transitions', () => {
     assert.deepEqual([failed.chipsInput.text, failed.chipsInput.hasSaveFailed], ['21.3k', true]);
     assert.equal(failed.data.tournament.chipSnapshots.length, 4);
     const retried = saveSnapshot(setCondition(failed, CONDITION_ID.STORAGE, STORAGE.AVAILABLE), START + 20);
-    assert.equal(retried.data.tournament.chips, 21300);
+    assert.equal(balanceOf(retried.data.tournament).chips, 21300);
   });
 
   test('with "Phone storage: Full", "Save" on P07 fails and the input stays (SF-1, M8-01-R7)', () => {
@@ -269,9 +281,9 @@ describe('P10: the transitions', () => {
     assert.equal(typed.chipsInput.edit.text, '24800');
     assert.equal(typed.chipsInput.text, '');
     const saved = saveSnapshotEdit(typed, START + 10);
-    assert.deepEqual([saved.data.tournament.chips, saved.chipsInput.edit], [24800, null]);
+    assert.deepEqual([saved.data.tournament.chipSnapshots[3].chips, saved.chipsInput.edit], [24800, null]);
     const deleted = deleteSnapshotInEdit(openSnapshotEdit(saved, 3));
-    assert.deepEqual([deleted.data.tournament.chipSnapshots.length, deleted.data.tournament.chips], [3, 18400]);
+    assert.equal(deleted.data.tournament.chipSnapshots.length, 3);
     assert.equal(closeSnapshotEdit(opened).chipsInput.edit, null);
     assert.equal(openSnapshotEdit(review, 9), review);
   });
@@ -300,7 +312,8 @@ describe('the status bar without a snapshot', () => {
   test('the chips show "--" and the BB depth "—" (M5-02-R6, A6; draft P10-F)', () => {
     const bar = buildStatusBar(listedState('P10-F').data.tournament);
     assert.deepEqual([bar.chips, bar.depth], ['--', '—']);
+    // With only the starting chips, the balance waits for the first Draft (#20).
     const starting = buildStatusBar(listedState('P10-I').data.tournament);
-    assert.deepEqual([starting.chips, starting.depth], ['20,000', '50BB']);
+    assert.deepEqual([starting.chips, starting.depth], ['26,100', '65BB · Pending']);
   });
 });

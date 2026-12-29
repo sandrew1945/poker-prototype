@@ -21,7 +21,7 @@ import { deepCopy, deepFreeze } from './data-utils.js';
 import { POST_RESULT_KIND } from './post-tournament-ai.js';
 import { resultCardRoute, tournamentReviewRoute } from './post-tournament-route.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
-import { countRecords, createSessionData, sampleRefField, SITUATION_ID } from './situations.js';
+import { buildRecord, createSessionData, recordFields, SITUATION_ID, withPlaces } from './situations.js';
 import { blindsOf, clockTimeOf, levelAtTime, levelIdOf, minutesOf } from './structure.js';
 import { RECORD_KIND } from './tournament.js';
 import { tournamentBasis } from './tournament-facts.js';
@@ -31,7 +31,7 @@ const LISTED_WAIT_MS = 60 * 1000;
 const ENDED_SESSION = createSessionData(SITUATION_ID.ENDED);
 const ENDED = ENDED_SESSION.tournament;
 const { postTournament, otherEndedTournaments } = SAMPLE_DATA.part3;
-const HAND_71_INDEX = ENDED.records.findIndex((record) => record.handNumber === 71);
+const HAND_68_INDEX = ENDED.records.findIndex((record) => record.id === 68);
 const POSITIONS = Object.freeze(['UTG', 'MP', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB']);
 
 // ---- AI results ------------------------------------------------------------
@@ -55,11 +55,11 @@ function resultChange(kind, entry) {
 }
 
 /**
- * P18-I and P19-I: the player corrected hand #71 on P08 after the result. The net that the player typed is the net of
+ * P18-I and P19-I: the player corrected hand #68 on P08 after the result. The net that the player typed is the net of
  * the draft, so the key hand does not change; the record changed.
  */
-const HAND_71_CHANGED = Object.freeze({
-  path: `tournament.records.${HAND_71_INDEX}.edits`,
+const HAND_68_CHANGED = Object.freeze({
+  path: `tournament.records.${HAND_68_INDEX}.edits`,
   value: { actions: {}, readings: {}, cards: {}, result: null, net: -38000 },
 });
 
@@ -102,34 +102,14 @@ function endedBase(name) {
   };
 }
 
-function recordOf({ handNumber, kind, text = '', time, position, isImportant = false, sampleRef = null }, structure, startTime) {
-  const level = levelAtTime(structure, startTime, time);
-  return {
-    ...sampleRefField(sampleRef),
-    handNumber,
-    kind,
-    text,
-    isImportant,
-    isDraft: false,
-    isPositionToCalibrate: false,
-    isToParse: false,
-    context: { time, level: level.id, blinds: blindsOf(level), heroPosition: position, isPositionToCalibrate: false, chips: null },
-  };
-}
-
-/** "2026-11-20 MTT NLH" (P18-H, P19-H): 14 one-tap folds and 3 skips, no chip snapshot, no clock sync. */
+/** "2026-11-20 MTT NLH" (P18-H, P19-H): 17 hands that are not recorded, no chip snapshot, no clock sync. */
 function noHandsTournament() {
   const sample = otherEndedTournaments.noHands;
   const structure = deepCopy(SAMPLE_DATA.part1.structure);
-  const count = sample.oneTapFolds + sample.skips;
-  const step = (minutesOf(sample.endTime) - minutesOf(sample.startTime)) / (count + 1);
-  // Every sixth record is a skip: the records 6, 12, and 17.
-  const isSkip = (handNumber) => handNumber % 6 === 0 || handNumber === count;
-  const records = Array.from({ length: count }, (_, index) => {
-    const handNumber = index + 1;
-    const kind = isSkip(handNumber) ? RECORD_KIND.SKIP : RECORD_KIND.FOLD;
-    const time = clockTimeOf(minutesOf(sample.startTime) + Math.round(step * handNumber));
-    return recordOf({ handNumber, kind, time, position: POSITIONS[index % POSITIONS.length] }, structure, sample.startTime);
+  const step = (minutesOf(sample.endTime) - minutesOf(sample.startTime)) / (sample.handCount + 1);
+  const records = Array.from({ length: sample.handCount }, (_, index) => {
+    const time = clockTimeOf(minutesOf(sample.startTime) + Math.round(step * (index + 1)));
+    return buildRecord({ recordId: index + 1, time, position: POSITIONS[index % POSITIONS.length] }, structure, sample.startTime);
   });
   const lastLevel = levelAtTime(structure, sample.startTime, sample.endTime);
   return {
@@ -141,11 +121,8 @@ function noHandsTournament() {
     level: lastLevel.id,
     blinds: blindsOf(lastLevel),
     milestones: null,
-    chips: null,
     chipSnapshots: [],
-    records,
-    counts: countRecords(records),
-    nextHandNumber: count + 1,
+    ...recordFields(records),
   };
 }
 
@@ -158,7 +135,7 @@ function mainEventStructure(sample) {
   return { levelMinutes: SAMPLE_DATA.part1.structure.levelMinutes, levels, breaks: sample.breakAfterLevelIds.map((afterLevelId) => ({ afterLevelId, minutes: 15 })) };
 }
 
-/** The other hands with content of "Main Event Day 1": no all-in and no known net, so they are not key hands. */
+/** The other recorded hands of "Main Event Day 1": no all-in and no known net, so they are not key hands. */
 const MAIN_EVENT_HANDS = Object.freeze([3, 8, 12, 17, 21, 26, 30, 34, 39, 43, 47, 56, 60, 64, 68, 72, 85, 88]);
 const MAIN_EVENT_TEXTS = Object.freeze(['T9s r BB c / 862 x b BB f', 'AJo r BTN c / J74 b BTN f', '77 BTN r c / Q53 x x']);
 
@@ -166,30 +143,20 @@ const MAIN_EVENT_TEXTS = Object.freeze(['T9s r BB c / 862 x b BB f', 'AJo r BTN 
 function mainEventTournament() {
   const sample = otherEndedTournaments.mainEvent;
   const structure = mainEventStructure(sample);
-  const total = sample.recorded + sample.skipped;
-  const keyHands = new Map(sample.keyHands.map((hand) => [hand.handNumber, hand]));
+  const keyHands = new Map(sample.keyHands.map((hand) => [hand.recordId, hand]));
   const anchors = [
-    { handNumber: 1, time: '12:05' },
-    ...sample.keyHands.map((hand) => ({ handNumber: hand.handNumber, time: hand.time })).sort((first, second) => first.handNumber - second.handNumber),
-    { handNumber: total, time: '22:39' },
+    { recordId: 1, time: '12:05' },
+    ...[...sample.keyHands].sort((first, second) => first.recordId - second.recordId),
+    { recordId: sample.handCount, time: '22:39' },
   ];
-  const others = Array.from({ length: total }, (_, index) => index + 1).filter((number) => !keyHands.has(number) && !MAIN_EVENT_HANDS.includes(number));
-  const skips = new Set(others.filter((_, index) => index % 8 < 3).slice(0, sample.skipped));
-  const records = Array.from({ length: total }, (_, index) => {
-    const handNumber = index + 1;
-    const key = keyHands.get(handNumber);
-    const time = key ? key.time : timeOf(anchors, handNumber);
-    const position = key ? key.position : POSITIONS[index % POSITIONS.length];
-    if (key) {
-      const keyHand = { text: key.text, isImportant: Boolean(key.isImportant), sampleRef: key.sampleRef ?? null };
-      return recordOf({ handNumber, kind: RECORD_KIND.HAND, time, position, ...keyHand }, structure, sample.startTime);
-    }
-    if (MAIN_EVENT_HANDS.includes(handNumber)) {
-      const text = MAIN_EVENT_TEXTS[handNumber % MAIN_EVENT_TEXTS.length];
-      return recordOf({ handNumber, kind: RECORD_KIND.HAND, text, time, position }, structure, sample.startTime);
-    }
-    const kind = skips.has(handNumber) ? RECORD_KIND.SKIP : RECORD_KIND.FOLD;
-    return recordOf({ handNumber, kind, time, position }, structure, sample.startTime);
+  const records = Array.from({ length: sample.handCount }, (_, index) => {
+    const recordId = index + 1;
+    const usual = { recordId, time: timeOf(anchors, recordId), position: POSITIONS[index % POSITIONS.length] };
+    const example = MAIN_EVENT_HANDS.includes(recordId)
+      ? { kind: RECORD_KIND.HAND, text: MAIN_EVENT_TEXTS[recordId % MAIN_EVENT_TEXTS.length] }
+      : {};
+    const keyHand = keyHands.has(recordId) ? { ...keyHands.get(recordId), kind: RECORD_KIND.HAND } : {};
+    return buildRecord({ ...usual, ...example, ...keyHand }, structure, sample.startTime);
   });
   const lastLevel = structure.levels.at(-1);
   return {
@@ -210,23 +177,20 @@ function mainEventTournament() {
       inTheMoneyLevelId: sample.itmLevelId,
       isInTheMoneyEstimated: false,
     },
-    chips: 0,
-    chipSnapshots: deepCopy(sample.chipSnapshots),
-    records,
-    counts: countRecords(records),
-    nextHandNumber: total + 1,
+    chipSnapshots: withPlaces(deepCopy(sample.chipSnapshots), records),
+    ...recordFields(records),
   };
 }
 
-/** The time of a record between two anchors, in the order of the hand numbers. */
-function timeOf(anchors, handNumber) {
-  const upperIndex = anchors.findIndex((anchor) => anchor.handNumber >= handNumber);
+/** The time of a record between two anchors, in the order of the hands. */
+function timeOf(anchors, recordId) {
+  const upperIndex = anchors.findIndex((anchor) => anchor.recordId >= recordId);
   const upper = anchors[upperIndex];
   const lower = anchors[Math.max(upperIndex - 1, 0)];
-  if (upper.handNumber === lower.handNumber) {
+  if (upper.recordId === lower.recordId) {
     return upper.time;
   }
-  const share = (handNumber - lower.handNumber) / (upper.handNumber - lower.handNumber);
+  const share = (recordId - lower.recordId) / (upper.recordId - lower.recordId);
   return clockTimeOf(Math.round(minutesOf(lower.time) + share * (minutesOf(upper.time) - minutesOf(lower.time))));
 }
 
@@ -259,7 +223,7 @@ export const POST_TOURNAMENT_STATES = deepFreeze([
   }),
   postState('P18-H', 'Not sufficient data', tournamentReviewRoute(NO_HANDS.id), { changes: NO_HANDS_CHANGES }),
   postState('P18-I', 'Record changed', P18_ENDED, {
-    changes: [summaryChange(readyEntry(postTournament.summary.generatedAt)), HAND_71_CHANGED],
+    changes: [summaryChange(readyEntry(postTournament.summary.generatedAt)), HAND_68_CHANGED],
   }),
   postState('P18-J', 'Saved stage review', tournamentReviewRoute(ENDED.id, ENDED.stageReviews[0].id)),
   postState('P19-A', 'Result card, before the request', P19_ENDED),
@@ -276,6 +240,6 @@ export const POST_TOURNAMENT_STATES = deepFreeze([
   }),
   postState('P19-H', 'Not sufficient data for a message', resultCardRoute(NO_HANDS.id), { changes: NO_HANDS_CHANGES }),
   postState('P19-I', 'Record changed', P19_ENDED, {
-    changes: [messageChange(readyEntry(postTournament.message.generatedAt)), HAND_71_CHANGED],
+    changes: [messageChange(readyEntry(postTournament.message.generatedAt)), HAND_68_CHANGED],
   }),
 ]);

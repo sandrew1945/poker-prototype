@@ -24,8 +24,8 @@ const AFTER_SEAT_4_BUST = (() => {
   const { table, lastEvent } = addTableEvent(tournament.table, {
     kind: TABLE_EVENT_KIND.BUST,
     seat: 4,
-    time: '15:20',
-    beforeHandNumber: 25,
+    time: '16:16',
+    beforeRecordId: tournament.currentRecordId,
   });
   return { tournament: withTablePositions({ ...tournament, table }), eventId: lastEvent.id };
 })();

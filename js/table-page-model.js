@@ -10,6 +10,7 @@
  *   positions below "My position now".
  * All functions are pure.
  */
+import { handNumberOf } from './hand-numbers.js';
 import { eventKindsFor, findTableEvent, recentEvents } from './table-events.js';
 import {
   buttonText, eventControlText, eventName, eventRowText, seatMenuTitle, TABLE_TEXT, tableSizeText,
@@ -107,7 +108,7 @@ function buildMainModel(tournament, view) {
     eventsLabel: events.length > 0 ? TABLE_TEXT.RECENT_EVENTS : null,
     events: events.map((event) => ({
       id: event.id,
-      text: eventRowText(event),
+      text: eventRowText(event, handNumberOf(tournament, event.beforeRecordId)),
       undoLabel: event.id === newestId ? TABLE_TEXT.UNDO : null,
       isUndoMain: event.id === newestId && view.lastEventId === event.id,
     })),
@@ -121,7 +122,7 @@ function buildMainModel(tournament, view) {
     changeSeat: view.isChangingSeat ? { title: TABLE_TEXT.CHANGE_SEAT, text: TABLE_TEXT.TAP_NEW_SEAT, cancelLabel: TABLE_TEXT.CANCEL } : null,
     positionLabel: view.isChangingSeat ? null : TABLE_TEXT.MY_POSITION_NOW,
     positions: view.isChangingSeat ? [] : positionOptions(table, position, false),
-    edit: editModel(table, view.editEventId),
+    edit: editModel(tournament, view.editEventId),
   };
 }
 
@@ -147,8 +148,8 @@ function menuModel(table, menu) {
   };
 }
 
-function editModel(table, eventId) {
-  const event = eventId === null ? null : findTableEvent(table, eventId);
+function editModel(tournament, eventId) {
+  const event = eventId === null ? null : findTableEvent(tournament.table, eventId);
   if (!event) {
     return null;
   }
@@ -157,7 +158,7 @@ function editModel(table, eventId) {
     timeLabel: TABLE_TEXT.TIME,
     time: event.time,
     handLabel: TABLE_TEXT.BEFORE_HAND,
-    hand: String(event.beforeHandNumber),
+    hand: String(handNumberOf(tournament, event.beforeRecordId)),
     deleteLabel: TABLE_TEXT.DELETE_EVENT,
     saveLabel: TABLE_TEXT.SAVE,
   };

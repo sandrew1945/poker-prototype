@@ -132,8 +132,8 @@ function onInput(context, section, target) {
     return;
   }
   const texts = readEditTexts();
-  updateEditSave(section, isEventEditValid(texts.timeText, texts.handText));
   const state = context.getState();
+  updateEditSave(section, isEventEditValid(texts.timeText, texts.handText, state.data.tournament));
   const next = registerKeyPress(state, target.id, context.now());
   if (next !== state) {
     context.commit(next);

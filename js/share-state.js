@@ -105,7 +105,7 @@ export function typeNote(state, text, nowMs) {
   if (!located) {
     return state;
   }
-  const share = withNote(state.data.share, located.tournament.id, located.record.handNumber, text);
+  const share = withNote(state.data.share, located.tournament.id, located.record.id, text);
   const kept = share === state.data.share ? state : { ...state, data: { ...state.data, share } };
   return registerKeyPress(kept, NOTE_FIELD_ID, nowMs);
 }
@@ -135,15 +135,15 @@ export function sendHandCard(state, noteText, nowMs) {
   const noteSend = { ...send, keepsUnsentText: true, followsMessageId: sent.message.id };
   const withNoteMessage = note ? sendTextMessage(sent.social, nickname, note, noteSend) : null;
   const social = withNoteMessage ? withNoteMessage.social : sent.social;
-  const share = withNote(withCardRecipient(withRememberedFields(state.data.share, fields), nickname), tournament.id, record.handNumber, '');
+  const share = withNote(withCardRecipient(withRememberedFields(state.data.share, fields), nickname), tournament.id, record.id, '');
   const event = createAppEvent(APP_EVENT.HAND_CARD_SENT, {
-    handNumber: record.handNumber,
+    recordId: record.id,
     nickname,
     status: sent.message.status,
     hasNote: note !== null,
     text: `Hand ${record.handNumber} to ${nickname}`,
   });
-  const strip = { handNumber: record.handNumber, kind: SHARE_STRIP.SENT, nickname };
+  const strip = { recordId: record.id, kind: SHARE_STRIP.SENT, nickname };
   const back = goBack({ ...state, data: { ...state.data, social, share } });
   return reportEvent({ ...back, shareView: { ...NO_VIEW, strip } }, event, nowMs);
 }
@@ -175,7 +175,7 @@ export function closeSystemShare(state, nowMs) {
   if (!openShareSheetOf(state.shareView, SHARE_SHEET.SYSTEM_SHARE) || !located) {
     return closeShareSheet(state);
   }
-  const event = createAppEvent(APP_EVENT.SYSTEM_SHARE_CLOSED, { handNumber: located.record.handNumber, text: '' });
+  const event = createAppEvent(APP_EVENT.SYSTEM_SHARE_CLOSED, { recordId: located.record.id, text: '' });
   return reportEvent(closeShareSheet(state), event, nowMs);
 }
 
@@ -191,9 +191,9 @@ export function shareToTarget(state, nowMs) {
   if (!openShareSheetOf(state.shareView, SHARE_SHEET.SYSTEM_SHARE) || !located) {
     return state;
   }
-  const { handNumber } = located.record;
-  const event = createAppEvent(APP_EVENT.HAND_CARD_SHARED, { handNumber, text: `Hand ${handNumber} by system share` });
-  const strip = { handNumber, kind: SHARE_STRIP.SHARED, nickname: null };
+  const { id: recordId, handNumber } = located.record;
+  const event = createAppEvent(APP_EVENT.HAND_CARD_SHARED, { recordId, text: `Hand ${handNumber} by system share` });
+  const strip = { recordId, kind: SHARE_STRIP.SHARED, nickname: null };
   return reportEvent({ ...goBack(state), shareView: { ...NO_VIEW, strip } }, event, nowMs);
 }
 
@@ -215,7 +215,7 @@ export function openSharePage(state) {
  */
 export function openStopConfirm(state) {
   const located = sharedRecordOf(state);
-  if (!located || !activeLinkOf(state.data.share, located.tournament.id, located.record.handNumber)) {
+  if (!located || !activeLinkOf(state.data.share, located.tournament.id, located.record.id)) {
     return state;
   }
   return { ...state, shareView: withShareSheet(state.shareView, { kind: SHARE_SHEET.STOP_CONFIRM }) };
@@ -232,7 +232,7 @@ export function confirmStopSharing(state) {
   if (!located || !openShareSheetOf(state.shareView, SHARE_SHEET.STOP_CONFIRM)) {
     return state;
   }
-  const share = withLinksStopped(state.data.share, located.tournament.id, located.record.handNumber);
+  const share = withLinksStopped(state.data.share, located.tournament.id, located.record.id);
   return closeShareSheet({ ...state, data: { ...state.data, share } });
 }
 
@@ -263,7 +263,7 @@ export function leaveSharePage(state, nowMs) {
   if (!located) {
     return left;
   }
-  const event = createAppEvent(APP_EVENT.SHARE_PAGE_LEFT, { handNumber: located.record.handNumber, text: '' });
+  const event = createAppEvent(APP_EVENT.SHARE_PAGE_LEFT, { recordId: located.record.id, text: '' });
   return reportEvent(left, event, nowMs);
 }
 
@@ -287,5 +287,5 @@ export function goToChatFromStrip(state) {
  */
 export function pageNoteOf(state) {
   const located = sharedRecordOf(state);
-  return located ? noteOf(state.data.share, located.tournament.id, located.record.handNumber) : '';
+  return located ? noteOf(state.data.share, located.tournament.id, located.record.id) : '';
 }

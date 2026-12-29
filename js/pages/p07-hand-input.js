@@ -7,7 +7,7 @@
  */
 import {
   countSystemKeyPress, leaveDraft, pressDraftKey, registerTap, saveDraft, selectPastHandAnchor, syncDraftText,
-  toggleImportant, togglePastHandPicker, toggleSystemKeyboard,
+  toggleKeyHand, togglePastHandPicker, toggleSystemKeyboard,
 } from '../app-state.js';
 import { PAGE_ID } from '../page-map.js';
 import { activeTournament } from '../situations.js';
@@ -19,7 +19,7 @@ import { onKeyPress } from '../ui/key-press.js';
 
 /** The controls that change the draft and keep the input focus in the shorthand box. */
 const DRAFT_CONTROLS = Object.freeze({
-  important: toggleImportant,
+  'key-hand': toggleKeyHand,
   abc: toggleSystemKeyboard,
   'poker-keys': toggleSystemKeyboard,
   'change-anchor': togglePastHandPicker,
@@ -33,7 +33,7 @@ export const P07_PAGE = Object.freeze({
   bind(context) {
     const section = getElement('screen-input');
     onDataClick(section, 'control', context.safely((control) => handleControl(context, control)));
-    onDataClick(section, 'anchor', context.safely((handNumber) => handleAnchorTap(context, Number(handNumber))));
+    onDataClick(section, 'anchor', context.safely((recordId) => handleAnchorTap(context, Number(recordId))));
     bindKeyboard(context);
   },
 
@@ -75,9 +75,9 @@ function handleControl(context, control) {
 }
 
 /** A tap on a record of the list of a past hand selects it and closes the list (P07-J). */
-function handleAnchorTap(context, handNumber) {
+function handleAnchorTap(context, recordId) {
   const nowMs = context.now();
-  context.commit(selectPastHandAnchor(registerTap(context.getState(), nowMs), handNumber));
+  context.commit(selectPastHandAnchor(registerTap(context.getState(), nowMs), recordId));
   focusInput(context.getState().draft);
 }
 

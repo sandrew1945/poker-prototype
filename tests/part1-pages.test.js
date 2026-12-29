@@ -142,7 +142,7 @@ describe('P02: the tournament list (M1-01-R6 to R8, M1-04)', () => {
   test('P02-A: the card "In progress", the summary, and the ended tournaments with the amounts and the currency', () => {
     const model = buildTournamentListModel({ data: startFreeSession(SITUATION_ID.IN_PROGRESS).data, view: null });
     assert.deepEqual([model.inProgress.name, model.inProgress.detail, model.inProgress.hands],
-      ['2026-11-28 MTT NLH', 'NLH MTT · L5 · 200/400/400', '23 hands recorded']);
+      ['2026-11-28 MTT NLH', 'NLH MTT · L5 · 200/400/400', '27 hands']);
     assert.deepEqual(model.summary.counts.map((cell) => cell.value), ['13', '3', '23%', '8%', '0%']);
     assert.deepEqual(model.summary.currencies.map((group) => group.header), ['USD · 12 tournaments', 'EUR · 1 tournament']);
     assert.deepEqual(model.summary.currencies[0].cells.map((cell) => cell.value), ['USD 7,300', 'USD 8,650', 'USD +1,350', '+18.5%']);
@@ -264,10 +264,10 @@ describe('P03: a tournament in progress and an ended tournament', () => {
   test('P03-B: the basic record, the Buy-ins, the prize, the financial summary, and the controls', () => {
     const model = infoModel(onSample(SITUATION_ID.IN_PROGRESS));
     assert.deepEqual(model.basicRows.map((row) => `${row.label}: ${row.value}`), [
-      'Date · Game: 2026-11-28 · NLH MTT', 'Status: In progress', 'Start time: 14:00', 'Hands recorded: 23', 'Entries: 412',
+      'Date · Game: 2026-11-28 · NLH MTT', 'Status: In progress', 'Start time: 14:00', 'Hands: 27', 'Entries: 412',
       'Starting chips: 20,000 (200BB)',
     ]);
-    assert.deepEqual(model.buyIns.rows.map((row) => `${row.label}: ${row.value}`), ['Buy-in 1 · 14:02: USD 500', 'Buy-in 2 · 16:10: USD 500']);
+    assert.deepEqual(model.buyIns.rows.map((row) => `${row.label}: ${row.value}`), ['Buy-in 1 · 14:02: USD 500', 'Buy-in 2 · 14:05: USD 500']);
     assert.deepEqual(model.financial.map((cell) => cell.value), ['USD 1,000', 'Not recorded', 'Unknown']);
     assert.deepEqual(model.actions.main.map((action) => action.label), ['End tournament']);
     // The control "Export" is not in the product (card POKER-47): "Delete tournament" is alone in its row.
@@ -288,7 +288,7 @@ describe('P03: a tournament in progress and an ended tournament', () => {
     const start = onSample(SITUATION_ID.IN_PROGRESS);
     const opened = openBuyIn(start, 1, '500');
     const panel = infoModel(opened).panel;
-    assert.deepEqual([panel.title, panel.label, panel.note, panel.deleteText], ['Buy-in 2', 'Amount (USD)', 'Recorded at 16:10', 'Delete this Buy-in']);
+    assert.deepEqual([panel.title, panel.label, panel.note, panel.deleteText], ['Buy-in 2', 'Amount (USD)', 'Recorded at 14:05', 'Delete this Buy-in']);
     assert.equal(saveBuyIn(opened, 'abc', NOW).tournamentInfoView.panel.hasError, true);
     const changed = saveBuyIn(opened, '300', NOW);
     assert.deepEqual(routeTournament(changed).buyIns.map((buyIn) => buyIn.amount), [500, 300]);

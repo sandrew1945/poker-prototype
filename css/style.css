@@ -335,7 +335,7 @@ button {
   padding-right: var(--side-space);
 }
 
-.title-important {
+.title-key-hand {
   min-height: 32px;
   padding: 0 12px;
   border: 1px solid var(--color-border);
@@ -344,7 +344,7 @@ button {
   font-size: 13px;
 }
 
-.title-important[aria-pressed="true"] {
+.title-key-hand[aria-pressed="true"] {
   border-color: var(--color-primary-pressed);
   background: var(--color-banner);
   color: var(--color-on-primary);
@@ -575,16 +575,9 @@ button {
   gap: 8px;
 }
 
-/* P2-Q28: "Skip" at the left and the wide control "Fold" in one row. */
-.one-tap-row {
+/* The wide control "Fold" has its own row. */
+.fold-row {
   display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 10px;
-}
-
-.button-skip {
-  min-height: 84px;
-  font-size: 18px;
 }
 
 .button-fold {

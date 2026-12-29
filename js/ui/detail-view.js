@@ -9,6 +9,7 @@
  */
 import { DETAIL_TEXT } from '../hand-detail-labels.js';
 import { REVIEW_KEY_STATE } from '../hand-review.js';
+import { KEY_HAND_LABEL } from '../tags.js';
 import { buildCardRow } from './card-view.js';
 import { buildElement } from './dom.js';
 
@@ -41,10 +42,10 @@ export function buildDetailFrame(section) {
       buildElement('h1', { className: 'title-text', attributes: { id: 'detail-title' } }),
       buildElement('span', { className: 'title-side' }, [
         buildElement('button', {
-          className: 'title-important',
-          text: DETAIL_TEXT.IMPORTANT,
-          attributes: { type: 'button', id: 'detail-important', 'aria-pressed': 'false' },
-          data: { control: 'important' },
+          className: 'title-key-hand',
+          text: KEY_HAND_LABEL,
+          attributes: { type: 'button', id: 'detail-key-hand', 'aria-pressed': 'false' },
+          data: { control: 'key-hand' },
         }),
       ]),
     ]),
@@ -62,7 +63,7 @@ export function buildDetailFrame(section) {
  */
 export function renderDetailPage(section, model) {
   section.querySelector('#detail-title').textContent = model.title;
-  section.querySelector('#detail-important').setAttribute('aria-pressed', String(model.isImportant));
+  section.querySelector('#detail-key-hand').setAttribute('aria-pressed', String(model.isKeyHand));
   section.querySelector('#detail-context').replaceChildren(...buildContext(model.context));
   section.querySelector('#detail-body').replaceChildren(...buildBody(model));
   section.querySelector('#detail-actions').replaceChildren(...buildActions(model.buttons));

@@ -81,13 +81,15 @@ export function stageFocus(tournament, selection) {
 }
 
 /**
- * Counts the data that are new after a saved review (M6-02-R12): records with a higher hand number, and more snapshots.
+ * Counts the data that are new after a saved review (M6-02-R12): records that the review did not use, and more
+ * snapshots.
  * @param {object} tournament - the tournament
  * @param {object} review - the saved review
  * @returns {{ records: number, snapshots: number, hasNewData: boolean }} the counts
  */
 export function newDataOf(tournament, review) {
-  const records = tournament.records.filter((record) => record.handNumber > review.basis.lastHandNumber).length;
+  const usedIds = new Set(review.basis.recordIds);
+  const records = tournament.records.filter((record) => !usedIds.has(record.id)).length;
   const snapshotCount = Array.isArray(tournament.chipSnapshots) ? tournament.chipSnapshots.length : 0;
   const snapshots = Math.max(0, snapshotCount - review.basis.snapshotCount);
   return { records, snapshots, hasNewData: records + snapshots > 0 };
@@ -101,7 +103,7 @@ export function newDataOf(tournament, review) {
  * @returns {boolean} true if the App can make a summary
  */
 export function hasEnoughStageData(data, outcome) {
-  return data.counts.hands > 0 && outcome !== AI_RESULT.NOT_ENOUGH_DATA;
+  return data.counts.recorded > 0 && outcome !== AI_RESULT.NOT_ENOUGH_DATA;
 }
 
 /**
@@ -187,9 +189,9 @@ function sinceLastReviewFocus(tournament) {
   const newest = savedReviewsOf(tournament).at(-1) ?? null;
   const kind = STAGE_KIND.SINCE_LAST_REVIEW;
   if (newest && newest.stage.kind === kind && newest.itemKey === currentItemKey(tournament)) {
-    const { from, fromHand, fromSnapshot } = newest.stage;
-    const stage = createStage({ kind, from, fromHand, fromSnapshot });
-    return { stage, shownReview: newest, reviewTime: fromHand === null ? null : from };
+    const { from, fromRecordId, fromSnapshot } = newest.stage;
+    const stage = createStage({ kind, from, fromRecordId, fromSnapshot });
+    return { stage, shownReview: newest, reviewTime: fromRecordId === null ? null : from };
   }
   if (!newest) {
     return { stage: createStage({ kind, from: tournament.startTime }), shownReview: null, reviewTime: null };
@@ -197,7 +199,7 @@ function sinceLastReviewFocus(tournament) {
   const stage = createStage({
     kind,
     from: newest.generatedAt,
-    fromHand: newest.basis.lastRecordHandNumber ?? newest.basis.lastHandNumber,
+    fromRecordId: newest.basis.lastRecordId,
     fromSnapshot: newest.basis.snapshotCount,
   });
   return { stage, shownReview: null, reviewTime: newest.generatedAt };
@@ -214,7 +216,7 @@ function makeSavedReview(tournament, stage, completedAtMs) {
   const lastRecord = tournament.records.at(-1) ?? null;
   const closed =
     stage.to === null
-      ? { ...stage, to: generatedAt, toHand: lastRecord ? lastRecord.handNumber : null, toSnapshot: allSnapshots.length }
+      ? { ...stage, to: generatedAt, toRecordId: lastRecord ? lastRecord.id : null, toSnapshot: allSnapshots.length }
       : { ...stage };
   const levels = levelsText(data.levels);
   const lastSnapshot = allSnapshots.at(-1) ?? null;
@@ -227,8 +229,8 @@ function makeSavedReview(tournament, stage, completedAtMs) {
     generatedAt,
     itemKey: currentItemKey(tournament),
     basis: {
-      lastHandNumber: tournament.records.reduce((highest, record) => Math.max(highest, record.handNumber), 0),
-      lastRecordHandNumber: lastRecord ? lastRecord.handNumber : null,
+      recordIds: tournament.records.map((record) => record.id),
+      lastRecordId: lastRecord ? lastRecord.id : null,
       snapshotCount: allSnapshots.length,
     },
     nextLevel: data.nextLevel
@@ -283,7 +285,7 @@ function isValidSavedReview(review) {
     typeof review.generatedAt === 'string' &&
     typeof review.levelsText === 'string' &&
     isObject(review.basis) &&
-    Number.isFinite(review.basis.lastHandNumber) &&
+    Array.isArray(review.basis.recordIds) &&
     Number.isFinite(review.basis.snapshotCount) &&
     Array.isArray(review.conditions) &&
     isOptionalRating(review.rating)

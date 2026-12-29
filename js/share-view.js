@@ -16,7 +16,7 @@
  *   - SYSTEM_SHARE: an example of the system share sheet (P15-K). linkId.
  *   - STOP_CONFIRM: the confirmation of "Stop sharing" (P15-M).
  * - strip: the result strip on P08 after a send or a system share (P15-N,
- *   P15-O), or null: { handNumber, kind: SHARE_STRIP, nickname }.
+ *   P15-O), or null: { recordId, kind: SHARE_STRIP, nickname }.
  *
  * A different page and the back control close the sheet and remove the strip.
  * The time of PROGRESS continues on each tick of the shell (tickAppState).
@@ -133,7 +133,7 @@ export function advanceShareProgress(state, nowMs) {
   const fields = view.fields ?? rememberedFieldsOf(state.data.share);
   const nickname = state.data.account ? state.data.account.nickname : null;
   const card = shareCardFromRecord(record, tournament, fields, { nickname });
-  const link = { id: sheet.linkId, tournamentId: tournament.id, handNumber: record.handNumber, madeAt: clockTimeText(nowMs), card };
+  const link = { id: sheet.linkId, tournamentId: tournament.id, recordId: record.id, madeAt: clockTimeText(nowMs), card };
   const share = withRememberedFields(withShareLink(state.data.share, link), fields);
   return {
     ...state,
@@ -198,7 +198,7 @@ function isValidSheet(sheet) {
 }
 
 function isValidStrip(strip) {
-  if (!isObject(strip) || !Number.isInteger(strip.handNumber) || !Object.values(SHARE_STRIP).includes(strip.kind)) {
+  if (!isObject(strip) || !Number.isInteger(strip.recordId) || !Object.values(SHARE_STRIP).includes(strip.kind)) {
     return false;
   }
   return strip.nickname === null || isNickname(strip.nickname);

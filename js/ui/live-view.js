@@ -4,11 +4,13 @@
  * Typed text goes into the page only as text.
  */
 import { CARD_KEYS } from '../card-keys.js';
+import { settlementOf } from '../chip-balance.js';
+import { currentHandNumber } from '../hand-numbers.js';
 import {
   continuationTitleText, countsText, firstToCompleteText, handsButtonText, lastSnapshotTexts, LIVE_TEXT,
   nextHandContextText, nextHandTitleText, recentRecordText, resultBarText, toCompleteTitleText,
 } from '../labels.js';
-import { canAddFoldCards, draftQueue, findRecord, lastChipSnapshot, recentRecords } from '../tournament.js';
+import { canAddFoldCards, countHands, draftQueue, findRecord, lastChipSnapshot, recentRecords } from '../tournament.js';
 import { CLOCK_STATUS } from '../tournament-status.js';
 import { renderResultStrip } from './chip-notice-view.js';
 import { buildElement, getElement, setText, setVisible } from './dom.js';
@@ -25,13 +27,13 @@ export function renderLiveScreen(tournament, { isNetworkOn, chipStripLines = nul
   setVisible(getElement('live-offline'), !isNetworkOn);
   renderContinuationBar(tournament);
   renderBreakCards(tournament);
-  setText(getElement('next-hand-title'), nextHandTitleText(tournament.nextHandNumber));
+  setText(getElement('next-hand-title'), nextHandTitleText(currentHandNumber(tournament)));
   setText(getElement('next-hand-context'), nextHandContextText(tournament));
   renderRecords(tournament);
   renderResultBar(tournament, isNetworkOn, chipStripLines !== null);
   renderResultStrip(getElement('chip-result-bar'), chipStripLines);
   renderCardKeys(tournament);
-  setText(getElement('hands-button'), handsButtonText(tournament.counts.pending));
+  setText(getElement('hands-button'), handsButtonText(countHands(tournament.records).toComplete));
 }
 
 /** Builds the card keys one time: two rows of eight keys (draft P06-E). */
@@ -49,7 +51,7 @@ export function buildCardKeys() {
 
 function renderContinuationBar(tournament) {
   const record =
-    tournament.continuationHandNumber === null ? null : findRecord(tournament, tournament.continuationHandNumber);
+    tournament.continuationRecordId === null ? null : findRecord(tournament, tournament.continuationRecordId);
   setVisible(getElement('continuation-bar'), record !== null);
   if (!record) {
     return;
@@ -66,7 +68,7 @@ function renderBreakCards(tournament) {
     return;
   }
   const [first] = draftQueue(tournament);
-  setText(getElement('to-complete-title'), toCompleteTitleText(tournament.counts.pending));
+  setText(getElement('to-complete-title'), toCompleteTitleText(countHands(tournament.records).toComplete));
   setText(getElement('to-complete-first'), first ? firstToCompleteText(first) : '');
   const snapshot = lastChipSnapshot(tournament);
   setVisible(getElement('snapshot-card'), snapshot !== null);
@@ -84,17 +86,19 @@ function renderRecords(tournament) {
   if (!hasRecords) {
     return;
   }
-  setText(getElement('session-counts'), countsText(tournament.counts));
-  getElement('recent-records').replaceChildren(...recentRecords(tournament).map(buildRecordRow));
+  setText(getElement('session-counts'), countsText(countHands(tournament.records)));
+  getElement('recent-records').replaceChildren(
+    ...recentRecords(tournament).map((record) => buildRecordRow(record, settlementOf(tournament, record.id))),
+  );
 }
 
 /** A row of the last records is one control: a Draft opens P07, a different record opens P08 (M4-04-R12). */
-function buildRecordRow(record) {
-  const { head, main, tag } = recentRecordText(record);
+function buildRecordRow(record, settlement) {
+  const { head, main, tag } = recentRecordText(record, settlement);
   const tagElement = tag ? buildElement('span', { className: tagClassName(tag), text: tag }) : null;
   const row = buildElement(
     'button',
-    { className: 'recent-record', attributes: { type: 'button' }, data: { record: String(record.handNumber) } },
+    { className: 'recent-record', attributes: { type: 'button' }, data: { record: String(record.id) } },
     [
       buildElement('span', { className: 'recent-record-head', text: head }),
       buildElement('span', { className: 'recent-record-main', text: main }),
@@ -112,21 +116,23 @@ function tagClassName(tag) {
 /** The result strip of the last record. The strip of a new snapshot shows in its place (draft P10-C). */
 function renderResultBar(tournament, isNetworkOn, isSnapshotStripShown) {
   const { lastResult } = tournament;
-  setVisible(getElement('record-result-bar'), lastResult !== null && !isSnapshotStripShown);
-  if (!lastResult || isSnapshotStripShown) {
+  const record = lastResult ? findRecord(tournament, lastResult.recordId) : null;
+  setVisible(getElement('record-result-bar'), record !== null && !isSnapshotStripShown);
+  if (!record || isSnapshotStripShown) {
     return;
   }
-  setText(getElement('record-result-text'), resultBarText(lastResult, isNetworkOn));
+  const settlement = settlementOf(tournament, record.id);
+  setText(getElement('record-result-text'), resultBarText(lastResult, { record, settlement, isNetworkOn }));
   setVisible(getElement('undo-button'), lastResult.canUndo);
   const addCardsButton = getElement('add-cards-button');
   setVisible(addCardsButton, canAddFoldCards(tournament));
-  addCardsButton.setAttribute('aria-pressed', String(tournament.cardKeysHandNumber !== null));
+  addCardsButton.setAttribute('aria-pressed', String(tournament.cardKeysRecordId !== null));
 }
 
 /** The card keys show above the lower half. The keys of the saved hole cards are marked (draft P06-E). */
 function renderCardKeys(tournament) {
-  const handNumber = tournament.cardKeysHandNumber;
-  const record = handNumber === null ? null : findRecord(tournament, handNumber);
+  const recordId = tournament.cardKeysRecordId;
+  const record = recordId === null ? null : findRecord(tournament, recordId);
   const keys = getElement('card-keys');
   setVisible(keys, record !== null);
   if (!record) {

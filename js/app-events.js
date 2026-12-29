@@ -9,17 +9,17 @@
  */
 
 export const APP_EVENT = Object.freeze({
-  /** P06: a one-tap record ("Fold" or "Skip"). Details: kind, text. */
+  /** P06: a fold with one tap ("Fold" with no input). Details: kind, text. */
   ONE_TAP_RECORDED: 'oneTapRecorded',
-  /** P06: the card keys made the hole cards of a fold complete, for example "72o". Details: handNumber, text. */
+  /** P06: the card keys made the hole cards of a fold complete, for example "72o". Details: recordId, text. */
   FOLD_CARDS_ADDED: 'foldCardsAdded',
-  /** P06: the player opened a Draft from the continuation bar or from the last records. Details: handNumber, source. */
+  /** P06: the player opened a Draft from the continuation bar or from the last records. Details: recordId, source. */
   DRAFT_OPENED: 'draftOpened',
-  /** P07: the player saved the hand. Details: handNumber, text. */
+  /** P07: the player saved the hand. Details: recordId, text. */
   HAND_SAVED: 'handSaved',
   /** P07: the player left the page before the save. Details: text (the auto-saved text, or ""). */
   HAND_INPUT_LEFT: 'handInputLeft',
-  /** P08: the player selected a value of the missing item "+ Result" in place. Details: handNumber, outcome, text. */
+  /** P08: the player selected a value of the missing item "+ Result" in place. Details: recordId, outcome, text. */
   RESULT_ADDED: 'resultAdded',
   /** P10: the player saved a chip snapshot. Details: chips, text. */
   SNAPSHOT_SAVED: 'snapshotSaved',
@@ -51,9 +51,9 @@ export const APP_EVENT = Object.freeze({
   POSITION_CALIBRATED: 'positionCalibrated',
   /** P05: the player left the page with the back control or "Set up later". Details: text. */
   TABLE_PAGE_LEFT: 'tablePageLeft',
-  /** P11: the result of the AI review shows on the page (T12). Details: handNumber, text. */
+  /** P11: the result of the AI review shows on the page (T12). Details: recordId, text. */
   AI_REVIEW_SHOWN: 'aiReviewShown',
-  /** P11: the player left the page while the review waits (T12, abandon). Details: handNumber, text (""). */
+  /** P11: the player left the page while the review waits (T12, abandon). Details: recordId, text (""). */
   AI_REVIEW_LEFT: 'aiReviewLeft',
   /** P12: the AI summary and the advice show on the page (T13). Details: stageKind, text. */
   STAGE_REVIEW_SHOWN: 'stageReviewShown',
@@ -69,15 +69,15 @@ export const APP_EVENT = Object.freeze({
    */
   CHAT_MESSAGE_SENT: 'chatMessageSent',
   /**
-   * P15: "Send to <nickname>" put the hand card into the chat (T14; M7-04-R4). Details: handNumber, nickname, status
+   * P15: "Send to <nickname>" put the hand card into the chat (T14; M7-04-R4). Details: recordId, nickname, status
    * ("sent" or "queued"), hasNote, text.
    */
   HAND_CARD_SENT: 'handCardSent',
-  /** P15: a target of the example of the system share sheet completed the system share (T15; M7-05-R7). Details: handNumber, text. */
+  /** P15: a target of the example of the system share sheet completed the system share (T15; M7-05-R7). Details: recordId, text. */
   HAND_CARD_SHARED: 'handCardShared',
-  /** P15: the player closed the example of the system share sheet with no share (G4 "Share cancelled"). Details: handNumber, text (""). */
+  /** P15: the player closed the example of the system share sheet with no share (G4 "Share cancelled"). Details: recordId, text (""). */
   SYSTEM_SHARE_CLOSED: 'systemShareClosed',
-  /** P15: the player left the page before a send or a system share (T14, T15). Details: handNumber, text (""). */
+  /** P15: the player left the page before a send or a system share (T14, T15). Details: recordId, text (""). */
   SHARE_PAGE_LEFT: 'sharePageLeft',
   /** P18: the AI summary of the tournament shows on the page (T16). Details: text. */
   TOURNAMENT_REVIEW_SHOWN: 'tournamentReviewShown',
@@ -92,11 +92,8 @@ export const APP_EVENT = Object.freeze({
 /** Where the player opened a Draft (the detail "source" of DRAFT_OPENED). */
 export const DRAFT_SOURCE = Object.freeze({ CONTINUATION_BAR: 'continuationBar', LAST_RECORDS: 'lastRecords' });
 
-/** The text of a one-tap record in the test results. */
-const ONE_TAP_RESULT_TEXTS = Object.freeze({
-  fold: 'Fold (hole cards unknown)',
-  skip: 'Skip',
-});
+/** The text of a fold with no input in the test results. */
+export const FOLD_RESULT_TEXT = 'Fold - not recorded';
 
 /**
  * Makes an event.
@@ -110,13 +107,4 @@ export function createAppEvent(type, details = {}) {
     throw new RangeError(`Unknown App event "${type}".`);
   }
   return { ...details, type };
-}
-
-/**
- * Gives the text of a one-tap record for the test results.
- * @param {string} kind - the kind of the record
- * @returns {string} for example "Fold (hole cards unknown)"
- */
-export function oneTapResultText(kind) {
-  return ONE_TAP_RESULT_TEXTS[kind] ?? kind;
 }

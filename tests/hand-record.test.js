@@ -15,10 +15,18 @@ const EXAMPLE_HAND_1 = 'AKo r2.5bb BB c';
 const EXAMPLE_HAND_2 = 'AQs r BB c / Q72 BB x b1200 BB f';
 const EXAMPLE_HAND_3 = 'A♠K♦ r1k BTN c / K♥7♠2♦ b1200 BTN c / 5♣ b3k BTN c / 9♥ x BTN x / BTN K♣Q♣';
 
-function sessionRecord(handNumber) {
+function sessionRecord(recordId) {
   const { tournament } = createSessionData('in-progress');
-  return { tournament, record: findRecord(tournament, handNumber) };
+  return { tournament, record: findRecord(tournament, recordId) };
 }
+
+/** A sample hand with the text of the earlier drafts: the Draft #26, or #21 with two readings. */
+function earlierRecord(hand) {
+  const { tournament, record } = sessionRecord(hand.recordId);
+  return { tournament, record: { ...record, text: hand.text, isDraft: hand.isDraft, tags: [...hand.tags] } };
+}
+
+const { draft26: DRAFT_26, twoReadings21: TWO_READINGS_21 } = SAMPLE_DATA.records.earlierHands;
 
 function allCards(standard) {
   const streets = standard.streets.flatMap((street) => street.board ?? []);
@@ -45,12 +53,12 @@ describe('the notation of a card (M4-05-R1, R9)', () => {
 });
 
 describe('the standard records of the sample data (M4-03-R12 to R17)', () => {
-  test('each hand of the drafts and each example hand of section 4.3 has a standard record', () => {
+  test('each recorded sample hand, each example hand of section 4.3, and each hand of the drafts has a standard record', () => {
     const { records } = createSessionData('in-progress').tournament;
-    for (const handNumber of [19, 21, 26]) {
-      assert.ok(findStandardRecord(records[handNumber - 1].text), `#${handNumber}`);
+    for (const record of records.filter((candidate) => candidate.text)) {
+      assert.ok(findStandardRecord(record.text), `#${record.id}`);
     }
-    for (const text of [EXAMPLE_HAND_1, EXAMPLE_HAND_2, EXAMPLE_HAND_3]) {
+    for (const text of [EXAMPLE_HAND_1, EXAMPLE_HAND_2, EXAMPLE_HAND_3, DRAFT_26.text, TWO_READINGS_21.text]) {
       assert.ok(findStandardRecord(text), text);
     }
     for (const row of Object.values(SAMPLE_DATA.handDetailStateRecords)) {
@@ -58,16 +66,24 @@ describe('the standard records of the sample data (M4-03-R12 to R17)', () => {
     }
   });
 
-  test('example hand 1 is the text of #26, and example hand 3 is the text of #19', () => {
+  test('example hand 3 is the text of #19, and a Draft is a hand with a missing item', () => {
     const { records } = createSessionData('in-progress').tournament;
-    assert.equal(records[25].text, EXAMPLE_HAND_1);
     assert.equal(records[18].text, EXAMPLE_HAND_3);
+    for (const record of records.filter((candidate) => candidate.text)) {
+      assert.equal(record.isDraft, missingItemsOf(findStandardRecord(record.text), record).length > 0, `#${record.id}`);
+    }
   });
 
-  test('a text that the sample data do not have has no standard record: #20 waits for the parse', () => {
-    assert.equal(findStandardRecord('A? r BB c / K72'), null);
+  test('a text that the sample data do not have has no standard record', () => {
+    assert.equal(findStandardRecord('KK r'), null);
     assert.equal(findStandardRecord(''), null);
     assert.equal(findStandardRecord(`  ${EXAMPLE_HAND_1}  `).text, EXAMPLE_HAND_1);
+  });
+
+  test('hand 29 is a hand that Hero did not play (O11)', () => {
+    const { text } = SAMPLE_DATA.handDetailStateRecords.hand29;
+    assert.equal(resolveStandardRecord(findStandardRecord(text), { edits: null }).isHeroIn, false);
+    assert.equal(resolveStandardRecord(findStandardRecord(EXAMPLE_HAND_3), { edits: null }).isHeroIn, true);
   });
 
   test('each card is valid, and no fuzzy card has a suit (M4-05-R2)', () => {
@@ -98,7 +114,7 @@ describe('the standard records of the sample data (M4-03-R12 to R17)', () => {
 });
 
 describe('the record that P08 shows, with the changes of the player', () => {
-  test('example hand 3: the streets, the board, the pots, the showdown, and the net (P08-A)', () => {
+  test('example hand 3: the streets, the board, the pots, and the showdown (P08-A)', () => {
     const { record } = sessionRecord(19);
     const resolved = resolveStandardRecord(findStandardRecord(record.text), record);
     assert.deepEqual(resolved.heroCards.map((field) => field.card), ['A♠', 'K♦']);
@@ -106,12 +122,11 @@ describe('the record that P08 shows, with the changes of the player', () => {
     assert.deepEqual(resolved.showdown.board.map((field) => field.card), ['K♥', '7♠', '2♦', '5♣', '9♥']);
     assert.deepEqual(resolved.showdown.board.map((field) => field.fieldId), ['board-0', 'board-1', 'board-2', 'board-3', 'board-4']);
     assert.equal(resolved.showdown.decision.text, 'Hero wins');
-    assert.equal(resolved.actual.net, 6200);
     assert.deepEqual(resolved.missingItems, []);
   });
 
   test('a field with two readings is not sure, and so is its pot (P08-D, M4-03-R15, M4-11-R6)', () => {
-    const { record } = sessionRecord(21);
+    const { record } = earlierRecord(TWO_READINGS_21);
     const standard = findStandardRecord(record.text);
     const resolved = resolveStandardRecord(standard, record);
     const field = findField(resolved, 'preflop-1').field;
@@ -121,7 +136,7 @@ describe('the record that P08 shows, with the changes of the player', () => {
   });
 
   test('a selected reading is a fact: no highlight, and the pot of the reading (P08-E, M4-03-A9)', () => {
-    const { record } = sessionRecord(21);
+    const { record } = earlierRecord(TWO_READINGS_21);
     const standard = findStandardRecord(record.text);
     const resolved = resolveStandardRecord(standard, withReading(record, 'preflop-1', 1));
     const field = findField(resolved, 'preflop-1').field;
@@ -156,16 +171,21 @@ describe('the record that P08 shows, with the changes of the player', () => {
     assert.equal(resolveStandardRecord(standard, specific).heroCardKind, null);
   });
 
-  test('the missing items go when the player gives the result or the hole cards (M4-10-R1, R6)', () => {
-    const { record } = sessionRecord(26);
-    const standard = findStandardRecord(record.text);
-    assert.deepEqual(missingItemsOf(standard, record), [MISSING_ITEM.ACTIONS, MISSING_ITEM.RESULT]);
-    assert.deepEqual(missingItemsOf(standard, withResult(record, OUTCOME.LOST)), [MISSING_ITEM.ACTIONS]);
-    const hand7 = { ...record, text: SAMPLE_DATA.handDetailStateRecords.hand7.text, edits: undefined };
-    const standard7 = findStandardRecord(hand7.text);
-    assert.deepEqual(missingItemsOf(standard7, hand7), [MISSING_ITEM.HOLE_CARDS, MISSING_ITEM.RESULT]);
-    assert.deepEqual(missingItemsOf(standard7, withCardEdit(hand7, 'hero-1', 'K')), [MISSING_ITEM.RESULT]);
-    assert.deepEqual(missingItemsOf(null, record), []);
+  test('the missing items are the opponents and the result; the result goes when the player gives it (M4-10-R1, R6)', () => {
+    const { record: draft } = earlierRecord(DRAFT_26);
+    const standard = findStandardRecord(draft.text);
+    assert.deepEqual(missingItemsOf(standard, draft), [MISSING_ITEM.RESULT]);
+    assert.deepEqual(missingItemsOf(standard, withResult(draft, OUTCOME.LOST)), []);
+    const { record: allIn } = sessionRecord(22);
+    const allInStandard = findStandardRecord(allIn.text);
+    assert.deepEqual(missingItemsOf(allInStandard, allIn), [MISSING_ITEM.OPPONENTS, MISSING_ITEM.RESULT]);
+    assert.deepEqual(missingItemsOf(allInStandard, withResult(allIn, OUTCOME.LOST)), [MISSING_ITEM.OPPONENTS]);
+    assert.deepEqual(missingItemsOf(null, draft), []);
+  });
+
+  test('an unknown hole card is not a missing item (P2-Q53)', () => {
+    const { record } = sessionRecord(20);
+    assert.deepEqual(missingItemsOf(findStandardRecord(record.text), record), [MISSING_ITEM.RESULT]);
   });
 
   test('the net and the context of the player replace the values of the record (M4-12-R8, M4-08-R7)', () => {
@@ -192,7 +212,7 @@ describe('the record that P08 shows, with the changes of the player', () => {
 
 describe('a hand that is over (Part 3, M6-01-R20)', () => {
   test('a newer record, a fold of Hero, a showdown, or a result shows that the hand is over', () => {
-    const { tournament, record } = sessionRecord(26);
+    const { tournament, record } = earlierRecord(DRAFT_26);
     assert.equal(isHandOver(record, tournament), true, 'a newer record (#27)');
     const newest = { ...tournament, records: tournament.records.slice(0, 26) };
     assert.equal(isHandOver(record, newest), false);
@@ -200,11 +220,11 @@ describe('a hand that is over (Part 3, M6-01-R20)', () => {
     assert.equal(isHandOver({ ...record, isHandOverConfirmed: true }, newest), true);
     assert.equal(isHandOver({ ...record, text: '72o f' }, newest), true, 'Hero folds');
     assert.equal(isHandOver({ ...record, text: EXAMPLE_HAND_3 }, newest), true, 'a showdown');
-    assert.equal(isHandOver({ ...record, text: 'A? r BB c / K72' }, newest), false, 'no standard record');
+    assert.equal(isHandOver({ ...record, text: 'KK r' }, newest), false, 'no standard record');
     assert.equal(isHandOver(record, { ...newest, status: 'ended' }), true, 'the tournament is ended');
   });
 
-  test('a one-tap fold is over', () => {
+  test('a fold is over', () => {
     const { tournament, record } = sessionRecord(27);
     assert.equal(isHandOver(record, tournament), true);
   });

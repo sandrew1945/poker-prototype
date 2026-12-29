@@ -8,10 +8,10 @@
  * - cardRecipients: the nicknames of the friends that got a hand card, the
  *   friend that got the last card first (M7-04-R2).
  * - notes: the notes that the player typed on P15 and did not send:
- *   [{ tournamentId, handNumber, text }]. A note stays when the player goes
+ *   [{ tournamentId, recordId, text }]. A note stays when the player goes
  *   back (Part 3, section 5.2, the interruptions of T14).
  * - links: the share links of the system share (M7-05, M7-06):
- *   [{ id, tournamentId, handNumber, madeAt, isStopped, card }]. "card" is the
+ *   [{ id, tournamentId, recordId, madeAt, isStopped, card }]. "card" is the
  *   card of the share with only the shown fields (share-fields.js). After "Stop
  *   sharing", isStopped is true and card is null: the App deletes the copy.
  *
@@ -95,11 +95,11 @@ export function cardFriendChoices(social, share) {
  * Gives the note that the player typed for a hand and did not send.
  * @param {object} share - the share data
  * @param {string} tournamentId - the ID of the tournament
- * @param {number} handNumber - the number of the hand
+ * @param {number} recordId - the internal number of the hand
  * @returns {string} the note, or ""
  */
-export function noteOf(share, tournamentId, handNumber) {
-  const entry = share.notes.find((candidate) => candidate.tournamentId === tournamentId && candidate.handNumber === handNumber);
+export function noteOf(share, tournamentId, recordId) {
+  const entry = share.notes.find((candidate) => candidate.tournamentId === tournamentId && candidate.recordId === recordId);
   return entry ? entry.text : '';
 }
 
@@ -107,17 +107,17 @@ export function noteOf(share, tournamentId, handNumber) {
  * Keeps the note of a hand. The text is not trusted: it is cut at the limit. An empty text removes the note.
  * @param {object} share - the share data
  * @param {string} tournamentId - the ID of the tournament
- * @param {number} handNumber - the number of the hand
+ * @param {number} recordId - the internal number of the hand
  * @param {unknown} text - the typed text
  * @returns {object} the new share data; the same data if the note did not change
  */
-export function withNote(share, tournamentId, handNumber, text) {
+export function withNote(share, tournamentId, recordId, text) {
   const kept = String(text ?? '').slice(0, MAX_NOTE_LENGTH);
-  if (kept === noteOf(share, tournamentId, handNumber)) {
+  if (kept === noteOf(share, tournamentId, recordId)) {
     return share;
   }
-  const others = share.notes.filter((entry) => !(entry.tournamentId === tournamentId && entry.handNumber === handNumber));
-  return { ...share, notes: kept === '' ? others : [...others, { tournamentId, handNumber, text: kept }] };
+  const others = share.notes.filter((entry) => !(entry.tournamentId === tournamentId && entry.recordId === recordId));
+  return { ...share, notes: kept === '' ? others : [...others, { tournamentId, recordId, text: kept }] };
 }
 
 /**
@@ -133,23 +133,23 @@ export function noteTextOf(text) {
 /**
  * Adds a share link (M7-05-R2). A new system share of the same hand makes a new link (M7-05-R9).
  * @param {object} share - the share data
- * @param {{ id: string, tournamentId: string, handNumber: number, madeAt: string, card: object }} link - the link
+ * @param {{ id: string, tournamentId: string, recordId: number, madeAt: string, card: object }} link - the link
  * @returns {object} the new share data
  */
-export function withShareLink(share, { id, tournamentId, handNumber, madeAt, card }) {
-  return { ...share, links: [...share.links, { id, tournamentId, handNumber, madeAt, isStopped: false, card }] };
+export function withShareLink(share, { id, tournamentId, recordId, madeAt, card }) {
+  return { ...share, links: [...share.links, { id, tournamentId, recordId, madeAt, isStopped: false, card }] };
 }
 
 /**
  * "Stop sharing" (M7-05-R8, M7-06-R8): all the links of the hand stop at once, and the App deletes their copies.
  * @param {object} share - the share data
  * @param {string} tournamentId - the ID of the tournament
- * @param {number} handNumber - the number of the hand
+ * @param {number} recordId - the internal number of the hand
  * @returns {object} the new share data
  */
-export function withLinksStopped(share, tournamentId, handNumber) {
+export function withLinksStopped(share, tournamentId, recordId) {
   const links = share.links.map((link) =>
-    link.tournamentId === tournamentId && link.handNumber === handNumber ? { ...link, isStopped: true, card: null } : link,
+    link.tournamentId === tournamentId && link.recordId === recordId ? { ...link, isStopped: true, card: null } : link,
   );
   return { ...share, links };
 }
@@ -158,12 +158,12 @@ export function withLinksStopped(share, tournamentId, handNumber) {
  * Gives the newest link of a hand that is active.
  * @param {object} share - the share data
  * @param {string} tournamentId - the ID of the tournament
- * @param {number} handNumber - the number of the hand
+ * @param {number} recordId - the internal number of the hand
  * @returns {object | null} the link, or null if the hand has no active link
  */
-export function activeLinkOf(share, tournamentId, handNumber) {
+export function activeLinkOf(share, tournamentId, recordId) {
   const links = share.links.filter(
-    (link) => !link.isStopped && link.tournamentId === tournamentId && link.handNumber === handNumber,
+    (link) => !link.isStopped && link.tournamentId === tournamentId && link.recordId === recordId,
   );
   return links.at(-1) ?? null;
 }
@@ -191,7 +191,7 @@ export function sharedCardOf(data, linkId) {
     return null;
   }
   const tournament = findTournament(data, link.tournamentId);
-  const isRecordKept = Boolean(tournament && Array.isArray(tournament.records) && findRecord(tournament, link.handNumber));
+  const isRecordKept = Boolean(tournament && Array.isArray(tournament.records) && findRecord(tournament, link.recordId));
   return isRecordKept ? { link, card: link.card } : null;
 }
 
@@ -237,14 +237,14 @@ function isValidNote(value) {
   return (
     isObject(value) &&
     typeof value.tournamentId === 'string' &&
-    Number.isInteger(value.handNumber) &&
+    Number.isInteger(value.recordId) &&
     typeof value.text === 'string' &&
     value.text.length <= MAX_NOTE_LENGTH
   );
 }
 
 function isValidLink(value) {
-  if (!isObject(value) || !isValidLinkId(value.id) || typeof value.tournamentId !== 'string' || !Number.isInteger(value.handNumber)) {
+  if (!isObject(value) || !isValidLinkId(value.id) || typeof value.tournamentId !== 'string' || !Number.isInteger(value.recordId)) {
     return false;
   }
   if (typeof value.madeAt !== 'string' || !CLOCK_TIME_PATTERN.test(value.madeAt) || typeof value.isStopped !== 'boolean') {

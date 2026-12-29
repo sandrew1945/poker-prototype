@@ -1,6 +1,6 @@
 /**
  * The card keys of the page P06 (P06-C19): the quick way to add the hole cards
- * of a one-tap fold after "+ Add cards".
+ * of a fold with no input after "+ Add cards".
  *
  * Source: "Poker PRD Part 2", M4-04-R13 and M4-04-A9. The keys are the 13
  * ranks, "s", "o", and the delete key. The player presses two ranks, then "s"

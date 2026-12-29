@@ -16,7 +16,7 @@
  * M4-11-R14 to R16, M4-12, and "Poker PRD Part 3", M6-01-R20 (a hand that is
  * over). All functions are pure.
  */
-import { hasRank, parseCard } from './cards.js';
+import { parseCard } from './cards.js';
 import { deepCopy, isObject } from './data-utils.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { RECORD_KIND } from './tournament.js';
@@ -38,8 +38,11 @@ export const ACTION_TYPE = Object.freeze({
 /** The order of the kinds of an action in the edit panel (draft P08-F). */
 export const ACTION_TYPES = Object.freeze(Object.values(ACTION_TYPE));
 
-/** The missing items of a hand (M4-10-R1), in the order of the drafts. */
-export const MISSING_ITEM = Object.freeze({ HOLE_CARDS: 'holeCards', ACTIONS: 'actions', RESULT: 'result' });
+/**
+ * The missing items of a hand (M4-10-R1), in the order of the drafts: the opponents that are still in the hand, and the
+ * result. Unknown hole cards, actions, and amounts are not missing items.
+ */
+export const MISSING_ITEM = Object.freeze({ OPPONENTS: 'opponents', RESULT: 'result' });
 
 /** The result of Hero that the player selects (M4-10-A4): "Won", "Lost", "Split pot". */
 export const OUTCOME = Object.freeze({ WON: 'won', LOST: 'lost', SPLIT: 'split' });
@@ -47,7 +50,7 @@ export const OUTCOME = Object.freeze({ WON: 'won', LOST: 'lost', SPLIT: 'split' 
 const HERO = 'Hero';
 const BOARD_SIZE_BEFORE = Object.freeze({ preflop: 0, flop: 0, turn: 3, river: 4 });
 const UNKNOWN_BOARD_SIZE = Object.freeze({ preflop: 0, flop: 3, turn: 1, river: 1 });
-const MISSING_ITEM_ORDER = Object.freeze([MISSING_ITEM.HOLE_CARDS, MISSING_ITEM.ACTIONS, MISSING_ITEM.RESULT]);
+const MISSING_ITEM_ORDER = Object.freeze([MISSING_ITEM.OPPONENTS, MISSING_ITEM.RESULT]);
 const AMOUNT_TYPES = Object.freeze([ACTION_TYPE.CALL, ACTION_TYPE.BET, ACTION_TYPE.RAISE_TO, ACTION_TYPE.RAISE_BY, ACTION_TYPE.ALL_IN]);
 
 /**
@@ -77,11 +80,10 @@ export function standardRecordOf(record, records = SAMPLE_DATA.standardRecords) 
 }
 
 /**
- * Finds the sample entry (a standard record or parse facts) of a sample record (sample-data/sample-refs.js). The
- * entry applies only while the text of the record is the text of the entry: after a change of the text, the record
- * gets the parse of its new text.
+ * Finds the standard record of a sample record with a reference (sample-data/sample-refs.js). It applies only while the
+ * text of the record is the text of the entry: after a change of the text, the record gets the parse of its new text.
  * @param {object} record - the record
- * @param {object[]} entries - the entries; an entry has a text and an optional sampleRef
+ * @param {object[]} entries - the standard records; each has a text and an optional sampleRef
  * @returns {object | null} the entry, or null if the record has no sample reference or a different text
  */
 export function findBySampleRef(record, entries) {
@@ -137,7 +139,7 @@ export function editsOf(record) {
  * @param {object} standard - the standard record of the sample data
  * @param {object} record - the record of the tournament, with its "edits"
  * @returns {object} the record that P08 shows:
- *   { heroCards, heroCardKind, streets, showdown, result, outcome, actual, playerResult, missingItems }
+ *   { heroCards, heroCardKind, isHeroIn, streets, showdown, result, outcome, actual, playerResult, missingItems }
  */
 export function resolveStandardRecord(standard, record) {
   const edits = editsOf(record);
@@ -148,6 +150,8 @@ export function resolveStandardRecord(standard, record) {
   return {
     heroCards,
     heroCardKind,
+    // False for a hand that the player recorded and that Hero did not play (O11).
+    isHeroIn: standard.isHeroIn !== false,
     streets,
     showdown: standard.showdown ? resolveShowdown(standard.showdown, hero, streets, edits) : null,
     result: standard.result ?? null,
@@ -155,7 +159,7 @@ export function resolveStandardRecord(standard, record) {
     actual: resolveActual(standard.actual, edits),
     playerResult: edits.result ?? standard.playerResult ?? null,
     playerResultHint: standard.playerResultHint ?? null,
-    missingItems: remainingMissingItems(standard, heroCards, edits),
+    missingItems: remainingMissingItems(standard, edits),
   };
 }
 
@@ -395,20 +399,10 @@ function resolveActual(actual, edits) {
   return { net: actual.net ?? null, note: actual.note ?? null, needsCheck: null };
 }
 
-function remainingMissingItems(standard, heroCards, edits) {
+/** The result that the player selected is no longer missing. The opponents come only from a new text. */
+function remainingMissingItems(standard, edits) {
   const items = standard.missingItems ?? [];
-  return MISSING_ITEM_ORDER.filter((item) => {
-    if (!items.includes(item)) {
-      return false;
-    }
-    if (item === MISSING_ITEM.HOLE_CARDS) {
-      return !heroCards.every((field) => hasRank(field.card));
-    }
-    if (item === MISSING_ITEM.RESULT) {
-      return edits.result === null;
-    }
-    return true;
-  });
+  return MISSING_ITEM_ORDER.filter((item) => items.includes(item) && !(item === MISSING_ITEM.RESULT && edits.result !== null));
 }
 
 function allCardFields(resolved) {
@@ -426,7 +420,7 @@ function hasHeroFold(resolved) {
 }
 
 function hasNewerRecord(record, tournament) {
-  const index = tournament.records.findIndex((candidate) => candidate.handNumber === record.handNumber);
+  const index = tournament.records.findIndex((candidate) => candidate.id === record.id);
   return index !== -1 && index < tournament.records.length - 1;
 }
 

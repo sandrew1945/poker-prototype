@@ -16,6 +16,7 @@ import { shortPositionName } from './positions.js';
 import { CHAT_TEXT, recentHandText, sendHandTitle } from './social-labels.js';
 import { buildSheetModel } from './social-sheets-model.js';
 import { SHEET_KIND, socialViewOf } from './social-view.js';
+import { tagLabelsOf } from './tags.js';
 
 /**
  * Builds the content of a chat.
@@ -91,10 +92,10 @@ function timeLineOf(message, next) {
 /** P14-D: the records that the player can share, the newest first (M7-04-R10, M7-03-R10). */
 function handsSheetModel(nickname, tournament) {
   const rows = recentShareableRecords(tournament).map((record) => ({
-    handNumber: record.handNumber,
+    recordId: record.id,
     text: recentHandText({ ...record, context: { ...record.context, heroPosition: displayPosition(record.context.heroPosition) } }),
     marks: [
-      record.isImportant ? CHAT_TEXT.IMPORTANT : null,
+      ...tagLabelsOf(record),
       record.isDraft ? CHAT_TEXT.DRAFT : null,
       record.isToParse ? CHAT_TEXT.TO_PARSE : null,
     ].filter((mark) => mark),

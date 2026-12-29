@@ -138,7 +138,7 @@ function buildHandsSheet(sheet) {
     return null;
   }
   const rows = sheet.rows.map((row) =>
-    buildElement('button', { className: 'recent-hand', attributes: { type: 'button' }, data: { hand: String(row.handNumber) } }, [
+    buildElement('button', { className: 'recent-hand', attributes: { type: 'button' }, data: { hand: String(row.recordId) } }, [
       buildElement('span', { className: 'recent-hand-head' }, [
         buildElement('span', { className: 'muted', text: row.text }),
         buildElement('span', { className: 'recent-hand-marks' }, row.marks.map((mark) => buildElement('span', { className: 'tag', text: mark }))),

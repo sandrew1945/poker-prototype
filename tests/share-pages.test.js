@@ -42,15 +42,15 @@ function listed(stateId) {
 }
 
 /** A free session on P15 of hand 19, from P08 ("Share"). */
-function onShare(handNumber = 19) {
-  const detail = navigateTo(startFreeSession(SITUATION_ID.IN_PROGRESS), createRoute('P08', handNumber));
-  return requestReview(detail, handNumber, REVIEW_TARGET.SHARE, NOW);
+function onShare(recordId = 19) {
+  const detail = navigateTo(startFreeSession(SITUATION_ID.IN_PROGRESS), createRoute('P08', recordId));
+  return requestReview(detail, recordId, REVIEW_TARGET.SHARE, NOW);
 }
 
 /** A change of the raise of Hero on P08 after the send. */
-function withActionEditOf(tournament, handNumber) {
+function withActionEditOf(tournament, recordId) {
   const change = (record) => withActionEdit(record, actionFieldId(STREET.PREFLOP, 0), { type: 'raiseTo', chips: 1500 });
-  return { ...tournament, records: tournament.records.map((record) => (record.handNumber === handNumber ? change(record) : record)) };
+  return { ...tournament, records: tournament.records.map((record) => (record.id === recordId ? change(record) : record)) };
 }
 
 function offline(state) {
@@ -164,8 +164,8 @@ describe('P15 default: card, friend, and send (P15-A, M7-03, M7-04-R2)', () => {
   test('a record with no content cannot be shared: P08 "Share" is not available, with the reason (M7-03-R10, A5)', () => {
     const state = startFreeSession(SITUATION_ID.IN_PROGRESS);
     const { tournament } = state.data;
-    const detailOf = (handNumber, isNetworkOn) =>
-      buildHandDetailModel({ record: findRecord(tournament, handNumber), tournament, isNetworkOn, view: detailViewFor(null, handNumber) });
+    const detailOf = (recordId, isNetworkOn) =>
+      buildHandDetailModel({ record: findRecord(tournament, recordId), tournament, isNetworkOn, view: detailViewFor(null, recordId) });
     const fold = detailOf(27, true);
     assert.deepEqual(fold.buttons.share, { isEnabled: false, reasonText: 'Nothing to share: no hole cards and no actions.' });
     assert.deepEqual(detailOf(19, true).buttons.share, { isEnabled: true, reasonText: null });

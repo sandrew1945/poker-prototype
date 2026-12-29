@@ -4,12 +4,12 @@
  * facts and fixed calculations: they need no AI and no network, and they
  * agree with P09 and P10 (M6-02-R5). All functions are pure.
  *
- * A stage is { kind, levelId, from, to, fromHand, toHand, fromSnapshot, toSnapshot }:
+ * A stage is { kind, levelId, from, to, fromRecordId, toRecordId, fromSnapshot, toSnapshot }:
  * - kind: a STAGE_KIND value. levelId: the Level of a stage of one Level.
  * - from, to: the clock times of the start and of the end; "to" is null for a
  *   stage "to now".
- * - fromHand, toHand: the bounds by the order of the records. The stage has the
- *   records after the record fromHand, up to and with the record toHand. A
+ * - fromRecordId, toRecordId: the bounds by the order of the records. The stage has the
+ *   records after the record fromRecordId, up to and with the record toRecordId. A
  *   stage that starts at a review uses them, because a record of the
  *   prototype has the clock time of the phone (README, "Limits of P09 and P10").
  * - fromSnapshot, toSnapshot: the bounds by the index of the chip snapshots.
@@ -21,14 +21,17 @@
  */
 import { reconcile, snapshotBigBlind } from './chips.js';
 import { isObject } from './data-utils.js';
-import { countStatistics, percentOf } from './hand-list-model.js';
+import { balanceOf, settleTournament } from './chip-balance.js';
+import { percentOf } from './hand-list-model.js';
 import { ACTION_TYPE, resolveStandardRecord, standardRecordOf } from './hand-record.js';
 import { milestonesOf } from './milestones.js';
-import { knownNetOf, hasContent } from './record-facts.js';
+import { hasContent } from './record-facts.js';
 import {
   breakAfter, breakKeyOf, clockTimeOf, findLevel, levelAtTime, levelMinutesOf, levelNumberOf, levelStartMinutes, minutesOf,
   nextLevel,
 } from './structure.js';
+import { hasGoldStar } from './tags.js';
+import { countHands } from './tournament.js';
 import { CLOCK_STATUS } from './tournament-status.js';
 
 export const STAGE_KIND = Object.freeze({
@@ -51,13 +54,13 @@ const ALL_IN_PATTERN = /(^|\s)ai\d*(?=\s|$)/i;
 
 /**
  * Makes a stage with no bounds by order.
- * @param {{ kind: string, levelId?: string | null, from: string, to?: string | null, fromHand?: number | null,
- *   toHand?: number | null, fromSnapshot?: number | null, toSnapshot?: number | null }} parts - the parts
+ * @param {{ kind: string, levelId?: string | null, from: string, to?: string | null, fromRecordId?: number | null,
+ *   toRecordId?: number | null, fromSnapshot?: number | null, toSnapshot?: number | null }} parts - the parts
  * @returns {object} the stage
  */
 export function createStage(parts) {
-  const { kind, levelId = null, from, to = null, fromHand = null, toHand = null, fromSnapshot = null, toSnapshot = null } = parts;
-  return { kind, levelId, from, to, fromHand, toHand, fromSnapshot, toSnapshot };
+  const { kind, levelId = null, from, to = null, fromRecordId = null, toRecordId = null, fromSnapshot = null, toSnapshot = null } = parts;
+  return { kind, levelId, from, to, fromRecordId, toRecordId, fromSnapshot, toSnapshot };
 }
 
 /**
@@ -71,7 +74,7 @@ export function isSameStage(first, second) {
     first.kind === second.kind &&
     first.levelId === second.levelId &&
     first.from === second.from &&
-    first.fromHand === second.fromHand
+    first.fromRecordId === second.fromRecordId
   );
 }
 
@@ -173,8 +176,8 @@ export function stageLevels(tournament, stage) {
  */
 export function stageRecords(tournament, stage) {
   const { records } = tournament;
-  const start = stage.fromHand !== null ? positionAfter(records, stage.fromHand) : timeIndex(records, stage, 'from', recordTime);
-  const end = stage.toHand !== null ? positionAfter(records, stage.toHand) : timeIndex(records, stage, 'to', recordTime);
+  const start = stage.fromRecordId !== null ? positionAfter(records, stage.fromRecordId) : timeIndex(records, stage, 'from', recordTime);
+  const end = stage.toRecordId !== null ? positionAfter(records, stage.toRecordId) : timeIndex(records, stage, 'to', recordTime);
   const inside = records.slice(start, Math.max(start, end));
   return stage.kind === STAGE_KIND.LEVEL ? inside.filter((record) => record.context.level === stage.levelId) : inside;
 }
@@ -204,23 +207,23 @@ export function buildStageData(tournament, stage) {
   const records = stageRecords(tournament, stage);
   const snapshots = stageSnapshots(tournament, stage);
   const levels = stageLevels(tournament, stage);
-  const counts = countStatistics(records);
+  const counts = countHands(records);
   return {
     levels,
     counts,
-    coverage: percentOf(counts.recorded, counts.recorded + counts.skipped),
-    completeness: percentOf(counts.noMissingItems, counts.hands),
+    coverage: percentOf(counts.recorded, counts.all),
+    completeness: percentOf(counts.complete, counts.recorded),
     intervals: intervalsInside(tournament, snapshots),
     snapshots: snapshots.map((item) => ({ ...item.snapshot, bigBlind: snapshotBigBlind(item.snapshot, tournament.structure) })),
     nextLevel: nextLevelInfo(tournament),
     stats: isObject(tournament.clockStats) ? tournament.clockStats : null,
-    keyHands: keyHandsOf(records),
+    keyHands: keyHandsOf(tournament, records),
     curve: stageCurve(tournament, levels, snapshots.map((item) => item.snapshot), hasBreakColumn(tournament, stage, levels)),
   };
 }
 
 /**
- * Gives the next Level and the chips now (M6-03-R3): during a break the Level after the break; else the Level
+ * Gives the next Level and the balance of now, or the last confirmed balance (M6-03-R3): during a break the Level after the break; else the Level
  * after the current Level. After the end of the structure, the next Level is not known (M6-03-R4).
  * @param {object} tournament - the tournament
  * @returns {{ level: object, chips: number | null } | null} the next Level, or null if it is not known
@@ -238,23 +241,27 @@ export function nextLevelInfo(tournament) {
       : hasStructureLevel(structure, tournament.level)
         ? nextLevel(structure, tournament.level)
         : null;
-  return level ? { level, chips: Number.isFinite(tournament.chips) ? tournament.chips : null } : null;
+  return level ? { level, chips: balanceOf(tournament).chips } : null;
 }
 
 /**
- * Selects the key hands of a stage (M6-02-R6): the hands with the mark "Important" or with an all-in, then the
+ * Selects the key hands of a stage (M6-02-R6): the hands with the gold star or with an all-in, then the
  * hands with a known net result, the largest absolute value first. A maximum of KEY_HAND_LIMIT hands.
+ * @param {object} tournament - the tournament
  * @param {object[]} records - the records of the stage
- * @returns {{ record: object, isImportant: boolean, isAllIn: boolean, net: number | null }[]} the key hands
+ * @returns {{ record: object, hasGoldStar: boolean, isAllIn: boolean, net: number | null }[]} the key hands
  */
-export function keyHandsOf(records) {
-  const hands = records.filter(hasContent).map((record) => {
-    const known = knownNetOf(record);
-    return { record, isImportant: Boolean(record.isImportant), isAllIn: hasAllIn(record), net: known ? known.net : null };
-  });
-  const marked = hands.filter((hand) => hand.isImportant || hand.isAllIn).sort(newestFirst);
+export function keyHandsOf(tournament, records) {
+  const nets = new Map(settleTournament(tournament).entries.map((entry) => [entry.record.id, entry.settlement.net]));
+  const hands = records.filter(hasContent).map((record) => ({
+    record,
+    hasGoldStar: hasGoldStar(record),
+    isAllIn: hasAllIn(record),
+    net: nets.get(record.id) ?? null,
+  }));
+  const marked = hands.filter((hand) => hand.hasGoldStar || hand.isAllIn).sort(newestFirst);
   const byNet = hands
-    .filter((hand) => !hand.isImportant && !hand.isAllIn && hand.net !== null && hand.net !== 0)
+    .filter((hand) => !hand.hasGoldStar && !hand.isAllIn && hand.net !== null && hand.net !== 0)
     .sort((first, second) => Math.abs(second.net) - Math.abs(first.net));
   return [...marked, ...byNet].slice(0, KEY_HAND_LIMIT);
 }
@@ -346,13 +353,16 @@ function lastBreakEnd(tournament) {
   return after ? clockTimeOf(levelStartMinutes(structure, startTime, after.id)) : null;
 }
 
-/** The position after the record with a hand number. A deleted record: after the last earlier record. */
-function positionAfter(records, handNumber) {
-  const index = records.findIndex((record) => record.handNumber === handNumber);
+/**
+ * The position after a record. A deleted record: after the last earlier record. Only the past hands have an internal
+ * number that does not follow the order of the hands.
+ */
+function positionAfter(records, recordId) {
+  const index = records.findIndex((record) => record.id === recordId);
   if (index !== -1) {
     return index + 1;
   }
-  return records.findLastIndex((record) => !record.isPastHand && record.handNumber < handNumber) + 1;
+  return records.findLastIndex((record) => !record.isPastHand && record.id < recordId) + 1;
 }
 
 /** The index of the first item at or after the time bound; the length if none; 0 or the length with no bound. */

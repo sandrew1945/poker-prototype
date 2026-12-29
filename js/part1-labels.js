@@ -90,7 +90,7 @@ export const INFO_TEXT = Object.freeze({
   IN_PROGRESS: 'In progress',
   ENDED: 'Ended',
   START_TIME: 'Start time',
-  HANDS_RECORDED: 'Hands recorded',
+  HANDS: 'Hands',
   ENTRIES: 'Entries',
   STARTING_CHIPS: 'Starting chips',
   RESULT: 'Result',
@@ -190,12 +190,12 @@ export function notCountedText(count) {
 }
 
 /**
- * The number of recorded hands on the card "In progress".
+ * The number of hands on the card "In progress". It includes the hands that are not recorded (P2-Q48).
  * @param {number} count - the number
- * @returns {string} for example "23 hands recorded"
+ * @returns {string} for example "27 hands"
  */
-export function handsRecordedText(count) {
-  return `${countText(count, 'hand')} recorded`;
+export function handCountText(count) {
+  return countText(count, 'hand');
 }
 
 /**
@@ -300,7 +300,7 @@ export function startChipsText(chips, bigBlind) {
 
 /**
  * The first line of the confirmation of the delete (M1-01-R14).
- * @param {number} hands - the number of recorded hands
+ * @param {number} hands - the number of hands
  * @returns {string} for example "This deletes the tournament and its 87 hands."
  */
 export function deleteHandsText(hands) {

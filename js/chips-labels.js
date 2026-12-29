@@ -32,7 +32,7 @@ export const CHIPS_TEXT = Object.freeze({
   MEASURED: 'Measured',
   LEDGER: 'Ledger',
   UNEXPLAINED: 'Unexplained',
-  UNEXPLAINED_NOTE: 'Unexplained = blinds, antes, and hands with no amounts.',
+  UNEXPLAINED_NOTE: 'Unexplained = pending hands, hands that the App does not know, and played hands with an empty Fold.',
   NO_ERROR_NOTE: 'It does not show an error in your records.',
   NEEDS_TWO: 'Reconciliation needs two snapshots.',
   SNAPSHOTS: 'Snapshots',
@@ -165,7 +165,7 @@ export function intervalTexts(interval) {
   const { bigBlind } = interval;
   return {
     interval: `${interval.from.time}${ARROW}${interval.to.time}`,
-    counts: `${interval.knownCount} known${SEPARATOR}${interval.unknownCount} unknown`,
+    counts: `${interval.knownCount} known${SEPARATOR}${interval.pendingCount} pending`,
     measured: signedChipsText(interval.measured),
     measuredBigBlinds: signedBigBlindsText(interval.measured, bigBlind),
     ledger: signedChipsText(interval.ledger),
