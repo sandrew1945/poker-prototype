@@ -12,6 +12,7 @@
  *   records after the record fromRecordId, up to and with the record toRecordId. A
  *   stage that starts at a review uses them, because a record of the
  *   prototype has the clock time of the phone (README, "Limits of P09 and P10").
+ *   After a delete or an undo, the bounds move (stage-bounds.js).
  * - fromSnapshot, toSnapshot: the bounds by the index of the chip snapshots.
  * A bound that is null uses the clock time ("from", "to") or no bound.
  *
@@ -26,6 +27,7 @@ import { percentOf } from './hand-list-model.js';
 import { ACTION_TYPE, resolveStandardRecord, standardRecordOf } from './hand-record.js';
 import { milestonesOf } from './milestones.js';
 import { hasContent } from './record-facts.js';
+import { positionAfterBound } from './stage-bounds.js';
 import {
   breakAfter, breakKeyOf, clockTimeOf, findLevel, levelAtTime, levelMinutesOf, levelNumberOf, levelStartMinutes, minutesOf,
   nextLevel,
@@ -176,8 +178,8 @@ export function stageLevels(tournament, stage) {
  */
 export function stageRecords(tournament, stage) {
   const { records } = tournament;
-  const start = stage.fromRecordId !== null ? positionAfter(records, stage.fromRecordId) : timeIndex(records, stage, 'from', recordTime);
-  const end = stage.toRecordId !== null ? positionAfter(records, stage.toRecordId) : timeIndex(records, stage, 'to', recordTime);
+  const start = stage.fromRecordId !== null ? positionAfterBound(records, stage.fromRecordId) : timeIndex(records, stage, 'from', recordTime);
+  const end = stage.toRecordId !== null ? positionAfterBound(records, stage.toRecordId) : timeIndex(records, stage, 'to', recordTime);
   const inside = records.slice(start, Math.max(start, end));
   return stage.kind === STAGE_KIND.LEVEL ? inside.filter((record) => record.context.level === stage.levelId) : inside;
 }
@@ -351,18 +353,6 @@ function lastBreakEnd(tournament) {
   }
   const after = nextLevel(structure, last.afterLevelId);
   return after ? clockTimeOf(levelStartMinutes(structure, startTime, after.id)) : null;
-}
-
-/**
- * The position after a record. A deleted record: after the last earlier record. Only the past hands have an internal
- * number that does not follow the order of the hands.
- */
-function positionAfter(records, recordId) {
-  const index = records.findIndex((record) => record.id === recordId);
-  if (index !== -1) {
-    return index + 1;
-  }
-  return records.findLastIndex((record) => !record.isPastHand && record.id < recordId) + 1;
 }
 
 /** The index of the first item at or after the time bound; the length if none; 0 or the length with no bound. */

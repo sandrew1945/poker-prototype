@@ -45,6 +45,15 @@ describe('the balance: the last snapshot and the chip changes of the later hands
     assert.equal(balanceOf(undoLastFold(folded)).chips, 24400);
   });
 
+  test('a "Fold" with a text that has no "f" is pending before the parse, and then settles (M4-04-R17)', () => {
+    const folded = recordFold(sampleTournament(), { time: '16:17', text: 'AKo r2.5bb BB c' });
+    assert.deepEqual([balanceOf(folded).chips, balanceOf(folded).waitsFor], [24400, [{ recordId: 28, missing: ['parse'] }]]);
+    const parsed = change(folded, 28, parsedRecord);
+    assert.equal(findRecord(parsed, 28).isDraft, false);
+    assert.equal(handStatusText(settlementOf(parsed, 28), 400), 'Lose -2.5BB');
+    assert.deepEqual([balanceOf(parsed).chips, balanceOf(parsed).isPending], [23400, false]);
+  });
+
   test('a snapshot after a fold stays the balance after the undo of the fold (M5-05-R8, R14)', () => {
     const folded = recordFold(sampleTournament(), { time: '16:17' });
     const undone = undoLastFold(addSnapshot(folded, { chips: 23000, time: '16:18' }));

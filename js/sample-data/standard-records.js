@@ -45,8 +45,8 @@
  * - The hands of the showdown drafts P08-J to P08-N (#15, #9, #17, #10, #7). The drafts show
  *   only the river and the showdown. The Developer chose the texts and the earlier
  *   streets so that the pot of the river agrees with the draft (POKER-21, D12).
- * - Two more texts of the flows of Part 2: the completed Draft #26 (M4-10-A5) and "72o f"
- *   (a fold with the hole cards, M4-04-A9).
+ * - Three more texts of the flows of Part 2: the completed Draft #26 (M4-10-A5), "72o f"
+ *   (a fold with the hole cards, M4-04-A9), and "72o" (the input of a usual fold, M4-04-A16).
  * - The hands #87, #85, #81, #68, and #59 of the ended tournament, and the key hands of "Main Event Day 1" (Part 3,
  *   P18 and P19; cards POKER-36 and POKER-63). Each has a
  *   sample reference (sampleRef): it applies only to its sample record, not to a typed text (sample-refs.js).
@@ -170,6 +170,16 @@ const UNKNOWN_FLOP_TO_RIVER = [
   { street: 'turn', board: null, actions: [] },
   { street: 'river', board: null, actions: [] },
 ];
+
+/** Only the hole cards. With the key "Fold", the hand is the same as "72o f" (hand-record.js, M4-04-R8). */
+const HOLE_CARDS_ONLY = {
+  text: '72o',
+  heroCards: ['7', '2'],
+  heroCardKind: 'o',
+  streets: [{ street: 'preflop', board: [], actions: [] }, ...UNKNOWN_FLOP_TO_RIVER],
+  result: null,
+  missingItems: ['opponents', 'result'],
+};
 
 /** Hand #26 of the layout L5. Hero is in the SB of L5: "2bb" is 800. */
 const HAND_26 = {
@@ -572,6 +582,7 @@ export const STANDARD_RECORDS = [
   DRAFT_26_COMPLETED,
   EARLIER_HAND_21,
   FOLD_WITH_CARDS,
+  HOLE_CARDS_ONLY,
   PAST_HAND,
   HAND_15_SIDE_POT,
   HAND_9_TIE,

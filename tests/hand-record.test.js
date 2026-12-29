@@ -9,7 +9,7 @@ import {
 } from '../js/hand-record.js';
 import { SAMPLE_DATA } from '../js/sample-data/index.js';
 import { createSessionData } from '../js/situations.js';
-import { findRecord } from '../js/tournament.js';
+import { findRecord, RECORD_KIND } from '../js/tournament.js';
 
 const EXAMPLE_HAND_1 = 'AKo r2.5bb BB c';
 const EXAMPLE_HAND_2 = 'AQs r BB c / Q72 BB x b1200 BB f';
@@ -78,6 +78,35 @@ describe('the standard records of the sample data (M4-03-R12 to R17)', () => {
     assert.equal(findStandardRecord('KK r'), null);
     assert.equal(findStandardRecord(''), null);
     assert.equal(findStandardRecord(`  ${EXAMPLE_HAND_1}  `).text, EXAMPLE_HAND_1);
+  });
+
+  test('a usual fold has "Hero folds" after the text, with no missing item and no winner (M4-04-R2, M4-10-R1)', () => {
+    const standard = findStandardRecord(EXAMPLE_HAND_1);
+    const resolved = resolveStandardRecord(standard, { kind: RECORD_KIND.FOLD, text: EXAMPLE_HAND_1 });
+    const actions = resolved.streets.flatMap((street) => street.actions.map((value) => [value.fieldId, value.actor, value.type]));
+    assert.deepEqual(actions, [['preflop-0', 'Hero', 'raiseTo'], ['preflop-1', 'BB', 'call'], ['preflop-2', 'Hero', 'fold']]);
+    assert.deepEqual(resolved.streets.map((street) => street.street), ['preflop']);
+    assert.deepEqual([resolved.missingItems, resolved.result, resolved.playerResult], [[], 'Hero folded', null]);
+    // The sample data and a saved hand with the same text do not change.
+    assert.deepEqual(resolveStandardRecord(standard, { kind: RECORD_KIND.HAND }).missingItems, [MISSING_ITEM.RESULT]);
+  });
+
+  test('the fold of a usual fold goes to the last street of the text; the player can change it on P08', () => {
+    const text = 'A? r BB c / K72';
+    const fold = { kind: RECORD_KIND.FOLD, text };
+    const resolved = resolveStandardRecord(findStandardRecord(text), fold);
+    assert.deepEqual(resolved.streets.map((street) => [street.street, street.actions.length]), [['preflop', 2], ['flop', 1]]);
+    const changed = withActionEdit(fold, 'flop-0', { type: ACTION_TYPE.CHECK });
+    assert.deepEqual(missingItemsOf(findStandardRecord(text), changed), [MISSING_ITEM.RESULT]);
+  });
+
+  test('each sample text gives a fold of Hero with "Fold", except a hand that Hero did not play', () => {
+    for (const standard of SAMPLE_DATA.standardRecords) {
+      const resolved = resolveStandardRecord(standard, { kind: RECORD_KIND.FOLD, text: standard.text });
+      const folds = resolved.streets.flatMap((street) => street.actions).filter((value) => value.actor === 'Hero' && value.type === ACTION_TYPE.FOLD);
+      assert.equal(folds.length, resolved.isHeroIn ? 1 : 0, standard.text);
+      assert.deepEqual(resolved.missingItems, [], standard.text);
+    }
   });
 
   test('hand 29 is a hand that Hero did not play (O11)', () => {

@@ -128,6 +128,7 @@ Rules of the build:
 | `js/hand-review.js` | The AI hand reviews of a tournament: the request of each hand, the saved review, the change of the record, the rating, and the state of the key "AI review" of P08 |
 | `js/hand-review-model.js`, `js/hand-review-labels.js`, `js/hand-review-state.js` | P11: the content of the page, its English texts, and the transitions of its controls |
 | `js/stage-data.js` | The stages of the stage review (the nodes of M6-02-R18) and the data of a stage: Levels, records, snapshots, intervals, next Level, key hands, and the chip curve |
+| `js/stage-bounds.js` | The bounds of a stage by the internal number of a hand, and their move after a delete or an undo |
 | `js/stage-review.js` | The saved stage reviews, the request of a stage review, the review that P12 shows for a stage, and "New data" |
 | `js/stage-view.js`, `js/stage-review-model.js`, `js/stage-review-labels.js`, `js/stage-review-state.js` | P12: the page state (the stage and the sheet), the content of the page, its English texts, and the transitions of its controls |
 | `js/state-list-ai.js` | The 23 states of P11 and P12 for the tool "State list" |
@@ -306,12 +307,13 @@ The rules come from "Poker PRD Part 2" (M4-04, M4-10 to M4-12, M5-01 to M5-05) a
 - Each record has a fixed internal number (`id`). It never changes, and no other record gets it. The routes, the hand cards, the share links, the table events, the snapshots, and the AI results use it.
 - The display number (`handNumber`) comes from the order of the hands. An insert moves the later numbers up. A delete moves them down.
 - The current hand has an internal number before its save. After "Undo", the hand keeps that number.
-- A snapshot after a hand that goes away ("Undo" or "Delete") is then after the hand before it.
+- A snapshot after a hand that goes away ("Undo" or "Delete") is then after the hand before it. The same rule applies to the start and the end of a saved stage review.
 - A sent hand card keeps the display number of the send. A saved AI text shows the display numbers of now. For a deleted hand, it shows "a deleted hand".
 
 ### Fold and tags
 
 - A "Fold" with no input is "not recorded". It keeps its number, and the player can complete it later. A "Fold" with an input is a usual fold. P06 has only the "Fold" with no input: the card POKER-66 makes the other one.
+- A usual fold keeps the text and "Hero folds". The player does not write "f". The fold is after the last action of the text. Thus the hand has no missing item, and after the parse it is a "Fold" or a "Lose" ("AKo r2.5bb BB c" in CO: "Lose -2.5BB").
 - The tags are "Key hand" (gold), "Turning point" (orange), "Question" (blue), and "Review later" (purple). Only the gold star has the functions of the old mark "Important": the order of the queue, and the selection of the key hands.
 - P07 and P08 have one control "Key hand" for the gold star. The lists show the texts of all the tags.
 

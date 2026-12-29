@@ -12,7 +12,7 @@ import { buildHandListModel } from '../js/hand-list-model.js';
 import { createRoute } from '../js/navigation.js';
 import { activeTournament, SITUATION_ID } from '../js/situations.js';
 import { buildStageData, createStage, STAGE_KIND, stageOptions, stageRecords } from '../js/stage-data.js';
-import { newDataOf, savedReviewsOf, stageFocus } from '../js/stage-review.js';
+import { advanceStageRequest, newDataOf, savedReviewsOf, stageFocus, stageRequestFor, startStageReview } from '../js/stage-review.js';
 import { buildSavedReviewModel, buildStageReviewModel, STAGE_AI_KIND, STAGE_SEGMENT } from '../js/stage-review-model.js';
 import {
   backToMainFromStage, closeStageSheet, completeFromStage, leaveStageReview, openKeyHand, openSavedReview, rateStage,
@@ -21,7 +21,7 @@ import {
 import { stageViewOf } from '../js/stage-view.js';
 import { findListedState } from '../js/state-list.js';
 import { clockTimeText } from '../js/structure.js';
-import { countHands, deleteRecord, savePastHand } from '../js/tournament.js';
+import { countHands, deleteRecord, recordFold, savePastHand, undoLastFold } from '../js/tournament.js';
 
 const NOW = new Date(2026, 10, 28, 17, 6, 0).getTime();
 
@@ -305,6 +305,69 @@ describe('saved reviews, new data, and the earlier reviews (M6-02-R12, R15; P12-
     assert.equal(newDataOf(deleted, focus.shownReview).hasNewData, false);
     // The stage starts after the deleted hand #18: it still has the hands #19 to #27.
     assert.deepEqual(stageRecords(deleted, focus.stage).map((record) => record.id), [19, 20, 21, 22, 23, 24, 25, 26, 27]);
+  });
+
+  describe('the bounds of the stages after a delete or an undo (review finding F2)', () => {
+    const SINCE_LAST_REVIEW = { kind: STAGE_KIND.SINCE_LAST_REVIEW, levelId: null };
+    const fold = (tournament, time) => recordFold(tournament, { time });
+    const idsOf = (tournament, stage) => stageRecords(tournament, stage).map((record) => record.id);
+
+    /** The sample tournament with a change, and with a review "since the last review" that the player generates after it. */
+    function reviewedAfter(change) {
+      const { tournament } = startFreeSession(SITUATION_ID.IN_PROGRESS).data;
+      const changed = change(tournament);
+      const { stage } = stageFocus(changed, SINCE_LAST_REVIEW);
+      const input = { nowMs: NOW, isNetworkOn: true, outcome: AI_RESULT.RESULT };
+      const started = startStageReview(changed, stage, input);
+      return advanceStageRequest(started, { ...input, nowMs: NOW + AI_WAIT_MS });
+    }
+
+    /** The stage after the last review, at a later Level. */
+    function nextStageOf(tournament) {
+      return stageFocus({ ...tournament, level: 'L6' }, SINCE_LAST_REVIEW).stage;
+    }
+
+    test('the delete of a past hand at the end of a review keeps the later hands in the next stage', () => {
+      const past = { text: '72o f', tags: [], afterRecordId: 27, isDraft: false, isToParse: false, time: '16:20' };
+      const reviewed = reviewedAfter((tournament) => savePastHand(tournament, past));
+      const later = fold(fold(reviewed, '17:20'), '17:22');
+      assert.deepEqual(later.records.slice(-3).map((record) => record.id), [29, 28, 30]);
+      assert.deepEqual(idsOf(later, nextStageOf(later)), [28, 30]);
+      const deleted = deleteRecord(later, 29);
+      assert.deepEqual(idsOf(deleted, nextStageOf(deleted)), [28, 30]);
+      assert.equal(idsOf(deleted, savedReviewsOf(deleted).at(-1).stage).at(-1), 27);
+    });
+
+    test('the delete of the first hand, which is the last hand of a review, keeps all the later hands', () => {
+      const reviewed = reviewedAfter((tournament) => ({
+        ...tournament,
+        records: [{ ...tournament.records[0], text: '72o f', holeCards: '72o' }],
+        stageReviews: [],
+        currentRecordId: 2,
+        nextRecordId: 3,
+      }));
+      const deleted = deleteRecord(fold(reviewed, '17:20'), 1);
+      assert.deepEqual(idsOf(deleted, nextStageOf(deleted)), [2]);
+      assert.deepEqual(idsOf(deleted, savedReviewsOf(deleted).at(-1).stage), []);
+    });
+
+    test('after "Undo" of the last hand of a review, the new record of that hand is in the next stage and is new data', () => {
+      const reviewed = reviewedAfter((tournament) => fold(tournament, '16:20'));
+      const again = fold(undoLastFold(reviewed), '17:20');
+      assert.equal(again.records.at(-1).id, 28);
+      assert.deepEqual(idsOf(again, nextStageOf(again)), [28]);
+      assert.equal(newDataOf(again, savedReviewsOf(again).at(-1)).records, 1);
+    });
+
+    test('a request that waits keeps its stage after a delete of the hand at its start', () => {
+      const { tournament } = startFreeSession(SITUATION_ID.IN_PROGRESS).data;
+      const { stage } = stageFocus(tournament, SINCE_LAST_REVIEW);
+      const input = { nowMs: NOW, isNetworkOn: true, outcome: AI_RESULT.RESULT };
+      const deleted = deleteRecord(startStageReview(tournament, stage, input), 18);
+      const focus = stageFocus(deleted, SINCE_LAST_REVIEW);
+      assert.equal(focus.stage.fromRecordId, 17);
+      assert.notEqual(stageRequestFor(deleted, focus.stage), null);
+    });
   });
 
   test('"View" opens an earlier review that the player cannot change (P12-K); the back control goes back', () => {

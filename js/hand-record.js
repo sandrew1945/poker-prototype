@@ -12,9 +12,9 @@
  * first action of the flop), "hero-1" (the second hole card of Hero),
  * "board-3" (the turn card), or "player-BTN-0" (a card that BTN showed).
  *
- * Sources: "Poker PRD Part 2", M4-03-R12 to R17, M4-05, M4-07, M4-10-R1, R6,
- * M4-11-R14 to R16, M4-12, and "Poker PRD Part 3", M6-01-R20 (a hand that is
- * over). All functions are pure.
+ * Sources: "Poker PRD Part 2", M4-03-R12 to R17, M4-04-R2, R8, R17 (a usual
+ * fold), M4-05, M4-07, M4-10-R1, R6, M4-11-R14 to R16, M4-12, and "Poker PRD
+ * Part 3", M6-01-R20 (a hand that is over). All functions are pure.
  */
 import { parseCard } from './cards.js';
 import { deepCopy, isObject } from './data-utils.js';
@@ -48,6 +48,8 @@ export const MISSING_ITEM = Object.freeze({ OPPONENTS: 'opponents', RESULT: 'res
 export const OUTCOME = Object.freeze({ WON: 'won', LOST: 'lost', SPLIT: 'split' });
 
 const HERO = 'Hero';
+/** The row "Result" of a hand that Hero folded. The App does not name the winner (M4-12-R15). */
+const HERO_FOLDED_RESULT = 'Hero folded';
 const BOARD_SIZE_BEFORE = Object.freeze({ preflop: 0, flop: 0, turn: 3, river: 4 });
 const UNKNOWN_BOARD_SIZE = Object.freeze({ preflop: 0, flop: 3, turn: 1, river: 1 });
 const MISSING_ITEM_ORDER = Object.freeze([MISSING_ITEM.OPPONENTS, MISSING_ITEM.RESULT]);
@@ -135,18 +137,21 @@ export function editsOf(record) {
 
 /**
  * Applies the changes of the player to a standard record. The result has the
- * field ID and the state of each field.
- * @param {object} standard - the standard record of the sample data
- * @param {object} record - the record of the tournament, with its "edits"
+ * field ID and the state of each field. A usual fold also has the fold of Hero
+ * that the key "Fold" saved.
+ * @param {object} sample - the standard record of the sample data
+ * @param {object} record - the record of the tournament, with its "kind" and its "edits"
  * @returns {object} the record that P08 shows:
  *   { heroCards, heroCardKind, isHeroIn, streets, showdown, result, outcome, actual, playerResult, missingItems }
  */
-export function resolveStandardRecord(standard, record) {
+export function resolveStandardRecord(sample, record) {
+  const standard = withFoldOfKey(sample, record);
   const edits = editsOf(record);
   const heroCards = standard.heroCards.map((card, index) => cardField(`hero-${index}`, card, edits));
   const heroCardKind = kindWhenNoSuit(standard.heroCardKind, heroCards);
   const streets = standard.streets.map((street) => resolveStreet(street, edits));
   const hero = { cards: heroCards, cardKind: heroCardKind };
+  const isHeroFolded = hasHeroFold(streets);
   return {
     heroCards,
     heroCardKind,
@@ -154,12 +159,13 @@ export function resolveStandardRecord(standard, record) {
     isHeroIn: standard.isHeroIn !== false,
     streets,
     showdown: standard.showdown ? resolveShowdown(standard.showdown, hero, streets, edits) : null,
-    result: standard.result ?? null,
+    result: standard.result ?? (isHeroFolded ? HERO_FOLDED_RESULT : null),
     outcome: edits.result,
     actual: resolveActual(standard.actual, edits),
     playerResult: edits.result ?? standard.playerResult ?? null,
     playerResultHint: standard.playerResultHint ?? null,
-    missingItems: remainingMissingItems(standard, edits),
+    // A hand that Hero folded has no missing item (M4-10-R1).
+    missingItems: isHeroFolded ? [] : remainingMissingItems(standard, edits),
   };
 }
 
@@ -308,7 +314,7 @@ export function isHandOver(record, tournament) {
     return false;
   }
   const resolved = resolveStandardRecord(standard, record);
-  return hasHeroFold(resolved) || resolved.showdown !== null || resolved.result !== null || resolved.outcome !== null;
+  return hasHeroFold(resolved.streets) || resolved.showdown !== null || resolved.result !== null || resolved.outcome !== null;
 }
 
 // ---- Helpers ---------------------------------------------------------------
@@ -413,10 +419,38 @@ function allCardFields(resolved) {
   return [...resolved.heroCards, ...board, ...players];
 }
 
-function hasHeroFold(resolved) {
-  return resolved.streets.some((street) =>
+function hasHeroFold(streets) {
+  return streets.some((street) =>
     street.actions.some((candidate) => candidate.actor === HERO && candidate.type === ACTION_TYPE.FOLD),
   );
+}
+
+/**
+ * Adds the fold of the key "Fold" to the standard record of a usual fold. The App saves the text and "Hero folds", and
+ * the player does not write "f" (M4-04-R2). The fold is after the last action of the text, as an "f" at its end
+ * (M4-04-R8). A result, a net, or a missing item of the text does not apply to a hand that Hero folded.
+ * @param {object} standard - the standard record of the text
+ * @param {object} record - the record of the tournament
+ * @returns {object} the standard record with the fold; the same standard record if the record is not a usual fold, if
+ *   its text already has a fold of Hero, or if Hero did not play the hand
+ */
+function withFoldOfKey(standard, record) {
+  if (record.kind !== RECORD_KIND.FOLD || standard.isHeroIn === false || hasHeroFold(standard.streets)) {
+    return standard;
+  }
+  const lastKnownIndex = standard.streets.findLastIndex((street) => street.board !== null || street.actions.length > 0);
+  // With no known street, Hero folded before the flop.
+  const lastIndex = Math.max(lastKnownIndex, 0);
+  const lastStreet = standard.streets[lastIndex];
+  const foldStreet = { ...lastStreet, actions: [...lastStreet.actions, { actor: HERO, type: ACTION_TYPE.FOLD }] };
+  return {
+    ...standard,
+    streets: [...standard.streets.slice(0, lastIndex), foldStreet],
+    result: null,
+    actual: null,
+    playerResult: null,
+    playerResultHint: null,
+  };
 }
 
 function hasNewerRecord(record, tournament) {

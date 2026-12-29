@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 
 import { ANTE_TYPE, anteTypeOf, forcedBetsOf, withAnteType } from '../js/forced-bets.js';
 import { handStatusText, notRecordedText } from '../js/hand-status-labels.js';
-import { withNet, withResult } from '../js/hand-record.js';
+import { withActionEdit, withNet, withResult } from '../js/hand-record.js';
 import { SAMPLE_DATA } from '../js/sample-data/index.js';
 import { HAND_STATUS, settleRecord } from '../js/settlement.js';
 
@@ -18,6 +18,11 @@ function contextOf(heroPosition, details = {}) {
 /** A "Fold" with no input. */
 function emptyFold(heroPosition, details) {
   return { kind: 'fold', text: '', context: contextOf(heroPosition, details) };
+}
+
+/** A usual fold: "Fold" with an input. The player does not write "f" (M4-04-R2). */
+function usualFold(text, heroPosition, details) {
+  return { kind: 'fold', text, context: contextOf(heroPosition, details) };
 }
 
 function savedHand(text, heroPosition, details) {
@@ -109,6 +114,51 @@ describe('a "Fold" with no input (M4-04-R5, M5-05-R2)', () => {
   test('"+ Add cards" does not change the settlement: the App knows that Hero paid nothing more', () => {
     const withCards = { ...emptyFold('BB'), holeCards: 'A9o', text: 'A9o f' };
     assert.deepEqual([settleRecord(withCards).status, settleRecord(withCards).net], [HAND_STATUS.LOSE, -800]);
+  });
+});
+
+describe('a "Fold" with an input: the App saves the text and "Hero folds" (M4-04-R2, R8, R17)', () => {
+  test('a text with no "f" is a fold: "AKo r2.5bb BB c" gives "Lose -2.5BB"', () => {
+    const settlement = settleRecord(usualFold('AKo r2.5bb BB c', 'CO'));
+    assert.deepEqual([settlement.net, settlement.missing, statusOf(settlement)], [-1000, [], 'Lose -2.5BB']);
+    assert.deepEqual(settlement.detail, { potWon: 0, betNotCalled: 0, totalPaidIn: 1000 });
+  });
+
+  test('"72o" and "Fold" give the same result as "72o f" (M4-04-R8, A16)', () => {
+    for (const [position, expected] of [['UTG', 'Fold'], ['SB', 'Lose -0.5BB'], ['BB', 'Lose -2BB']]) {
+      const settlement = settleRecord(usualFold('72o', position));
+      assert.deepEqual(settlement, settleRecord(savedHand('72o f', position)), position);
+      assert.equal(statusOf(settlement), expected);
+    }
+  });
+
+  test('a text that already has the "f" of Hero does not change', () => {
+    assert.equal(statusOf(settleRecord(usualFold('KJs r1200 BB r4k f', 'MP1'))), 'Lose -3BB');
+  });
+
+  test('an amount or a position that is not known still stops the settlement', () => {
+    assert.deepEqual(settleRecord(usualFold('A? r BB c / K72', 'CO')).missing, ['amount']);
+    assert.deepEqual(settleRecord(usualFold('AKo r2.5bb BB c', null)).missing, ['position']);
+  });
+
+  test('before the parse, the fold is pending (M4-04-R17)', () => {
+    assert.deepEqual(settleRecord({ ...usualFold('AKo r2.5bb BB c', 'CO'), isToParse: true }).missing, ['parse']);
+  });
+
+  test('Hero folded, thus a usual fold is never a "Win", also when the text has a result', () => {
+    const text = 'AKo r2bb BB c / K72 b1k BB f';
+    assert.equal(statusOf(settleRecord(usualFold(text, 'SB'))), 'Lose -4.5BB');
+    const withResultOfText = standardOf([preflop(action('Hero', 'raiseTo', 1000), action('BB', 'call', 1000))], { playerResult: 'won' });
+    assert.equal(statusOf(settleRecord(usualFold('test', 'CO'), { standard: withResultOfText })), 'Lose -2.5BB');
+  });
+
+  test('a net that the player types replaces the net of the fold (M4-12-R7)', () => {
+    assert.equal(settleRecord(withNet(usualFold('AKo r2.5bb BB c', 'CO'), -1200)).net, -1200);
+  });
+
+  test('a saved hand is also a fold when the player changes an action of Hero to "Fold" (M4-03-R16)', () => {
+    const changed = withActionEdit(savedHand('AKo r2.5bb BB c', 'CO'), 'preflop-0', { type: 'fold' });
+    assert.deepEqual([settleRecord(changed).missing, statusOf(settleRecord(changed))], [[], 'Fold']);
   });
 });
 

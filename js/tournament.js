@@ -17,6 +17,7 @@
 import { anteTypeOf } from './forced-bets.js';
 import { withHandNumbers } from './hand-numbers.js';
 import { positionAfterButtonMove, positionBeforeButtonMove } from './positions.js';
+import { stageReviewsWithoutRecord } from './stage-bounds.js';
 import { withEventsMoved } from './table-events.js';
 import { advanceHand, hasSeatRotation, undoAdvanceHand, withTablePositions } from './table-rules.js';
 import { blindsOf, findLevel } from './structure.js';
@@ -123,8 +124,8 @@ export function recordFold(tournament, { time, text = '', tags = [], context = b
 
 /**
  * Deletes the last fold and moves the Button back (M4-04-R7). The hand is the current hand again and keeps its
- * internal number. The undo is available until the next record. A snapshot after the fold is then after the hand
- * before it.
+ * internal number. The undo is available until the next record. A snapshot or a stage review that ends after the fold
+ * then ends after the hand before it.
  * @param {object} tournament - the tournament
  * @returns {object} the new tournament, or the same tournament if no undo is available
  */
@@ -135,12 +136,14 @@ export function undoLastFold(tournament) {
     return tournament;
   }
   const moved = moveButton(tournament, undoAdvanceHand, positionBeforeButtonMove);
+  const previousId = tournament.records.at(-2)?.id ?? null;
   return {
     ...moved,
+    ...stageReviewsWithoutRecord(tournament, lastRecord.id, previousId),
     table: withEventsMoved(moved.table, tournament.currentRecordId, lastRecord.id),
     currentRecordId: lastRecord.id,
     records: tournament.records.slice(0, -1),
-    chipSnapshots: withSnapshotsMoved(tournament.chipSnapshots, lastRecord.id, tournament.records.at(-2)?.id ?? null),
+    chipSnapshots: withSnapshotsMoved(tournament.chipSnapshots, lastRecord.id, previousId),
     lastResult: null,
     cardKeysRecordId: null,
   };
@@ -298,8 +301,9 @@ export function replaceRecord(tournament, record) {
 
 /**
  * Deletes a record (M4-10-R17, R18). The display numbers of the later hands and of the current hand move down. The
- * internal number is not used again. The Button and Hero's position do not move. The snapshots stay in their place:
- * after the hand before the deleted hand. The table events before the deleted hand are then before the next hand.
+ * internal number is not used again. The Button and Hero's position do not move. The snapshots and the bounds of the
+ * stage reviews stay in their place: after the hand before the deleted hand. The table events before the deleted hand
+ * are then before the next hand.
  * @param {object} tournament - the tournament
  * @param {number} recordId - the internal number of the record
  * @returns {object} the new tournament
@@ -313,6 +317,7 @@ export function deleteRecord(tournament, recordId) {
   const kept = (id) => (id === recordId ? null : id);
   return {
     ...tournament,
+    ...stageReviewsWithoutRecord(tournament, recordId, previousId),
     records: withHandNumbers(records.filter((record) => record.id !== recordId)),
     chipSnapshots: withSnapshotsMoved(tournament.chipSnapshots, recordId, previousId),
     table: withEventsMoved(tournament.table, recordId, nextId),

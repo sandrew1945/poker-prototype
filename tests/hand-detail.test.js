@@ -19,7 +19,8 @@ import { createRoute } from '../js/navigation.js';
 import { findListedState } from '../js/state-list.js';
 import { balanceOf } from '../js/chip-balance.js';
 import { currentHandNumber } from '../js/hand-numbers.js';
-import { countHands, findRecord, RECORD_KIND } from '../js/tournament.js';
+import { parsedRecord } from '../js/record-facts.js';
+import { countHands, findRecord, RECORD_KIND, recordFold, replaceRecord } from '../js/tournament.js';
 import { NET_INPUT_MODE } from '../js/ui/detail-view.js';
 
 const NOW = 1_700_000_000_000;
@@ -307,6 +308,22 @@ function openLastRecordDetail(recordId) {
   const state = startFreeSession('in-progress');
   return navigateTo(state, createRoute('P08', recordId));
 }
+
+describe('P08: a usual fold, with a text that has no "f" (M4-04-R2, R17; review finding F1)', () => {
+  test('it shows the fold of Hero, "Hero folded", and the net, with no missing item and no "Complete"', () => {
+    const state = openState('P08-A');
+    const folded = recordFold(state.data.tournament, { time: '16:17', text: 'AKo r2.5bb BB c' });
+    const tournament = replaceRecord(folded, parsedRecord(findRecord(folded, 28)));
+    const model = modelOf({ ...state, data: { ...state.data, tournament } }, 28);
+    assert.equal(model.content, DETAIL_CONTENT.RECORD);
+    assert.equal(actionTexts(streetOf(model, 'preflop')).at(-1), 'Hero Fold');
+    assert.equal(streetOf(model, 'flop'), undefined);
+    assert.deepEqual(model.resultRow, { text: 'Hero folded', isUnknown: false });
+    assert.equal(text(model.actualRow.segments), 'Net −1,000 (−2.5BB)');
+    assert.deepEqual(model.missing.items, []);
+    assert.equal(model.buttons.first.text, DETAIL_TEXT.EDIT_TEXT);
+  });
+});
 
 describe('P08: the controls (each saves at once)', () => {
   test('a record of the last records that is not a Draft opens P08 (M4-04-R12)', () => {
