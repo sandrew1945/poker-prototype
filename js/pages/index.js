@@ -4,11 +4,14 @@
  *
  * To add a page, a later card adds its file and one line in PAGES. A page is
  * { id, sectionId, bind(context), render(context, { route, isEntering }),
- * leave?(context), back?(state, nowMs), shellBars?(state, route) }. A page that
+ * leave?(context), back?(state, nowMs), shellBars?(state, route), strip?(state, nowMs) }. A page that
  * has no section in index.html makes its section with context.ensureSection()
  * in bind(). shellBars gives { statusBar, tabBar }: false hides a bar that the
- * page map shows, for example P03 of an ended tournament.
+ * page map shows, for example P03 of an ended tournament. strip gives the one strip
+ * below the status bar in the place of the strip of status-bar.js (P06).
  *
+ * P07 is not a page: P06 has its input (card POKER-66). Its file p07-hand-input.js stays
+ * in the folder, but this list does not import it.
  * P16 is not in the product (card POKER-47). Its file p16-data-export.js stays
  * in the folder, but this list does not import it.
  */
@@ -18,7 +21,6 @@ import { P03_PAGE } from './p03-tournament-info.js';
 import { P04_PAGE } from './p04-clock-structure.js';
 import { P05_PAGE } from './p05-table-position.js';
 import { P06_PAGE } from './p06-live-main.js';
-import { P07_PAGE } from './p07-hand-input.js';
 import { P08_PAGE } from './p08-hand-detail.js';
 import { P09_PAGE } from './p09-hand-list.js';
 import { P10_PAGE } from './p10-chips.js';
@@ -33,7 +35,7 @@ import { P19_PAGE } from './p19-result-card.js';
 import { PLACEHOLDER_PAGE } from './placeholder-page.js';
 
 const PAGES = Object.freeze([
-  P01_PAGE, P02_PAGE, P03_PAGE, P04_PAGE, P05_PAGE, P06_PAGE, P07_PAGE, P08_PAGE, P09_PAGE, P10_PAGE, P11_PAGE, P12_PAGE,
+  P01_PAGE, P02_PAGE, P03_PAGE, P04_PAGE, P05_PAGE, P06_PAGE, P08_PAGE, P09_PAGE, P10_PAGE, P11_PAGE, P12_PAGE,
   P13_PAGE, P14_PAGE, P15_PAGE, P17_PAGE, P18_PAGE, P19_PAGE,
 ]);
 

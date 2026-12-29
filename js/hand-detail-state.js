@@ -14,7 +14,7 @@
  */
 import { readTypedAmount, readTypedNet, readTypedWholeNumber } from './amount.js';
 import { APP_EVENT, createAppEvent } from './app-events.js';
-import { navigateTo, openRecordInput, reportEvent } from './app-state.js';
+import { navigateTo, reportEvent } from './app-state.js';
 import { formatCard } from './cards.js';
 import { outcomeChoiceText } from './hand-detail-labels.js';
 import {
@@ -30,6 +30,7 @@ import { openHandReview } from './hand-review-state.js';
 import { createRoute, popRoute, pushRoute } from './navigation.js';
 import { PAGE_ID } from './page-map.js';
 import { displayPositionNames, positionsFor } from './positions.js';
+import { openRecordInput } from './quick-input-state.js';
 import { TAG_ID, tagsOf, toggleTag } from './tags.js';
 import { deleteRecord, findRecord, RECORD_KIND, replaceRecord } from './tournament.js';
 
@@ -85,7 +86,7 @@ export function closePanel(state, recordId) {
  * A tap on a missing item (M4-10-R6). "+ Result" shows its values in place
  * (P08-C), and a second tap hides them. "+ Hole cards" opens the card panel
  * for the first card that Hero does not know. "+ Actions after pre-flop" opens
- * P07 with the text, as "Complete" does.
+ * the quick input page with the text, as "Complete" does.
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
  * @param {string} item - a MISSING_ITEM value

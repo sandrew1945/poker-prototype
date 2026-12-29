@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import {
-  currentPageRoute, goBack, isValidAppState, navigateTo, openHandList, openListedState, openPastHandDraft,
-  pressDraftKey, saveDraft, selectHandListSegment, startFreeSession, tapFold,
+  currentPageRoute, goBack, isValidAppState, navigateTo, openHandList, openListedState, selectHandListSegment, startFreeSession,
 } from '../js/app-state.js';
+import { openPastHandInput, pressInputKey, saveOtherHand, tapFold } from '../js/quick-input-state.js';
 import { confirmDelete, openDeleteDialog } from '../js/hand-detail-state.js';
 import {
   buildHandListModel, buildRow, HAND_LIST_SEGMENT, handListViewOf, isValidHandListView, percentOf,
@@ -26,7 +26,7 @@ function listedState(stateId) {
 }
 
 function typeKeys(state, keyIds) {
-  return keyIds.reduce((current, keyId, index) => pressDraftKey(current, keyId, null, START + index), state);
+  return keyIds.reduce((current, keyId, index) => pressInputKey(current, keyId, null, START + index), state);
 }
 
 describe('P09: the statistics card (M5-04)', () => {
@@ -151,9 +151,9 @@ describe('P09: the transitions', () => {
 
   test('"Add a past hand" and "Save" show P09 with the new row; the hand is a Draft (M4-10-A12)', () => {
     const list = openHandList(startFreeSession(SITUATION_ID.IN_PROGRESS), null);
-    const typed = typeKeys(openPastHandDraft(list, START), ['Q', 'Q', 'r', '1', 'k', 'BTN', 'c']);
-    const saved = saveDraft(typed, START + 100);
-    assert.deepEqual(saved.trail.map((route) => route.page), ['P02', 'P06', 'P09']);
+    const typed = typeKeys(openPastHandInput(list, START), ['Q', 'Q', 'r', '1', 'k', 'BTN', 'c']);
+    const saved = saveOtherHand(typed, START + 100);
+    assert.deepEqual(saved.trail.map((route) => route.page), ['P02', 'P03', 'P06', 'P09']);
     const record = findRecord(saved.data.tournament, 29);
     assert.equal(record.handNumber, 28);
     assert.deepEqual([record.isPastHand, record.isDraft, record.isToParse], [true, true, false]);
@@ -166,8 +166,8 @@ describe('P09: the transitions', () => {
   });
 
   test('a past hand with a text that the prototype cannot parse is a Draft with "To parse"', () => {
-    const typed = typeKeys(openPastHandDraft(startFreeSession(SITUATION_ID.IN_PROGRESS), START), ['K', 'K']);
-    const record = findRecord(saveDraft(typed, START + 100).data.tournament, 29);
+    const typed = typeKeys(openPastHandInput(startFreeSession(SITUATION_ID.IN_PROGRESS), START), ['K', 'K']);
+    const record = findRecord(saveOtherHand(typed, START + 100).data.tournament, 29);
     assert.deepEqual([record.isDraft, record.isToParse], [true, true]);
   });
 

@@ -3,14 +3,16 @@ import { describe, test } from 'node:test';
 
 import { APP_EVENT, createAppEvent } from '../js/app-events.js';
 import {
-  beginCurrentTask, countSystemKeyPress, createInitialAppState, currentPageRoute, endTestSessionEarly, goBack,
-  isRouteAvailable, isValidAppState, leaveDraft, navigateTo, openContinuationDraft, openLastRecord, openListedState,
-  openHandList, openNewDraft, openPastHandDraft, openRecordInput, pressCardKey, pressDraftKey, readCondition,
-  recoverAfterReload, registerKeyPress, registerTap,
-  reportEvent, resetFreeSession, returnToApp, saveDraft, selectPastHandAnchor, sessionSnapshot, setCondition,
-  startFreeSession, startTestSession, syncDraftText, tapFold, tickAppState, toggleCardKeys, toggleKeyHand,
-  togglePastHandPicker,
+  beginCurrentTask, createInitialAppState, currentPageRoute, endTestSessionEarly, goBack, isRouteAvailable,
+  isValidAppState, navigateTo, openHandList, openListedState, openLiveMain, readCondition, recoverAfterReload,
+  registerKeyPress, registerTap, reportEvent, resetFreeSession, returnToApp, sessionSnapshot, setCondition,
+  startFreeSession, startTestSession, tickAppState,
 } from '../js/app-state.js';
+import { currentInputOf } from '../js/quick-input.js';
+import {
+  continueHand, countSystemKeyPress, leaveQuickInput, openCardKeys, openPastHandInput, openRecordInput, pressCardKey,
+  pressInputKey, saveAndNext, saveOtherHand, syncInputText, tapFold, toggleInputTag,
+} from '../js/quick-input-state.js';
 import { pressChipsKey, saveSnapshot } from '../js/chips-state.js';
 import { confirmManual, confirmScan, pressShutter, selectClockSegment, stepManualLevel, tapNextLevel } from '../js/clock-page-state.js';
 import { CLOCK_READING_MS, CLOCK_SCREEN, SHEET_READING_MS } from '../js/clock-view.js';
@@ -27,7 +29,7 @@ import { buildHandListModel, HAND_LIST_SEGMENT } from '../js/hand-list-model.js'
 import { createRoute, HOME_ROUTE } from '../js/navigation.js';
 import { TASK_RESULT } from '../js/results.js';
 import { findTestTask, TEST_TASKS } from '../js/session-plan.js';
-import { SITUATION_ID } from '../js/situations.js';
+import { SITUATION_ID, TOURNAMENT_ID } from '../js/situations.js';
 import { findListedState, STATE_LIST } from '../js/state-list.js';
 import { balanceOf, settlementOf } from '../js/chip-balance.js';
 import { currentHandNumber } from '../js/hand-numbers.js';
@@ -62,7 +64,7 @@ function tap(state, clock, action) {
 }
 
 function typeKeys(state, clock, keyIds) {
-  return keyIds.reduce((current, keyId) => pressDraftKey(current, keyId, null, clock.next()), state);
+  return keyIds.reduce((current, keyId) => pressInputKey(current, keyId, null, clock.next()), state);
 }
 
 function pressCardKeys(state, clock, keyIds) {
@@ -88,38 +90,25 @@ function doFoldTask(state, clock) {
 function doFoldCardsTask(state, clock) {
   const started = beginCurrentTask(state, clock.next());
   const folded = tap(started, clock, (current, nowMs) => tapFold(current, nowMs));
-  const opened = tap(folded, clock, (current) => toggleCardKeys(current));
+  const opened = tap(folded, clock, (current) => openCardKeys(current));
   return pressCardKeys(opened, clock, findTestTask('T08-cards').keySequence);
 }
 
-/** Does one task T09: "Record hand", the keys of the example hand, "Save". */
+/** Does one task T09: the keys of the example hand, then "Save + next". The page is open and in the input state. */
 function doHandTask(state, clock, keyIds) {
-  const started = beginCurrentTask(state, clock.next());
-  const opened = tap(started, clock, openNewDraft);
-  const typed = typeKeys(opened, clock, keyIds);
-  return tap(typed, clock, saveDraft);
+  return tap(typeKeys(beginCurrentTask(state, clock.next()), clock, keyIds), clock, saveAndNext);
 }
 
-/** Does the task T10 from the last records: a tap on the Draft #26, the keys, "Save". */
-function doLastRecordsTask(state, clock) {
-  const started = beginCurrentTask(state, clock.next());
-  const opened = tap(started, clock, (current, nowMs) => openLastRecord(current, 26, nowMs));
-  const typed = typeKeys(opened, clock, findTestTask('T10-last-records').keySequence);
-  return tap(typed, clock, saveDraft);
+/** Does the task T10 from "Continue": the preparation, then "Continue" on P03, "BB c", and "Save + next" (M4-09-A9). */
+function doContinueTask(state, clock) {
+  const typed = typeKeys(beginCurrentTask(state, clock.next()), clock, ['A', 'K', 'o', 'r', '2', '.', '5', 'bb']);
+  const left = tap(typed, clock, leaveQuickInput);
+  const continued = tap(left, clock, continueHand);
+  const completed = typeKeys(continued, clock, findTestTask('T10-continue').keySequence);
+  return tap(completed, clock, saveAndNext);
 }
 
-/** Does the task T10 from the continuation bar: the preparation, then "Continue", "BB c", and "Save". */
-function doContinuationBarTask(state, clock) {
-  const started = beginCurrentTask(state, clock.next());
-  const opened = tap(started, clock, openNewDraft);
-  const typed = typeKeys(opened, clock, ['A', 'K', 'o', 'r', '2', '.', '5', 'bb']);
-  const left = tap(typed, clock, leaveDraft);
-  const continued = tap(left, clock, openContinuationDraft);
-  const completed = typeKeys(continued, clock, findTestTask('T10-continuation-bar').keySequence);
-  return tap(completed, clock, saveDraft);
-}
-
-/** Does the task "T10 in place": "Hands" (P09 opens "To complete"), hand 26, "+ Result", "Lost" (M4-10-A4). */
+/** Does the task "T10 in place": "History" (P09 opens "To complete"), hand 26, "+ Result", "Lost" (M4-10-A4). */
 function doInPlaceTask(state, clock) {
   const started = beginCurrentTask(state, clock.next());
   const list = tap(started, clock, (current) => openHandList(current, null));
@@ -128,26 +117,26 @@ function doInPlaceTask(state, clock) {
   return tap(opened, clock, (current, nowMs) => addResult(current, 26, 'lost', nowMs));
 }
 
-/** Does the task "T10 with shorthand": "Hands", hand 26, "Complete", the keys, "Save" (M4-10-A5). */
+/** Does the task "T10 with shorthand": "History", hand 26, "Complete", the keys, "Save" (M4-10-A5). */
 function doShorthandTask(state, clock) {
   const started = beginCurrentTask(state, clock.next());
   const list = tap(started, clock, (current) => openHandList(current, null));
   const detail = tap(list, clock, (current) => navigateTo(current, createRoute('P08', 26)));
   const opened = tap(detail, clock, (current) => openRecordInput(current, 26));
   const typed = typeKeys(opened, clock, findTestTask('T10-shorthand').keySequence);
-  return tap(typed, clock, saveDraft);
+  return tap(typed, clock, saveOtherHand);
 }
 
-/** Does the task "T10 past hand": "Hands", "Add a past hand", the keys, "Save" (M4-10-A12). */
+/** Does the task "T10 past hand": "History", "Add a past hand", the keys, "Save" (M4-10-A12). */
 function doPastHandTask(state, clock) {
   const started = beginCurrentTask(state, clock.next());
   const list = tap(started, clock, (current) => openHandList(current, null));
-  const opened = tap(list, clock, openPastHandDraft);
+  const opened = tap(list, clock, openPastHandInput);
   const typed = typeKeys(opened, clock, findTestTask('T10-past-hand').keySequence);
-  return tap(typed, clock, saveDraft);
+  return tap(typed, clock, saveOtherHand);
 }
 
-/** Does the task T11: "Chips", the keys of "21.3k", "Save snapshot" (M5-01-A2). */
+/** Does the task T11: the chip zone, the keys of "21.3k", "Save snapshot" (M5-01-A2). */
 function doSnapshotTask(state, clock) {
   const started = beginCurrentTask(state, clock.next());
   const opened = tap(started, clock, (current) => navigateTo(current, createRoute('P10')));
@@ -238,8 +227,7 @@ const TASK_DOERS = Object.freeze({
   'T01-buy-in-chips': (state, clock) => doNewTournamentTask(state, clock, { 'buy-in': '500', 'start-chips': '20000' }),
   'T08-fold': doFoldTask,
   'T08-cards': doFoldCardsTask,
-  'T10-last-records': doLastRecordsTask,
-  'T10-continuation-bar': doContinuationBarTask,
+  'T10-continue': doContinueTask,
   'T10-in-place': doInPlaceTask,
   'T10-shorthand': doShorthandTask,
   'T10-past-hand': doPastHandTask,
@@ -333,10 +321,11 @@ function doAiReviewTask(state, clock, recordId, isQuestion) {
   return waitForAiResult(opened, clock);
 }
 
-/** Does the task T13: "Stage review" on P06 of the break, then "Generate review" (M6-02-A13). */
+/** Does the task T13: the back control of P06, "Stage review" on P03, then "Generate review" (M6-02-A13). */
 function doStageReviewTask(state, clock) {
   const started = beginCurrentTask(state, clock.next());
-  const opened = tap(started, clock, (current) => navigateTo(current, createRoute('P12')));
+  const info = tap(started, clock, leaveQuickInput);
+  const opened = tap(info, clock, (current) => navigateTo(current, createRoute('P12')));
   const requested = tap(opened, clock, (current, nowMs) => requestStageReview(current, nowMs));
   return waitForAiResult(requested, clock);
 }
@@ -404,7 +393,7 @@ describe('a full test session with the set "All tasks"', () => {
     assert.deepEqual(rows.map((row) => row.testTaskId), [
       'T01-default', 'T01-buy-in-chips', 'T02-scan', 'T03-structure', 'T03-not-in-structure', 'T04-next-level',
       'T04-after-end', 'T05-setup', 'T06-bust', 'T06-seat-filled', 'T07-bar', 'T07-page', 'T08-fold',
-      'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records', 'T10-continuation-bar', 'T10-in-place',
+      'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-continue', 'T10-in-place',
       'T10-shorthand', 'T10-past-hand', 'T11-snapshot', 'T12-hand-over', 'T12-question', 'T13-generate',
       'T14-send', 'T15-system-share', 'T16-generate', 'T17-generate',
       'M2-10-sheet', 'M7-01-nickname', 'M7-02-message', 'T08-cards',
@@ -447,7 +436,7 @@ describe('a full test session with the set "All tasks"', () => {
     assert.deepEqual(ids.map((id) => [id, ...rowNumbers(rowOf(id))]), [
       ['T12-hand-over', 1, 0, 0],
       ['T12-question', 2, 0, 0],
-      ['T13-generate', 2, 0, 0],
+      ['T13-generate', 3, 0, 0],
     ]);
     for (const id of ids) {
       assert.equal(rowOf(id).result, TASK_RESULT.COMPLETED, id);
@@ -540,10 +529,10 @@ describe('a full test session with the set "All tasks"', () => {
     assert.equal(row.result, TASK_RESULT.COMPLETED);
   });
 
-  test('each T09 example hand gives the three numbers of Part 2: 3 actions, 1 typed field, 10/19/43 key presses', () => {
+  test('each T09 example hand gives the three numbers of Part 2: 2 actions, 1 typed field, 10/19/43 key presses', () => {
     assert.deepEqual(
       ['T09-example-1', 'T09-example-2', 'T09-example-3'].map((id) => rowNumbers(rowOf(id))),
-      [[3, 1, 10], [3, 1, 19], [3, 1, 43]],
+      [[2, 1, 10], [2, 1, 19], [2, 1, 43]],
     );
   });
 
@@ -556,26 +545,18 @@ describe('a full test session with the set "All tasks"', () => {
     }
   });
 
-  test('the T09 time runs from "Record hand" to "Save" and is compared with the limit of 30 seconds', () => {
-    // "Record hand", then 10 key presses, then "Save": 11 steps of 250 ms.
-    assert.equal(rowOf('T09-example-1').timeMs, 11 * 250);
+  test('the T09 time runs from the first key to "Save + next" and is compared with the limit of 30 seconds (M4-09-R9)', () => {
+    // 10 key presses, then "Save + next": 10 steps of 250 ms after the first key.
+    assert.equal(rowOf('T09-example-1').timeMs, 10 * 250);
     assert.equal(rowOf('T09-example-1').isWithinLimit, true);
   });
 
-  test('T10 from the last records gives 3/1/12 and the full text of hand 26 (M4-10-A10)', () => {
-    const row = rowOf('T10-last-records');
-    assert.deepEqual(rowNumbers(row), [3, 1, 12]);
-    assert.equal(row.resultText, 'AKo r2.5bb BB c / K72 x BB b1200 f');
-    assert.equal(row.matchesExpected, true);
-    assert.equal(row.isWithinLimit, null);
-  });
-
-  test('T10 from the continuation bar measures only the part from "Continue": 3/1 and 2 key presses', () => {
-    const row = rowOf('T10-continuation-bar');
+  test('T10 from "Continue" measures only the part from "Continue": 3/1 and 2 key presses', () => {
+    const row = rowOf('T10-continue');
     assert.deepEqual(rowNumbers(row), [3, 1, 2]);
     assert.equal(row.resultText, 'AKo r2.5bb BB c');
     assert.equal(row.matchesExpected, true);
-    // "Continue", then 2 key presses, then "Save": the time starts at "Continue".
+    // "Continue", then 2 key presses, then "Save + next": the time starts at "Continue".
     assert.equal(row.timeMs, 3 * 250);
   });
 
@@ -606,7 +587,7 @@ describe('a full test session with the set "All tasks"', () => {
     assert.deepEqual(rowNumbers(row), [3, 1, 5]);
     assert.equal(row.resultText, '21,300');
     assert.equal(row.matchesExpected, true);
-    // "Chips", then 5 key presses, then "Save snapshot": 6 steps of 250 ms.
+    // The chip zone, then 5 key presses, then "Save snapshot": 6 steps of 250 ms.
     assert.equal(row.timeMs, 6 * 250);
     assert.equal(row.isWithinLimit, true);
   });
@@ -615,7 +596,7 @@ describe('a full test session with the set "All tasks"', () => {
     assert.equal(pageOf(state), 'results');
     assert.equal(state.test.measurement, null);
     assert.ok(state.test.finishedAtMs > START);
-    assert.equal(sessionSnapshot(state).rows.length, 33);
+    assert.equal(sessionSnapshot(state).rows.length, 32);
     assert.equal(sessionSnapshot(state).setName, 'All tasks');
   });
 });
@@ -625,7 +606,7 @@ describe('the set "Path 2" (T08, T09 with example hand 1)', () => {
     const state = doFullSession(createClock(), 'path-2');
     assert.deepEqual(
       state.test.rows.map((row) => [row.testTaskId, ...rowNumbers(row)]),
-      [['T08-fold', 1, 0, 0], ['T09-example-1', 3, 1, 10]],
+      [['T08-fold', 1, 0, 0], ['T09-example-1', 2, 1, 10]],
     );
   });
 
@@ -679,40 +660,46 @@ describe('measurement details', () => {
     const clock = createClock(START, 4000);
     const afterFold = doFoldTask(newSession(clock), clock);
     const state = doHandTask(afterFold, clock, TEST_TASKS[1].keySequence);
-    assert.equal(state.test.rows[1].timeMs, 11 * 4000);
+    assert.equal(state.test.rows[1].timeMs, 10 * 4000);
     assert.equal(state.test.rows[1].isWithinLimit, false);
   });
 
-  test('the T09 time does not include the wait before the first tap', () => {
+  test('the T09 time does not include the wait before the first key', () => {
     const clock = createClock();
     const afterFold = doFoldTask(newSession(clock), clock);
     const shownAt = clock.now() + 1000;
-    const firstTapAt = shownAt + 60_000;
-    const saveAt = firstTapAt + 10_000;
+    const firstKeyAt = shownAt + 60_000;
+    const saveAt = firstKeyAt + 10_000;
     let state = beginCurrentTask(afterFold, shownAt);
-    state = openNewDraft(registerTap(state, firstTapAt), firstTapAt);
-    state = pressDraftKey(state, 'A', null, firstTapAt + 1000);
-    state = saveDraft(registerTap(state, saveAt), saveAt);
+    state = pressInputKey(state, 'A', null, firstKeyAt);
+    state = saveAndNext(registerTap(state, saveAt), saveAt);
     assert.equal(state.test.rows[1].timeMs, 10_000);
   });
 
-  test('a tap on "Key hand" is a user action; system keyboard input is a key press', () => {
+  test('a tap on a tag is a user action; system keyboard input is a key press', () => {
     const clock = createClock();
     const afterFold = doFoldTask(newSession(clock), clock);
-    let state = tap(beginCurrentTask(afterFold, clock.next()), clock, openNewDraft);
-    state = tap(state, clock, (current) => toggleKeyHand(current));
+    let state = tap(beginCurrentTask(afterFold, clock.next()), clock, (current) => toggleInputTag(current, 'keyHand'));
     state = typeKeys(state, clock, ['A', 'K', 'o']);
     state = countSystemKeyPress(state, clock.next());
-    state = syncDraftText(state, 'AKo tight', 9);
-    state = tap(state, clock, saveDraft);
+    state = syncInputText(state, 'AKo tight', 9, clock.now());
+    state = tap(state, clock, saveAndNext);
     const row = state.test.rows[1];
-    assert.deepEqual([row.userActions, row.typedFields, row.keyPresses], [4, 1, 4]);
+    assert.deepEqual([row.userActions, row.typedFields, row.keyPresses], [3, 1, 4]);
     assert.equal(row.resultText, 'AKo tight');
     assert.equal(row.matchesExpected, false);
     assert.deepEqual(state.data.tournament.records.at(-1).tags, ['keyHand']);
   });
 
-  test('a fold during a T09 task ends the task, but it does not agree with the expected result', () => {
+  test('"Fold" with the reference text is a second way to complete T09 (Part 2, section 4.3)', () => {
+    const clock = createClock();
+    const afterFold = doFoldTask(newSession(clock), clock);
+    const typed = typeKeys(beginCurrentTask(afterFold, clock.next()), clock, findTestTask('T09-example-1').keySequence);
+    const row = tap(typed, clock, tapFold).test.rows[1];
+    assert.deepEqual([row.result, row.matchesExpected, ...rowNumbers(row)], [TASK_RESULT.COMPLETED, true, 2, 1, 10]);
+  });
+
+  test('a fold with no input during a T09 task ends the task, but it does not agree with the expected result', () => {
     const clock = createClock();
     const afterFold = doFoldTask(newSession(clock), clock);
     const started = beginCurrentTask(afterFold, clock.next());
@@ -723,8 +710,8 @@ describe('measurement details', () => {
 
   test('the save is not available while the box is empty (M4-09-R7)', () => {
     const clock = createClock();
-    const opened = openNewDraft(startFreeSession(SITUATION_ID.IN_PROGRESS), clock.next());
-    assert.equal(saveDraft(opened, clock.next()), opened);
+    const free = startFreeSession(SITUATION_ID.IN_PROGRESS);
+    assert.equal(saveAndNext(free, clock.next()), free);
   });
 });
 
@@ -763,71 +750,42 @@ describe('the text of a result names the display number of now (M4-10-R19)', () 
 });
 
 describe('a stop before the save (Part 2, section 4.3)', () => {
-  test('the back control with text auto-saves a Draft and records "stopped"', () => {
+  test('the exit to P03 with text keeps a Draft and records "stopped"', () => {
     const clock = createClock();
     const afterFold = doFoldTask(newSession(clock), clock);
-    let state = tap(beginCurrentTask(afterFold, clock.next()), clock, openNewDraft);
-    state = typeKeys(state, clock, ['A', 'K', 'o', 'r', '2', '.', '5', 'bb']);
-    state = tap(state, clock, leaveDraft);
+    let state = typeKeys(beginCurrentTask(afterFold, clock.next()), clock, ['A', 'K', 'o', 'r', '2', '.', '5', 'bb']);
+    state = tap(state, clock, leaveQuickInput);
     const row = state.test.rows[1];
     assert.equal(row.result, TASK_RESULT.STOPPED);
     assert.equal(row.resultText, 'AKo r2.5bb');
     assert.equal(row.isWithinLimit, false);
     assert.equal(row.matchesExpected, false);
-    assert.equal(state.data.tournament.continuationRecordId, 28);
     assert.equal(countHands(state.data.tournament.records).toComplete, 3);
     assert.equal(state.data.tournament.records.at(-1).isDraft, true);
     // T09 is the last task of "Path 2".
     assert.equal(pageOf(state), 'results');
   });
 
-  test('the back control with an empty box saves nothing and does not move the position', () => {
+  test('a tool page and an exit with an empty box do not stop the task', () => {
     const clock = createClock();
-    const free = startFreeSession(SITUATION_ID.IN_PROGRESS);
-    const state = leaveDraft(openNewDraft(free, clock.next()), clock.next());
-    assert.equal(pageOf(state), 'P06');
-    assert.equal(state.data.tournament.records.length, free.data.tournament.records.length);
-    assert.equal(state.data.tournament.heroPosition, free.data.tournament.heroPosition);
+    const started = beginCurrentTask(newSession(clock), clock.next());
+    const onChips = tap(started, clock, (current) => navigateTo(current, createRoute('P10')));
+    assert.equal(onChips.test.rows.length, 0);
+    const left = tap(goBack(onChips), clock, leaveQuickInput);
+    assert.deepEqual([left.test.rows.length, pageOf(left)], [0, 'P03']);
   });
 
-  test('"Continue" opens the auto-saved text, and the save does not move the position again', () => {
-    const clock = createClock();
-    const opened = typeKeys(openNewDraft(startFreeSession(SITUATION_ID.IN_PROGRESS), clock.next()), clock, ['A', 'K', 'o']);
-    const left = leaveDraft(opened, clock.next());
-    const continued = openContinuationDraft(left, clock.next());
-    assert.equal(pageOf(continued), 'P07');
-    assert.equal(continued.draft.text, 'AKo');
-    assert.equal(continued.draft.caret, 3);
-    assert.equal(continued.data.tournament.continuationRecordId, null);
-    const saved = saveDraft(typeKeys(continued, clock, ['r', '3', 'k']), clock.next());
-    assert.equal(pageOf(saved), 'P06');
-    assert.equal(saved.data.tournament.records.at(-1).text, 'AKo r3k');
-    assert.equal(saved.data.tournament.heroPosition, left.data.tournament.heroPosition);
-    assert.equal(currentHandNumber(saved.data.tournament), currentHandNumber(left.data.tournament));
-  });
-
-  test('a reload in P07 auto-saves the input and records "stopped" at the last user action', () => {
+  test('a reload during a task records "stopped" at the last user action, with the typed text', () => {
     const clock = createClock();
     const afterFold = doFoldTask(newSession(clock), clock);
-    let state = tap(beginCurrentTask(afterFold, clock.next()), clock, openNewDraft);
-    state = typeKeys(state, clock, ['A', 'K', 'o']);
+    const state = typeKeys(beginCurrentTask(afterFold, clock.next()), clock, ['A', 'K', 'o']);
     const lastKeyAt = clock.now();
     const recovered = recoverAfterReload(state);
     const row = recovered.test.rows[1];
     assert.equal(row.result, TASK_RESULT.STOPPED);
     assert.equal(row.resultText, 'AKo');
     assert.equal(row.timeMs, lastKeyAt - state.test.measurement.startedAtMs);
-    assert.equal(recovered.data.tournament.continuationRecordId, 28);
     assert.equal(pageOf(recovered), 'results');
-  });
-
-  test('a reload in P07 of the free mode shows P06 with the continuation bar', () => {
-    const clock = createClock();
-    const state = typeKeys(openNewDraft(startFreeSession(SITUATION_ID.IN_PROGRESS), clock.next()), clock, ['Q', 'Q']);
-    const recovered = recoverAfterReload(state);
-    assert.equal(pageOf(recovered), 'P06');
-    assert.equal(recovered.data.tournament.records.at(-1).text, 'QQ');
-    assert.equal(recovered.data.tournament.continuationRecordId, 28);
   });
 
   test('a reload on the home page or on a page of the free mode changes nothing', () => {
@@ -853,15 +811,16 @@ describe('navigation and the back control', () => {
   test('a page opens on top of the trail, and the back control goes to the page before', () => {
     const free = startFreeSession(SITUATION_ID.IN_PROGRESS);
     const onChips = navigateTo(free, createRoute('P10'));
-    assert.deepEqual(onChips.trail.map((route) => route.page), ['P02', 'P06', 'P10']);
+    assert.deepEqual(onChips.trail.map((route) => route.page), ['P02', 'P03', 'P06', 'P10']);
     assert.equal(pageOf(goBack(onChips)), 'P06');
   });
 
-  test('a session starts with the App pages before its start page, so P06 goes back to P02 (rule R1)', () => {
+  test('a session starts with the App pages before its start page, so P06 goes back to P03 (P06-C5)', () => {
     const free = startFreeSession(SITUATION_ID.IN_PROGRESS);
-    assert.deepEqual(free.trail.map((route) => route.page), ['P02', 'P06']);
-    assert.deepEqual(goBack(free).trail, [createRoute('P02')]);
-    assert.deepEqual(openListedState(findListedState('SB-6')).trail.map((route) => route.page), ['P02', 'P06']);
+    const infoRoute = createRoute('P03', TOURNAMENT_ID);
+    assert.deepEqual(free.trail, [createRoute('P02'), infoRoute, P06]);
+    assert.deepEqual(goBack(free).trail, [createRoute('P02'), infoRoute]);
+    assert.deepEqual(openListedState(findListedState('SB-9')).trail.map((route) => route.page), ['P02', 'P03', 'P06']);
     assert.deepEqual(startFreeSession(SITUATION_ID.NEW_PLAYER).trail.map((route) => route.page), ['P01']);
   });
 
@@ -876,10 +835,20 @@ describe('navigation and the back control', () => {
   });
 
   test('the back control skips a page that cannot show now', () => {
-    const clock = createClock();
-    const opened = openNewDraft(startFreeSession(SITUATION_ID.IN_PROGRESS), clock.next());
-    const onChips = navigateTo({ ...opened, draft: null }, createRoute('P10'));
-    assert.deepEqual(goBack(onChips).trail.map((route) => route.page), ['P02', 'P06']);
+    const opened = openRecordInput(startFreeSession(SITUATION_ID.IN_PROGRESS), 22);
+    const onChips = navigateTo({ ...opened, otherInput: null }, createRoute('P10'));
+    assert.deepEqual(goBack(onChips).trail.map((route) => route.page), ['P02', 'P03', 'P06']);
+  });
+
+  test('the quick input page opens after P03, or the trail goes back to it', () => {
+    const free = startFreeSession(SITUATION_ID.IN_PROGRESS);
+    const onList = { ...free, trail: [createRoute('P02')] };
+    assert.deepEqual(openLiveMain(onList).trail, free.trail);
+    assert.deepEqual(openLiveMain(goBack(free)).trail, free.trail);
+    const onDetail = navigateTo(navigateTo(free, createRoute('P09')), createRoute('P08', 26));
+    assert.deepEqual(openLiveMain(onDetail).trail, free.trail);
+    const ended = startFreeSession(SITUATION_ID.ENDED);
+    assert.equal(openLiveMain(ended), ended);
   });
 
   test('a tool page without a page before goes back to the prototype home', () => {
@@ -909,10 +878,14 @@ describe('available routes', () => {
     assert.equal(isRouteAvailable(started, createRoute('task')), false);
   });
 
-  test('P07 needs a draft, and P06 needs a tournament in progress', () => {
+  test('P06 needs a tournament in progress, a different hand on P06 needs its input, and P07 is not a page (O2)', () => {
     const free = startFreeSession(SITUATION_ID.IN_PROGRESS);
     assert.equal(isRouteAvailable(free, createRoute('P07')), false);
-    assert.equal(isRouteAvailable(openNewDraft(free, START), createRoute('P07')), true);
+    assert.equal(isRouteAvailable(free, P06), true);
+    assert.equal(isRouteAvailable(free, createRoute('P06', 22)), false);
+    const completing = openRecordInput(free, 22);
+    assert.deepEqual([22, 23].map((recordId) => isRouteAvailable(completing, createRoute('P06', recordId))), [true, false]);
+    assert.equal(isRouteAvailable(openPastHandInput(free, START), createRoute('P06', 'past-hand')), true);
     assert.equal(isRouteAvailable(startFreeSession(SITUATION_ID.ENDED), P06), false);
     assert.equal(isRouteAvailable(startFreeSession(SITUATION_ID.NEW_PLAYER), createRoute('P01')), true);
   });
@@ -968,8 +941,7 @@ describe('the settlement of a saved hand (M5-05-R4, R6)', () => {
     const clock = createClock();
     const free = setCondition(startFreeSession(SITUATION_ID.IN_PROGRESS), CONDITION_ID.NETWORK, network);
     const inSmallBlind = calibrateOnPage(navigateTo(free, createRoute('P05')), 'SB', clock.next());
-    const opened = openNewDraft(goBack(inSmallBlind), clock.next());
-    return { clock, saved: saveDraft(typeKeys(opened, clock, HAND_26_KEYS), clock.next()) };
+    return { clock, saved: saveAndNext(typeKeys(inSmallBlind, clock, HAND_26_KEYS), clock.next()) };
   }
 
   test('with no network, the hand is pending; it settles when the network is back, one time only (M5-05-A3)', () => {
@@ -986,8 +958,7 @@ describe('the settlement of a saved hand (M5-05-R4, R6)', () => {
 
   test('a saved hand with a missing item becomes a Draft after its parse (M4-09-R10)', () => {
     const clock = createClock();
-    const opened = openNewDraft(startFreeSession(SITUATION_ID.IN_PROGRESS), clock.next());
-    const saved = saveDraft(typeKeys(opened, clock, ['Q', 'Q', 'ai']), clock.next());
+    const saved = saveAndNext(typeKeys(startFreeSession(SITUATION_ID.IN_PROGRESS), clock, ['Q', 'Q', 'ai']), clock.next());
     assert.equal(findRecord(saved.data.tournament, 28).isDraft, false);
     const parsed = findRecord(tickAppState(saved, clock.next()).data.tournament, 28);
     assert.deepEqual([parsed.isDraft, parsed.isToParse], [true, false]);
@@ -999,7 +970,10 @@ describe('state from the browser storage', () => {
     const clock = createClock();
     assert.equal(isValidAppState(createInitialAppState()), true);
     assert.equal(isValidAppState(startFreeSession(SITUATION_ID.IN_PROGRESS)), true);
-    assert.equal(isValidAppState(openNewDraft(startFreeSession(SITUATION_ID.IN_PROGRESS), clock.next())), true);
+    const free = startFreeSession(SITUATION_ID.IN_PROGRESS);
+    for (const state of [typeKeys(free, clock, ['A', 'K']), leaveQuickInput(typeKeys(free, clock, ['A']), START), openRecordInput(free, 22)]) {
+      assert.equal(isValidAppState(JSON.parse(JSON.stringify(state))), true);
+    }
     assert.equal(isValidAppState(newSession(clock)), true);
     assert.equal(isValidAppState(JSON.parse(JSON.stringify(beginCurrentTask(newSession(clock), clock.next())))), true);
   });
@@ -1009,8 +983,12 @@ describe('state from the browser storage', () => {
     assert.equal(isValidAppState(oldVersion), false);
     assert.equal(isValidAppState(null), false);
     assert.equal(isValidAppState({ version: 99 }), false);
-    // The state before the card POKER-65: the records have no internal number.
-    assert.equal(isValidAppState({ ...startFreeSession(SITUATION_ID.IN_PROGRESS), version: 13 }), false);
+    // The state before the card POKER-66: P07 is a page, and its input is "draft".
+    assert.equal(isValidAppState({ ...startFreeSession(SITUATION_ID.IN_PROGRESS), version: 14 }), false);
+    const free = startFreeSession(SITUATION_ID.IN_PROGRESS);
+    assert.equal(isValidAppState({ ...free, otherInput: { text: 'AKo' } }), false);
+    const withWrongInput = { ...free, data: { ...free.data, tournament: { ...free.data.tournament, currentInput: { text: 7 } } } };
+    assert.equal(isValidAppState(withWrongInput), false);
     assert.equal(isValidAppState({ ...createInitialAppState(), trail: [{ page: 'P99', param: null }] }), false);
     assert.equal(isValidAppState({ ...startFreeSession(SITUATION_ID.IN_PROGRESS), data: null }), false);
     assert.equal(isValidAppState({ ...startFreeSession(SITUATION_ID.IN_PROGRESS), trail: [createRoute('P07')] }), false);
@@ -1020,139 +998,23 @@ describe('state from the browser storage', () => {
   });
 });
 
-describe('P06: the last records (M4-04-R12)', () => {
-  test('a tap on a Draft opens P07 with its text, the caret at the end, and its own context', () => {
-    const state = openLastRecord(startFreeSession(SITUATION_ID.IN_PROGRESS), 22, START);
-    assert.equal(pageOf(state), 'P07');
-    assert.equal(state.draft.text, 'QQ ai');
-    assert.equal(state.draft.caret, 'QQ ai'.length);
-    assert.equal(state.draft.continuesRecordId, 22);
-    assert.equal(state.draft.context.heroPosition, 'MP2');
-  });
-
-  test('a tap on a different record opens the route of P08 for that hand', () => {
-    const state = openLastRecord(startFreeSession(SITUATION_ID.IN_PROGRESS), 27, START);
-    assert.deepEqual(currentPageRoute(state), createRoute('P08', 27));
-  });
-
-  test('"Save" of the Draft returns to P06, does not move the position, and removes the mark "Draft"', () => {
-    const clock = createClock();
-    const free = startFreeSession(SITUATION_ID.IN_PROGRESS);
-    const opened = openLastRecord(free, 22, clock.next());
-    const saved = saveDraft(typeKeys(opened, clock, ['BB', 'c']), clock.next());
-    assert.equal(pageOf(saved), 'P06');
-    const record = findRecord(saved.data.tournament, 22);
-    assert.equal(record.text, 'QQ ai BB c');
-    assert.equal(record.isDraft, false);
-    assert.equal(saved.data.tournament.heroPosition, free.data.tournament.heroPosition);
-    assert.equal(currentHandNumber(saved.data.tournament), 28);
-    assert.equal(countHands(saved.data.tournament.records).toComplete, 1);
-  });
-});
-
-describe('P06: "+ Add cards" and the card keys (M4-04-R13)', () => {
-  function foldAndOpenKeys() {
-    const folded = tapFold(startFreeSession(SITUATION_ID.IN_PROGRESS), START);
-    return toggleCardKeys(folded);
-  }
-
-  test('each key press saves the cards at once; the record shows "72o f"', () => {
-    const clock = createClock();
-    const opened = foldAndOpenKeys();
-    assert.equal(opened.data.tournament.cardKeysRecordId, 28);
-    const pressed = pressCardKeys(opened, clock, ['7', '2']);
-    assert.equal(findRecord(pressed.data.tournament, 28).text, '72 f');
-    const complete = pressCardKey(pressed, 'o', clock.next());
-    assert.equal(findRecord(complete.data.tournament, 28).text, '72o f');
-    assert.equal(complete.data.tournament.heroPosition, opened.data.tournament.heroPosition);
-  });
-
-  test('a tap on "+ Add cards" again, a different control, or the next record closes the card keys', () => {
-    const opened = foldAndOpenKeys();
-    assert.equal(toggleCardKeys(opened).data.tournament.cardKeysRecordId, null);
-    assert.equal(navigateTo(opened, createRoute('P10')).data.tournament.cardKeysRecordId, null);
-    assert.equal(goBack(opened).data.tournament.cardKeysRecordId, null);
-    const next = tapFold(opened, START + 1000);
-    assert.equal(next.data.tournament.cardKeysRecordId, null);
-    assert.equal(pressCardKey(next, '7', START + 2000), next);
-  });
-
-  test('a card key is a key press of one typed field; the tap on "+ Add cards" is a user action', () => {
+describe('the start event of the task T10 from "Continue"', () => {
+  test('the preparation is not measured, and the exit to P03 in the preparation does not stop the task', () => {
     const clock = createClock();
     const session = newSession(clock, 'all');
-    const foldSession = { ...session, test: { ...session.test, taskIds: ['T08-fold', 'T08-cards'] } };
-    const afterFold = doFoldTask(foldSession, clock);
-    const state = doFoldCardsTask(afterFold, clock);
-    assert.deepEqual(rowNumbers(state.test.rows[1]), [3, 1, 3]);
-  });
-});
-
-describe('P07: past hand (M4-10-R15, R16)', () => {
-  function openPastHand() {
-    return openPastHandDraft(startFreeSession(SITUATION_ID.IN_PROGRESS), START);
-  }
-
-  test('opens after the last record, with no position', () => {
-    const state = openPastHand();
-    assert.equal(pageOf(state), 'P07');
-    assert.deepEqual(state.draft.pastHand, { afterRecordId: 27, isPickerOpen: false });
-    assert.equal(state.draft.context.heroPosition, null);
-    assert.equal(state.draft.context.level, 'L5');
-  });
-
-  test('a tap on the context bar opens the record list; a tap on a record selects it and closes the list', () => {
-    const opened = togglePastHandPicker(openPastHand());
-    assert.equal(opened.draft.pastHand.isPickerOpen, true);
-    const selected = selectPastHandAnchor(opened, 12);
-    assert.deepEqual(selected.draft.pastHand, { afterRecordId: 12, isPickerOpen: false });
-    assert.equal(selected.draft.context.level, 'L3');
-  });
-
-  test('"Save" puts the hand after the selected record, shows P09, and does not move the position', () => {
-    const clock = createClock();
-    const selected = selectPastHandAnchor(togglePastHandPicker(openPastHand()), 12);
-    const saved = saveDraft(typeKeys(selected, clock, ['Q', 'Q', 'r', '1', 'k', 'BTN', 'c']), clock.next());
-    assert.equal(pageOf(saved), 'P09');
-    assert.deepEqual(saved.trail.map((route) => route.page), ['P02', 'P06', 'P09']);
-    const { tournament } = saved.data;
-    assert.equal(tournament.heroPosition, 'CO');
-    assert.equal(currentHandNumber(tournament), 29);
-    const record = findRecord(tournament, 29);
-    assert.deepEqual([record.handNumber, record.text], [13, 'QQ r1k BTN c']);
-    assert.equal(saved.handList.focusRecordId, 29);
-  });
-
-  test('the back control with text keeps the past hand as a Draft', () => {
-    const clock = createClock();
-    const left = leaveDraft(typeKeys(openPastHand(), clock, ['Q', 'Q']), clock.next());
-    const record = findRecord(left.data.tournament, 29);
-    assert.equal(record.isDraft, true);
-    assert.equal(record.isPastHand, true);
-    assert.equal(left.data.tournament.continuationRecordId, null);
-  });
-});
-
-describe('the start event of the task T10 from the continuation bar', () => {
-  test('the preparation is not measured, and leaving P07 in the preparation does not stop the task', () => {
-    const clock = createClock();
-    let state = newSession(clock, 'all');
-    for (const testTaskId of state.test.taskIds.slice(0, state.test.taskIds.indexOf('T10-continuation-bar'))) {
-      state = doTask(state, clock, testTaskId);
-    }
-    state = beginCurrentTask(state, clock.next());
-    state = tap(state, clock, openNewDraft);
-    state = typeKeys(state, clock, ['A', 'K', 'o']);
-    state = tap(state, clock, leaveDraft);
+    const taskIndex = session.test.taskIds.indexOf('T10-continue');
+    let state = beginCurrentTask({ ...session, test: { ...session.test, taskIndex } }, clock.next());
+    state = tap(typeKeys(state, clock, ['A', 'K', 'o']), clock, leaveQuickInput);
     assert.equal(state.test.measurement.isWaitingForStartEvent, true);
     assert.equal(state.test.measurement.taps, 0);
-    assert.equal(pageOf(state), 'P06');
-    state = tap(state, clock, openContinuationDraft);
+    assert.equal(pageOf(state), 'P03');
+    state = tap(state, clock, continueHand);
     assert.equal(state.test.measurement.isWaitingForStartEvent, false);
     assert.equal(state.test.measurement.taps, 1);
   });
 });
 
-describe('the states of P06 and P07 in the tool "State list"', () => {
+describe('the states of the tool "State list"', () => {
   test('each state opens its page with a state that the browser can keep', () => {
     for (const listedState of STATE_LIST) {
       const state = openListedState(listedState);
@@ -1162,48 +1024,17 @@ describe('the states of P06 and P07 in the tool "State list"', () => {
     }
   });
 
-  test('P06-B: the Draft of hand 28, the next hand 29 in HJ, and the calibration bar', () => {
-    const { tournament } = openListedState(findListedState('P06-B')).data;
-    assert.equal(tournament.continuationRecordId, 28);
-    assert.equal(findRecord(tournament, 28).isDraft, true);
-    assert.deepEqual([currentHandNumber(tournament), tournament.heroPosition], [29, 'HJ']);
-    assert.equal(tournament.table.isPositionToCalibrate, true);
+  test('P06-J, P06-U, and P06-Z give the current hand its input', () => {
+    const inputOf = (stateId) => currentInputOf(openListedState(findListedState(stateId)).data.tournament);
+    assert.deepEqual([inputOf('P06-J').text, inputOf('P06-J').tags], ['AKo r2.5bb V c / K72 b1200', ['keyHand', 'question']]);
+    assert.equal(inputOf('P06-J').context.time, '16:17');
+    assert.equal(inputOf('P06-U').usesSystemKeyboard, true);
+    assert.equal(inputOf('P06-Z').hasSaveFailed, true);
   });
 
-  test('P06-E: the card keys are open for the fold of hand 27 with "72o f"', () => {
-    const { tournament } = openListedState(findListedState('P06-E')).data;
-    assert.equal(tournament.cardKeysRecordId, 27);
-    assert.equal(findRecord(tournament, 27).text, '72o f');
-  });
-
-  test('P06-F: no network, and hand 28 "To parse"', () => {
-    const state = openListedState(findListedState('P06-F'));
-    assert.equal(readCondition(state, CONDITION_ID.NETWORK), NETWORK.OFF);
-    assert.equal(findRecord(state.data.tournament, 28).isToParse, true);
-  });
-
-  test('P07-C completes the Draft #26; P07-D uses the system keyboard', () => {
-    const completion = openListedState(findListedState('P07-C')).draft;
-    assert.equal(completion.continuesRecordId, 26);
-    assert.equal(completion.text, 'AKo r2.5bb BB c / K72 x BB b1200 f');
-    assert.equal(openListedState(findListedState('P07-D')).draft.usesSystemKeyboard, true);
-  });
-
-  test('P07-H has no Level and no blinds; P07-E and P07-F have 8 and 10 players', () => {
-    const notSynced = openListedState(findListedState('P07-H')).draft.context;
-    assert.deepEqual([notSynced.level, notSynced.blinds, notSynced.heroPosition], [null, null, 'CO']);
-    assert.equal(openListedState(findListedState('P07-E')).data.tournament.playerCount, 8);
-    assert.equal(openListedState(findListedState('P07-F')).data.tournament.playerCount, 10);
-  });
-
-  test('P07-I and P07-J are past hands; P07-J shows the record list', () => {
-    assert.equal(openListedState(findListedState('P07-I')).draft.pastHand.isPickerOpen, false);
-    assert.equal(openListedState(findListedState('P07-J')).draft.pastHand.isPickerOpen, true);
-  });
-
-  test('during a break, a new hand gets the context of the Level after the break (draft P06-C)', () => {
-    const state = openNewDraft(startFreeSession(SITUATION_ID.BREAK), START);
-    assert.equal(state.draft.context.level, 'L7');
-    assert.equal(state.draft.context.blinds.bigBlind, 800);
+  test('P06-X completes the Draft #22, and P06-Y inserts a missed hand after hand 12', () => {
+    const completion = openListedState(findListedState('P06-X')).otherInput;
+    assert.deepEqual([completion.continuesRecordId, completion.text], [22, 'QQ ai BB f']);
+    assert.equal(openListedState(findListedState('P06-Y')).otherInput.pastHand.afterRecordId, 12);
   });
 });

@@ -12,7 +12,9 @@ import {
   buyInRowText, buyInTitleText, dateGameText, deleteHandsText, INFO_TEXT, moneyText, netText, numberInputText,
   recordedAtText, startChipsText, withCurrencyText,
 } from './part1-labels.js';
+import { handNumberOf } from './hand-numbers.js';
 import { FORM_FIELD, PANEL_KIND, tournamentInfoViewOf } from './part1-views.js';
+import { currentDraftOf, currentInputOf, inputRecordId } from './quick-input.js';
 import {
   buyInTotalOf, CURRENCIES, defaultCurrency, defaultTournamentName, firstBigBlindOf, GAME, handCountOf,
   isInProgress, netResultOf, TOURNAMENT_RESULT, TOURNAMENT_RESULTS,
@@ -141,6 +143,7 @@ function buildInfoModel(tournament, view) {
     title: tournament.name,
     editText: INFO_TEXT.EDIT,
     isInProgress: isActive,
+    currentHand: isActive ? buildCurrentHand(tournament) : null,
     basicLabel: INFO_TEXT.BASIC_RECORD,
     basicRows: buildBasicRows(tournament, isActive),
     buyIns: buildBuyIns(tournament),
@@ -151,6 +154,16 @@ function buildInfoModel(tournament, view) {
     panel: view.panel ? buildPanel(tournament, view.panel) : null,
     deleteDialog: view.isDeleteDialogOpen ? buildDeleteDialog(tournament) : null,
   };
+}
+
+/**
+ * The row of the current hand at the top of a tournament in progress (M1-01-R17): the current Draft with its mark and
+ * its text, or the number of the current hand. "Continue" opens the quick input page.
+ */
+function buildCurrentHand(tournament) {
+  const draft = currentDraftOf(tournament);
+  const handNumber = handNumberOf(tournament, inputRecordId(tournament, currentInputOf(tournament)));
+  return { title: `Hand ${handNumber}`, isDraft: draft !== null, text: draft ? draft.text : '', continueText: INFO_TEXT.CONTINUE };
 }
 
 /** The basic record (M1-04-R1). "Entries" shows only when the clock sync brought it (P1-C20). */
@@ -202,13 +215,14 @@ function prizeText(tournament) {
 }
 
 /**
- * A tournament in progress: "End tournament" and "Delete tournament" (P03-B). The control "Export" is not in the
- * product (card POKER-47), so "Delete tournament" is alone in its row.
+ * A tournament in progress: "End tournament", "Stage review", and "Delete tournament" (P03-B). The control "Stage
+ * review" is a temporary entry of P12, because the quick input page has none (O3). The card POKER-69 replaces it with
+ * the review section of the draft P03-J. The control "Export" is not in the product (card POKER-47).
  */
 function buildActiveActions() {
   return {
     main: [{ control: 'end', label: INFO_TEXT.END_TOURNAMENT, isMain: true }],
-    pairs: [[{ control: 'delete', label: INFO_TEXT.DELETE_TOURNAMENT }]],
+    pairs: [[{ control: 'stage-review', label: INFO_TEXT.STAGE_REVIEW }, { control: 'delete', label: INFO_TEXT.DELETE_TOURNAMENT }]],
     link: null,
   };
 }

@@ -40,8 +40,8 @@
  * Sources of the hands:
  * - Example hand 3 of section 4.3 (hand #19, P08-A), example hand 1 (the earlier hand #26, P08-B),
  *   and example hand 2.
- * - The hands #7, #13, #20 to #24, and #26 of the sample data of POKER-61, and hand 29 of POKER-63: a hand that Hero
- *   did not play.
+ * - The hands #7, #13, #20 to #24, and #26 of the sample data of POKER-61, hand #22 after its completion (P06-X), hand
+ *   28 with a lost all-in (P06-Q), and hand 29 of POKER-63: a hand that Hero did not play.
  * - The earlier hand #21 (P08-D, M4-03-A9): the field "BB raise 3k" has two readings.
  * - The past hand "QQ r1k BTN c" (P08-I, M4-10-A12).
  * - The hands of the showdown drafts P08-J to P08-N (#15, #9, #17, #10, #7). The drafts show
@@ -53,6 +53,7 @@
  *   P18 and P19; cards POKER-36 and POKER-63). Each has a
  *   sample reference (sampleRef): it applies only to its sample record, not to a typed text (sample-refs.js).
  */
+import { LOST_ALL_IN_TEXT } from './records.js';
 import { SAMPLE_REF } from './sample-refs.js';
 
 function action(actor, type, chips) {
@@ -218,6 +219,27 @@ const HAND_22 = {
   streets: [{ street: 'preflop', board: [], actions: [action('Hero', 'allIn', null)] }, ...UNKNOWN_FLOP_TO_RIVER],
   result: null,
   missingItems: ['opponents', 'result'],
+};
+
+/** Hand 28 of the drafts P06-Q and SB-10: the all-in uses the start chips (M5-05-A11). */
+const HAND_28_LOST_ALL_IN = {
+  text: LOST_ALL_IN_TEXT,
+  heroCards: ['Q', 'Q'],
+  heroCardKind: null,
+  streets: [{ street: 'preflop', board: [], actions: [action('Hero', 'allIn', null), action('BB', 'call')] }, ...UNKNOWN_FLOP_TO_RIVER],
+  result: null,
+  playerResult: 'lost',
+  missingItems: [],
+};
+
+/** Hand #22 after its completion on the draft P06-X: the BB folds, thus Hero wins. */
+const HAND_22_COMPLETED = {
+  text: 'QQ ai BB f',
+  heroCards: ['Q', 'Q'],
+  heroCardKind: null,
+  streets: [{ street: 'preflop', board: [], actions: [action('Hero', 'allIn', null), action('BB', 'fold')] }],
+  result: 'Hero wins, no showdown',
+  missingItems: [],
 };
 
 /** Hand #21 of POKER-61: "r3k" has one reading. */
@@ -575,8 +597,10 @@ export const STANDARD_RECORDS = [
   HAND_20,
   HAND_21_ONE_READING,
   HAND_22,
+  HAND_22_COMPLETED,
   HAND_23,
   HAND_26,
+  HAND_28_LOST_ALL_IN,
   HAND_29_HERO_NOT_IN,
   EXAMPLE_HAND_3,
   EXAMPLE_HAND_1,

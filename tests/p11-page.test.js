@@ -3,8 +3,8 @@ import { describe, test } from 'node:test';
 
 import { AI_REQUEST_STATUS, AI_WAIT_MS, RATING } from '../js/ai-request.js';
 import {
-  beginCurrentTask, currentPageRoute, isValidAppState, navigateTo, openListedState, openNewDraft, recoverAfterReload,
-  registerTap, saveDraft, setCondition, startFreeSession, startTestSession, tickAppState,
+  beginCurrentTask, currentPageRoute, isValidAppState, navigateTo, openListedState, recoverAfterReload,
+  registerTap, setCondition, startFreeSession, startTestSession, tickAppState,
 } from '../js/app-state.js';
 import { AI_RESULT, CONDITION_ID, NETWORK } from '../js/conditions.js';
 import { buildHandDetailModel } from '../js/hand-detail-model.js';
@@ -18,6 +18,7 @@ import {
   backToHand, backToMainFromReview, completeFromReview, leaveHandReview, rateReviewOfHand, requestNewHandReview,
 } from '../js/hand-review-state.js';
 import { createRoute } from '../js/navigation.js';
+import { saveAndNext, syncInputText } from '../js/quick-input-state.js';
 import { TASK_RESULT } from '../js/results.js';
 import { activeTournament, SITUATION_ID } from '../js/situations.js';
 import { findListedState } from '../js/state-list.js';
@@ -119,13 +120,12 @@ describe('T12: "AI review" on P08 opens P11 and starts the review (M6-01-R1, R9,
     assert.equal(modelOf(again, 19).result.generatedText, modelOf(shown, 19).result.generatedText);
   });
 
-  test('during the wait, the player records a hand on P07; the review is ready after that (M6-01-A6)', () => {
+  test('during the wait, the player records a hand on P06; the review is ready after that (M6-01-A6)', () => {
     const opened = openReview(onHandDetail(19), 19);
     const onMain = tapAt(opened, NOW + 250, (current) => backToMainFromReview(current, 19, NOW + 250));
     assert.equal(pageOf(onMain), 'P06');
-    const input = tapAt(onMain, NOW + 500, (current, time) => openNewDraft(current, time));
-    const typed = { ...input, draft: { ...input.draft, text: 'AKo r2.5bb BB c', caret: 15 } };
-    const saved = tickAppState(tapAt(typed, NOW + 1000, saveDraft), NOW + 1000);
+    const typed = syncInputText(onMain, 'AKo r2.5bb BB c', 15, NOW + 500);
+    const saved = tickAppState(tapAt(typed, NOW + 1000, saveAndNext), NOW + 1000);
     assert.equal(saved.data.tournament.records.at(-1).handNumber, 28);
     assert.equal(reviewKeyState(saved.data.tournament, 19), REVIEW_KEY_STATE.IN_PROGRESS);
     const later = tickAppState(saved, NOW + AI_WAIT_MS + 1000);
@@ -186,7 +186,7 @@ describe('the results of P11 for other hands (M6-01-R3, R4, R7, R8)', () => {
     assert.deepEqual(model.summary.cards, ['?', '?']);
     assert.equal(model.summary.line, 'Fold - not recorded');
     assert.equal(model.backToMain.isAccent, false);
-    assert.equal(pageOf(completeFromReview(opened, 27)), 'P07');
+    assert.equal(pageOf(completeFromReview(opened, 27)), 'P06/27');
   });
 });
 

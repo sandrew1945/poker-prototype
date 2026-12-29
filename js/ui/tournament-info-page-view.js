@@ -36,6 +36,7 @@ export function buildTournamentInfoPage(model) {
   }
   return [
     buildTitleBar({ title: model.title, backControl: 'page-back', side: { control: 'edit', label: model.editText } }),
+    model.currentHand ? buildCurrentHand(model.currentHand) : null,
     buildInfo(model),
     model.panel ? buildPanel(model.panel) : null,
     model.deleteDialog ? buildDeleteDialog(model.deleteDialog) : null,
@@ -95,6 +96,20 @@ function buildEditForm(model) {
 }
 
 // ---- Information -------------------------------------------------------------------
+
+/** The row of the current hand (drafts P03-J and P03-K). */
+function buildCurrentHand({ title, isDraft, text, continueText }) {
+  return buildElement('div', { className: 'current-hand' }, [
+    buildElement('div', { className: 'current-hand-text' }, [
+      buildElement('div', { className: 'current-hand-title' }, [
+        buildElement('span', { text: title }),
+        isDraft ? buildElement('span', { className: 'tag', text: 'Draft' }) : null,
+      ]),
+      text ? buildElement('div', { className: 'current-hand-raw', text }) : null,
+    ]),
+    buildButton(continueText, { className: 'button button-accent current-hand-continue', data: { control: 'continue' } }),
+  ]);
+}
 
 function buildInfo(model) {
   return buildElement('div', { className: 'part1-body' }, [

@@ -59,8 +59,8 @@ export const SEAT_7_EMPTY_CHANGES = deepFreeze((() => {
 })());
 
 /**
- * The data changes of the state P07-F: a table with 10 seats, all occupied, Hero in seat 5, and the
- * Button in seat 6. The position keys then have 10 keys (draft P07-F).
+ * The data changes of the state P06-W: a table with 10 seats, all occupied, Hero in seat 5, and the
+ * Button in seat 6. The position keys then have 10 keys (draft P06-W).
  */
 export const TEN_SEATS_CHANGES = deepFreeze((() => {
   const tournament = createSessionData(SITUATION_ID.IN_PROGRESS).tournament;

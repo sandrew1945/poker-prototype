@@ -3,7 +3,7 @@
  * of "Poker PRD Part 1", section 7.3. P02 is the home page of the App and the
  * first entry of the tab bar.
  *
- * Entries: "Continue" opens P06 (M1-01-R7). A tap on the card "In progress"
+ * Entries: "Continue" opens P06 with the current Draft or the current hand (M4-09-R15). A tap on the card "In progress"
  * or on a row of "Ended" opens P03 of that tournament. "+ New tournament"
  * opens P03-A (T01, step 1), or first the question P02-F. The period changes
  * only the summary (M1-04-R10).
@@ -12,8 +12,9 @@
  */
 import { registerKeyPress, registerTap } from '../app-state.js';
 import { PAGE_ID } from '../page-map.js';
+import { continueHand } from '../quick-input-state.js';
 import {
-  applyPeriod, cancelSecondTournament, closePeriodSheet, continueTournament, endAndStartNew, openPeriodSheet,
+  applyPeriod, cancelSecondTournament, closePeriodSheet, endAndStartNew, openPeriodSheet,
   openTournament, selectPeriodOption, tapNewTournament,
 } from '../tournament-list-state.js';
 import { buildTournamentListModel } from '../tournament-list-model.js';
@@ -24,9 +25,9 @@ import { buildTournamentListPage, PERIOD_INPUT_ID } from '../ui/tournament-list-
 const SECTION_ID = 'screen-tournaments';
 const SECTION_CLASS = 'screen part1-page';
 
-/** The controls of P02. Each gets the state after the tap. */
+/** The controls of P02. Each gets the state after the tap and the time of the tap. */
 const CONTROLS = Object.freeze({
-  continue: continueTournament,
+  continue: continueHand,
   new: tapNewTournament,
   period: openPeriodSheet,
   'period-close': closePeriodSheet,

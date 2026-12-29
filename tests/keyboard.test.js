@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 
 import {
   createEntry, DELETE_KEY_ID, findKey, heroKeyId, isBlankText, keyboardRows, pressKey, removeSelection,
-  replaceEntryText, SPACE_KEY, SPACE_KEY_ID, textForSave,
+  replaceEntryText, ROLE_KEYS, SPACE_KEY, SPACE_KEY_ID, textForSave,
 } from '../js/keyboard.js';
 import { TEST_TASKS } from '../js/session-plan.js';
 
@@ -40,7 +40,7 @@ describe('poker keyboard layout (P07-K1 to P07-K5)', () => {
     ]);
   });
 
-  test('gives the English hints of the draft P07-A', () => {
+  test('gives the English hints of the draft P06-I', () => {
     const hints = keyboardRows(PLAYER_COUNT).slice(1).map((row) => row.keys.map((key) => key.hint));
     assert.deepEqual(hints, [
       ['fold', 'check', 'call', 'bet', 'raise to', 'all-in', 'street', '', ''],
@@ -51,7 +51,7 @@ describe('poker keyboard layout (P07-K1 to P07-K5)', () => {
     assert.equal(SPACE_KEY.label, 'space');
   });
 
-  test('shows the positions of the current number of players (M4-02-A3; drafts P07-E and P07-F)', () => {
+  test('shows the positions of the current number of players (M4-02-A3; drafts P06-V and P06-W)', () => {
     assert.deepEqual(keyboardRows(8)[0].keys.map((key) => key.label), ['UTG', 'MP', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB']);
     assert.deepEqual(
       keyboardRows(10)[0].keys.map((key) => key.label),
@@ -74,6 +74,25 @@ describe('poker keyboard layout (P07-K1 to P07-K5)', () => {
 
   test('rejects an unknown key', () => {
     assert.throws(() => findKey('Z', PLAYER_COUNT), RangeError);
+  });
+});
+
+describe('the keys H and V (M4-02-R9, R10, O6)', () => {
+  test('are in row K6 with the hints "Hero" and "opponent"', () => {
+    assert.deepEqual(ROLE_KEYS.map((key) => [key.id, key.label, key.hint]), [['H', 'H', 'Hero'], ['V', 'V', 'opponent']]);
+  });
+
+  test('A7: "AKo r2.5bb V c" needs 10 key presses, with no space key', () => {
+    const { entry, steps } = typeKeys(['A', 'K', 'o', 'r', '2', '.', '5', 'bb', 'V', 'c']);
+    assert.equal(entry.text, 'AKo r2.5bb V c');
+    assert.equal(steps.length, 10);
+    assert.equal(steps.at(-2), 'AKo r2.5bb V ');
+  });
+
+  test('A8: "BTN r2.5bb H c" needs 8 key presses; two presses of the delete key remove "c" and "H"', () => {
+    const { entry, steps } = typeKeys(['BTN', 'r', '2', '.', '5', 'bb', 'H', 'c']);
+    assert.deepEqual([entry.text, steps.length], ['BTN r2.5bb H c', 8]);
+    assert.equal(typeKeys([DELETE_KEY_ID, DELETE_KEY_ID], entry).entry.text, 'BTN r2.5bb');
   });
 });
 
@@ -115,13 +134,13 @@ describe('example hands of the task T09 (Part 2, section 4.3)', () => {
     });
   }
 
-  test('the T10 tasks complete a Draft with the keys of the card POKER-27', () => {
-    const lastRecords = TEST_TASKS.find((task) => task.id === 'T10-last-records');
-    const fromDraft = typeKeys(lastRecords.keySequence, createEntry('AKo r2.5bb BB c')).entry;
+  test('the T10 tasks complete a Draft with their keys', () => {
+    const shorthand = TEST_TASKS.find((task) => task.id === 'T10-shorthand');
+    const fromDraft = typeKeys(shorthand.keySequence, createEntry('AKo r2.5bb BB c')).entry;
     assert.equal(fromDraft.text, 'AKo r2.5bb BB c / K72 x BB b1200 f');
-    assert.equal(lastRecords.keySequence.length, 12);
-    const continuation = TEST_TASKS.find((task) => task.id === 'T10-continuation-bar');
-    assert.equal(typeKeys(continuation.keySequence, createEntry('AKo r2.5bb')).entry.text, 'AKo r2.5bb BB c');
+    assert.equal(shorthand.keySequence.length, 12);
+    const continued = TEST_TASKS.find((task) => task.id === 'T10-continue');
+    assert.equal(typeKeys(continued.keySequence, createEntry('AKo r2.5bb')).entry.text, 'AKo r2.5bb BB c');
   });
 
   test('a fuzzy hole-card category takes 3 key presses (M4-05-A1)', () => {

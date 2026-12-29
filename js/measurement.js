@@ -7,8 +7,8 @@
  * - One key press is one press of a key in a typed field. This includes the
  *   shortcut keys and the delete key ("Poker PRD Part 2", section 1.2).
  * - The time of T08 starts when the prototype shows P06 for the task. The time
- *   of T09 starts at the first user action of the task (card POKER-13).
- * - A task with a preparation (T10 from the continuation bar, card POKER-27)
+ *   of T09 starts at the first user action of the task: the first key press (M4-09-R9).
+ * - A task with a preparation (T10 from "Continue", card POKER-66)
  *   starts at an event, for example the tap on "Continue". The steps before
  *   the event are not measured. The tap that caused the event is the first
  *   user action of the task.

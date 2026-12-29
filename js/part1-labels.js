@@ -106,6 +106,8 @@ export const INFO_TEXT = Object.freeze({
   DELETE_TOURNAMENT: 'Delete tournament',
   TOURNAMENT_REVIEW: 'Tournament review',
   RESULT_CARD: 'Result card',
+  STAGE_REVIEW: 'Stage review',
+  CONTINUE: 'Continue',
   OPEN_AGAIN: 'Open again',
   EDIT_TOURNAMENT: 'Edit tournament',
   CURRENCY_NOTE: 'A change of the currency does not convert the amounts.',

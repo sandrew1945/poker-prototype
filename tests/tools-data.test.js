@@ -22,33 +22,32 @@ describe('the tool "State list"', () => {
     assert.deepEqual(p05.states.map((state) => state.stateId), ['P05-A', 'P05-C', 'P05-B', 'P05-D', 'P05-E', 'P05-F', 'P05-G', 'P05-H']);
   });
 
-  test('has the states of P01 to P05, the status bar, P06 to P10, the save-failed notice of M8-01, P11, and P12', () => {
+  test('has the states of P01 to P05, the status bar, P06, P08 to P10, the save-failed notice of M8-01, P11, and P12', () => {
     const groups = groupStates().slice(5);
     assert.deepEqual(groups.map((group) => group.title), [
-      'Status bar', 'P06 On-site main screen', 'P07 Hand input', 'P08 Hand detail', 'P09 Hand list and queue',
+      'Status bar', 'P06 Quick input', 'P08 Hand detail', 'P09 Hand list and queue',
       'P10 Chips', 'M8-01 Save failed (no page of its own)', 'P11 AI hand review', 'P12 Stage review', 'P13 Friends', 'P14 Chat',
       'P15 Hand card and share', 'P17 Read-only share page', 'P18 Tournament review', 'P19 Result card and message',
     ]);
-    assert.deepEqual(groups[0].states.map((state) => state.stateId), ['SB-1', 'SB-2', 'SB-5', 'SB-6', 'SB-7', 'SB-8', 'L5-5s']);
+    assert.deepEqual(groups[0].states.map((state) => state.stateId), ['SB-1', 'SB-2', 'SB-5', 'SB-8', 'SB-9', 'SB-10', 'SB-11', 'L5-5s']);
     assert.deepEqual(groups[1].states.map((state) => state.stateId), [
-      'P06-A', 'P06-E', 'P06-B', 'P06-C', 'P06-D', 'P06-F', 'P06-G', 'P06-H',
+      'P06-I', 'P06-J', 'P06-K', 'P06-L', 'P06-M', 'P06-N', 'P06-O', 'P06-P', 'P06-Q', 'P06-R', 'P06-S', 'P06-T',
+      'P06-U', 'P06-V', 'P06-W', 'P06-X', 'P06-Y', 'P06-Z',
     ]);
+    assert.equal(STATE_LIST.some((state) => state.stateId.startsWith('P07') || state.route.page === 'P07'), false);
     assert.deepEqual(groups[2].states.map((state) => state.stateId), [
-      'P07-A', 'P07-B', 'P07-C', 'P07-D', 'P07-G', 'P07-H', 'P07-E', 'P07-F', 'P07-I', 'P07-J',
-    ]);
-    assert.deepEqual(groups[3].states.map((state) => state.stateId), [
       'P08-A', 'P08-B', 'P08-C', 'P08-D', 'P08-E', 'P08-F', 'P08-G', 'P08-H', 'P08-I',
       'P08-J', 'P08-K', 'P08-L', 'P08-M', 'P08-N', 'P08-O', 'P08-P', 'P08-Q',
     ]);
-    assert.deepEqual(groups[4].states.map((state) => state.stateId), ['P09-A', 'P09-B', 'P09-C', 'P09-D', 'P09-E', 'P09-F']);
-    assert.deepEqual(groups[5].states.map((state) => state.stateId), [
+    assert.deepEqual(groups[3].states.map((state) => state.stateId), ['P09-A', 'P09-B', 'P09-C', 'P09-D', 'P09-E', 'P09-F']);
+    assert.deepEqual(groups[4].states.map((state) => state.stateId), [
       'P10-A', 'P10-C', 'P10-B', 'P10-D', 'P10-E', 'P10-H', 'P10-F', 'P10-I', 'P10-G',
     ]);
-    assert.deepEqual(groups[6].states.map((state) => state.stateId), ['SF-1', 'SF-2']);
+    assert.deepEqual(groups[5].states.map((state) => state.stateId), ['SF-1', 'SF-2']);
   });
 
   test('has the 23 states of the new drafts of P11 and P12 (Part 3, section 5.3)', () => {
-    const [p11, p12] = groupStates().slice(12);
+    const [p11, p12] = groupStates().slice(11);
     assert.deepEqual(p11.states.map((state) => state.stateId), [
       'P11-C', 'P11-A', 'P11-B', 'P11-D', 'P11-E', 'P11-F', 'P11-G', 'P11-H', 'P11-I', 'P11-J', 'P11-K',
     ]);
@@ -85,7 +84,7 @@ describe('the tool "State list"', () => {
   });
 
   test('has the 19 states of the new drafts of P18 and P19 (Part 3, section 5.3)', () => {
-    const [p18, p19] = groupStates().slice(18);
+    const [p18, p19] = groupStates().slice(17);
     assert.deepEqual(p18.states.map((state) => state.stateId), [
       'P18-A', 'P18-C', 'P18-D', 'P18-B', 'P18-E', 'P18-F', 'P18-G', 'P18-H', 'P18-I', 'P18-J',
     ]);
@@ -93,7 +92,7 @@ describe('the tool "State list"', () => {
   });
 
   test('has the 19 states of the new drafts of P15 and P17 (Part 3, section 5.3), and no state of P16 (POKER-47)', () => {
-    const [p15, p17] = groupStates().slice(16);
+    const [p15, p17] = groupStates().slice(15);
     assert.equal(p15.title, 'P15 Hand card and share');
     assert.deepEqual(p15.states.map((state) => state.stateId), [
       'P15-A', 'P15-B', 'P15-C', 'P15-D', 'P15-E', 'P15-F', 'P15-G', 'P15-H', 'P15-I', 'P15-J', 'P15-K', 'P15-L', 'P15-M',
@@ -209,12 +208,12 @@ describe('the test tasks and the test sets', () => {
     assert.equal(TEST_TASKS.some((task) => /export|Save to Files/i.test(`${task.name} ${task.variant} ${task.instruction}`)), false);
   });
 
-  test('"All tasks" has the 33 test tasks: T01 to T17 in their order, then the tasks with an ID of the prototype', () => {
+  test('"All tasks" has the 32 test tasks: T01 to T17 in their order, then the tasks with an ID of the prototype', () => {
     const tasks = testTasksOfSet(findTestSet('all'));
     assert.deepEqual(tasks.map((task) => task.id), [
       'T01-default', 'T01-buy-in-chips', 'T02-scan', 'T03-structure', 'T03-not-in-structure', 'T04-next-level',
       'T04-after-end', 'T05-setup', 'T06-bust', 'T06-seat-filled', 'T07-bar', 'T07-page', 'T08-fold',
-      'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-last-records', 'T10-continuation-bar', 'T10-in-place',
+      'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-continue', 'T10-in-place',
       'T10-shorthand', 'T10-past-hand', 'T11-snapshot', 'T12-hand-over', 'T12-question', 'T13-generate',
       'T14-send', 'T15-system-share', 'T16-generate', 'T17-generate',
       'M2-10-sheet', 'M7-01-nickname', 'M7-02-message', 'T08-cards',

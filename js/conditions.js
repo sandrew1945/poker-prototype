@@ -52,7 +52,7 @@ export const CONDITIONS = deepFreeze([
   {
     id: CONDITION_ID.STORAGE,
     name: 'Phone storage',
-    description: 'Simulates a phone with full storage: "Save" on P07 and "Save snapshot" on P10 fail (SF-1, SF-2).',
+    description: 'Simulates a phone with full storage: "Save + next", "Fold", and the exit to P03 on P06, and "Save snapshot" on P10 fail (SF-1, SF-2).',
     values: [
       { id: STORAGE.AVAILABLE, label: 'Available' },
       { id: STORAGE.FULL, label: 'Full' },

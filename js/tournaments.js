@@ -14,6 +14,7 @@ import { readTypedAmount, readTypedWholeNumber } from './amount.js';
 import { notSyncedClock } from './clock.js';
 import { deepCopy } from './data-utils.js';
 import { DEFAULT_ANTE_TYPE } from './forced-bets.js';
+import { withInputAsDraft } from './quick-input.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { blindsOf } from './structure.js';
 import { TOURNAMENT_STATUS } from './tournament-status.js';
@@ -292,19 +293,18 @@ export function createTournament({ id, name, date, currency, buyIn, startChips, 
 }
 
 /**
- * Ends a tournament (M1-01-R5, M1-03-R2, R7).
+ * Ends a tournament (M1-01-R5, M1-03-R2, R7). A text of the current hand becomes a Draft first (M1-01-R23).
  * @param {object} tournament - the tournament
  * @param {{ prize: number | null, result: string, time: string }} end - the prize (null: not recorded), the result, and the time
  * @returns {object} the ended tournament
  */
 export function endTournament(tournament, { prize, result, time }) {
   return {
-    ...tournament,
+    ...(Array.isArray(tournament.records) ? withInputAsDraft(tournament) : tournament),
     status: TOURNAMENT_STATUS.ENDED,
     prize,
     result: TOURNAMENT_RESULTS.includes(result) ? result : TOURNAMENT_RESULT.NO_FINAL_TABLE,
     endTime: time,
-    continuationRecordId: null,
     cardKeysRecordId: null,
   };
 }
@@ -433,9 +433,10 @@ function notStartedFields(structure) {
     nextRecordId: 2,
     records: [],
     playerCount: DEFAULT_SEAT_COUNT,
-    lastResult: null,
-    continuationRecordId: null,
+    currentInput: null,
+    lastFold: null,
     cardKeysRecordId: null,
+    closedZeroBalanceId: null,
     structureSource: { kind: 'default', copiedFromName: null, copiedFromDate: null },
     isStructureChanged: false,
     changeLog: [],

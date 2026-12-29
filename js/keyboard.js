@@ -1,9 +1,10 @@
 /**
- * The poker keyboard of the page P07: the keys and the text rules.
+ * The poker keyboard of the quick input page (P06): the keys and the text rules.
  *
  * Source: "Poker PRD Part 2", section 4.2 (the text of each key and the space
- * rules), M4-02 (the delete key), and the drafts P07-hand-input-v2-1 to -3 (the
- * English hints and the position names). All functions are pure.
+ * rules), M4-02 (the delete key, and the keys H and V), and the drafts
+ * P07-hand-input-v2-1 to -3 and P06-quick-input-v2-1 (the English hints and the
+ * position names). All functions are pure.
  */
 import { displayPositionNames, positionsFor } from './positions.js';
 
@@ -69,7 +70,13 @@ const SUIT_KEYS = Object.freeze([
   DELETE_KEY,
 ]);
 
-/** Row K6: the space key. The other two controls of row K6 are not keys. */
+/**
+ * Row K6: H is Hero at the position of the hand, and V is the main opponent (M4-02-R9, R10). They put their text into
+ * the box with no change to "ABC".
+ */
+export const ROLE_KEYS = Object.freeze([wordStartKey('H', 'Hero', true), wordStartKey('V', 'opponent', true)]);
+
+/** Row K6: the space key. "ABC" is a control, not a key. */
 export const SPACE_KEY = makeKey({ id: SPACE_KEY_ID, label: 'space', text: ' ', kind: KEY_KIND.CONTINUATION });
 
 /**
@@ -123,16 +130,12 @@ export function keyboardRows(playerCount) {
  * @throws {RangeError} if no key has this ID
  */
 export function findKey(keyId, playerCount) {
-  if (keyId === SPACE_KEY_ID) {
-    return SPACE_KEY;
+  const keys = [...keyboardRows(playerCount).flatMap((row) => row.keys), ...ROLE_KEYS, SPACE_KEY];
+  const found = keys.find((candidate) => candidate.id === keyId);
+  if (!found) {
+    throw new RangeError(`Unknown key "${keyId}".`);
   }
-  for (const row of keyboardRows(playerCount)) {
-    const key = row.keys.find((candidate) => candidate.id === keyId);
-    if (key) {
-      return key;
-    }
-  }
-  throw new RangeError(`Unknown key "${keyId}".`);
+  return found;
 }
 
 /**
@@ -209,7 +212,7 @@ export function textForSave(text) {
 }
 
 /**
- * Tells if the shorthand box is empty. Then the save is not available (M4-09-R7).
+ * Tells if the shorthand box is empty. Then "Save + next" is not available (M4-09-R7).
  * @param {string} text - the text of the shorthand box
  * @returns {boolean} true if the text has no character other than white space
  */

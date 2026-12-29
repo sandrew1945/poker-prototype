@@ -2,8 +2,8 @@
  * Shows the notice after "Save snapshot" on the page before P10: the result
  * strip (draft P10-C) and the question after a snapshot of 0 (draft P10-G).
  *
- * P06 shows the strip in the place of its record result strip, as the draft
- * P10-C shows. A different page shows the strip below the status bar. The
+ * P06 shows the strip as its one strip (quick-strip.js; draft P10-L).
+ * A different page shows the strip below the status bar. The
  * question is a dialog over the page. Its controls have the data attribute
  * data-chip-notice, which app.js reads.
  */

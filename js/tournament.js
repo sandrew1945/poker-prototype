@@ -4,16 +4,18 @@
  * The sample tournament is in situations.js.
  *
  * Source: "Poker PRD Part 2", M4-04 (Fold, undo, and "+ Add cards"),
- * M4-08 (the context of a hand), M4-09 (save, auto-save, and Drafts), M4-10
+ * M4-08 (the context of a hand), M4-09 (save and Drafts), M4-10
  * (completion, past hands, and numbers), and M5-04 (the counts).
  * All functions are pure: each returns a new tournament.
  *
  * A record has a fixed internal number (id) and a display number (handNumber); see hand-numbers.js.
+ * The input of the current hand is in quick-input.js.
  *
  * The prototype has no AI parse (POKER-24, B6). A hand that the player saves
- * with "Save" thus gets the mark "To parse". It is not a Draft until a parse
+ * thus gets the mark "To parse". It is not a Draft until a parse
  * finds a missing item (M4-09-R10).
  */
+import { hasTwoRanks } from './card-keys.js';
 import { anteTypeOf } from './forced-bets.js';
 import { withHandNumbers } from './hand-numbers.js';
 import { positionAfterButtonMove, positionBeforeButtonMove } from './positions.js';
@@ -68,7 +70,7 @@ export function countHands(records) {
 
 /**
  * Gives the Level and the blinds of the next hand. During a break, the next
- * hand is in the Level after the break (draft P06-C). When the clock is not
+ * hand is in the Level after the break (draft P06-P). When the clock is not
  * synced, they are not known (M4-08-R4).
  * @param {object} tournament - the tournament
  * @returns {{ level: string | null, blinds: object | null }} the Level ID and the blinds, or null if not known
@@ -116,25 +118,59 @@ export function recordFold(tournament, { time, text = '', tags = [], context = b
     ...createRecord(tournament, { kind: RECORD_KIND.FOLD, text, tags, isDraft: false, context }),
     isToParse: text !== '',
   };
-  return {
-    ...afterNewRecord(tournament, record),
-    lastResult: { recordId: record.id, kind: RECORD_KIND.FOLD, text, canUndo: true, isUpdate: false },
+  return { ...afterNewRecord(tournament, record), lastFold: { recordId: record.id, endedDraft: null } };
+}
+
+/**
+ * Ends a Draft with "Fold" (M4-09-R15). The Button does not move: it moved when the App made the Draft. With no text,
+ * the hand is "not recorded". The result and the net that the player gave on P08 do not apply to a fold.
+ * @param {object} tournament - the tournament
+ * @param {number} recordId - the internal number of the Draft
+ * @param {{ text: string, tags: string[] }} fold - the text and the tags of the input
+ * @returns {object} the new tournament
+ * @throws {RangeError} if no record has this internal number
+ */
+export function foldDraft(tournament, recordId, { text, tags }) {
+  const draft = tournament.records[findRecordIndex(tournament, recordId)];
+  const { edits, ...kept } = draft;
+  const folded = {
+    ...kept,
+    ...(edits && text !== '' ? { edits: { ...edits, result: null, net: null } } : {}),
+    kind: RECORD_KIND.FOLD,
+    text,
+    tags: [...tags],
+    isDraft: false,
+    isToParse: text !== '',
   };
+  return { ...replaceRecord(tournament, folded), lastFold: { recordId, endedDraft: draft }, cardKeysRecordId: null };
+}
+
+/**
+ * Tells if "Undo" is available: the last record is the last fold (M4-04-R7).
+ * @param {object} tournament - the tournament
+ * @returns {boolean} true from a fold until the next record
+ */
+export function canUndoLastFold(tournament) {
+  const { lastFold } = tournament;
+  return Boolean(lastFold) && tournament.records.at(-1)?.id === lastFold.recordId;
 }
 
 /**
  * Deletes the last fold and moves the Button back (M4-04-R7). The hand is the current hand again and keeps its
  * internal number. The undo is available until the next record. A snapshot or a stage review that ends after the fold
- * then ends after the hand before it.
+ * then ends after the hand before it. A fold that ended a Draft becomes that Draft again, and the Button does not move.
  * @param {object} tournament - the tournament
  * @returns {object} the new tournament, or the same tournament if no undo is available
  */
 export function undoLastFold(tournament) {
-  const result = tournament.lastResult;
-  const lastRecord = tournament.records.at(-1);
-  if (!result || !result.canUndo || !lastRecord || lastRecord.id !== result.recordId) {
+  if (!canUndoLastFold(tournament)) {
     return tournament;
   }
+  const { endedDraft } = tournament.lastFold;
+  if (endedDraft) {
+    return { ...replaceRecord(tournament, endedDraft), lastFold: null, cardKeysRecordId: null };
+  }
+  const lastRecord = tournament.records.at(-1);
   const moved = moveButton(tournament, undoAdvanceHand, positionBeforeButtonMove);
   const previousId = tournament.records.at(-2)?.id ?? null;
   return {
@@ -144,50 +180,45 @@ export function undoLastFold(tournament) {
     currentRecordId: lastRecord.id,
     records: tournament.records.slice(0, -1),
     chipSnapshots: withSnapshotsMoved(tournament.chipSnapshots, lastRecord.id, previousId),
-    lastResult: null,
+    lastFold: null,
     cardKeysRecordId: null,
   };
 }
 
 /**
- * Tells if the result strip can show "+ Add cards": the last record is a fold with no input (P06-C18).
- * @param {object} tournament - the tournament
- * @returns {boolean} true after a fold with no input, until the next record or the undo
+ * Tells if the App knows that a hand has no hole cards of Hero, so "+ Add cards" shows (P06-C18, M4-04-R13). A hand
+ * with a text waits for the parse. In the sample data, each parsed text of a hand that Hero played has hole cards.
+ * @param {object} record - the record
+ * @returns {boolean} true for a fold with no input that does not have two ranks yet
  */
-export function canAddFoldCards(tournament) {
-  const result = tournament.lastResult;
-  const lastRecord = tournament.records[tournament.records.length - 1];
-  return Boolean(
-    result && result.canUndo && lastRecord && lastRecord.id === result.recordId && isPlainFold(lastRecord),
-  );
+export function needsHoleCards(record) {
+  return isPlainFold(record) && !hasTwoRanks(record.holeCards ?? '');
 }
 
 /**
- * Opens or closes the card keys of the last fold (P06-C19). They open only after a fold with no input.
+ * Opens the card keys of a hand (P06-C19), or closes them.
  * @param {object} tournament - the tournament
- * @param {boolean} isOpen - true to open the card keys
- * @returns {object} the new tournament
+ * @param {number | null} recordId - the internal number of the hand, or null to close the card keys
+ * @returns {object} the new tournament; the same tournament if nothing changes
  */
-export function setCardKeysOpen(tournament, isOpen) {
-  const recordId = isOpen && canAddFoldCards(tournament) ? tournament.lastResult.recordId : null;
-  return recordId === tournament.cardKeysRecordId ? tournament : { ...tournament, cardKeysRecordId: recordId };
+export function withCardKeysOf(tournament, recordId) {
+  return recordId === (tournament.cardKeysRecordId ?? null) ? tournament : { ...tournament, cardKeysRecordId: recordId };
 }
 
 /**
- * Saves the hole cards of the last fold at once, without a "Save" step (M4-04-R13).
+ * Saves the hole cards of a fold with no input at once, without a "Save" step (M4-04-R13).
  * The record then shows, for example, "72o f". The Button does not move again.
  * @param {object} tournament - the tournament
+ * @param {number} recordId - the internal number of the fold
  * @param {string} holeCards - the hole cards from the card keys, for example "72o"; "" for unknown cards
- * @returns {object} the new tournament, or the same tournament if the last record is not a fold with no input
+ * @returns {object} the new tournament, or the same tournament if the record is not a fold with no input
  */
-export function setFoldCards(tournament, holeCards) {
-  if (!canAddFoldCards(tournament)) {
+export function setFoldCards(tournament, recordId, holeCards) {
+  const record = findRecord(tournament, recordId);
+  if (!record || !isPlainFold(record)) {
     return tournament;
   }
-  const { recordId } = tournament.lastResult;
-  const text = foldRecordText(holeCards);
-  const records = tournament.records.map((record) => (record.id === recordId ? { ...record, holeCards, text } : record));
-  return { ...tournament, records, lastResult: { ...tournament.lastResult, text } };
+  return replaceRecord(tournament, { ...record, holeCards, text: foldRecordText(holeCards) });
 }
 
 /**
@@ -200,7 +231,7 @@ export function foldRecordText(holeCards) {
 }
 
 /**
- * Saves a new hand from P07 (M4-09-R4), or auto-saves an input that the player left as a Draft (M4-09-R8).
+ * Saves the current hand ("Save + next", M4-09-R4), or keeps the input that the player left as a Draft (M4-09-R8).
  * @param {object} tournament - the tournament
  * @param {{ text: string, tags: string[], context: object, isDraft: boolean }} hand - the hand
  * @returns {object} the new tournament
@@ -210,11 +241,7 @@ export function saveNewHand(tournament, { text, tags, context, isDraft }) {
     ...createRecord(tournament, { kind: RECORD_KIND.HAND, text, tags, isDraft, context }),
     isToParse: !isDraft,
   };
-  return {
-    ...afterNewRecord(tournament, record),
-    lastResult: isDraft ? null : savedHandResult(record.id, text, false),
-    continuationRecordId: isDraft ? record.id : null,
-  };
+  return { ...afterNewRecord(tournament, record), lastFold: null };
 }
 
 /**
@@ -242,8 +269,6 @@ export function savePastHand(tournament, { text, tags, afterRecordId, isDraft, i
     ...tournament,
     nextRecordId: tournament.nextRecordId + 1,
     records: withHandNumbers([...tournament.records.slice(0, index + 1), record, ...tournament.records.slice(index + 1)]),
-    lastResult: null,
-    continuationRecordId: null,
     cardKeysRecordId: null,
   };
 }
@@ -268,14 +293,14 @@ export function pastHandContext(recordBefore, time) {
 
 /**
  * Changes the text of a saved hand. The Button does not move (Part 2, section 4.3; M4-10-R7).
- * With "Save", a Draft stops being a Draft and gets the mark "To parse". An
+ * With a save, a Draft stops being a Draft and gets the mark "To parse". An
  * auto-save keeps the Draft.
  *
  * A fold can also get a text from P08 ("Complete", M4-10-R14). It keeps its number, its time, and its context, and it
- * becomes a hand. With "Save", it gets the mark "To parse". An auto-save makes it a Draft.
+ * becomes a hand. With a save, it gets the mark "To parse". An auto-save makes it a Draft.
  * @param {object} tournament - the tournament
  * @param {number} recordId - the internal number of the record
- * @param {{ text: string, tags: string[], isSave: boolean }} change - the change; isSave is true for "Save"
+ * @param {{ text: string, tags: string[], isSave: boolean }} change - the change; isSave is true for "Save" and "Save + next"
  * @returns {object} the new tournament
  * @throws {RangeError} if no record has this internal number
  */
@@ -283,7 +308,7 @@ export function updateHand(tournament, recordId, { text, tags, isSave }) {
   const before = tournament.records[findRecordIndex(tournament, recordId)];
   return {
     ...replaceRecord(tournament, handAfterUpdate(before, { text, tags, isSave })),
-    lastResult: isSave ? savedHandResult(recordId, text, true) : tournament.lastResult,
+    lastFold: lastFoldWithout(tournament, recordId),
   };
 }
 
@@ -311,29 +336,18 @@ export function replaceRecord(tournament, record) {
  */
 export function deleteRecord(tournament, recordId) {
   const index = findRecordIndex(tournament, recordId);
-  const { records, lastResult } = tournament;
+  const { records } = tournament;
   const previousId = records[index - 1]?.id ?? null;
   const nextId = records[index + 1]?.id ?? tournament.currentRecordId;
-  const kept = (id) => (id === recordId ? null : id);
   return {
     ...tournament,
     ...stageReviewsWithoutRecord(tournament, recordId, previousId),
     records: withHandNumbers(records.filter((record) => record.id !== recordId)),
     chipSnapshots: withSnapshotsMoved(tournament.chipSnapshots, recordId, previousId),
     table: withEventsMoved(tournament.table, recordId, nextId),
-    lastResult: lastResult && lastResult.recordId === recordId ? null : lastResult,
-    continuationRecordId: kept(tournament.continuationRecordId),
-    cardKeysRecordId: kept(tournament.cardKeysRecordId),
+    lastFold: lastFoldWithout(tournament, recordId),
+    cardKeysRecordId: tournament.cardKeysRecordId === recordId ? null : tournament.cardKeysRecordId,
   };
-}
-
-/**
- * Removes the continuation bar. The bar goes when the player opens the Draft (Part 2, section 4.3).
- * @param {object} tournament - the tournament
- * @returns {object} the new tournament
- */
-export function clearContinuation(tournament) {
-  return { ...tournament, continuationRecordId: null };
 }
 
 /**
@@ -347,16 +361,6 @@ export function findRecord(tournament, recordId) {
 }
 
 /**
- * Gives the most recent records, the newest first (P06-C9).
- * @param {object} tournament - the tournament
- * @param {number} [count] - the number of records
- * @returns {object[]} the records
- */
-export function recentRecords(tournament, count = 3) {
-  return tournament.records.slice(-count).reverse();
-}
-
-/**
  * Gives the queue of the Drafts (M4-10-R1, R2): the Drafts with the gold star first, then the newest first.
  * @param {object} tournament - the tournament
  * @returns {object[]} the Drafts
@@ -364,16 +368,6 @@ export function recentRecords(tournament, count = 3) {
 export function draftQueue(tournament) {
   const drafts = tournament.records.filter((record) => record.isDraft).reverse();
   return [...drafts.filter(hasGoldStar), ...drafts.filter((record) => !hasGoldStar(record))];
-}
-
-/**
- * Gives the last chip snapshot (M5-01).
- * @param {object} tournament - the tournament
- * @returns {object | null} the snapshot { time, levelId, chips }, or null if there is none
- */
-export function lastChipSnapshot(tournament) {
-  const snapshots = tournament.chipSnapshots ?? [];
-  return snapshots.length > 0 ? snapshots[snapshots.length - 1] : null;
 }
 
 /** Gives the snapshots after a deleted record their new place: after the record before it. */
@@ -397,14 +391,13 @@ function createRecord(tournament, { kind, text, tags, isDraft, context }) {
   };
 }
 
-/** A new record of the current hand: the Button moves, and the bars of the last record close. */
+/** A new record of the current hand: the Button moves, and the card keys of the last hand close. */
 function afterNewRecord(tournament, record) {
   return {
     ...moveButton(tournament, advanceHand, positionAfterButtonMove),
     currentRecordId: tournament.nextRecordId,
     nextRecordId: tournament.nextRecordId + 1,
     records: [...tournament.records, record],
-    continuationRecordId: null,
     cardKeysRecordId: null,
   };
 }
@@ -418,8 +411,10 @@ function handAfterUpdate(before, { text, tags, isSave }) {
   return wasFold ? { ...changed, isDraft: true } : changed;
 }
 
-function savedHandResult(recordId, text, isUpdate) {
-  return { recordId, kind: RECORD_KIND.HAND, text, canUndo: false, isUpdate };
+/** A fold that the player changed or deleted has no "Undo". */
+function lastFoldWithout(tournament, recordId) {
+  const { lastFold } = tournament;
+  return lastFold && lastFold.recordId === recordId ? null : lastFold ?? null;
 }
 
 function findRecordIndex(tournament, recordId) {

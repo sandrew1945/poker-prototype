@@ -1,19 +1,21 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import {
-  contextParts, continuationTitleText, countsText, firstToCompleteText, handContextText, handsButtonText,
-  inputTitleText, lastSnapshotTexts, nextHandContextText, nextHandTitleText, pastHandContextText, pickerRecordText,
-  recentRecordText, recordDescription, resultBarText, toCompleteTitleText,
-} from '../js/labels.js';
 import { settlementOf, startChipsOf } from '../js/chip-balance.js';
-import { currentHandNumber } from '../js/hand-numbers.js';
+import {
+  cardKeysTitleText, contextParts, currentContextText, handContextText, lastHandTexts, pastHandContextTexts,
+  pickerRecordText, recordContextText, recordDescription, tagPanelTitleText, tagsButtonText,
+} from '../js/labels.js';
 import { CLOCK_STATUS, createSessionData, SITUATION_ID } from '../js/situations.js';
-import { applyChanges, findListedState } from '../js/state-list.js';
-import { countHands, draftQueue, findRecord, lastChipSnapshot } from '../js/tournament.js';
+import { applyChanges } from '../js/state-list.js';
+import { findRecord, recordFold, saveNewHand, setFoldCards } from '../js/tournament.js';
 
-function tournamentOf(situationId, changes = []) {
-  return applyChanges(createSessionData(situationId), changes).tournament;
+const L5_CONTEXT = {
+  time: '16:17', level: 'L5', blinds: { smallBlind: 200, bigBlind: 400, ante: 400 }, heroPosition: 'CO', playerCount: 9,
+};
+
+function sampleTournament(changes = []) {
+  return applyChanges(createSessionData(SITUATION_ID.IN_PROGRESS), changes).tournament;
 }
 
 /** The texts of a label function for a record and its settlement. */
@@ -21,109 +23,87 @@ function textOf(labelOf, tournament, recordId) {
   return labelOf(findRecord(tournament, recordId), settlementOf(tournament, recordId));
 }
 
-function listedTournament(stateId) {
-  const listed = findListedState(stateId);
-  return tournamentOf(listed.situationId, listed.changes);
-}
-
-describe('P06: the next-hand card and the counts (drafts P06-A to P06-H)', () => {
-  test('P06-A: "Next: hand 28" and "L5 · 200/400/400 · CO · 24,400 (61BB)"', () => {
-    const tournament = tournamentOf(SITUATION_ID.IN_PROGRESS);
-    assert.equal(nextHandTitleText(currentHandNumber(tournament)), 'Next: hand 28');
-    assert.equal(nextHandContextText(tournament), 'L5 · 200/400/400 · CO · 24,400 (61BB)');
-    assert.equal(countsText(countHands(tournament.records)), 'Recorded 9 · Not recorded 18 · To complete 2');
-    assert.equal(handsButtonText(2), 'Hands · 2');
+describe('the context line of the quick input page (M4-08-R8)', () => {
+  test('A10: the position, the players, and the chips; the Level is in the status bar', () => {
+    assert.equal(currentContextText(L5_CONTEXT, { chips: 24000, showsLevel: false }), 'CO - 9 players - 24,000 (60BB)');
   });
 
-  test('P06-B: the position to calibrate has the mark "?", and a pending hand gives the mark "Pending" (P2-Q40)', () => {
-    assert.equal(nextHandContextText(listedTournament('P06-B')), 'L5 · 200/400/400 · HJ ? · 24,400 (61BB) · Pending');
-    assert.equal(continuationTitleText(28), 'Hand 28 · Draft · saved automatically');
+  test('A11: a hand of a different Level shows its Level and its blinds', () => {
+    assert.equal(currentContextText(L5_CONTEXT, { chips: 24000, showsLevel: true }), 'L5 - 200/400/400 - CO - 9 players - 24,000 (60BB)');
   });
 
-  test('P06-C: during the break, the next hand has the context of L7', () => {
-    assert.equal(nextHandContextText(tournamentOf(SITUATION_ID.BREAK)), 'L7 · 400/800/800 · CO · 24,400 (31BB)');
+  test('P06-R: an unknown position has no players, and an unknown BB gives "—"', () => {
+    const context = { level: null, blinds: null, heroPosition: null, playerCount: 9 };
+    assert.equal(currentContextText(context, { chips: 20000, showsLevel: false }), 'Position unknown - 20,000 (—)');
   });
 
-  test('P06-D: before the start, the unknown context stays "unknown" (M4-08-R4)', () => {
-    const tournament = tournamentOf(SITUATION_ID.BEFORE_START);
-    assert.equal(nextHandTitleText(currentHandNumber(tournament)), 'Next: hand 1');
-    assert.equal(nextHandContextText(tournament), 'Level unknown · Position unknown · Chips unknown');
-    assert.equal(handsButtonText(0), 'Hands');
+  test('P06-S: a position to calibrate has the mark "?"', () => {
+    const context = { ...L5_CONTEXT, isPositionToCalibrate: true };
+    assert.equal(currentContextText(context, { chips: 24400, showsLevel: false }), 'CO ? - 9 players - 24,400 (61BB)');
   });
 
-  test('P06-G and P06-H: the BB number uses the new BB (M5-02-R5)', () => {
-    assert.equal(nextHandContextText(listedTournament('P06-G')), 'L6 · 300/600/600 · CO · 24,400 (41BB)');
-    assert.equal(nextHandContextText(listedTournament('P06-H')), 'L10 · 800/1,600/1,600 · CO · 24,400 (15BB)');
+  test('P06-X: a hand of the history has its time, its Level, and its position as the position keys show it', () => {
+    assert.equal(recordContextText(findRecord(sampleTournament(), 22).context), '16:05 - L5 - 200/400/400 - MP2 - 9 players');
+    assert.equal(recordContextText({ ...L5_CONTEXT, heroPosition: null }), '16:17 - L5 - 200/400/400 - Position unknown - 9 players');
+  });
+
+  test('P06-Y: a missed hand names the record before it, and its Level is not sure', () => {
+    const { context } = findRecord(sampleTournament(), 12);
+    assert.deepEqual(pastHandContextTexts(context, 12), { text: 'Past hand, after #12 -', unsureText: 'L3 - 100/200/200' });
+  });
+});
+
+describe('the last-hand strip (M4-04-R6, drafts P06-I to P06-Q)', () => {
+  test('a fold with no input shows its status and "not recorded"', () => {
+    const tournament = sampleTournament();
+    assert.deepEqual(textOf(lastHandTexts, tournament, 27), { title: '#27 Fold - not recorded', detail: '' });
+    assert.deepEqual(textOf(lastHandTexts, tournament, 25), { title: '#25 Lose -2BB - not recorded', detail: '' });
+  });
+
+  test('a settled hand shows its status and its text; a hand that waits shows its text and "Saved"', () => {
+    const tournament = sampleTournament();
+    const text = 'AKo r2bb BB c / K72 b1k BB f';
+    assert.deepEqual(textOf(lastHandTexts, tournament, 26), { title: '#26 Win +3BB', detail: text });
+    const saved = saveNewHand(tournament, { text, tags: [], context: L5_CONTEXT, isDraft: false });
+    assert.deepEqual(textOf(lastHandTexts, saved, 28), { title: `#28 ${text}`, detail: 'Saved' });
+  });
+
+  test('A9: after "+ Add cards", the fold shows "72o f" and no "not recorded"', () => {
+    const tournament = setFoldCards(sampleTournament(), 27, '72o');
+    assert.deepEqual(textOf(lastHandTexts, tournament, 27), { title: '#27 Fold', detail: '72o f' });
+    assert.equal(cardKeysTitleText(findRecord(tournament, 27)), '#27 cards: 72o');
+    assert.equal(cardKeysTitleText(findRecord(sampleTournament(), 27)), '#27 cards:');
+  });
+
+  test('a fold with an unknown position is pending (M5-05-R11)', () => {
+    const tournament = { ...sampleTournament(), heroPosition: null, table: { ...sampleTournament().table, isSet: false } };
+    assert.equal(textOf(lastHandTexts, recordFold(tournament, { time: '16:17' }), 28).title, '#28 Pending - not recorded');
+  });
+});
+
+describe('the tags and the texts that other pages use', () => {
+  test('the control "Tags" shows the number of the selected tags (P06-I, P06-J, P06-K)', () => {
+    assert.deepEqual([tagsButtonText(0), tagsButtonText(2), tagPanelTitleText(28)], ['Tags', 'Tags 2', 'Tags - hand 28']);
   });
 
   test('the positions UTG+1 to UTG+3 show as "MP" (P1-C17)', () => {
     const parts = contextParts({ level: 'L5', blinds: null, heroPosition: 'UTG+2' }, null);
     assert.deepEqual(parts, ['L5', 'Blinds unknown', 'MP', 'Chips unknown']);
   });
-});
 
-describe('P06: the last records and the result strip', () => {
-  test('the rows: a hand that is not recorded shows its status, a different hand shows its text', () => {
-    const tournament = tournamentOf(SITUATION_ID.IN_PROGRESS);
-    const rowOf = (recordId) => textOf(recentRecordText, tournament, recordId);
-    assert.deepEqual(rowOf(27), { head: '#27 · 16:15', main: 'Fold - not recorded', tag: '' });
-    assert.deepEqual(rowOf(25), { head: '#25 · 16:11', main: 'Lose -2BB - not recorded', tag: '' });
-    assert.deepEqual(rowOf(22), { head: '#22 · 16:05', main: 'QQ ai', tag: 'Draft' });
-  });
-
-  test('P06-E and P06-F: a fold with cards, and a hand "To parse"', () => {
-    assert.equal(textOf(recordDescription, listedTournament('P06-E'), 27), '72o f');
-    assert.equal(textOf(recentRecordText, listedTournament('P06-F'), 28).tag, 'To parse');
-  });
-
-  test('the result strip after a fold, after the cards, and after a save', () => {
-    const stripOf = (stateId, isNetworkOn) => {
-      const tournament = listedTournament(stateId);
-      const { lastResult } = tournament;
-      const record = findRecord(tournament, lastResult.recordId);
-      return resultBarText(lastResult, { record, settlement: settlementOf(tournament, record.id), isNetworkOn });
-    };
-    assert.equal(stripOf('P06-A', true), 'Hand 27: Fold - not recorded');
-    assert.equal(stripOf('P06-E', true), 'Hand 27: 72o f');
-    assert.equal(stripOf('P06-F', true), 'Hand 28 saved.');
-    assert.equal(stripOf('P06-F', false), 'Hand 28 saved. Parse waits for the network.');
-  });
-
-  test('P06-C: the cards of the break', () => {
-    const tournament = tournamentOf(SITUATION_ID.BREAK);
-    assert.equal(toCompleteTitleText(3), 'To complete: 3 hands');
-    assert.equal(toCompleteTitleText(1), 'To complete: 1 hand');
-    assert.equal(firstToCompleteText(draftQueue(tournament)[0]), 'First: #20 · A? r BB c / K72 · Key hand');
-    assert.deepEqual(lastSnapshotTexts(lastChipSnapshot(tournament), tournament.structure), {
-      title: 'Last snapshot: 24,000 (60BB)',
-      detail: '16:08 · L5',
-    });
-  });
-});
-
-describe('P07: the title and the context bar (drafts P07-A to P07-J)', () => {
-  test('a new hand: "Hand 28" and "16:17 · L5 · 200/400/400 · CO · 24,000 (60BB)"', () => {
-    const context = {
-      time: '16:17', level: 'L5', blinds: { smallBlind: 200, bigBlind: 400, ante: 400 }, heroPosition: 'CO',
-    };
-    assert.equal(inputTitleText(28, false), 'Hand 28');
-    assert.equal(handContextText(context, 24000), '16:17 · L5 · 200/400/400 · CO · 24,000 (60BB)');
-  });
-
-  test('P07-H: the BB is not known', () => {
-    const context = { time: '16:17', level: null, blinds: null, heroPosition: 'CO' };
-    assert.equal(handContextText(context, 24000), '16:17 · Level unknown · Blinds unknown · CO · 24,000 (—)');
-  });
-
-  test('P07-I and P07-J: a past hand', () => {
-    assert.equal(inputTitleText(28, true), 'Past hand');
-    assert.equal(pastHandContextText(27), 'Past hand · after hand 27');
-    const tournament = tournamentOf(SITUATION_ID.IN_PROGRESS);
-    assert.deepEqual(textOf(pickerRecordText, tournament, 12), { head: '#12 · 15:20 · L3', main: 'Fold - not recorded' });
+  test('the context line of P08', () => {
+    assert.equal(handContextText(L5_CONTEXT, 24000), '16:17 · L5 · 200/400/400 · CO · 24,000 (60BB)');
+    assert.equal(handContextText({ ...L5_CONTEXT, level: null, blinds: null }, 24000), '16:17 · Level unknown · Blinds unknown · CO · 24,000 (—)');
   });
 
   test('a clock status that is not running does not change the text of a saved context', () => {
-    const tournament = tournamentOf(SITUATION_ID.IN_PROGRESS, [{ path: 'tournament.clock.status', value: CLOCK_STATUS.NOT_SYNCED }]);
+    const tournament = sampleTournament([{ path: 'tournament.clock.status', value: CLOCK_STATUS.NOT_SYNCED }]);
     assert.equal(handContextText(findRecord(tournament, 26).context, startChipsOf(tournament, 26)), '16:13 · L5 · 200/400/400 · SB · 23,200 (58BB)');
+  });
+
+  test('a record is its text, or the status of a hand that is not recorded', () => {
+    const tournament = sampleTournament();
+    assert.equal(textOf(recordDescription, tournament, 24), '72o f');
+    assert.deepEqual(textOf(pickerRecordText, tournament, 12), { head: '#12 · 15:20 · L3', main: 'Fold - not recorded' });
   });
 });

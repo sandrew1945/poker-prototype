@@ -92,6 +92,9 @@ export const EARLIER_SAMPLE_HANDS = {
   twoReadings21: { recordId: 21, text: 'AQs r1k BB raise 3k f', isDraft: false, tags: [] },
 };
 
+/** The text of hand 28 of the drafts P06-Q and SB-10: an all-in that Hero lost (M5-05-A11). */
+export const LOST_ALL_IN_TEXT = 'QQ ai BB c lose';
+
 /** The references of the sample records of Part 3 that have their own values. */
 export const LATE_SAMPLE_REFS = {
   59: SAMPLE_REF.ENDED_HAND_59,

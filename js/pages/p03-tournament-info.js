@@ -5,8 +5,8 @@
  * "#/P03/new" is the new tournament (P03-A, T01).
  *
  * Entries: "+ New tournament" on P02 (P03-A), the card "In progress" and a row
- * of "Ended" on P02, and "End tournament" of the question "You are out of
- * chips" (P03-F). "Start tournament" opens P06. "Tournament review" and
+ * of "Ended" on P02, the back control of P06, and "End tournament" of the question "You are out of
+ * chips" (P03-F). "Start tournament" and "Continue" open P06. "Stage review" opens P12. "Tournament review" and
  * "Result card" open the routes of P18 and P19. The page has no "Export": the
  * export is not in the product (card POKER-47).
  *
@@ -15,10 +15,12 @@
  * Each tap on a control is a user action. A key press in a box counts in its typed field.
  */
 import { goBack, navigateTo, registerKeyPress, registerTap } from '../app-state.js';
+import { createRoute } from '../navigation.js';
 import { PAGE_ID } from '../page-map.js';
 import { INFO_TEXT, numberInputText } from '../part1-labels.js';
 import { resultCardRoute, tournamentReviewRoute } from '../post-tournament-route.js';
 import { tournamentInfoViewOf } from '../part1-views.js';
+import { continueHand } from '../quick-input-state.js';
 import {
   closeDeleteDialog, closeEdit, closePanel, confirmDelete, deleteBuyInOfPanel, endWithoutPrize, endWithPrize,
   isNewTournamentRoute, leaveNewTournament, openAddBuyIn, openAgain, openBuyIn, openDeleteDialog, openEdit,
@@ -35,8 +37,9 @@ const SECTION_ID = 'screen-tournament-info';
 const SECTION_CLASS = 'screen part1-page';
 const INPUT_IDS = Object.freeze(Object.values(INFO_INPUT_ID));
 
-/** The routes of the entries of an ended tournament. */
+/** The routes of the entries: P12 of a tournament in progress, and P18 and P19 of an ended tournament. */
 const ENTRY_ROUTES = Object.freeze({
+  'stage-review': () => createRoute(PAGE_ID.STAGE_REVIEW),
   // P18 and P19 show the data of this tournament (M6-04-R1, M6-05-R1).
   review: (tournament) => (tournament ? tournamentReviewRoute(tournament.id) : null),
   'result-card': (tournament) => (tournament ? resultCardRoute(tournament.id) : null),
@@ -44,6 +47,7 @@ const ENTRY_ROUTES = Object.freeze({
 
 /** The controls of P03. Each gets the state after the tap, the time of the tap, and the section. */
 const CONTROLS = Object.freeze({
+  continue: continueHand,
   start: (state, nowMs, section) => startTournament(state, readInfoForm(section), nowMs),
   'currency-list': (state, nowMs, section) => toggleCurrencyList(state, readInfoForm(section)),
   edit: (state) => {

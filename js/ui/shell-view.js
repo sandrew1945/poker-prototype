@@ -1,9 +1,10 @@
 /**
  * Shows the parts of the page shell that are not one page: the status bar and
- * the bars below it, the tab bar, the test banner, and the strip of the
+ * the strip below it, the tab bar, the test banner, and the strip of the
  * prototype tools in the free mode.
  */
 import { TAB_ENTRIES } from '../page-map.js';
+import { NOTICE_LAYOUT } from '../status-bar.js';
 import { buildButton, buildElement, getElement, setText, setVisible } from './dom.js';
 
 /**
@@ -12,7 +13,7 @@ import { buildButton, buildElement, getElement, setText, setVisible } from './do
  */
 export function renderStatusBar(model) {
   setVisible(getElement('status-bar'), model !== null);
-  renderNotices(model ? model.notices : []);
+  renderNotice(model ? model.notice : null);
   if (!model) {
     return;
   }
@@ -25,35 +26,49 @@ export function renderStatusBar(model) {
   setText(getElement('status-position-label'), model.positionLabel);
   setText(getElement('status-chips'), model.chips);
   setText(getElement('status-depth'), model.depth);
+  getElement('status-depth').classList.toggle('is-pending', model.isPending);
   getElement('status-zone-position').classList.toggle('is-highlighted', model.isPositionHighlighted);
 }
 
 /**
- * Shows the bars below the status bar. The bars stay the same elements while their content does not
- * change, so a tap on a control of a bar is not lost when the countdown changes.
+ * Shows the strip below the status bar. The strip stays the same element while only its text changes, for example the
+ * countdown of a break, so a tap on a control of the strip is not lost.
  */
-function renderNotices(notices) {
+function renderNotice(notice) {
   const container = getElement('status-notices');
-  setVisible(container, notices.length > 0);
-  const key = JSON.stringify(notices);
-  if (container.dataset.noticesKey === key) {
-    return;
+  setVisible(container, notice !== null);
+  const { text = '', ...otherParts } = notice ?? {};
+  const key = JSON.stringify(otherParts);
+  if (container.dataset.noticeKey !== key) {
+    container.dataset.noticeKey = key;
+    container.replaceChildren(...(notice ? [buildNotice(notice)] : []));
   }
-  container.dataset.noticesKey = key;
-  container.replaceChildren(...notices.map(buildNotice));
+  const textElement = container.querySelector('.status-notice-text');
+  if (textElement && textElement.textContent !== text) {
+    setText(textElement, text);
+  }
 }
 
-function buildNotice(notice) {
-  const actions = notice.actions.map((action) =>
+const NOTICE_ACTIONS_CLASS = Object.freeze({
+  [NOTICE_LAYOUT.LINE]: 'status-notice-actions',
+  [NOTICE_LAYOUT.ROW]: 'status-notice-row',
+  [NOTICE_LAYOUT.OPTIONS]: 'status-notice-options',
+});
+
+function buildNotice({ id, text, lines, layout, actions, isFailure }) {
+  const buttons = actions.map((action) =>
     buildButton(action.label, {
-      className: action.isMain ? 'button button-accent button-small' : 'button button-small',
+      className: action.isLink ? 'button button-small is-link' : 'button button-small',
       data: { noticeAction: action.action, noticeValue: action.value ?? '' },
     }),
   );
-  const isOptionList = notice.actions.length > 3;
-  return buildElement('div', { className: 'status-notice', data: { notice: notice.id } }, [
-    buildElement('span', { className: 'status-notice-text', text: notice.text }),
-    buildElement('div', { className: isOptionList ? 'status-notice-options' : 'status-notice-actions' }, actions),
+  return buildElement('div', { className: 'status-notice', data: { notice: id }, attributes: { role: 'status' } }, [
+    isFailure ? buildElement('span', { className: 'page-notice-mark', text: '!', attributes: { 'aria-hidden': 'true' } }) : null,
+    buildElement('div', { className: 'status-notice-body' }, [
+      buildElement('div', { className: 'status-notice-text', text }),
+      ...lines.map((line) => buildElement('div', { className: 'status-notice-line', text: line })),
+    ]),
+    buttons.length > 0 ? buildElement('div', { className: NOTICE_ACTIONS_CLASS[layout] }, buttons) : null,
   ]);
 }
 

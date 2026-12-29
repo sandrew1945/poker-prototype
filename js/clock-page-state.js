@@ -1,7 +1,7 @@
 /**
  * The transitions of the segment "Clock sync" of the page P04 ("Poker PRD
  * Part 1", M2-01 to M2-03, M2-08-R11 to R13, M2-09; drafts P04-clock-sync-v2-1
- * to -3), and the undo bar of the status bar (SB-7).
+ * to -3), and the undo strip below the status bar (SB-11).
  *
  * - The shutter key starts the simulated scan (P04-F). The condition "Clock
  *   scan" gives its result. "Enter manually" is available at each step (M2-01-R6).
@@ -249,7 +249,7 @@ export function tapNextLevel(state, nowMs) {
 }
 
 /**
- * "Undo" of the undo bar below the status bar (M2-08-R12; SB-7).
+ * "Undo" of the strip below the status bar (M2-08-R12; SB-11).
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state

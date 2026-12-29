@@ -4,7 +4,7 @@
  *
  * The page has a summary of the hand (P11-A), one part for the state of the
  * request (P11-A, P11-D to P11-G), or the result (P11-B, P11-H, P11-I), and
- * the two keys "Back to main screen" and "Back to hand" in the lower half of
+ * the two keys "Back to quick input" and "Back to hand" in the lower half of
  * the page (M6-01-R17). A result has no fixed statement (P3-C2): it has
  * "Conditions" and "Limits", the time, and the one-tap rating.
  *
@@ -48,7 +48,7 @@ export function buildHandReviewModel({ record, tournament, entry, canOpenMainScr
     status,
     usedData: status && status.kind === REVIEW_STATUS_KIND.PROGRESS ? buildUsedData() : null,
     result,
-    backToMain: { text: AI_RESULT_TEXT.BACK_TO_MAIN_SCREEN, isAccent: !hasOtherMainAction, isEnabled: canOpenMainScreen },
+    backToMain: { text: AI_RESULT_TEXT.BACK_TO_QUICK_INPUT, isAccent: !hasOtherMainAction, isEnabled: canOpenMainScreen },
     backToHand: { text: HAND_REVIEW_TEXT.BACK_TO_HAND },
   };
 }

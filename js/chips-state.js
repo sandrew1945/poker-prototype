@@ -11,11 +11,15 @@
  */
 import { formatChips } from './amount.js';
 import { APP_EVENT, createAppEvent } from './app-events.js';
-import { CHIPS_FIELD_ID, goBack, isStorageFull, registerKeyPress, reportEvent } from './app-state.js';
+import { CHIPS_FIELD_ID, goBack, isStorageFull, navigateTo, registerKeyPress, reportEvent } from './app-state.js';
 import { addSnapshot, applyChipsKey, changeSnapshot, readChipsText, reBuyAmount, removeSnapshot } from './chips.js';
-import { chipsInputOf, leaveChipsInput } from './chips-view.js';
+import { CHIP_NOTICE_REASON, chipsInputOf, leaveChipsInput } from './chips-view.js';
 import { clockTimeText } from './labels.js';
+import { createRoute } from './navigation.js';
+import { PAGE_ID } from './page-map.js';
+import { closeZeroBalance } from './quick-input-state.js';
 import { openEndOfTournament } from './tournament-info-state.js';
+import { addBuyIn } from './tournaments.js';
 
 // ---- Input of a snapshot (P10-A, P10-E, P10-H, SF-2) -----------------------
 
@@ -180,8 +184,34 @@ export function reBuy(state, nowMs) {
       ? { ...state, chipNotice: { ...state.chipNotice, isAmountOpen: true, hasAmountError: false } }
       : closeOutOfChips(state);
   }
-  const buyIns = [...tournament.buyIns, { time: clockTimeText(nowMs), amount: buyIn.amount }];
-  return closeOutOfChips(withTournament(state, { ...tournament, buyIns }));
+  return closeOutOfChips(withBuyIn(state, buyIn.amount, nowMs));
+}
+
+/**
+ * "Re-buy" on the strip "Chips 0" of P06 (P06-C24, M1-01-R11): adds a Buy-in with the amount of the last Buy-in, and
+ * opens P10 for the new chips. If the tournament has no Buy-in, the box of the amount shows first (P03-I). The input of
+ * the current hand stays.
+ * @param {object} state - the state
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+export function reBuyFromStrip(state, nowMs) {
+  const answered = closeZeroBalance(state);
+  const buyIn = reBuyAmount(state.data.tournament);
+  if (!buyIn) {
+    const chipNotice = { isDialogOpen: true, reason: CHIP_NOTICE_REASON.BALANCE, isAmountOpen: true, hasAmountError: false };
+    return { ...answered, chipNotice };
+  }
+  return openChipsAfterReBuy(withBuyIn(answered, buyIn.amount, nowMs));
+}
+
+/**
+ * Opens P10 after a Re-buy of the strip "Chips 0": the App does not know the new chips (M5-01-R16).
+ * @param {object} state - the state after an answer of the box of the amount
+ * @returns {object} the new state; the same state while the box shows, for example after a wrong amount
+ */
+export function openChipsAfterReBuy(state) {
+  return state.chipNotice && state.chipNotice.isDialogOpen ? state : navigateTo(state, createRoute(PAGE_ID.CHIPS));
 }
 
 /**
@@ -192,6 +222,11 @@ export function reBuy(state, nowMs) {
  */
 export function endTournamentFromQuestion(state) {
   return openEndOfTournament(state);
+}
+
+function withBuyIn(state, amount, nowMs) {
+  const { tournament } = state.data;
+  return withTournament(state, addBuyIn(tournament, { amount, time: clockTimeText(nowMs) }));
 }
 
 function snapshotAt(state, index) {

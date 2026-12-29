@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import {
-  currentPageRoute, goBack, isRouteAvailable, isValidAppState, leaveDraft, navigateTo, openLastRecord,
-  openListedState, pressDraftKey, readCondition, saveDraft, setCondition, startFreeSession, tickAppState,
+  currentPageRoute, goBack, isRouteAvailable, isValidAppState, navigateTo, openListedState, readCondition, setCondition,
+  startFreeSession, tickAppState,
 } from '../js/app-state.js';
+import { leaveQuickInput, pressInputKey, saveOtherHand } from '../js/quick-input-state.js';
 import { CONDITION_ID, NETWORK } from '../js/conditions.js';
 import { DETAIL_TEXT, netText } from '../js/hand-detail-labels.js';
 import { buildHandDetailModel, cardPanelTitle, DETAIL_CONTENT } from '../js/hand-detail-model.js';
@@ -184,24 +185,24 @@ describe('P08: the 17 states of the drafts in the tool "State list"', () => {
   });
 
   test('no network: "AI review" of a parsed hand stays available, and "Share" is gray (Part 3, M6-01-R12, M6-01-A7)', () => {
-    const offline = setCondition(openLastRecordDetail(19), CONDITION_ID.NETWORK, NETWORK.OFF);
+    const offline = setCondition(openDetail(19), CONDITION_ID.NETWORK, NETWORK.OFF);
     const model = modelOf(offline, 19);
     assert.equal(model.content, DETAIL_CONTENT.RECORD);
     assert.deepEqual([model.buttons.aiReview.isEnabled, model.buttons.share.isEnabled], [true, false]);
-    const oneTap = modelOf(setCondition(openLastRecordDetail(27), CONDITION_ID.NETWORK, NETWORK.OFF), 27);
+    const oneTap = modelOf(setCondition(openDetail(27), CONDITION_ID.NETWORK, NETWORK.OFF), 27);
     assert.equal(oneTap.buttons.aiReview.isEnabled, true);
   });
 
   test('no network: a hand with the mark "To parse" keeps "AI review" gray (P08-G); with a network it is available', () => {
     const offline = modelOf(openState('P08-G'), 20);
     assert.deepEqual([offline.content, offline.buttons.aiReview.isEnabled], [DETAIL_CONTENT.WAITING, false]);
-    assert.equal(modelOf(openLastRecordDetail(20), 20).buttons.aiReview.isEnabled, true);
+    assert.equal(modelOf(openDetail(20), 20).buttons.aiReview.isEnabled, true);
   });
 
   test('a text with no standard record shows the line of the prototype when the phone has a network', () => {
-    const state = openLastRecordDetail(27);
-    const typed = ['K', 'K'].reduce((current, keyId) => pressDraftKey(current, keyId, null, NOW), openMissingItem(state, 27, 'opponents'));
-    const model = modelOf(tickAppState(saveDraft(typed, NOW), NOW));
+    const state = openDetail(27);
+    const typed = ['K', 'K'].reduce((current, keyId) => pressInputKey(current, keyId, null, NOW), openMissingItem(state, 27, 'opponents'));
+    const model = modelOf(tickAppState(saveOtherHand(typed, NOW), NOW));
     assert.deepEqual(model.marks, ['To parse']);
     assert.deepEqual([model.parseBox.title, model.parseBox.text], [null, 'The prototype has no parse for this text.']);
   });
@@ -303,8 +304,8 @@ describe('P08: the 17 states of the drafts in the tool "State list"', () => {
   });
 });
 
-/** Opens P08 from the last records of P06, or with the route for an older record. */
-function openLastRecordDetail(recordId) {
+/** Opens P08 of a hand of the situation "In progress". */
+function openDetail(recordId) {
   const state = startFreeSession('in-progress');
   return navigateTo(state, createRoute('P08', recordId));
 }
@@ -326,9 +327,8 @@ describe('P08: a usual fold, with a text that has no "f" (M4-04-R2, R17; review 
 });
 
 describe('P08: the controls (each saves at once)', () => {
-  test('a record of the last records that is not a Draft opens P08 (M4-04-R12)', () => {
-    const state = openLastRecord(startFreeSession('in-progress'), 27, NOW);
-    assert.deepEqual(currentPageRoute(state), createRoute('P08', 27));
+  test('a hand that is not recorded shows its fold and "Complete" (M4-10-R14)', () => {
+    const state = openDetail(27);
     const model = modelOf(state);
     assert.equal(model.content, DETAIL_CONTENT.NOT_RECORDED);
     assert.equal(model.resultRow.text, 'Fold - not recorded');
@@ -455,16 +455,16 @@ describe('P08: the controls (each saves at once)', () => {
     assert.equal(state.handDetail.openItem, null);
   });
 
-  test('"+ Opponents still in the hand" and "Complete" open P07 with the text; "Save" goes back to P08 (M4-10-R6, A5)', () => {
+  test('"+ Opponents still in the hand" and "Complete" open P06 with the text; "Save" goes back to P08 (M4-10-R6, A5)', () => {
     const opened = openMissingItem(openState('P08-B'), 26, 'opponents');
-    assert.equal(currentPageRoute(opened).page, 'P07');
-    assert.equal(opened.draft.text, 'AKo r2.5bb BB c');
-    assert.equal(opened.draft.caret, 'AKo r2.5bb BB c'.length);
+    assert.deepEqual(currentPageRoute(opened), createRoute('P06', 26));
+    assert.equal(opened.otherInput.text, 'AKo r2.5bb BB c');
+    assert.equal(opened.otherInput.caret, 'AKo r2.5bb BB c'.length);
     const typed = ['/', 'K', '7', '2', 'x', 'BB', 'b', '1', '2', '0', '0', 'f'].reduce(
-      (current, keyId) => pressDraftKey(current, keyId, null, NOW),
+      (current, keyId) => pressInputKey(current, keyId, null, NOW),
       opened,
     );
-    const saved = saveDraft(typed, NOW);
+    const saved = saveOtherHand(typed, NOW);
     assert.deepEqual(currentPageRoute(saved), createRoute('P08', 26));
     const record = recordOf(saved, 26);
     assert.equal(record.text, 'AKo r2.5bb BB c / K72 x BB b1200 f');
@@ -476,23 +476,21 @@ describe('P08: the controls (each saves at once)', () => {
     assert.equal(saved.data.tournament.heroPosition, 'CO', 'the Button does not move (M4-10-R7)');
   });
 
-  test('"Complete" of a hand that is not recorded: P07 opens empty; the saved text makes the fold a hand (M4-10-R14)', () => {
-    const detail = openLastRecord(startFreeSession('in-progress'), 27, NOW);
-    const opened = openMissingItem(detail, 27, 'opponents');
-    assert.equal(opened.draft.text, '');
-    const typed = ['7', '2', 'o', 'f'].reduce((current, keyId) => pressDraftKey(current, keyId, null, NOW), opened);
-    const saved = saveDraft(typed, NOW);
+  test('"Complete" of a hand that is not recorded: P06 opens empty; the saved text makes the fold a hand (M4-10-R14)', () => {
+    const opened = openMissingItem(openDetail(27), 27, 'opponents');
+    assert.equal(opened.otherInput.text, '');
+    const typed = ['7', '2', 'o', 'f'].reduce((current, keyId) => pressInputKey(current, keyId, null, NOW), opened);
+    const saved = saveOtherHand(typed, NOW);
     const record = recordOf(saved, 27);
     assert.deepEqual([record.kind, record.text, record.context.time], [RECORD_KIND.HAND, '72o f', '16:15']);
     assert.deepEqual(countHands(saved.data.tournament.records), { all: 27, recorded: 10, notRecorded: 17, complete: 8, toComplete: 2 });
     assert.equal(modelOf(saved, 27).resultRow.text, 'Hero folds before the flop');
-    const inBigBlind = openLastRecord(startFreeSession('in-progress'), 25, NOW);
-    const left = leaveDraft(pressDraftKey(openMissingItem(inBigBlind, 25, 'opponents'), 'A', null, NOW), NOW);
+    const left = leaveQuickInput(pressInputKey(openMissingItem(openDetail(25), 25, 'opponents'), 'A', null, NOW), NOW);
     assert.deepEqual([recordOf(left, 25).kind, recordOf(left, 25).isDraft], [RECORD_KIND.HAND, true]);
     assert.deepEqual(countHands(left.data.tournament.records), { all: 27, recorded: 10, notRecorded: 17, complete: 7, toComplete: 3 });
   });
 
-  test('after the end of the tournament, P07 does not open', () => {
+  test('after the end of the tournament, P06 does not open', () => {
     const ended = navigateTo(startFreeSession('ended'), createRoute('P08', 81));
     assert.equal(openMissingItem(ended, 81, 'opponents'), ended);
   });

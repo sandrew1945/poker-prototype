@@ -69,7 +69,7 @@ function reviewChange(recordId, entry) {
  */
 const HAND_28 = SAMPLE_DATA.part3.handOverQuestion;
 export const HAND_28_QUESTION_CHANGES = deepFreeze([
-  tournamentChange({ ...tournamentWithHand28({ text: HAND_28.text, isDraft: HAND_28.isDraft }), continuationRecordId: null }),
+  tournamentChange(tournamentWithHand28({ text: HAND_28.text, isDraft: HAND_28.isDraft })),
 ]);
 
 const RECORD_19 = findRecord(sampleTournament(), HAND_19);

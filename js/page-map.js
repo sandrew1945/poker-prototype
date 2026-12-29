@@ -11,6 +11,10 @@
  * - links: the page relations of section 8. A page that no card made yet shows
  *   them as prototype links, so the Human can follow the page map.
  *
+ * P07 (Hand input) is not a page: the quick input page P06 has its input (card
+ * POKER-66, answer O2 of POKER-54). Thus the route "#/P07" is not a route of the
+ * prototype.
+ *
  * P16 (Data export) is not in the product (card POKER-47, decision O2): the
  * map has no row P16 and no link to it. Thus the route "#/P16/..." is not a
  * route of the prototype. The files of P16 stay in the repository (O4), but no
@@ -48,7 +52,6 @@ export const PAGE_ID = Object.freeze({
   CLOCK: 'P04',
   TABLE: 'P05',
   LIVE_MAIN: 'P06',
-  HAND_INPUT: 'P07',
   HAND_DETAIL: 'P08',
   HAND_LIST: 'P09',
   CHIPS: 'P10',
@@ -86,15 +89,15 @@ export const APP_PAGES = deepFreeze([
     parentId: 'P02',
     hasStatusBar: true,
     links: [
-      link('P06', 'On-site main screen', { when: LINK_RULE.TOURNAMENT_IN_PROGRESS }),
+      link('P06', 'Continue', { when: LINK_RULE.TOURNAMENT_IN_PROGRESS }),
+      link('P12', 'Stage review', { when: LINK_RULE.TOURNAMENT_IN_PROGRESS }),
       link('P18', 'Tournament review', { when: LINK_RULE.TOURNAMENT_ENDED }),
       link('P19', 'Result card', { when: LINK_RULE.TOURNAMENT_ENDED }),
     ],
   }),
   page('P04', 'Clock and structure', { parentId: 'P06', hasStatusBar: true }),
   page('P05', 'Table and position', { parentId: 'P06', hasStatusBar: true }),
-  page('P06', 'On-site main screen', { parentId: 'P02', hasStatusBar: true }),
-  page('P07', 'Hand input', { parentId: 'P06', hasStatusBar: true }),
+  page('P06', 'Quick input', { parentId: 'P03', hasStatusBar: true }),
   page('P08', 'Hand detail', {
     parentId: 'P09',
     hasStatusBar: true,
@@ -107,7 +110,7 @@ export const APP_PAGES = deepFreeze([
   }),
   page('P10', 'Chips', { parentId: 'P06', hasStatusBar: true }),
   page('P11', 'AI hand review', { parentId: 'P08', hasStatusBar: true }),
-  page('P12', 'Stage review', { parentId: 'P06', hasStatusBar: true }),
+  page('P12', 'Stage review', { parentId: 'P03', hasStatusBar: true }),
   page('P13', 'Friends', { tabBar: TAB_BAR_RULE.ALWAYS, links: [link('P14', 'Chat')] }),
   page('P14', 'Chat', {
     parentId: 'P13',
@@ -149,7 +152,7 @@ export const TAB_ENTRIES = deepFreeze([
 /**
  * Tells if an ID is the ID of an App page.
  * @param {string} pageId - the ID
- * @returns {boolean} true for P01 to P15 and P17 to P19
+ * @returns {boolean} true for P01 to P06, P08 to P15, and P17 to P19
  */
 export function isAppPageId(pageId) {
   return APP_PAGES.some((candidate) => candidate.id === pageId);

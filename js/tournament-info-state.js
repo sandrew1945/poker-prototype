@@ -13,7 +13,7 @@
  * P1-Q32, and the drafts P03-tournament-info-v2-1 to -3.
  */
 import { APP_EVENT, createAppEvent } from './app-events.js';
-import { currentPageRoute, goBack, navigateTo, reportEvent } from './app-state.js';
+import { currentPageRoute, goBack, navigateTo, openLiveMain, reportEvent } from './app-state.js';
 import { clockTimeText } from './labels.js';
 import { createRoute, popRoute } from './navigation.js';
 import { PAGE_ID } from './page-map.js';
@@ -21,6 +21,7 @@ import { moneyText } from './part1-labels.js';
 import {
   DEFAULT_RESULT, FORM_FIELD, MAX_TEXT_LENGTH, PANEL_KIND, tournamentInfoViewOf,
 } from './part1-views.js';
+import { withInputAsDraft } from './quick-input.js';
 import { activeTournament } from './situations.js';
 import {
   addBuyIn, changeBuyIn, changeDetails, changePrize, createTournament, CURRENCIES, dateOfTime, deleteTournament,
@@ -28,7 +29,6 @@ import {
   removeBuyIn, reopenTournament, replaceTournament, TOURNAMENT_RESULTS,
 } from './tournaments.js';
 
-const LIVE_MAIN_ROUTE = createRoute(PAGE_ID.LIVE_MAIN);
 const TOURNAMENT_LIST_ROUTE = createRoute(PAGE_ID.TOURNAMENTS);
 const NEW_TOURNAMENT_ROUTE = createRoute(PAGE_ID.TOURNAMENT_INFO, NEW_TOURNAMENT_PARAM);
 
@@ -59,7 +59,7 @@ export function isNewTournamentRoute(state) {
 
 /**
  * "Start tournament" (T01, step 3): the App saves the tournament, sets it in
- * progress, and shows P06 (M1-01-R3). The back control of P06 opens P02. With
+ * progress, and shows P06 (M1-01-R3). The back control of P06 opens P03. With
  * a typed value that is not valid, the page shows the message, and the App
  * makes no tournament (M1-02-A5).
  * @param {object} state - the state
@@ -78,7 +78,7 @@ export function startTournament(state, form, nowMs) {
   }
   const tournament = createTournament({ ...values, id: `t${Math.trunc(nowMs)}`, startTime: clockTimeText(nowMs) });
   const withData = { ...state, data: makeCurrent(state.data, tournament) };
-  const shown = navigateTo({ ...withData, trail: popRoute(withData.trail) }, LIVE_MAIN_ROUTE);
+  const shown = openLiveMain({ ...withData, trail: popRoute(withData.trail) });
   const event = createAppEvent(APP_EVENT.TOURNAMENT_STARTED, {
     tournamentId: tournament.id,
     buyIn: values.buyIn,
@@ -250,7 +250,8 @@ export function openEndPanel(state) {
 
 /**
  * Opens P03 of the tournament in progress with the panel of the end. The
- * question "You are out of chips" uses it ("End tournament", M1-01-R12).
+ * question "You are out of chips" and the strip "Chips 0" use it ("End tournament", M1-01-R12).
+ * P03 is not a tool page: a text of the current hand becomes the current Draft (Part 2, M4-09-R8).
  * @param {object} state - the state
  * @returns {object} the new state; the same state if no tournament is in progress
  */
@@ -259,7 +260,8 @@ export function openEndOfTournament(state) {
   if (!tournament) {
     return state;
   }
-  return openEndPanel(navigateTo(state, createRoute(PAGE_ID.TOURNAMENT_INFO, tournament.id)));
+  const left = withTournament(state, withInputAsDraft(tournament));
+  return openEndPanel(navigateTo(left, createRoute(PAGE_ID.TOURNAMENT_INFO, tournament.id)));
 }
 
 /**
@@ -402,7 +404,7 @@ export function confirmDelete(state) {
     ...state,
     data: deleteTournament(state.data, tournament.id),
     tournamentInfoView: null,
-    draft: null,
+    otherInput: null,
     trail: [TOURNAMENT_LIST_ROUTE],
   };
 }

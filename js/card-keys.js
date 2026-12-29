@@ -1,6 +1,6 @@
 /**
- * The card keys of the page P06 (P06-C19): the quick way to add the hole cards
- * of a fold with no input after "+ Add cards".
+ * The card keys of the quick input page (P06-C19): the quick way to add the hole
+ * cards of the last hand after "+ Add cards".
  *
  * Source: "Poker PRD Part 2", M4-04-R13 and M4-04-A9. The keys are the 13
  * ranks, "s", "o", and the delete key. The player presses two ranks, then "s"
@@ -15,7 +15,7 @@ const RANKS = Object.freeze(['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6', '5', '
 const CLASS_KEYS = Object.freeze([CARD_KEY_ID.SUITED, CARD_KEY_ID.OFFSUIT]);
 const HOLE_CARD_COUNT = 2;
 
-/** The keys in the order of the draft P06-E: two rows of eight keys. */
+/** The keys in the order of the draft P06-O: two rows of eight keys. */
 export const CARD_KEYS = Object.freeze([
   ...RANKS.map((rank) => Object.freeze({ id: rank, label: rank, hint: '' })),
   Object.freeze({ id: CARD_KEY_ID.SUITED, label: 's', hint: 'suited' }),
@@ -70,6 +70,15 @@ export function isCompleteHoleCards(holeCards) {
   }
   const isPair = ranks[0] === ranks[1];
   return isPair || CLASS_KEYS.includes(holeCards.slice(HOLE_CARD_COUNT));
+}
+
+/**
+ * Tells if the hole cards have their two ranks, also with no class, for example "AK".
+ * @param {string} holeCards - the hole cards
+ * @returns {boolean} true for two ranks
+ */
+export function hasTwoRanks(holeCards) {
+  return ranksOf(holeCards).length === HOLE_CARD_COUNT;
 }
 
 function ranksOf(holeCards) {

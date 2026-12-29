@@ -184,7 +184,15 @@ button {
   word-break: break-all;
 }
 
-/* Status bar (Part 1, section 7.3, states SB-1 to SB-8) */
+/* On a short phone, a long instruction scrolls, so the box and the action keys of P06 stay visible. */
+@media (max-height: 700px) {
+  .test-banner-hand {
+    max-height: 34px;
+    overflow-y: auto;
+  }
+}
+
+/* Status bar (Part 1, section 7.3, states SB-1 to SB-11) */
 
 .status-bar {
   display: grid;
@@ -247,44 +255,61 @@ button {
   background: var(--color-accent-light);
 }
 
-/* The bars below the status bar: SB-2 set-up, SB-5 calibration, SB-6 break, SB-7 undo */
+/* The strip below the status bar: one at a time (Part 1, section 7.1; Part 2, M4-01-R12) */
 
 .status-notices {
-  display: flex;
-  flex-direction: column;
+  flex: none;
 }
 
 .status-notice {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
-  padding: 6px var(--side-space);
+  gap: 5px 8px;
+  padding: 5px var(--side-space);
   border-bottom: 1px solid var(--color-accent);
   background: var(--color-accent-light);
 }
 
+.status-notice-body {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .status-notice-text {
-  flex: 1 1 auto;
   font-size: 13px;
   font-weight: bold;
 }
 
-.status-notice-actions {
+.status-notice-line {
+  font-size: 12px;
+}
+
+.status-notice .button-small {
+  min-height: 34px;
+}
+
+/* The controls of a strip in a row below its text take its full width (P06-R, P06-Q). */
+.status-notice-row {
   display: flex;
-  flex-wrap: wrap;
+  flex: 1 0 100%;
   gap: 6px;
+}
+
+.status-notice-row .button {
+  flex: 1 1 auto;
 }
 
 .status-notice-options {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(34px, 1fr));
+  flex: 1 0 100%;
+  grid-template-columns: repeat(auto-fit, minmax(30px, 1fr));
   gap: 4px;
-  width: 100%;
 }
 
 .status-notice-options .button {
-  padding: 0 2px;
+  padding: 0;
+  border-radius: 17px;
   font-size: 11px;
 }
 
@@ -292,6 +317,11 @@ button {
   font-size: 10px;
   color: var(--color-muted);
   white-space: nowrap;
+}
+
+.status-sub.is-pending {
+  color: var(--color-accent);
+  font-weight: bold;
 }
 
 /* Title bar */
@@ -321,12 +351,6 @@ button {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-/* P06 and P07: the drafts of Part 2 (section 4.4) use gray tones and the accent color for the main action. */
-
-.screen-input .title-bar {
-  grid-template-columns: 104px 1fr 104px;
 }
 
 .title-side {
@@ -363,99 +387,6 @@ button {
   white-space: nowrap;
 }
 
-/* P06: the upper half shows information; the lower half has the controls. */
-
-.live-offline {
-  margin: 0;
-  padding: 6px var(--side-space);
-  border-bottom: 1px solid var(--color-line);
-  background: var(--color-panel);
-  font-size: 13px;
-}
-
-.live-upper {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 8px var(--side-space) 4px;
-}
-
-.continuation-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius);
-  background: var(--color-accent-light);
-}
-
-.continuation-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.continuation-title {
-  font-size: 12px;
-  font-weight: bold;
-}
-
-.continuation-raw {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.break-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.break-card {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-}
-
-.break-card-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.break-card-title {
-  font-weight: bold;
-}
-
-.break-card-detail {
-  font-size: 12px;
-  color: var(--color-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.next-hand-card {
-  padding: 8px 12px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius);
-  background: var(--color-panel);
-}
-
-.next-hand-title {
-  font-weight: bold;
-}
-
-.next-hand-context {
-  font-size: 12px;
-  color: var(--color-muted);
-}
-
 .section-label {
   margin-top: 8px;
   font-size: 12px;
@@ -463,93 +394,80 @@ button {
   color: var(--color-muted);
 }
 
-.session-counts {
-  margin-top: 8px;
+/*
+ * P06 Quick input (drafts P06-quick-input-v2-1 to -6 of Part 2): gray tones, and the accent color for the main action.
+ * The box takes the free height. Thus the keyboard and the two action keys are always visible, with no scroll.
+ */
+
+.screen-live {
+  --key-height: clamp(33px, 5.2vh, 46px);
+  --strip-key-height: clamp(26px, 3.7vh, 32px);
+  --action-key-height: clamp(42px, 6.4vh, 56px);
+  position: relative;
 }
 
-.no-records {
-  margin: 12px 0 0;
-  color: var(--color-muted);
-}
-
-.recent-records {
-  margin: 2px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.recent-record {
+.last-hand {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 40px;
-  padding: 4px 0;
-  border: 0;
+  flex: none;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px var(--side-space);
   border-bottom: 1px solid var(--color-line);
-  background: transparent;
-  text-align: left;
-}
-
-.recent-record:active {
   background: var(--color-panel);
 }
 
-.recent-record-head {
-  flex-shrink: 0;
-  width: 92px;
-  font-size: 12px;
-  color: var(--color-muted);
-}
-
-.recent-record-main {
-  flex: 1;
-  min-width: 0;
-  font-weight: bold;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.recent-record-arrow {
-  flex-shrink: 0;
-  color: var(--color-faint);
-  font-size: 18px;
-}
-
-.record-result-bar {
+.last-hand-row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 0 var(--side-space) 6px;
-  padding: 4px 6px 4px 12px;
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius);
-  background: var(--color-accent-light);
+  gap: 8px;
+  min-height: var(--strip-key-height);
 }
 
-.record-result-text {
+.last-hand-title,
+.last-hand-detail {
   flex: 1;
   min-width: 0;
-  font-weight: bold;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.button-add-cards[aria-pressed="true"] {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-on-primary);
+.last-hand-title {
+  font-size: 14px;
   font-weight: bold;
 }
 
-/* P06-C19: the card keys show above the lower half. They do not cover its controls. */
+.last-hand-detail {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.last-hand-key,
+.last-hand-undo {
+  flex: none;
+  min-height: var(--strip-key-height);
+}
+
+.last-hand-key {
+  min-width: 108px;
+}
+
+.last-hand-undo {
+  min-width: 72px;
+}
+
+/* A control that opens a different page has an arrow. */
+.button.is-link::after {
+  content: "›";
+  margin-left: 8px;
+  font-weight: bold;
+}
+
+/* P06-C19: the card keys take the place of the last-hand strip. They do not cover the box or the keyboard. */
 .card-keys {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   gap: var(--key-gap);
-  margin: 0 var(--side-space) 6px;
 }
 
 .card-key {
@@ -562,68 +480,93 @@ button {
   background: var(--color-accent-light);
 }
 
-.live-lower {
+.hand-head {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 10px var(--side-space) 12px;
-}
-
-.entry-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-/* The wide control "Fold" has its own row. */
-.fold-row {
-  display: grid;
-}
-
-.button-fold {
-  min-height: 84px;
-  border: 2px solid var(--color-text);
-  font-size: 24px;
-  font-weight: bold;
-}
-
-.button-record {
-  min-height: 72px;
-  font-size: 22px;
-}
-
-/* P07 */
-
-.screen-input {
-  position: relative;
-}
-
-.context-bar {
-  display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
-  padding: 6px var(--side-space);
-  background: var(--color-panel);
-  color: var(--color-muted);
-  font-size: 12px;
+  padding: 2px var(--side-space) 0 0;
 }
 
-.context-bar.is-control {
-  cursor: pointer;
+.hand-back {
+  width: 44px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 28px;
+  line-height: 1;
 }
 
-.context-text {
-  flex: 1;
-  min-width: 0;
+.hand-title {
+  margin: 0;
+  font-size: 20px;
   white-space: nowrap;
+}
+
+.tags-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  margin-left: auto;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  font-size: 13px;
+}
+
+/* The four stars have four colors. Their text always shows with them (M4-09-R17). */
+.tag-star {
+  color: var(--color-faint);
+  font-size: 17px;
+  line-height: 1;
+}
+
+.tag-star.is-gold {
+  color: #c79400;
+}
+
+.tag-star.is-orange {
+  color: #e8710a;
+}
+
+.tag-star.is-blue {
+  color: var(--color-accent);
+}
+
+.tag-star.is-purple {
+  color: #8a4fdc;
+}
+
+.hand-context {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  padding: 0 var(--side-space) 0 52px;
+  color: var(--color-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.hand-context > span {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.context-change {
-  flex-shrink: 0;
-  color: var(--color-text);
-  text-decoration: underline;
+.hand-context-change {
+  flex: none;
+  margin-left: auto;
+}
+
+/* On a narrow phone, the context line of a missed hand needs the full width. */
+@media (max-width: 380px) {
+  .hand-context:has(.hand-context-change:not([hidden])) {
+    padding-left: var(--side-space);
+  }
 }
 
 .input-upper {
@@ -631,19 +574,19 @@ button {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 8px var(--side-space) 4px;
+  padding: 4px var(--side-space);
 }
 
 .shorthand-input {
   flex: 1;
-  min-height: 64px;
+  min-height: 48px;
   width: 100%;
   padding: 10px 12px;
   border: 2px solid var(--color-accent);
   border-radius: var(--radius);
   resize: none;
   font-family: inherit;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: bold;
   line-height: 1.4;
   color: var(--color-text);
@@ -655,6 +598,21 @@ button {
   outline: none;
 }
 
+@media (max-height: 700px) {
+  .shorthand-input {
+    min-height: 38px;
+    padding: 4px 12px;
+  }
+
+  .status-notice {
+    padding: 3px var(--side-space);
+  }
+
+  .status-notice .button-small {
+    min-height: 30px;
+  }
+}
+
 .shorthand-input::placeholder {
   font-weight: normal;
   font-size: 15px;
@@ -662,35 +620,19 @@ button {
 }
 
 .conversion-bar {
-  margin: 4px var(--side-space) 6px;
-  padding: 7px 12px;
-  border: 1px solid var(--color-line);
-  border-radius: 6px;
+  flex: none;
+  padding: 3px 16px;
   background: var(--color-panel);
   font-size: 12px;
-  font-weight: bold;
   color: var(--color-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* P07-D: the row above the system keyboard (P2-Q32). */
-.system-keys-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 6px var(--side-space);
-  background: var(--color-bar);
-}
-
-.system-keys-row .button {
-  min-width: 112px;
-  min-height: 44px;
-}
-
 .poker-keyboard {
-  padding: 6px 4px 6px;
+  flex: none;
+  padding: var(--key-gap) 4px 0;
   background: var(--color-bar);
 }
 
@@ -708,7 +650,7 @@ button {
 }
 
 .keyboard-row-k6 {
-  grid-template-columns: 70fr 110fr 181fr;
+  grid-template-columns: 62fr 62fr 62fr 168fr;
 }
 
 .key {
@@ -768,11 +710,6 @@ button {
   background: var(--color-line);
 }
 
-.key-abc[aria-pressed="true"] {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
 .key-save {
   border-color: var(--color-accent);
   border-radius: var(--radius);
@@ -782,15 +719,120 @@ button {
   font-weight: bold;
 }
 
-.key-save:disabled,
-.system-keys-row .button:disabled {
+.key-save:disabled {
   border-color: var(--color-line);
   background: var(--color-panel);
   color: var(--color-faint);
   opacity: 1;
 }
 
-/* P07-J: the record list of a past hand, over the dark page. */
+/* The keys that end the hand: "Fold" and "Save + next", or only "Save" (P06-C14, C23, C25). */
+.action-keys {
+  display: flex;
+  flex: none;
+  gap: var(--key-gap);
+  padding: 5px 4px;
+  background: var(--color-bar);
+}
+
+.end-keys {
+  display: flex;
+  flex: 1;
+  gap: var(--key-gap);
+}
+
+.action-key {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: var(--action-key-height);
+  padding: 0 6px;
+  border: 2px solid var(--color-text);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  line-height: 1.15;
+}
+
+.action-key:active {
+  background: var(--color-panel);
+}
+
+.action-key.is-main {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-primary);
+}
+
+.action-key.is-main:disabled {
+  border-color: var(--color-line);
+  background: var(--color-panel);
+  color: var(--color-faint);
+  cursor: default;
+}
+
+.action-key.is-switch {
+  flex: 0 0 92px;
+  border-width: 1px;
+  font-size: 14px;
+}
+
+.action-key-label {
+  font-size: 18px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.action-key-hint {
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
+/* P06-K: the tag panel, over the dark page. */
+.tag-sheet-done {
+  min-width: 88px;
+}
+
+.tag-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+  background: transparent;
+  text-align: left;
+}
+
+.tag-row .tag-star {
+  font-size: 22px;
+}
+
+.tag-row-box {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 4px;
+  font-weight: bold;
+  line-height: 21px;
+  text-align: center;
+}
+
+.tag-row[aria-checked="true"] .tag-row-box {
+  background: var(--color-banner);
+  color: var(--color-on-primary);
+}
+
+.tag-row[aria-checked="true"] .tag-row-label {
+  font-weight: bold;
+}
+
+/* The record list of a missed hand, over the dark page. */
 .picker {
   position: absolute;
   inset: 0;
@@ -1938,14 +1980,6 @@ button.card:active {
   font-size: 14px;
 }
 
-.save-failed-notice .page-notice {
-  margin: 6px var(--side-space) 0;
-  padding: 10px 12px;
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius);
-  background: var(--color-accent-light);
-}
-
 .page-notice-mark {
   flex-shrink: 0;
   display: inline-flex;
@@ -1969,7 +2003,7 @@ button.card:active {
   margin-top: 2px;
 }
 
-/* The result strip after "Save snapshot" (draft P10-C), on P06 or below the status bar. */
+/* The result strip after "Save snapshot" below the status bar. On P06 it is the strip of the page (draft P10-L). */
 
 .chip-result-strip {
   margin: 6px var(--side-space);
@@ -2824,6 +2858,41 @@ button.card:active {
 }
 
 /* P02 */
+
+/* The row of the current hand on P03 (drafts P03-J and P03-K). */
+.current-hand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 8px var(--side-space) 8px 16px;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-panel);
+}
+
+.current-hand-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.current-hand-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.current-hand-raw {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.current-hand-continue {
+  min-width: 120px;
+  min-height: 44px;
+}
 
 .progress-card {
   display: grid;
