@@ -16,12 +16,8 @@ export function buildMissingItemRows(rows) {
   return rows.map((row) =>
     buildElement('div', { className: 'missing-row' }, [
       buildElement('span', { className: 'missing-row-text', text: row.text }),
-      buildElement('button', {
-        className: row.value === null ? 'button button-small' : 'button button-small missing-row-value',
-        text: row.value ?? DETAIL_TEXT.ADD,
-        attributes: { type: 'button', 'aria-expanded': String(row.isOpen), 'aria-label': `${row.text}: ${row.value ?? DETAIL_TEXT.ADD}` },
-        data: { missing: row.id },
-      }),
+      // While the values of a missing item show, they take the place of "+ Add" (P08-W).
+      row.isOpen && row.value === null ? null : buildValueButton(row),
       row.isOpen ? buildChoices(row) : null,
     ]));
 }
@@ -42,6 +38,15 @@ export function buildMissingFooter({ note, buttons }) {
         data: { control: button.control },
       }))),
   ];
+}
+
+function buildValueButton({ id, text, value, isOpen }) {
+  return buildElement('button', {
+    className: value === null ? 'button button-small' : 'button button-small missing-row-value',
+    text: value ?? DETAIL_TEXT.ADD,
+    attributes: { type: 'button', 'aria-expanded': String(isOpen), 'aria-label': `${text}: ${value ?? DETAIL_TEXT.ADD}` },
+    data: { missing: id },
+  });
 }
 
 /** A tap on a value saves it at once. The positions of the opponents have the keys of P08-X. */

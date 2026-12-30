@@ -920,18 +920,16 @@ button {
 }
 
 .detail-context {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px var(--side-space);
+  padding: 6px var(--side-space) 2px;
   background: var(--color-panel);
   color: var(--color-muted);
   font-size: 13px;
 }
 
-.detail-context-text {
-  flex: 1;
-  min-width: 0;
+.detail-context-chips {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .detail-context-added {
@@ -991,7 +989,7 @@ button.detail-context-part {
 
 .detail-states {
   display: grid;
-  grid-template-columns: 2fr 3fr;
+  grid-template-columns: 1fr 1fr;
   gap: 4px 12px;
   margin: 6px 0 0;
   font-size: 14px;
@@ -1762,6 +1760,21 @@ button.card:active {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   margin: 8px 0;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.result-options .unit-option {
+  min-height: 40px;
+}
+
+.detail-dialog .missing-note {
+  text-align: left;
+}
+
+.detail-dialog .missing-row {
+  text-align: left;
 }
 
 .context-field {
@@ -4713,6 +4726,7 @@ button.card:active {
 }
 
 .review-summary-bottom {
+  flex-wrap: wrap;
   justify-content: space-between;
   margin-top: 8px;
 }
@@ -40432,12 +40446,8 @@ function buildMissingItemRows(rows) {
   return rows.map((row) =>
     buildElement('div', { className: 'missing-row' }, [
       buildElement('span', { className: 'missing-row-text', text: row.text }),
-      buildElement('button', {
-        className: row.value === null ? 'button button-small' : 'button button-small missing-row-value',
-        text: row.value ?? DETAIL_TEXT.ADD,
-        attributes: { type: 'button', 'aria-expanded': String(row.isOpen), 'aria-label': `${row.text}: ${row.value ?? DETAIL_TEXT.ADD}` },
-        data: { missing: row.id },
-      }),
+      // While the values of a missing item show, they take the place of "+ Add" (P08-W).
+      row.isOpen && row.value === null ? null : buildValueButton(row),
       row.isOpen ? buildChoices(row) : null,
     ]));
 }
@@ -40458,6 +40468,15 @@ function buildMissingFooter({ note, buttons }) {
         data: { control: button.control },
       }))),
   ];
+}
+
+function buildValueButton({ id, text, value, isOpen }) {
+  return buildElement('button', {
+    className: value === null ? 'button button-small' : 'button button-small missing-row-value',
+    text: value ?? DETAIL_TEXT.ADD,
+    attributes: { type: 'button', 'aria-expanded': String(isOpen), 'aria-label': `${text}: ${value ?? DETAIL_TEXT.ADD}` },
+    data: { missing: id },
+  });
 }
 
 /** A tap on a value saves it at once. The positions of the opponents have the keys of P08-X. */
@@ -41010,18 +41029,18 @@ function buildContext(context, startChipsText) {
       : buildElement('span', { className: 'detail-context-part', text: part.text }),
   );
   return [
-    buildElement('div', { className: 'detail-context-text' }, [
-      context.addedText ? buildElement('div', { className: 'detail-context-added', text: context.addedText }) : null,
-      buildElement('div', { className: 'detail-context-line' }, parts),
-      buildElement('div', { className: 'detail-context-line', text: `${DETAIL_TEXT.START_CHIPS} ${startChipsText}` }),
+    context.addedText ? buildElement('div', { className: 'detail-context-added', text: context.addedText }) : null,
+    buildElement('div', { className: 'detail-context-line' }, parts),
+    buildElement('div', { className: 'detail-context-chips' }, [
+      buildElement('span', { text: `${DETAIL_TEXT.START_CHIPS} ${startChipsText}` }),
+      buildElement('button', {
+        className: 'link-button',
+        text: `${DETAIL_TEXT.EDIT_CONTEXT} ›`,
+        attributes: { type: 'button', 'aria-label': DETAIL_TEXT.EDIT_CONTEXT },
+        data: { control: 'context-edit' },
+      }),
     ]),
-    buildElement('button', {
-      className: 'link-button',
-      text: `${DETAIL_TEXT.EDIT_CONTEXT} ›`,
-      attributes: { type: 'button', 'aria-label': DETAIL_TEXT.EDIT_CONTEXT },
-      data: { control: 'context-edit' },
-    }),
-  ];
+  ].filter((element) => element !== null);
 }
 
 // ---- Header ----------------------------------------------------------------

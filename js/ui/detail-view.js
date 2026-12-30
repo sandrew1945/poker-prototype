@@ -89,18 +89,18 @@ function buildContext(context, startChipsText) {
       : buildElement('span', { className: 'detail-context-part', text: part.text }),
   );
   return [
-    buildElement('div', { className: 'detail-context-text' }, [
-      context.addedText ? buildElement('div', { className: 'detail-context-added', text: context.addedText }) : null,
-      buildElement('div', { className: 'detail-context-line' }, parts),
-      buildElement('div', { className: 'detail-context-line', text: `${DETAIL_TEXT.START_CHIPS} ${startChipsText}` }),
+    context.addedText ? buildElement('div', { className: 'detail-context-added', text: context.addedText }) : null,
+    buildElement('div', { className: 'detail-context-line' }, parts),
+    buildElement('div', { className: 'detail-context-chips' }, [
+      buildElement('span', { text: `${DETAIL_TEXT.START_CHIPS} ${startChipsText}` }),
+      buildElement('button', {
+        className: 'link-button',
+        text: `${DETAIL_TEXT.EDIT_CONTEXT} ›`,
+        attributes: { type: 'button', 'aria-label': DETAIL_TEXT.EDIT_CONTEXT },
+        data: { control: 'context-edit' },
+      }),
     ]),
-    buildElement('button', {
-      className: 'link-button',
-      text: `${DETAIL_TEXT.EDIT_CONTEXT} ›`,
-      attributes: { type: 'button', 'aria-label': DETAIL_TEXT.EDIT_CONTEXT },
-      data: { control: 'context-edit' },
-    }),
-  ];
+  ].filter((element) => element !== null);
 }
 
 // ---- Header ----------------------------------------------------------------

@@ -907,18 +907,16 @@ button {
 }
 
 .detail-context {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px var(--side-space);
+  padding: 6px var(--side-space) 2px;
   background: var(--color-panel);
   color: var(--color-muted);
   font-size: 13px;
 }
 
-.detail-context-text {
-  flex: 1;
-  min-width: 0;
+.detail-context-chips {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .detail-context-added {
@@ -978,7 +976,7 @@ button.detail-context-part {
 
 .detail-states {
   display: grid;
-  grid-template-columns: 2fr 3fr;
+  grid-template-columns: 1fr 1fr;
   gap: 4px 12px;
   margin: 6px 0 0;
   font-size: 14px;
@@ -1749,6 +1747,21 @@ button.card:active {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   margin: 8px 0;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.result-options .unit-option {
+  min-height: 40px;
+}
+
+.detail-dialog .missing-note {
+  text-align: left;
+}
+
+.detail-dialog .missing-row {
+  text-align: left;
 }
 
 .context-field {
@@ -4700,6 +4713,7 @@ button.card:active {
 }
 
 .review-summary-bottom {
+  flex-wrap: wrap;
   justify-content: space-between;
   margin-top: 8px;
 }
