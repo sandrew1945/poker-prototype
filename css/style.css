@@ -2397,6 +2397,10 @@ button.card:active {
 
 /* P09-I, P09-J, and the list of "After hand": the panels over the dark page. */
 
+.history-sheet {
+  max-height: 98%;
+}
+
 .hands-filter-all .picker-radio {
   width: 24px;
   height: 24px;
@@ -2494,7 +2498,7 @@ button.card:active {
 
 .past-hand-preview-row {
   display: grid;
-  grid-template-columns: 9.5em 2.5em 1fr;
+  grid-template-columns: minmax(0, 1.3fr) 28px minmax(0, 1fr);
   margin-top: 10px;
 }
 
@@ -2571,7 +2575,7 @@ button.card:active {
 
 .chips-balance-line {
   align-items: baseline;
-  padding: 1px 0 1px 12px;
+  padding: 2px 0 2px 12px;
   font-size: 13px;
 }
 
@@ -2680,9 +2684,12 @@ button.card:active {
   text-align: left;
 }
 
-.chips-review-link-arrow {
+.arrow-down {
   color: var(--color-muted);
-  font-size: 18px;
+  font-size: 22px;
+  font-weight: normal;
+  line-height: 1;
+  transform: rotate(90deg);
 }
 
 .chips-pad {
@@ -2817,7 +2824,7 @@ button.card:active {
 
 .recon-table {
   display: grid;
-  grid-template-columns: 1.6fr 1fr 1fr 1.1fr;
+  grid-template-columns: auto 1fr 1fr auto;
   gap: 6px 6px;
   font-size: 13px;
 }
@@ -2845,7 +2852,8 @@ button.card:active {
 
 .recon-detail {
   color: var(--color-muted);
-  font-size: 12px;
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 .recon-unexplained .recon-main {

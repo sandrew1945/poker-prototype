@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 
 import { APP_EVENT } from '../js/app-events.js';
 import {
-  currentPageRoute, isValidAppState, navigateTo, openListedState, setCondition, startFreeSession,
+  currentPageRoute, goBack, isValidAppState, navigateTo, openListedState, setCondition, startFreeSession, tickAppState,
 } from '../js/app-state.js';
 import {
   addSnapshot, applyChipsKey, buildCurve, changeSnapshot, readChipsText, reconcile, removeSnapshot,
@@ -11,12 +11,13 @@ import {
 import { changeText, depthText, signedBigBlindsText } from '../js/chips-labels.js';
 import { buildChipNoticeModel, buildChipsModel } from '../js/chips-model.js';
 import {
-  closeOutOfChips, closeSnapshotEdit, deleteSnapshotInEdit, endTournamentFromQuestion, leaveChips, openSnapshotEdit,
-  pressChipsKey, reBuy, saveSnapshot, saveSnapshotEdit, showChipsInput, showChipsReview,
+  closeOutOfChips, closeSnapshotEdit, deleteSnapshotInEdit, endTournamentFromQuestion, leaveChips, openChipsAfterReBuy,
+  openPendingHand, openSnapshotEdit, pressChipsKey, reBuy, reBuyFromStrip, saveSnapshot, saveSnapshotEdit, showChipsInput,
+  showChipsReview,
 } from '../js/chips-state.js';
 import { isValidChipsInput } from '../js/chips-view.js';
 import { balanceOf } from '../js/chip-balance.js';
-import { CONDITION_ID, STORAGE } from '../js/conditions.js';
+import { CONDITION_ID, NETWORK, STORAGE } from '../js/conditions.js';
 import { createRoute } from '../js/navigation.js';
 import { tapFold } from '../js/quick-input-state.js';
 import { SITUATION_ID } from '../js/situations.js';
@@ -37,6 +38,14 @@ function pressKeys(state, keyIds) {
 
 function listedState(stateId) {
   return openListedState(findListedState(stateId));
+}
+
+function modelOf(state) {
+  return buildChipsModel(state.data.tournament, state.chipsInput);
+}
+
+function linesOf(balance) {
+  return balance.lines.map(({ label, value }) => [label, value]);
 }
 
 describe('P10: the typed value (M5-01-R4, R8)', () => {
@@ -71,16 +80,18 @@ describe('P10: the texts with chips and BB (M5-02-R11, R12)', () => {
   });
 
   test('a change has a sign and one decimal of BB', () => {
-    assert.equal(changeText(-2700, 400), '−2,700 (−6.8BB)');
-    assert.equal(changeText(-1700, 400), '−1,700 (−4.3BB)');
+    assert.equal(changeText(-2700, 400), '-2,700 (-6.8BB)');
+    assert.equal(changeText(-1700, 400), '-1,700 (-4.3BB)');
     assert.equal(changeText(5600, 400), '+5,600 (+14BB)');
-    assert.equal(signedBigBlindsText(1900, 150), '+12.7BB');
-    assert.equal(changeText(0, 400), '0 (0BB)');
+    assert.equal(changeText(0, 400), '0');
+    assert.equal(changeText(100, null), '+100 (—)');
+    // P12 and P18 have the sign of their drafts.
+    assert.equal(signedBigBlindsText(-1900, 150), '−12.7BB');
   });
 });
 
 describe('P10: the reconciliation (M5-03) and the curve (M5-02)', () => {
-  test('P10-B: the chip values of the intervals of the draft P10-M, the newest first', () => {
+  test('the chip values of the intervals of the draft P10-M, the newest first', () => {
     const { tournament } = startFreeSession(SITUATION_ID.IN_PROGRESS).data;
     const rows = reconcile(tournament).reverse().map((interval) => [
       `${interval.from.time}-${interval.to.time}`, interval.measured, interval.ledger, interval.unexplained,
@@ -150,12 +161,39 @@ describe('P10: the reconciliation (M5-03) and the curve (M5-02)', () => {
 });
 
 describe('P10: the page model', () => {
-  test('P10-A: the last snapshot, the chips, the BB depth, and the change (M5-01-A2, M5-03-A1)', () => {
-    const state = listedState('P10-A');
-    const { input } = buildChipsModel(state.data.tournament, state.chipsInput);
-    assert.deepEqual([input.lastSnapshot, input.typedChips, input.depth, input.change, input.isSaveEnabled], [
-      '24,000 (60BB) · 16:08 · L5', '= 21,300', '= 53BB (BB 400)', '−2,700 (−6.8BB) from the last snapshot', true,
+  test('P10-J: the balance with its parts, and the typed value with its two changes (L13 a, M5-05-A1, M5-01-R7)', () => {
+    const { balance, input } = modelOf(listedState('P10-J'));
+    assert.deepEqual([balance.label, balance.value, balance.isPending, balance.waits], ['Balance now', '24,400 (61BB)', false, []]);
+    assert.deepEqual(linesOf(balance), [
+      ['Last snapshot 16:08', '24,000'],
+      ['#25 blind and ante', '-800 (-2BB)'],
+      ['#26 win', '+1,200 (+3BB)'],
+      ['#24, #27 fold', '0'],
     ]);
+    assert.deepEqual([input.label, input.text, input.typedChips, input.isSaveEnabled], ['Correct the balance', '24.4k', '= 24,400 (61BB)', true]);
+    assert.deepEqual(input.changes, ['From the balance now: 0', 'From the last snapshot: +400 (+1BB)']);
+  });
+
+  test('P10-K: "Pending", the last confirmed balance, the blind of the hand, and what it waits for (L13 b, M5-05-A3)', () => {
+    const { balance, input } = modelOf(listedState('P10-K'));
+    assert.deepEqual([balance.value, balance.isPending], ['Pending', true]);
+    assert.deepEqual(linesOf(balance), [['Last confirmed, after #25', '23,200 (58BB)'], ['#26 small blind', '-200 (-0.5BB)']]);
+    assert.deepEqual(balance.waits, [{ recordId: 26, text: 'Waits for: #26 parse' }]);
+    assert.deepEqual(input.changes, ['From the last confirmed balance: +1,200 (+3BB)', 'From the last snapshot: +400 (+1BB)']);
+  });
+
+  test('a new Level changes only the number of BB of the balance (M5-05-R10, A7)', () => {
+    const { tournament } = startFreeSession(SITUATION_ID.IN_PROGRESS).data;
+    const nextLevel = { ...tournament, level: 'L6', blinds: { smallBlind: 300, bigBlind: 600, ante: 600 } };
+    const { balance } = buildChipsModel(nextLevel, null);
+    assert.equal(balance.value, '24,400 (41BB)');
+    assert.deepEqual(linesOf(balance)[1], ['#25 blind and ante', '-800 (-2BB)']);
+  });
+
+  test('with no snapshot, the balance is not known, and the typed value has no change (M5-05-R1)', () => {
+    const { balance, input } = modelOf(pressKeys(showChipsInput(listedState('P10-F')), ['2', 'k']));
+    assert.deepEqual([balance.value, balance.lines, balance.note], ['--', [], 'No chip snapshot yet']);
+    assert.deepEqual([input.typedChips, input.changes], ['= 2,000 (5BB)', []]);
   });
 
   test('P10-E, P10-H, and SF-2 show their notices', () => {
@@ -170,21 +208,24 @@ describe('P10: the page model', () => {
     assert.equal(buildChipsModel(error.data.tournament, error.chipsInput).input.isSaveEnabled, false);
   });
 
-  test('P10-B, P10-F, and P10-I: the rows, "Reconciliation needs two snapshots.", and "Starting chips"', () => {
-    const review = (stateId) => {
-      const state = listedState(stateId);
-      return buildChipsModel(state.data.tournament, state.chipsInput).review;
-    };
-    const full = review('P10-B');
-    assert.deepEqual(full.intervals[0], {
-      interval: '15:31 → 16:08', counts: '3 known · 2 pending', measured: '+5,600', measuredBigBlinds: '+14BB',
+  test('P10-M, P10-F, and P10-I: the rows, "Reconciliation needs two snapshots.", and "Starting chips"', () => {
+    const review = (stateId) => modelOf(listedState(stateId)).review;
+    const full = review('P10-M');
+    assert.deepEqual([full.intervals[0].interval, full.intervals[0].counts, full.intervals[0].unexplained], [
+      '16:08 → 16:18', '4 known - 0 pending', '-300',
+    ]);
+    assert.equal(full.note, 'Unexplained = pending hands, hands that the App does not know, and played hands with an empty Fold. It is not an error.');
+    assert.deepEqual(full.intervals[1], {
+      interval: '15:31 → 16:08', counts: '3 known - 2 pending', measured: '+5,600', measuredBigBlinds: '+14BB',
       ledger: '+4,000', ledgerBigBlinds: '+10BB', unexplained: '+1,600', unexplainedBigBlinds: '+4BB',
       isLedgerUnsure: false,
     });
     assert.deepEqual(full.snapshots.map((row) => row.text), [
-      '16:08 · L5 · 24,000 (60BB)', '15:31 · L4 · 18,400 (61BB)', '14:58 · L2 · 21,500 (143BB)', '14:00 · L1 · 20,000 (200BB)',
+      '16:18 · L5 · 24,100 (60BB)', '16:08 · L5 · 24,000 (60BB)', '15:31 · L4 · 18,400 (61BB)', '14:58 · L2 · 21,500 (143BB)', '14:00 · L1 · 20,000 (200BB)',
     ]);
-    assert.equal(full.snapshots[3].tag, 'Starting chips');
+    assert.equal(full.snapshots[4].tag, 'Starting chips');
+    // The curve uses only the snapshots (M5-02-R2).
+    assert.deepEqual(full.curve.points.map((point) => point.chips), [20000, 21500, 18400, 24000, 24100]);
     assert.equal(review('P10-F').needsTwoText, 'Reconciliation needs two snapshots.');
     assert.equal(review('P10-F').snapshots.length, 0);
     assert.equal(review('P10-I').needsTwoText, 'Reconciliation needs two snapshots.');
@@ -206,8 +247,8 @@ describe('P10: the transitions', () => {
     assert.deepEqual([bar.chips, bar.depth], ['21,300', '53BB']);
     assert.deepEqual(buildChipNoticeModel(saved.data.tournament, saved.chipNotice).lines, [
       'Snapshot saved: 21,300 (53BB)',
-      'Change from the last snapshot: −2,700 (−6.8BB)',
-      'Unexplained difference: −3,100 (−7.8BB)',
+      'Change from the last snapshot: -2,700 (-6.8BB)',
+      'Unexplained difference: -3,100 (-7.8BB)',
     ]);
     assert.equal(saved.chipsInput, null);
     assert.equal(isValidAppState(JSON.parse(JSON.stringify(saved))), true);
@@ -296,6 +337,99 @@ describe('P10: the transitions', () => {
     assert.equal(isValidChipsInput({ text: '21', isNotSavedLastTime: true, hasSaveFailed: false, isReviewShown: false, edit: null }), true);
     assert.equal(isValidChipsInput({ text: 21, isNotSavedLastTime: true, hasSaveFailed: false, isReviewShown: false, edit: null }), false);
     assert.equal(isValidChipsInput({ text: '', isNotSavedLastTime: false, hasSaveFailed: false, isReviewShown: true, edit: { index: '1', text: '' } }), false);
+  });
+});
+
+describe('P10: the balance and a new snapshot (M5-05-R8, P2-Q47)', () => {
+  test('"Open" shows the pending hand on P08; the back control keeps the typed value (M5-05-R6)', () => {
+    const opened = openPendingHand(listedState('P10-K'), 26);
+    assert.deepEqual(currentPageRoute(opened), { page: 'P08', param: '26' });
+    const back = goBack(opened);
+    assert.deepEqual([currentPageRoute(back).page, back.chipsInput.text], ['P10', '24.4k']);
+  });
+
+  test('a snapshot after a pending hand replaces the balance; the later settlement changes only the interval (M5-05-A8)', () => {
+    const pending = listedState('P10-K');
+    const typed = pressKeys({ ...pending, chipsInput: null }, ['2', '4', '5', '0', '0']);
+    const saved = saveSnapshot(typed, START + 10);
+    assert.deepEqual(modelOf(saved).balance.lines.length, 1);
+    assert.deepEqual([modelOf(saved).balance.value, modelOf(saved).balance.isPending], ['24,500 (61BB)', false]);
+    const before = reconcile(saved.data.tournament).at(-1);
+    assert.deepEqual([before.ledger, before.unexplained, before.pendingCount], [-800, 1300, 1]);
+    // The network is back: the App parses hand 26.
+    const parsed = tickAppState(setCondition(saved, CONDITION_ID.NETWORK, NETWORK.ON), START + 20);
+    const after = reconcile(parsed.data.tournament).at(-1);
+    assert.deepEqual([after.ledger, after.unexplained, after.pendingCount], [400, 100, 0]);
+    assert.equal(modelOf(parsed).balance.value, '24,500 (61BB)');
+  });
+
+  test('when the network is back, the pending balance settles with no action of the player (M5-05-A3)', () => {
+    const settled = tickAppState(setCondition(listedState('P10-K'), CONDITION_ID.NETWORK, NETWORK.ON), START);
+    assert.equal(modelOf(settled).balance.value, '24,400 (61BB)');
+  });
+});
+
+describe('P10: the snapshot after a Re-buy (M5-01-R16, draft P10-N)', () => {
+  const lostAllIn = () => navigateTo(listedState('P06-Q'), createRoute('P06'));
+
+  test('P10-N: the start chips are in the box, with the mark "Re-buy"', () => {
+    const { balance, input } = modelOf(listedState('P10-N'));
+    assert.equal(balance.value, '0 (0BB)');
+    assert.deepEqual(linesOf(balance).slice(-2), [['#28 lose', '-24,400 (-61BB)'], ['#24, #27 fold', '0']]);
+    assert.deepEqual([input.text, input.typedChips, input.changes], ['20,000', '50BB', []]);
+    assert.deepEqual(input.reBuy, {
+      tag: 'Re-buy', title: 'Re-buy: your new chips', note: 'The start chips are filled in. You can change them.',
+    });
+  });
+
+  test('"Re-buy" of the strip opens P10 with the start chips; the snapshot starts a new interval (M5-01-A13)', () => {
+    const opened = reBuyFromStrip(lostAllIn(), START);
+    assert.deepEqual([currentPageRoute(opened).page, opened.chipsInput.text], ['P10', '20000']);
+    const saved = saveSnapshot(opened, START + 10);
+    const { tournament } = saved.data;
+    assert.deepEqual([tournament.chipSnapshots.at(-1).isReBuy, tournament.isReBuySnapshotDue], [true, false]);
+    assert.equal(balanceOf(tournament).chips, 20000);
+    assert.equal(buildStatusBar(tournament).chips, '20,000');
+    // No interval ends at the Re-buy snapshot, thus no unexplained difference has the 20,000 chips.
+    assert.deepEqual(reconcile(tournament).map((interval) => interval.toIndex), [1, 2, 3]);
+    assert.deepEqual(buildChipNoticeModel(tournament, saved.chipNotice).lines, ['Snapshot saved: 20,000 (50BB)']);
+    assert.equal(modelOf(saved).review.snapshots[0].tag, 'Re-buy');
+    assert.equal(isValidAppState(JSON.parse(JSON.stringify(saved))), true);
+    // The next snapshot has an interval from the Re-buy.
+    const next = addSnapshot(tournament, { chips: 21000, time: '16:30' });
+    assert.deepEqual([next.chipSnapshots.at(-1).isReBuy, reconcile(next).at(-1).measured], [undefined, 1000]);
+  });
+
+  test('"Re-buy" after a snapshot of 0 also opens P10 with the start chips (M5-01-R15, R16)', () => {
+    const asked = saveSnapshot(pressKeys(openChips(), ['0']), START);
+    const opened = openChipsAfterReBuy(reBuy(asked, START + 10));
+    assert.deepEqual([currentPageRoute(opened).page, opened.chipsInput.text, opened.chipNotice], ['P10', '20000', null]);
+  });
+
+  test('the player can change the preset value, or leave P10 with no snapshot; the preset is not a typed value', () => {
+    const opened = reBuyFromStrip(lostAllIn(), START);
+    const left = leaveChips(opened, START + 10);
+    assert.deepEqual([left.chipsInput.text, left.chipsInput.isNotSavedLastTime], ['', false]);
+    assert.equal(balanceOf(left.data.tournament).chips, 0);
+    const again = navigateTo(left, P10);
+    assert.equal(again.chipsInput.text, '20000');
+    const typed = pressKeys(again, ['delete', 'delete', 'delete', 'k']);
+    assert.deepEqual([modelOf(typed).input.text, modelOf(typed).input.typedChips, modelOf(typed).input.reBuy.note], [
+      '20k', '= 20,000 (50BB)', null,
+    ]);
+  });
+
+  test('without start chips, the box is empty (M5-01-R16)', () => {
+    const state = lostAllIn();
+    const tournament = { ...state.data.tournament, startChips: null };
+    const opened = reBuyFromStrip({ ...state, data: { ...state.data, tournament } }, START);
+    assert.deepEqual([opened.chipsInput.text, modelOf(opened).input.reBuy.note], ['', null]);
+  });
+
+  test('after the delete of a Re-buy snapshot, the next snapshot has the mark again', () => {
+    const { tournament } = saveSnapshot(reBuyFromStrip(lostAllIn(), START), START + 10).data;
+    const deleted = removeSnapshot(tournament, 4);
+    assert.equal(addSnapshot(deleted, { chips: 30000, time: '16:20' }).chipSnapshots.at(-1).isReBuy, true);
   });
 });
 

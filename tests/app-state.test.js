@@ -25,7 +25,11 @@ import { REVIEW_TARGET } from '../js/hand-detail-view.js';
 import { requestStageReview } from '../js/stage-review-state.js';
 import { requestPostMessage, requestTournamentSummary } from '../js/post-tournament-state.js';
 import { resultCardRoute, tournamentReviewRoute } from '../js/post-tournament-route.js';
-import { buildHandListModel, HAND_LIST_SEGMENT } from '../js/hand-list-model.js';
+import { buildHandListModel } from '../js/hand-list-model.js';
+import {
+  completeNotRecordedHand, insertAndWrite, openAddPastHand, showNotRecordedHands,
+} from '../js/hand-list-state.js';
+import { HAND_LIST_SEGMENT } from '../js/hand-list-view.js';
 import { createRoute, HOME_ROUTE } from '../js/navigation.js';
 import { TASK_RESULT } from '../js/results.js';
 import { findTestTask, TEST_TASKS } from '../js/session-plan.js';
@@ -127,12 +131,24 @@ function doShorthandTask(state, clock) {
   return tap(typed, clock, saveOtherHand);
 }
 
-/** Does the task "T10 past hand": "History", "Add a past hand", the keys, "Save" (M4-10-A12). */
+/** Does the task "T10 past hand": "History", "Add a past hand", "Insert and write", the keys, "Save" (M4-10-A12). */
 function doPastHandTask(state, clock) {
   const started = beginCurrentTask(state, clock.next());
   const list = tap(started, clock, (current) => openHandList(current, null));
-  const opened = tap(list, clock, openPastHandInput);
+  const panel = tap(list, clock, openAddPastHand);
+  const opened = tap(panel, clock, insertAndWrite);
   const typed = typeKeys(opened, clock, findTestTask('T10-past-hand').keySequence);
+  return tap(typed, clock, saveOtherHand);
+}
+
+/** Does the task "T10 not recorded": "History", "Add a past hand", method 1, hand 25, the keys, "Save" (M4-10-R14). */
+function doNotRecordedTask(state, clock) {
+  const started = beginCurrentTask(state, clock.next());
+  const list = tap(started, clock, (current) => openHandList(current, null));
+  const panel = tap(list, clock, openAddPastHand);
+  const notRecorded = tap(panel, clock, showNotRecordedHands);
+  const opened = tap(notRecorded, clock, (current) => completeNotRecordedHand(current, 25));
+  const typed = typeKeys(opened, clock, findTestTask('T10-not-recorded').keySequence);
   return tap(typed, clock, saveOtherHand);
 }
 
@@ -231,6 +247,7 @@ const TASK_DOERS = Object.freeze({
   'T10-in-place': doInPlaceTask,
   'T10-shorthand': doShorthandTask,
   'T10-past-hand': doPastHandTask,
+  'T10-not-recorded': doNotRecordedTask,
   'T11-snapshot': doSnapshotTask,
   'T02-scan': doClockScanTask,
   'T03-structure': doLevelOfStructureTask,
@@ -397,7 +414,7 @@ describe('a full test session with the set "All tasks"', () => {
       'T01-default', 'T01-buy-in-chips', 'T02-scan', 'T03-structure', 'T03-not-in-structure', 'T04-next-level',
       'T04-after-end', 'T05-setup', 'T06-bust', 'T06-seat-filled', 'T07-bar', 'T07-page', 'T08-fold',
       'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-continue', 'T10-in-place',
-      'T10-shorthand', 'T10-past-hand', 'T11-snapshot', 'T12-review', 'T12-missing', 'T13-generate',
+      'T10-shorthand', 'T10-past-hand', 'T10-not-recorded', 'T11-snapshot', 'T12-review', 'T12-missing', 'T13-generate',
       'T14-send', 'T15-system-share', 'T16-generate', 'T17-generate',
       'M2-10-sheet', 'M7-01-nickname', 'M7-02-message', 'T08-cards',
     ]);
@@ -578,10 +595,17 @@ describe('a full test session with the set "All tasks"', () => {
     assert.equal(row.matchesExpected, true);
   });
 
-  test('T10 for a past hand gives 4/1/7 and the hand #28 (M4-10-A12)', () => {
+  test('T10 for a missed hand gives 5/1/7 and the hand #28 (Part 2, section 4.3, M4-10-A12)', () => {
     const row = rowOf('T10-past-hand');
-    assert.deepEqual(rowNumbers(row), [4, 1, 7]);
+    assert.deepEqual(rowNumbers(row), [5, 1, 7]);
     assert.equal(row.resultText, 'QQ r1k BTN c');
+    assert.equal(row.matchesExpected, true);
+  });
+
+  test('T10 for a hand that is not recorded gives 6/1/4 through "Add a past hand" (Part 2, section 4.3, M4-10-R14)', () => {
+    const row = rowOf('T10-not-recorded');
+    assert.deepEqual(rowNumbers(row), [6, 1, 4]);
+    assert.equal(row.resultText, '72o f');
     assert.equal(row.matchesExpected, true);
   });
 
@@ -599,7 +623,7 @@ describe('a full test session with the set "All tasks"', () => {
     assert.equal(pageOf(state), 'results');
     assert.equal(state.test.measurement, null);
     assert.ok(state.test.finishedAtMs > START);
-    assert.equal(sessionSnapshot(state).rows.length, 32);
+    assert.equal(sessionSnapshot(state).rows.length, 33);
     assert.equal(sessionSnapshot(state).setName, 'All tasks');
   });
 });
@@ -888,7 +912,7 @@ describe('available routes', () => {
     assert.equal(isRouteAvailable(free, createRoute('P06', 22)), false);
     const completing = openRecordInput(free, 22);
     assert.deepEqual([22, 23].map((recordId) => isRouteAvailable(completing, createRoute('P06', recordId))), [true, false]);
-    assert.equal(isRouteAvailable(openPastHandInput(free, START), createRoute('P06', 'past-hand')), true);
+    assert.equal(isRouteAvailable(openPastHandInput(free, 27, START), createRoute('P06', 'past-hand')), true);
     assert.equal(isRouteAvailable(startFreeSession(SITUATION_ID.ENDED), P06), false);
     assert.equal(isRouteAvailable(startFreeSession(SITUATION_ID.NEW_PLAYER), createRoute('P01')), true);
   });

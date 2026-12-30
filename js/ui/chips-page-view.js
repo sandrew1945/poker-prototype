@@ -22,6 +22,8 @@ const CURVE = Object.freeze({ width: 320, height: 186, left: 30, right: 30, top:
 const POINT_SIZE = 9;
 const LABEL_GAP = 9;
 const LABEL_BELOW_GAP = 20;
+/** The labels of two points need this distance, in SVG units. */
+const LABEL_WIDTH = 38;
 
 /** The keys of the number pad of the input (draft P10-A): grid area, key ID, label, and hint. */
 const INPUT_PAD_KEYS = Object.freeze([
@@ -97,7 +99,7 @@ export function renderChipsPage(section, model) {
   section.querySelector('#chips-correct').replaceChildren(...buildInputPart(model.input));
   section.querySelector('#chips-review-link').replaceChildren(
     buildElement('span', { text: model.input.reviewLink }),
-    buildElement('span', { className: 'chips-review-link-arrow', text: '⌄', attributes: { 'aria-hidden': 'true' } }),
+    buildElement('span', { className: 'arrow-down', text: '›', attributes: { 'aria-hidden': 'true' } }),
   );
   section.querySelector('[data-control="save-snapshot"]').disabled = !model.input.isSaveEnabled;
   section.querySelector('#chips-review-part').replaceChildren(...(isReview ? buildReviewPart(model.review) : []));
@@ -276,12 +278,22 @@ export function buildCurveSvg(curve, geometry = CURVE) {
   }
   curve.points.forEach((point, index) => {
     const [x, y] = coordinates[index];
+    const spaceBefore = index > 0 ? x - coordinates[index - 1][0] : LABEL_WIDTH;
+    const spaceAfter = index < coordinates.length - 1 ? coordinates[index + 1][0] - x : LABEL_WIDTH;
+    // Two points at almost the same time: the first label goes below its point, and the BB depths move apart (P10-M).
+    const isLabelBelow = point.isLabelBelow || spaceAfter < LABEL_WIDTH;
+    const depthX = x + (missingSpace(spaceBefore) - missingSpace(spaceAfter)) / 2;
     svg.append(svgElement('rect', { class: 'curve-point', x: x - POINT_SIZE / 2, y: y - POINT_SIZE / 2, width: POINT_SIZE, height: POINT_SIZE }));
-    const labelY = point.isLabelBelow ? y + LABEL_BELOW_GAP : y - LABEL_GAP;
+    const labelY = isLabelBelow ? y + LABEL_BELOW_GAP : y - LABEL_GAP;
     svg.append(svgText(formatChips(point.chips), { class: 'curve-chips', x, y: labelY }));
-    svg.append(svgText(depthText(point.chips, point.bigBlind), { class: 'curve-depth', x, y: geometry.depthLabelY }));
+    svg.append(svgText(depthText(point.chips, point.bigBlind), { class: 'curve-depth', x: depthX, y: geometry.depthLabelY }));
   });
   return svg;
+}
+
+/** The space that two adjacent labels do not have. */
+function missingSpace(space) {
+  return Math.max(LABEL_WIDTH - space, 0);
 }
 
 function svgElement(name, attributes) {

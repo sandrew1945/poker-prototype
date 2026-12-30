@@ -111,7 +111,7 @@ describe('T13: the data of the stage show at once, with no AI (M6-02-R1 to R6, R
     const tournament = onStageReview().data.tournament;
     const full = buildStageData(tournament, stageFocus(tournament, { kind: STAGE_KIND.TOURNAMENT_SO_FAR, levelId: null }).stage);
     assert.deepEqual(full.counts, countHands(tournament.records));
-    assert.equal(`${full.coverage}%`, buildHandListModel(tournament, null).statistics.coverage);
+    assert.ok(buildHandListModel(tournament, null).statistics.shares.startsWith(`Coverage ${full.coverage}% `));
     assert.deepEqual(full.intervals.map((interval) => interval.unexplained), reconcile(tournament).map((interval) => interval.unexplained));
   });
 });

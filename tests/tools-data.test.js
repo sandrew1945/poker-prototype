@@ -6,7 +6,7 @@ import {
   AI_RESULT, CAMERA, CLOCK_SCAN, CONDITION_ID, conditionValue, defaultConditions, isNetworkOn, NETWORK, normalizeConditions,
   SIGN_IN, STORAGE, withCondition,
 } from '../js/conditions.js';
-import { isValidHandListView } from '../js/hand-list-model.js';
+import { handListViewOf, isValidHandListView } from '../js/hand-list-view.js';
 import { TIMER_START } from '../js/measurement.js';
 import { isValidRoute } from '../js/navigation.js';
 import {
@@ -25,7 +25,7 @@ describe('the tool "State list"', () => {
   test('has the states of P01 to P05, the status bar, P06, P08 to P10, the save-failed notice of M8-01, P11, and P12', () => {
     const groups = groupStates().slice(5);
     assert.deepEqual(groups.map((group) => group.title), [
-      'Status bar', 'P06 Quick input', 'P08 Hand detail', 'P09 Hand list and queue',
+      'Status bar', 'P06 Quick input', 'P08 Hand detail', 'P09 History',
       'P10 Chips', 'M8-01 Save failed (no page of its own)', 'P11 AI hand review', 'P12 Stage review', 'P13 Friends', 'P14 Chat',
       'P15 Hand card and share', 'P17 Read-only share page', 'P18 Tournament review', 'P19 Result card and message',
     ]);
@@ -39,9 +39,11 @@ describe('the tool "State list"', () => {
       'P08-A', 'P08-D', 'P08-E', 'P08-F', 'P08-H', 'P08-I', 'P08-J', 'P08-K', 'P08-L', 'P08-M', 'P08-N', 'P08-P',
       'P08-R', 'P08-S', 'P08-T', 'P08-U', 'P08-V', 'P08-W', 'P08-X', 'P08-Y', 'P08-Z', 'P08-AA', 'P08-AB', 'P08-AC',
     ]);
-    assert.deepEqual(groups[3].states.map((state) => state.stateId), ['P09-A', 'P09-B', 'P09-C', 'P09-D', 'P09-E', 'P09-F']);
+    assert.deepEqual(groups[3].states.map((state) => state.stateId), [
+      'P09-G', 'P09-H', 'P09-I', 'P09-J', 'P09-K', 'P09-L', 'P09-M', 'P09-N', 'P09-F',
+    ]);
     assert.deepEqual(groups[4].states.map((state) => state.stateId), [
-      'P10-A', 'P10-C', 'P10-B', 'P10-D', 'P10-E', 'P10-H', 'P10-F', 'P10-I', 'P10-G',
+      'P10-J', 'P10-K', 'P10-L', 'P10-M', 'P10-N', 'P10-D', 'P10-E', 'P10-H', 'P10-F', 'P10-I', 'P10-G',
     ]);
     assert.deepEqual(groups[5].states.map((state) => state.stateId), ['SF-1', 'SF-2']);
   });
@@ -174,7 +176,7 @@ describe('the test tasks and the test sets', () => {
       assert.ok(Object.values(TIMER_START).includes(task.timerStart), task.id);
       assert.ok(task.endEvents.length > 0, task.id);
       assert.ok([...task.endEvents, ...task.stopEvents].every((type) => Object.values(APP_EVENT).includes(type)), task.id);
-      assert.ok(task.startHandList === undefined || isValidHandListView({ focusRecordId: null, ...task.startHandList }), task.id);
+      assert.ok(task.startHandList === undefined || isValidHandListView(handListViewOf(task.startHandList)), task.id);
     }
     assert.equal(new Set(TEST_TASKS.map((task) => task.id)).size, TEST_TASKS.length);
   });
@@ -208,13 +210,13 @@ describe('the test tasks and the test sets', () => {
     assert.equal(TEST_TASKS.some((task) => /export|Save to Files/i.test(`${task.name} ${task.variant} ${task.instruction}`)), false);
   });
 
-  test('"All tasks" has the 32 test tasks: T01 to T17 in their order, then the tasks with an ID of the prototype', () => {
+  test('"All tasks" has the 33 test tasks: T01 to T17 in their order, then the tasks with an ID of the prototype', () => {
     const tasks = testTasksOfSet(findTestSet('all'));
     assert.deepEqual(tasks.map((task) => task.id), [
       'T01-default', 'T01-buy-in-chips', 'T02-scan', 'T03-structure', 'T03-not-in-structure', 'T04-next-level',
       'T04-after-end', 'T05-setup', 'T06-bust', 'T06-seat-filled', 'T07-bar', 'T07-page', 'T08-fold',
       'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-continue', 'T10-in-place',
-      'T10-shorthand', 'T10-past-hand', 'T11-snapshot', 'T12-review', 'T12-missing', 'T13-generate',
+      'T10-shorthand', 'T10-past-hand', 'T10-not-recorded', 'T11-snapshot', 'T12-review', 'T12-missing', 'T13-generate',
       'T14-send', 'T15-system-share', 'T16-generate', 'T17-generate',
       'M2-10-sheet', 'M7-01-nickname', 'M7-02-message', 'T08-cards',
     ]);

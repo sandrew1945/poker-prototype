@@ -106,7 +106,7 @@ function buildInsertMethod({ title, emptyText, afterLabel, afterNumber, preview,
         },
         [
           buildElement('span', { text: afterNumber }),
-          buildElement('span', { className: 'past-hand-select-arrow', text: '⌄', attributes: { 'aria-hidden': 'true' } }),
+          buildElement('span', { className: 'arrow-down', text: '›', attributes: { 'aria-hidden': 'true' } }),
         ],
       ),
     ]),
