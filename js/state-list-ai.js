@@ -1,6 +1,7 @@
 /**
  * The states of the pages P11 (AI hand review) and P12 (Stage review) for the
- * tool "State list": the 11 states of the drafts P11-ai-hand-review-v2-1 to -4
+ * tool "State list": the 13 states of the drafts P11-ai-hand-review-v2-1 to -6 that apply (P11-L to P11-N replace P11-A,
+ * P11-B, P11-C, and P11-I)
  * and the 12 states of the drafts P12-stage-review-v2-1 to -4 ("Poker PRD
  * Part 3", section 5.3). Each state is data (see state-list.js). A state of
  * P12 can also have "stageView": the page state of P12 (stage-view.js).
@@ -15,7 +16,7 @@
  * the sample tournament. They use the records and the chip snapshots of the
  * situation "Ended" until that time (POKER-22, F10).
  */
-import { AI_REQUEST_STATUS, RATING } from './ai-request.js';
+import { AI_REQUEST_STATUS } from './ai-request.js';
 import { addSnapshot } from './chips.js';
 import { notSyncedClock, sampleClock } from './clock.js';
 import { CONDITION_ID, NETWORK } from './conditions.js';
@@ -27,7 +28,9 @@ import { SAMPLE_DATA } from './sample-data/index.js';
 import { createSessionData, recordFields, sampleClockStats, SITUATION_ID } from './situations.js';
 import { createStage, STAGE_KIND } from './stage-data.js';
 import { blindsOf, findLevel, minutesOf } from './structure.js';
-import { DRAFT_26_CHANGES, sampleTournament, tournamentChange, tournamentWithHand28 } from './state-list-records.js';
+import {
+  sampleTournament, timeLeft, tournamentChange, tournamentWithCurrentDraft, tournamentWithHand29,
+} from './state-list-records.js';
 import { findRecord, savePastHand } from './tournament.js';
 import { CLOCK_STATUS, TOURNAMENT_STATUS } from './tournament-status.js';
 
@@ -36,8 +39,12 @@ const LISTED_WAIT_MS = 60 * 1000;
 const MS_PER_MINUTE = 60 * 1000;
 const SAVED = SAMPLE_DATA.part3.aiReviews.savedStageReviews;
 const HAND_19 = 19;
+const HAND_22 = 22;
 const HAND_26 = 26;
 const HAND_27 = 27;
+const HAND_28 = 28;
+const HAND_29 = 29;
+const STATE_RECORDS = SAMPLE_DATA.handDetailStateRecords;
 
 // ---- P11: hands and their reviews ------------------------------------------
 
@@ -46,7 +53,7 @@ function request(status) {
   return { status, waitMs: isPending ? LISTED_WAIT_MS : 0, endsAtMs: null, completedAtMs: isPending ? null : 0 };
 }
 
-/** The review of a sample hand at the time of its draft: P11-B (hand 19, 16:20) and P11-I (the Draft of hand 26, 16:21). */
+/** The review of a sample hand at the time of its draft: P11-N (hand 26, 16:17), P11-H and P11-K (hand 19, 16:20). */
 function readyEntry(record, { rating = null } = {}) {
   const sample = sampleHandReview(record);
   return {
@@ -63,18 +70,8 @@ function reviewChange(recordId, entry) {
   return { path: `tournament.handReviews.${recordId}`, value: entry };
 }
 
-/**
- * The question "Is this hand over?" (P11-C, M6-01-A15): the newest record is hand 28 "AKo r2.5bb BB c" with no
- * later record. After its save, the Button moved: Hero is in HJ. The test task "T12 with the question" uses it too.
- */
-const HAND_28 = SAMPLE_DATA.part3.handOverQuestion;
-export const HAND_28_QUESTION_CHANGES = deepFreeze([
-  tournamentChange(tournamentWithHand28({ text: HAND_28.text, isDraft: HAND_28.isDraft })),
-]);
-
 const RECORD_19 = findRecord(sampleTournament(), HAND_19);
-/** The earlier hand #26 of the draft P11-I: the Draft "AKo r2.5bb BB c". */
-const DRAFT_26 = { ...findRecord(sampleTournament(), HAND_26), ...SAMPLE_DATA.records.earlierHands.draft26 };
+const RECORD_26 = findRecord(sampleTournament(), HAND_26);
 
 /** P11-H: the player corrected one action of hand 19 on P08 after the review: the bet of the turn. */
 const HAND_19_CHANGED = Object.freeze({
@@ -87,17 +84,26 @@ function p11State(stateId, name, route, { conditions = {}, changes = [], detail 
 }
 
 const P11_HAND_19 = createRoute('P11', HAND_19);
+const P11_HAND_26 = createRoute('P11', HAND_26);
 const P08_HAND_19 = createRoute('P08', HAND_19);
 
 const HAND_REVIEW_STATES = [
-  p11State('P11-C', 'Before the review: is the hand over? (on P08)', createRoute('P08', HAND_28.recordId), {
-    changes: HAND_28_QUESTION_CHANGES,
-    detail: { panel: { kind: PANEL_KIND.HAND_OVER, target: REVIEW_TARGET.AI_REVIEW } },
+  p11State('P11-L', 'Missing information, before the review (on P08)', createRoute('P08', HAND_22), {
+    detail: { panel: { kind: PANEL_KIND.MISSING, target: REVIEW_TARGET.AI_REVIEW } },
   }),
-  p11State('P11-A', 'Wait: the review is in progress', P11_HAND_19, {
-    changes: [reviewChange(HAND_19, waitingEntry(AI_REQUEST_STATUS.IN_PROGRESS))],
+  p11State('P11-M', 'Wait: the review is in progress', P11_HAND_26, {
+    changes: [reviewChange(HAND_26, waitingEntry(AI_REQUEST_STATUS.IN_PROGRESS))],
   }),
-  p11State('P11-B', 'Result', P11_HAND_19, { changes: [reviewChange(HAND_19, readyEntry(RECORD_19))] }),
+  p11State('P11-N', 'Result', P11_HAND_26, { changes: [reviewChange(HAND_26, readyEntry(RECORD_26))] }),
+  p11State('P11-O', 'After the parse: missing items', createRoute('P11', HAND_22), {
+    changes: [reviewChange(HAND_22, waitingEntry(AI_REQUEST_STATUS.MISSING_ITEMS))],
+  }),
+  p11State('P11-P', 'Current Draft: the keys are not available (on P08)', createRoute('P08', HAND_28), {
+    changes: [tournamentChange(tournamentWithCurrentDraft(STATE_RECORDS.currentDraft28.text))],
+  }),
+  p11State('P11-Q', 'Hero did not play: no AI review (on P08)', createRoute('P08', HAND_29), {
+    changes: [tournamentChange(tournamentWithHand29()), timeLeft(8, 34)],
+  }),
   p11State('P11-D', 'No network: the request is kept', P11_HAND_19, {
     conditions: { [CONDITION_ID.NETWORK]: NETWORK.OFF },
     changes: [reviewChange(HAND_19, waitingEntry(AI_REQUEST_STATUS.WAITING_NETWORK))],
@@ -111,9 +117,6 @@ const HAND_REVIEW_STATES = [
   p11State('P11-G', 'Failure', P11_HAND_19, { changes: [reviewChange(HAND_19, waitingEntry(AI_REQUEST_STATUS.FAILED))] }),
   p11State('P11-H', 'The record changed', P11_HAND_19, {
     changes: [reviewChange(HAND_19, readyEntry(RECORD_19)), HAND_19_CHANGED],
-  }),
-  p11State('P11-I', 'Result for a Draft, with a rating', createRoute('P11', HAND_26), {
-    changes: [...DRAFT_26_CHANGES, reviewChange(HAND_26, readyEntry(DRAFT_26, { rating: RATING.USEFUL }))],
   }),
   p11State('P11-J', 'Key on P08: review in progress', P08_HAND_19, {
     changes: [reviewChange(HAND_19, waitingEntry(AI_REQUEST_STATUS.IN_PROGRESS))],

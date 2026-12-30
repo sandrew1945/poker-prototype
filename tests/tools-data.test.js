@@ -36,8 +36,8 @@ describe('the tool "State list"', () => {
     ]);
     assert.equal(STATE_LIST.some((state) => state.stateId.startsWith('P07') || state.route.page === 'P07'), false);
     assert.deepEqual(groups[2].states.map((state) => state.stateId), [
-      'P08-A', 'P08-B', 'P08-C', 'P08-D', 'P08-E', 'P08-F', 'P08-G', 'P08-H', 'P08-I',
-      'P08-J', 'P08-K', 'P08-L', 'P08-M', 'P08-N', 'P08-O', 'P08-P', 'P08-Q',
+      'P08-A', 'P08-D', 'P08-E', 'P08-F', 'P08-H', 'P08-I', 'P08-J', 'P08-K', 'P08-L', 'P08-M', 'P08-N', 'P08-P',
+      'P08-R', 'P08-S', 'P08-T', 'P08-U', 'P08-V', 'P08-W', 'P08-X', 'P08-Y', 'P08-Z', 'P08-AA', 'P08-AB', 'P08-AC',
     ]);
     assert.deepEqual(groups[3].states.map((state) => state.stateId), ['P09-A', 'P09-B', 'P09-C', 'P09-D', 'P09-E', 'P09-F']);
     assert.deepEqual(groups[4].states.map((state) => state.stateId), [
@@ -46,10 +46,10 @@ describe('the tool "State list"', () => {
     assert.deepEqual(groups[5].states.map((state) => state.stateId), ['SF-1', 'SF-2']);
   });
 
-  test('has the 23 states of the new drafts of P11 and P12 (Part 3, section 5.3)', () => {
+  test('has the 25 states of the new drafts of P11 and P12 (Part 3, section 5.3)', () => {
     const [p11, p12] = groupStates().slice(11);
     assert.deepEqual(p11.states.map((state) => state.stateId), [
-      'P11-C', 'P11-A', 'P11-B', 'P11-D', 'P11-E', 'P11-F', 'P11-G', 'P11-H', 'P11-I', 'P11-J', 'P11-K',
+      'P11-L', 'P11-M', 'P11-N', 'P11-O', 'P11-P', 'P11-Q', 'P11-D', 'P11-E', 'P11-F', 'P11-G', 'P11-H', 'P11-J', 'P11-K',
     ]);
     assert.deepEqual(p12.states.map((state) => state.stateId), [
       'P12-C', 'P12-A', 'P12-B', 'P12-D', 'P12-E', 'P12-F', 'P12-G', 'P12-H', 'P12-I', 'P12-J', 'P12-K', 'P12-L',
@@ -91,12 +91,12 @@ describe('the tool "State list"', () => {
     assert.deepEqual(p19.states.map((state) => state.stateId), ['P19-A', 'P19-C', 'P19-D', 'P19-B', 'P19-E', 'P19-F', 'P19-G', 'P19-H', 'P19-I']);
   });
 
-  test('has the 19 states of the new drafts of P15 and P17 (Part 3, section 5.3), and no state of P16 (POKER-47)', () => {
+  test('has the 20 states of the drafts of P15 and P17 (Part 3, section 5.3), and no state of P16 (POKER-47)', () => {
     const [p15, p17] = groupStates().slice(15);
     assert.equal(p15.title, 'P15 Hand card and share');
     assert.deepEqual(p15.states.map((state) => state.stateId), [
       'P15-A', 'P15-B', 'P15-C', 'P15-D', 'P15-E', 'P15-F', 'P15-G', 'P15-H', 'P15-I', 'P15-J', 'P15-K', 'P15-L', 'P15-M',
-      'P15-N', 'P15-O',
+      'P15-N', 'P15-O', 'P15-P',
     ]);
     assert.equal(p17.title, 'P17 Read-only share page');
     assert.deepEqual(p17.states.map((state) => state.stateId), ['P17-A', 'P17-B', 'P17-D', 'P17-C']);
@@ -214,7 +214,7 @@ describe('the test tasks and the test sets', () => {
       'T01-default', 'T01-buy-in-chips', 'T02-scan', 'T03-structure', 'T03-not-in-structure', 'T04-next-level',
       'T04-after-end', 'T05-setup', 'T06-bust', 'T06-seat-filled', 'T07-bar', 'T07-page', 'T08-fold',
       'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-continue', 'T10-in-place',
-      'T10-shorthand', 'T10-past-hand', 'T11-snapshot', 'T12-hand-over', 'T12-question', 'T13-generate',
+      'T10-shorthand', 'T10-past-hand', 'T11-snapshot', 'T12-review', 'T12-missing', 'T13-generate',
       'T14-send', 'T15-system-share', 'T16-generate', 'T17-generate',
       'M2-10-sheet', 'M7-01-nickname', 'M7-02-message', 'T08-cards',
     ]);
@@ -247,8 +247,8 @@ describe('the test tasks and the test sets', () => {
   test('T12 and T13 start at their entries, have no time limit, and stop when the player leaves the page (Part 3, 5.2)', () => {
     const tasks = TEST_TASKS.filter((task) => task.taskId === 'T12' || task.taskId === 'T13');
     assert.deepEqual(tasks.map((task) => [task.id, task.startRoute.page, task.startRoute.param, task.situationId]), [
-      ['T12-hand-over', 'P08', '19', 'in-progress'],
-      ['T12-question', 'P08', '28', 'in-progress'],
+      ['T12-review', 'P08', '19', 'in-progress'],
+      ['T12-missing', 'P08', '28', 'in-progress'],
       ['T13-generate', 'P06', null, 'break'],
     ]);
     for (const task of tasks) {

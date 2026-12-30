@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { settlementOf, startChipsOf } from '../js/chip-balance.js';
+import { settlementOf } from '../js/chip-balance.js';
 import {
-  cardKeysTitleText, contextParts, currentContextText, handContextText, lastHandTexts, pastHandContextTexts,
-  pickerRecordText, recordContextText, recordDescription, tagPanelTitleText, tagsButtonText,
+  cardKeysTitleText, contextParts, currentContextText, lastHandTexts, pastHandContextTexts,
+  pickerRecordText, recordContextParts, recordContextText, recordDescription, tagPanelTitleText, tagsButtonText,
 } from '../js/labels.js';
 import { CLOCK_STATUS, createSessionData, SITUATION_ID } from '../js/situations.js';
 import { applyChanges } from '../js/state-list.js';
@@ -91,14 +91,11 @@ describe('the tags and the texts that other pages use', () => {
     assert.deepEqual(parts, ['L5', 'Blinds unknown', 'MP', 'Chips unknown']);
   });
 
-  test('the context line of P08', () => {
-    assert.equal(handContextText(L5_CONTEXT, 24000), '16:17 · L5 · 200/400/400 · CO · 24,000 (60BB)');
-    assert.equal(handContextText({ ...L5_CONTEXT, level: null, blinds: null }, 24000), '16:17 · Level unknown · Blinds unknown · CO · 24,000 (—)');
-  });
-
-  test('a clock status that is not running does not change the text of a saved context', () => {
+  test('the parts of the context of P08, and a clock status that is not running does not change them', () => {
     const tournament = sampleTournament([{ path: 'tournament.clock.status', value: CLOCK_STATUS.NOT_SYNCED }]);
-    assert.equal(handContextText(findRecord(tournament, 26).context, startChipsOf(tournament, 26)), '16:13 · L5 · 200/400/400 · SB · 23,200 (58BB)');
+    assert.deepEqual(recordContextParts(findRecord(tournament, 26).context), {
+      time: '16:13', level: 'L5', blinds: '200/400/400', position: 'SB', players: '9 players',
+    });
   });
 
   test('a record is its text, or the status of a hand that is not recorded', () => {

@@ -33,6 +33,8 @@ export const AI_REQUEST_STATUS = Object.freeze({
   IN_PROGRESS: 'inProgress',
   READY: 'ready',
   NOT_ENOUGH_DATA: 'notEnoughData',
+  /** The hand has missing items: the player adds them first (M6-01-R12, R23). Only the hand review uses it. */
+  MISSING_ITEMS: 'missingItems',
   FAILED: 'failed',
   TIMED_OUT: 'timedOut',
 });
@@ -71,6 +73,15 @@ export function createAiRequest({ nowMs, isNetworkOn, hasEnoughData, waitMs = AI
     return { status: AI_REQUEST_STATUS.WAITING_NETWORK, waitMs, endsAtMs: null, completedAtMs: null };
   }
   return { status: AI_REQUEST_STATUS.IN_PROGRESS, waitMs, endsAtMs: nowMs + waitMs, completedAtMs: null };
+}
+
+/**
+ * Makes the request of a hand with missing items: the App makes no result until the player adds them (P11-O).
+ * @param {number} nowMs - the present time
+ * @returns {object} the request
+ */
+export function createMissingItemsRequest(nowMs) {
+  return { status: AI_REQUEST_STATUS.MISSING_ITEMS, waitMs: 0, endsAtMs: null, completedAtMs: nowMs };
 }
 
 /**

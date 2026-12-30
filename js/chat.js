@@ -8,6 +8,8 @@
  * - from: MESSAGE_FROM. kind: MESSAGE_KIND. card: a hand card (hand-card.js) or null.
  * - status: MESSAGE_STATUS of an own message (M7-02-R4), or null for a message of the friend.
  * - id: unique in all chats: the nickname of the friend and a number, for example "Mika-5".
+ * - textToParse: only on an own card that the player sent before the parse: the text of the hand at the send. The message
+ *   keeps it until the card gets its content; the card itself never has it (M7-07-R6).
  * - followsMessageId: only on the note of a hand card (P15, M7-04-R5): the ID of the card that the note follows.
  *
  * The prototype has no chat server and no second user: the friend does not
@@ -111,10 +113,11 @@ export function sendTextMessage(social, nickname, text, { time, isNetworkOn, kee
  * @param {object} social - the social data
  * @param {string} nickname - the nickname of the friend
  * @param {object} card - the hand card (hand-card.js), a copy of the hand now (M7-03-R9)
- * @param {{ time: string, isNetworkOn: boolean }} context - the clock time of the send and the condition "Network"
+ * @param {{ time: string, isNetworkOn: boolean, textToParse?: string }} context - the clock time of the send, the condition
+ *   "Network", and the text of the hand, for a card that waits for the parse
  * @returns {{ social: object, message: object } | null} the new data and the message; null if the friend does not exist
  */
-export function sendCardMessage(social, nickname, card, { time, isNetworkOn }) {
+export function sendCardMessage(social, nickname, card, { time, isNetworkOn, textToParse }) {
   const friend = findFriend(social, nickname);
   if (!friend) {
     return null;
@@ -128,6 +131,7 @@ export function sendCardMessage(social, nickname, card, { time, isNetworkOn }) {
     text: null,
     card,
     status: isNetworkOn && !card.isParsing ? MESSAGE_STATUS.SENT : MESSAGE_STATUS.QUEUED,
+    ...(card.isParsing && textToParse ? { textToParse } : {}),
   };
   const changed = { ...friend, nextMessageNumber: friend.nextMessageNumber + 1, messages: [...friend.messages, message] };
   return { social: { ...social, friends: [changed, ...social.friends.filter((candidate) => candidate !== friend)] }, message };
@@ -165,23 +169,36 @@ export function cancelQueuedMessage(social, nickname, messageId) {
 }
 
 /**
+ * Gives the queued hand cards their content after the parse of their hands (M7-03-R11, M7-04-R9). Then they can go. A sample
+ * card has no text to parse: it stays in the queue (P14-A).
+ * @param {object} social - the social data
+ * @param {(card: object, text: string) => object} parseCard - gives the card after the parse of the text of the send, or the
+ *   same card while the hand waits
+ * @returns {object} the new data; the same data if no card changed
+ */
+export function withParsedCards(social, parseCard) {
+  return withChangedMessages(social, (messages) => {
+    const parsed = messages.map((message) => {
+      if (!isCardInParseQueue(message) || !message.textToParse) {
+        return message;
+      }
+      const { textToParse, ...rest } = message;
+      const card = parseCard(message.card, textToParse);
+      return card === message.card ? message : { ...rest, card };
+    });
+    return parsed.some((message, index) => message !== messages[index]) ? parsed : messages;
+  });
+}
+
+/**
  * Sends the messages that wait for the network, when the network is back (M7-02-R5, M7-02-A3). The player does
- * nothing. A hand card that waits for the parse stays: the prototype has no parse (M7-04-R9). The note of a card
- * that stays also stays: it goes only after its card (M7-04-R5, M7-04-A5).
+ * nothing. A hand card that waits for the parse stays until withParsedCards() gives its content (M7-04-R9). The note of a
+ * card that stays also stays: it goes only after its card (M7-04-R5, M7-04-A5).
  * @param {object} social - the social data
  * @returns {object} the new data; the same data if no message changed
  */
 export function deliverQueuedMessages(social) {
-  let isChanged = false;
-  const friends = social.friends.map((friend) => {
-    const messages = deliveredMessages(friend.messages);
-    if (messages === friend.messages) {
-      return friend;
-    }
-    isChanged = true;
-    return { ...friend, messages };
-  });
-  return isChanged ? { ...social, friends } : social;
+  return withChangedMessages(social, deliveredMessages);
 }
 
 /**
@@ -273,8 +290,27 @@ function isValidMessage(value, isValidCard) {
   const isOwn = value.from === MESSAGE_FROM.ME;
   const isStatusValid = isOwn ? Object.values(MESSAGE_STATUS).includes(value.status) : value.status === null;
   const isContentValid = value.kind === MESSAGE_KIND.TEXT ? typeof value.text === 'string' : isValidCard(value.card);
-  const isFollowValid = value.followsMessageId === undefined || typeof value.followsMessageId === 'string';
-  return isStatusValid && isContentValid && isFollowValid;
+  const areOptionalTextsValid = [value.followsMessageId, value.textToParse].every((text) => text === undefined || typeof text === 'string');
+  return isStatusValid && isContentValid && areOptionalTextsValid;
+}
+
+/**
+ * Changes the messages of each chat.
+ * @param {object} social - the social data
+ * @param {(messages: object[]) => object[]} change - gives the new messages of one chat, or the same list for no change
+ * @returns {object} the new data; the same data if no chat changed
+ */
+function withChangedMessages(social, change) {
+  const friends = social.friends.map((friend) => {
+    const messages = change(friend.messages);
+    return messages === friend.messages ? friend : { ...friend, messages };
+  });
+  return friends.some((friend, index) => friend !== social.friends[index]) ? { ...social, friends } : social;
+}
+
+/** Tells if a message is a hand card that waits for the parse of its hand. */
+function isCardInParseQueue(message) {
+  return message.status === MESSAGE_STATUS.QUEUED && Boolean(message.card && message.card.isParsing);
 }
 
 /**
@@ -290,8 +326,7 @@ function deliveredMessages(messages) {
     if (message.status !== MESSAGE_STATUS.QUEUED) {
       return message;
     }
-    const isParsingCard = Boolean(message.card && message.card.isParsing);
-    if (isParsingCard || stayingIds.has(message.followsMessageId)) {
+    if (isCardInParseQueue(message) || stayingIds.has(message.followsMessageId)) {
       stayingIds.add(message.id);
       return message;
     }

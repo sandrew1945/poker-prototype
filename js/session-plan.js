@@ -46,8 +46,7 @@ import { HAND_LIST_SEGMENT } from './hand-list-model.js';
 import { TIMER_START, TIME_LIMIT_SECONDS } from './measurement.js';
 import { createRoute } from './navigation.js';
 import { CLOCK_STATUS, SITUATION_ID, TOURNAMENT_ID } from './situations.js';
-import { HAND_28_QUESTION_CHANGES } from './state-list-ai.js';
-import { DRAFT_26_CHANGES } from './state-list-records.js';
+import { DRAFT_26_CHANGES, MISSING_RESULT_28_CHANGES } from './state-list-records.js';
 import { SEAT_7_EMPTY_CHANGES } from './state-list-table.js';
 import { TABLE_EVENT_KIND } from './table-events.js';
 
@@ -212,7 +211,7 @@ export const TEST_TASKS = deepFreeze([
     instruction:
       `Hand 26 is a Draft: "${DRAFT_26_TEXT}". You lost this hand. ` +
       'Tap "History 27". The page opens with "To complete", the segment that it showed last. ' +
-      'Tap hand 26 in "To complete". Tap "+ Result", then "Lost".',
+      'Tap hand 26 in "To complete". Tap "+ Add" next to "Result: win / lose / split", then "Lose".',
     reference: null,
     keySequence: [],
     situationId: SITUATION_ID.IN_PROGRESS,
@@ -431,20 +430,20 @@ export const TEST_TASKS = deepFreeze([
     expected: { type: APP_EVENT.POSITION_CALIBRATED, position: 'CO' },
   }),
   aiReviewTask({
-    id: 'T12-hand-over',
-    variant: 'Hand that is over',
-    instruction: 'Hand 19 is over: you won it at the showdown. Tap "AI review". The task ends when the review shows.',
+    id: 'T12-review',
+    variant: 'Hand with no missing information',
+    instruction: 'You won hand 19 at the showdown. Tap "AI review". The task ends when the review shows.',
     recordId: 19,
     isInPaths: true,
   }),
   aiReviewTask({
-    id: 'T12-question',
-    variant: 'Newest record, with the question "Is this hand over?"',
+    id: 'T12-missing',
+    variant: 'With missing information: the result',
     instruction:
-      'Hand 28 is your newest record, and the hand is over. Tap "AI review". Then tap "Hand is over". ' +
-      'The task ends when the review shows.',
+      'You lost hand 28, but the record has no result. Tap "AI review". Tap "+ Add" next to "Result: win / lose / split", ' +
+      'then "Lose". The task ends when the review shows.',
     recordId: 28,
-    startChanges: HAND_28_QUESTION_CHANGES,
+    startChanges: MISSING_RESULT_28_CHANGES,
     isInPaths: false,
   }),
   {
@@ -526,7 +525,7 @@ export const TEST_TASKS = deepFreeze([
     taskId: 'T14',
     name: 'Send a hand to a friend',
     variant: 'Hand 19 to Mika',
-    instruction: 'You want to talk about hand 19 with Mika. Tap "Share". Then tap "Send to Mika".',
+    instruction: 'You want to talk about hand 19 with Mika. Tap "Send to friend". Then tap "Send to Mika".',
     reference: null,
     keySequence: [],
     situationId: SITUATION_ID.IN_PROGRESS,
@@ -547,7 +546,7 @@ export const TEST_TASKS = deepFreeze([
     name: 'Share a hand outside the App',
     variant: 'Hand 19, system share',
     instruction:
-      'You want to send hand 19 to a friend in a different app. Tap "Share". Then tap "System share (image and link)". ' +
+      'You want to send hand 19 to a friend in a different app. Tap "Share outside". Then tap "System share (image and link)". ' +
       'On the example of the system share sheet, tap a target. The task ends when the hand detail shows "Shared".',
     reference: null,
     keySequence: [],
@@ -654,7 +653,8 @@ function clockTask({ id, taskId, name, variant, instruction, situationId, startC
 
 /**
  * A test task T12 (Part 3, section 5.2): on P08 of a hand, "AI review" opens P11 and starts the review. The task
- * ends when the review shows, after the simulated wait. It stops when the player leaves P11 before (abandon).
+ * ends when the review shows, after the simulated wait. It stops when the player leaves P11 before, or taps "Cancel" in the
+ * pop-up "Missing information" (abandon).
  * T12 has no time limit; the limit of the wait of the App is 60 seconds (M6-01-R22).
  */
 function aiReviewTask({ id, variant, instruction, recordId, startChanges = [], isInPaths }) {

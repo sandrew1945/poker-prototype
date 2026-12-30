@@ -10,7 +10,8 @@ import { MESSAGE_STATUS } from '../js/chat.js';
 import { buildCardRecordPageModel } from '../js/chat-model.js';
 import { cancelMessage, selectRecentHand } from '../js/chat-state.js';
 import { CONDITION_ID, NETWORK } from '../js/conditions.js';
-import { confirmDelete, requestReview } from '../js/hand-detail-state.js';
+import { confirmDelete, retryParse } from '../js/hand-detail-state.js';
+import { requestReview } from '../js/hand-request-state.js';
 import { actionFieldId, STREET, withActionEdit } from '../js/hand-record.js';
 import { buildHandDetailModel } from '../js/hand-detail-model.js';
 import { detailViewFor, REVIEW_TARGET } from '../js/hand-detail-view.js';
@@ -31,7 +32,7 @@ import { SITUATION_ID } from '../js/situations.js';
 import { findListedState } from '../js/state-list.js';
 import { handCardFromRecord } from '../js/hand-card.js';
 import { buildHandCardModel } from '../js/hand-card-model.js';
-import { findRecord } from '../js/tournament.js';
+import { findRecord, replaceRecord } from '../js/tournament.js';
 
 const NOW = new Date(2026, 10, 28, 16, 30, 0).getTime();
 const MIKA = 'Mika';
@@ -44,7 +45,7 @@ function listed(stateId) {
 /** A free session on P15 of hand 19, from P08 ("Share"). */
 function onShare(recordId = 19) {
   const detail = navigateTo(startFreeSession(SITUATION_ID.IN_PROGRESS), createRoute('P08', recordId));
-  return requestReview(detail, recordId, REVIEW_TARGET.SHARE, NOW);
+  return requestReview(detail, recordId, REVIEW_TARGET.SEND_TO_FRIEND, NOW);
 }
 
 /** A change of the raise of Hero on P08 after the send. */
@@ -55,6 +56,19 @@ function withActionEditOf(tournament, recordId) {
 
 function offline(state) {
   return setCondition(state, CONDITION_ID.NETWORK, NETWORK.OFF);
+}
+
+/** The network is back, and the clock of the App ticks. */
+function online(state) {
+  return tickAppState(setCondition(state, CONDITION_ID.NETWORK, NETWORK.ON), NOW + 1000);
+}
+
+/** P15 of a hand that the player saved with no network. */
+function onShareBeforeParse(recordId) {
+  const state = offline(onShare(26));
+  const record = { ...findRecord(state.data.tournament, recordId), isToParse: true, isDraft: false };
+  const waiting = { ...state, data: { ...state.data, tournament: replaceRecord(state.data.tournament, record) } };
+  return requestReview(navigateTo(waiting, createRoute('P08', recordId)), recordId, REVIEW_TARGET.SEND_TO_FRIEND, NOW);
 }
 
 function mikaMessages(state) {
@@ -167,10 +181,10 @@ describe('P15 default: card, friend, and send (P15-A, M7-03, M7-04-R2)', () => {
     const detailOf = (recordId, isNetworkOn) =>
       buildHandDetailModel({ record: findRecord(tournament, recordId), tournament, isNetworkOn, view: detailViewFor(null, recordId) });
     const fold = detailOf(27, true);
-    assert.deepEqual(fold.buttons.share, { isEnabled: false, reasonText: 'Nothing to share: no hole cards and no actions.' });
-    assert.deepEqual(detailOf(19, true).buttons.share, { isEnabled: true, reasonText: null });
+    assert.deepEqual(fold.buttons.share, { isEnabled: false });
+    assert.deepEqual(detailOf(19, true).buttons.share, { isEnabled: true });
     // With no network, "Share" is not available (P08-G), but the record has content: P08 gives no reason.
-    assert.deepEqual(detailOf(19, false).buttons.share, { isEnabled: false, reasonText: null });
+    assert.deepEqual(detailOf(19, false).buttons.share, { isEnabled: true });
     assert.equal(isRouteAvailable(state, createRoute('P15', 27)), false);
     assert.equal(isRouteAvailable(state, createRoute('P15', 19)), true);
   });
@@ -193,7 +207,7 @@ describe('P15 shown fields (P15-B, M7-07-R3 to R5)', () => {
     assert.equal(shareViewOf(closed.shareView).sheet, null);
     const left = leaveSharePage(closed, NOW);
     assert.equal(currentPageRoute(left).page, 'P08');
-    const again = requestReview(left, 19, REVIEW_TARGET.SHARE, NOW);
+    const again = requestReview(left, 19, REVIEW_TARGET.SEND_TO_FRIEND, NOW);
     assert.equal(buildSharePageModel(again).card.stackText, '18,400 (46BB)');
     assert.equal(again.data.share.notes[0].text, 'Was the turn bet OK?');
   });
@@ -243,6 +257,51 @@ describe('P15 send to a friend (T14, M7-04)', () => {
     assert.ok(isValidAppState(later));
   });
 
+  test('a card that the player sends before the parse gets its content after the parse, and then goes (M7-03-R11, A14)', () => {
+    const page = onShareBeforeParse(26);
+    const { card } = buildSharePageModel(page);
+    assert.deepEqual([card.isParsing, card.parsingLine, card.streets, card.result], [true, 'The hand shows after the parse.', [], null]);
+    const queued = sendHandCard(page, 'Is the bet OK?', NOW);
+    const waiting = mikaMessages(queued).at(-2);
+    assert.deepEqual([waiting.card.isParsing, waiting.card.record, waiting.status], [true, null, MESSAGE_STATUS.QUEUED]);
+    assert.doesNotMatch(JSON.stringify(waiting.card), /AKo/, 'the card has no text of the hand');
+    assert.ok(isValidAppState(JSON.parse(JSON.stringify(queued))));
+    assert.equal(mikaMessages(tickAppState(queued, NOW + 1000)).at(-2), waiting, 'with no network, the card waits');
+
+    const later = online(queued);
+    const [sent, note] = mikaMessages(later).slice(-2);
+    assert.deepEqual([sent.status, sent.card.isParsing, 'textToParse' in sent, note.status], [
+      MESSAGE_STATUS.SENT, false, false, MESSAGE_STATUS.SENT,
+    ]);
+    assert.equal(buildHandCardModel(sent.card).result.text, 'Hero wins, no showdown · +1,200 (+3BB)');
+    assert.ok(isValidAppState(JSON.parse(JSON.stringify(later))));
+  });
+
+  test('the card keeps the text, the context, and the shown fields of the send (M7-03-R9, M7-07-R6)', () => {
+    const page = onShareBeforeParse(26);
+    const queued = sendHandCard(toggleField(openFieldsSheet(page), SHARE_FIELD.HOLE_CARDS), '', NOW);
+    const { tournament } = queued.data;
+    const changed = replaceRecord(tournament, { ...findRecord(tournament, 26), text: '72o f' });
+    const card = mikaMessages(online({ ...queued, data: { ...queued.data, tournament: changed } })).at(-1).card;
+    assert.deepEqual([card.isParsing, card.record.heroCards, card.context.chips], [false, [], 23200]);
+    assert.deepEqual(card.record.streets[1].board.map((field) => field.card), ['K', '7', '2']);
+  });
+
+  test('a hand with a missing item becomes a Draft: its card shows "Unknown" after the parse (M7-03-A14)', () => {
+    const later = online(sendHandCard(onShareBeforeParse(22), '', NOW));
+    const { card, status } = mikaMessages(later).at(-1);
+    assert.deepEqual([card.isDraft, status], [true, MESSAGE_STATUS.SENT]);
+    assert.match(JSON.stringify(buildHandCardModel(card)), /Unknown/);
+  });
+
+  test('after a failed parse, the card waits until "Retry" (M4-03-R9)', () => {
+    const state = onShare(26);
+    const failed = replaceRecord(state.data.tournament, { ...findRecord(state.data.tournament, 26), isParseFailed: true });
+    const queued = tickAppState(sendHandCard({ ...state, data: { ...state.data, tournament: failed } }, '', NOW), NOW);
+    assert.equal(mikaMessages(queued).at(-1).status, MESSAGE_STATUS.QUEUED);
+    assert.equal(mikaMessages(tickAppState(retryParse(queued, 26), NOW)).at(-1).status, MESSAGE_STATUS.SENT);
+  });
+
   test('after "Cancel" of the waiting card, its note waits only for the network (M7-04-R9)', () => {
     const queued = sendHandCard(listed('P15-E'), 'Was the turn bet OK?', NOW);
     const [card] = mikaMessages(queued).slice(-2);
@@ -261,14 +320,14 @@ describe('P15 send to a friend (T14, M7-04)', () => {
 
   test('a later change of hand 19 does not change the card (M7-03-R9, A6)', () => {
     const changed = { ...sent, data: { ...sent.data, tournament: withActionEditOf(sent.data.tournament, 19) } };
-    assert.equal(buildSharePageModel(requestReview(changed, 19, REVIEW_TARGET.SHARE, NOW)).card.streets[0].actions[0].text, 'Raise to 1,500 (3.75BB)');
+    assert.equal(buildSharePageModel(requestReview(changed, 19, REVIEW_TARGET.SEND_TO_FRIEND, NOW)).card.streets[0].actions[0].text, 'Raise to 1,500 (3.75BB)');
     const card = mikaMessages(changed).at(-2).card;
     assert.equal(card.record.streets[0].actions[0].chips, 1000);
   });
 
   test('the next share selects the friend of the last card and keeps the last selection (M7-04-R2, M7-07-R3)', () => {
     const toLeo = sendHandCard(toggleField(openFieldsSheet(selectFriend(onShare(), 'Leo88')), SHARE_FIELD.STACK), '', NOW);
-    const next = buildSharePageModel(requestReview(toLeo, 21, REVIEW_TARGET.SHARE, NOW));
+    const next = buildSharePageModel(requestReview(toLeo, 21, REVIEW_TARGET.SEND_TO_FRIEND, NOW));
     assert.equal(next.friends.selected, 'Leo88');
     assert.equal(next.card.stackText, null);
   });
@@ -436,7 +495,7 @@ describe('the test tasks T14 and T15 (Part 3, section 5.2)', () => {
   test('leaving P15 before a send stops T14', () => {
     const session = startTestSession({ sessionId: 's1', label: 'Test', setId: 'path-4', nowMs: NOW });
     const started = beginCurrentTask(session, NOW);
-    const shared = requestReview(started, 19, REVIEW_TARGET.SHARE, NOW + 1000);
+    const shared = requestReview(started, 19, REVIEW_TARGET.SEND_TO_FRIEND, NOW + 1000);
     const left = leaveSharePage(shared, NOW + 2000);
     assert.equal(left.test.rows[0].result, 'stopped');
   });

@@ -38,7 +38,7 @@
  */
 import { isAiRequestPending } from './ai-request.js';
 import { APP_EVENT, createAppEvent } from './app-events.js';
-import { deliverQueuedMessages, findFriend, findMessage, hasDeliverableMessages } from './chat.js';
+import { deliverQueuedMessages, findFriend, findMessage, hasDeliverableMessages, withParsedCards } from './chat.js';
 import { createChipsInput, enterChipsInput, isValidChipNotice, isValidChipsInput } from './chips-view.js';
 import { keepClockCurrent } from './clock.js';
 import { advanceClockView, clockViewOf, isValidClockView, withClockViewClosed } from './clock-view.js';
@@ -46,7 +46,7 @@ import {
   CONDITION_ID, conditionValue, defaultConditions, isNetworkOn, normalizeConditions, STORAGE, withCondition,
 } from './conditions.js';
 import { isObject } from './data-utils.js';
-import { isShareableRecord } from './hand-card.js';
+import { isShareableRecord, parsedHandCard } from './hand-card.js';
 import { isValidShareData } from './share-data.js';
 import { advanceShareProgress, isValidShareView, shareViewOf, withShareSheetClosed } from './share-view.js';
 import { isValidTableView, tableViewOf } from './table-view.js';
@@ -86,6 +86,8 @@ import { tagsOf } from './tags.js';
 import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
 
 /**
+ * Version 16 (card POKER-67): a record can have "startChips", and its edits can have "opponents". The page state of P08 has
+ * the panels "result", "missing", and "tags", and no question about the end of a hand.
  * Version 15 (card POKER-66): the input of the current hand is in the tournament ("currentInput"), "otherInput" takes
  * the place of "draft", and P07 is not a page.
  * Version 14 (card POKER-65): a record has a fixed internal number and tags, the balance is not a stored value, and
@@ -95,7 +97,7 @@ import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
  * Version 12 (card POKER-36): the facts of the ended tournament and the AI results of P18 and P19, the page state
  * "postView" of P18, and the sample references of the key hands (sample-data/sample-refs.js).
  */
-export const STATE_VERSION = 15;
+export const STATE_VERSION = 16;
 
 export const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
@@ -807,13 +809,17 @@ export function showTournamentInfo(state) {
   return { ...goBack(state), trail };
 }
 
-/** The messages that wait for the network go when the network is back, with no action of the player (M7-02-R5, A3). */
+/**
+ * The messages that wait for the network go when the network is back, with no action of the player (M7-02-R5, A3). A card
+ * that waits for the parse gets its content after the parse, and then it also goes (M7-03-R11, A14).
+ */
 function deliverChatMessages(state) {
-  const social = state.data ? state.data.social : null;
-  if (!social || !isNetworkOn(state.conditions) || !hasDeliverableMessages(social)) {
+  if (!state.data || !state.data.social || !isNetworkOn(state.conditions)) {
     return state;
   }
-  return { ...state, data: { ...state.data, social: deliverQueuedMessages(social) } };
+  const { social, tournament } = state.data;
+  const parsed = withParsedCards(social, (card, text) => parsedHandCard(card, text, tournament));
+  return hasDeliverableMessages(parsed) ? { ...state, data: { ...state.data, social: deliverQueuedMessages(parsed) } } : state;
 }
 
 /** The AI requests of the tournament continue on each page (M6-01-R10, M6-02-R13). */

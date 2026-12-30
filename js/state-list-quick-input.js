@@ -18,7 +18,7 @@ import { SAMPLE_DATA } from './sample-data/index.js';
 import { CLOCK_STATUS, SITUATION_ID } from './situations.js';
 import { AUTOMATIC_CHANGE_STATE, STRUCTURE_ENDED_CHANGES } from './state-list-clock.js';
 import {
-  SAMPLE_TIME_NOW, sampleTournament, tournamentBeforeHand, tournamentChange, tournamentWithLostAllIn, withRecordToParse,
+  SAMPLE_TIME_NOW, sampleTournament, timeLeft, tournamentBeforeHand, tournamentChange, tournamentWithLostAllIn, withRecordToParse,
 } from './state-list-records.js';
 import { SEAT_4_BUST_CHANGES, TEN_SEATS_CHANGES } from './state-list-table.js';
 import { TAG_ID } from './tags.js';
@@ -66,10 +66,6 @@ const UNDO_LEVEL_CHANGES = Object.freeze([
 
 /** After #28: Hero lost all the chips, and 10:34 of L5 is left (P06-Q and SB-10). */
 const LOST_ALL_IN_CHANGES = Object.freeze([tournamentChange(tournamentWithLostAllIn()), timeLeft(10, 34)]);
-
-function timeLeft(minutes, seconds) {
-  return { path: 'tournament.clock.remainingMs', value: minutes * MS_PER_MINUTE + seconds * MS_PER_SECOND };
-}
 
 function currentInput(text, details = {}) {
   return { kind: LISTED_INPUT_KIND.CURRENT, time: SAMPLE_TIME_NOW, text, ...details };

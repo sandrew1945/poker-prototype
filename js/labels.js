@@ -57,16 +57,6 @@ export function contextParts(context, chips) {
 }
 
 /**
- * The context line of P08 (M4-08-R7).
- * @param {object} context - the context of the hand
- * @param {number | null} chips - the start chips of the hand, or null if they are not known
- * @returns {string} for example "16:17 · L5 · 200/400/400 · CO · 24,400 (61BB)"
- */
-export function handContextText(context, chips) {
-  return [context.time, ...contextParts(context, chips)].join(SEPARATOR);
-}
-
-/**
  * The text of a record: its text, or the status of a hand that is not recorded (M4-04-R16).
  * @param {object} record - the record
  * @param {object} settlement - the settlement of the hand (settlement.js)
@@ -123,16 +113,27 @@ export function currentContextText(context, { chips, showsLevel }) {
 }
 
 /**
+ * The parts of the context of a recorded hand (P06-X, P08-R).
+ * @param {object} context - the context of the hand
+ * @returns {{ time: string, level: string, blinds: string, position: string, players: string }} for example "16:05",
+ *   "L5", "200/400/400", "MP2", and "9 players"
+ */
+export function recordContextParts(context) {
+  const [level, blinds] = contextParts(context, null);
+  const position = context.heroPosition === null
+    ? UNKNOWN.POSITION
+    : `${optionNameOf(context)}${context.isPositionToCalibrate ? TO_CALIBRATE_MARK : ''}`;
+  return { time: context.time, level, blinds, position, players: playersText(context.playerCount) };
+}
+
+/**
  * The context line of a hand of the history (P06-X). A completion does not change it (M4-10-R7).
  * @param {object} context - the context of the hand
  * @returns {string} for example "16:05 - L5 - 200/400/400 - MP2 - 9 players"
  */
 export function recordContextText(context) {
-  const [level, blinds] = contextParts(context, null);
-  const position = context.heroPosition === null
-    ? UNKNOWN.POSITION
-    : `${optionNameOf(context)}${context.isPositionToCalibrate ? TO_CALIBRATE_MARK : ''}`;
-  return [context.time, level, blinds, position, playersText(context.playerCount)].join(PART_SEPARATOR);
+  const { time, level, blinds, position, players } = recordContextParts(context);
+  return [time, level, blinds, position, players].join(PART_SEPARATOR);
 }
 
 /**

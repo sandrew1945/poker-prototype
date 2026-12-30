@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { balanceOf, settlementOf, settleTournament, startChipsOf } from '../js/chip-balance.js';
+import {
+  balanceOf, settlementOf, settleTournament, startChipsFactsOf, startChipsOf, typedStartChipsOf,
+} from '../js/chip-balance.js';
 import { addSnapshot, reconcile } from '../js/chips.js';
 import { ANTE_TYPE, withAnteType } from '../js/forced-bets.js';
 import { withActionEdit, withNet, withResult } from '../js/hand-record.js';
@@ -146,6 +148,54 @@ describe('one settlement for each hand (M5-05-R4, A4)', () => {
     assert.deepEqual([balanceOf(savePastHand(tournament, { ...past, afterRecordId: 12 })).isPending], [false]);
     const pending = balanceOf(savePastHand(tournament, { ...past, afterRecordId: 25 }));
     assert.deepEqual([pending.chips, pending.waitsFor], [23200, [{ recordId: 29, missing: ['position'] }]]);
+  });
+});
+
+describe('the start chips that the player typed (M4-08-R11, R12, A12 to A14)', () => {
+  function withStartChips(tournament, recordId, chips, appliesToLater = false) {
+    return change(tournament, recordId, (record) => ({ ...record, startChips: { chips, appliesToLater } }));
+  }
+
+  test('the source of the start chips: a snapshot, the balance, a pending hand, the player, or none', () => {
+    const tournament = sampleTournament();
+    assert.deepEqual(startChipsFactsOf(tournament, 26), { startChips: 23200, source: { kind: 'balance', recordId: 25 } });
+    const first = startChipsFactsOf(tournament, 1);
+    assert.deepEqual([first.startChips, first.source.kind, first.source.snapshot.isStartingChips], [20000, 'snapshot', true]);
+    assert.deepEqual(startChipsFactsOf(tournament, 23), { startChips: null, source: { kind: 'pending', recordIds: [20, 22] } });
+    assert.equal(startChipsFactsOf(withStartChips(tournament, 23, 21000), 23).source.kind, 'typed');
+    assert.deepEqual(startChipsFactsOf({ ...tournament, chipSnapshots: [] }, 26), { startChips: null, source: { kind: 'none' } });
+  });
+
+  test('a late settlement changes a calculated value, and it does not change a typed value (A12)', () => {
+    const pending = waitForParse(sampleTournament(), 26);
+    assert.equal(startChipsOf(pending, 27), null);
+    const typed = withStartChips(pending, 27, 24000);
+    const parsed = change(typed, 26, (record) => ({ ...record, isToParse: false }));
+    assert.equal(startChipsOf(change(pending, 26, (record) => ({ ...record, isToParse: false })), 27), 24400);
+    assert.deepEqual([startChipsOf(parsed, 27), balanceOf(parsed).chips], [24000, 24400]);
+  });
+
+  test('the second option changes the later hands and the balance until the next snapshot or typed value (A14, P2-Q52)', () => {
+    const later = withStartChips(sampleTournament(), 26, 23500, true);
+    assert.deepEqual([startChipsOf(later, 25), startChipsOf(later, 27), balanceOf(later).chips], [24000, 24700, 24700]);
+    const typedAfter = withStartChips(later, 27, 30000);
+    assert.deepEqual([startChipsOf(typedAfter, 27), balanceOf(typedAfter).chips], [30000, 24700]);
+    // The snapshot 24,000 of 16:08 is after hand 23: the hands after it and the balance do not change.
+    const beforeSnapshot = withStartChips(sampleTournament(), 21, 20000, true);
+    assert.deepEqual([startChipsOf(beforeSnapshot, 22), startChipsOf(beforeSnapshot, 24), balanceOf(beforeSnapshot).chips], [19000, 24000, 24400]);
+  });
+
+  test('a typed base also gives the start chips of the hands after a pending hand; an empty value does not', () => {
+    const pending = waitForParse(sampleTournament(), 26);
+    const typed = withStartChips(pending, 27, 24400, true);
+    assert.deepEqual([balanceOf(typed).chips, balanceOf(typed).isPending], [24400, false]);
+    const empty = withStartChips(sampleTournament(), 26, null, true);
+    assert.deepEqual([startChipsOf(empty, 26), startChipsOf(empty, 27)], [null, 24400]);
+  });
+
+  test('a value from the storage that is not a number of chips is not used', () => {
+    const wrong = change(sampleTournament(), 26, (record) => ({ ...record, startChips: { chips: '23200' } }));
+    assert.deepEqual([typedStartChipsOf(findRecord(wrong, 26)), startChipsOf(wrong, 26)], [null, 23200]);
   });
 });
 
