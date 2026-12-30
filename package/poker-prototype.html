@@ -4482,20 +4482,22 @@ button.card:active {
   color: var(--color-accent);
 }
 
+/* The positions of 8 players are one row (drafts P05-I to P05-Q). */
 .p05-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
 }
 
 .p05-pill {
-  min-width: 44px;
-  min-height: 38px;
-  padding: 0 10px;
+  flex: 1 1 36px;
+  max-width: 72px;
+  min-height: 40px;
+  padding: 0 2px;
   border: 1px solid var(--color-line);
-  border-radius: 19px;
+  border-radius: 20px;
   background: var(--color-surface);
-  font-size: 15px;
+  font-size: 13px;
 }
 
 .p05-pill.is-expected {
