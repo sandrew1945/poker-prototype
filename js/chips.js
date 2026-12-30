@@ -7,7 +7,8 @@
  * last hand before the snapshot; null for a snapshot before the first hand.
  * "isReBuy" marks the first snapshot after a Re-buy: it starts a new interval
  * of the reconciliation. The tournament keeps "isReBuySnapshotDue" from the
- * Re-buy to that snapshot (M5-01-R16).
+ * Re-buy to that snapshot (M5-01-R16). After the delete of that snapshot, the
+ * snapshot after it is the first one, and it gets the mark.
  * The list tournament.chipSnapshots is in the order of time. The balance of
  * now comes from the last snapshot and the later hands (chip-balance.js).
  *
@@ -184,7 +185,7 @@ export function changeSnapshot(tournament, index, { chips, time }) {
 
 /**
  * Deletes a snapshot (M5-01-R9). The delete has no confirmation (draft P10-D, note). After the delete of a Re-buy
- * snapshot, the App asks for the new chips again.
+ * snapshot, the snapshot after it gives the chips of the Re-buy. With no later snapshot, the App asks for them again.
  * @param {object} tournament - the tournament
  * @param {number} index - the index of the snapshot
  * @returns {object} the new tournament
@@ -193,8 +194,16 @@ export function changeSnapshot(tournament, index, { chips, time }) {
 export function removeSnapshot(tournament, index) {
   const snapshots = snapshotsOf(tournament);
   assertIndex(snapshots, index);
-  const next = withSnapshots(tournament, snapshots.filter((_, position) => position !== index));
-  return snapshots[index].isReBuy ? withReBuySnapshotDue(next) : next;
+  const remaining = snapshots.filter((_, position) => position !== index);
+  if (!snapshots[index].isReBuy) {
+    return withSnapshots(tournament, remaining);
+  }
+  if (index === remaining.length) {
+    return withReBuySnapshotDue(withSnapshots(tournament, remaining));
+  }
+  return withSnapshots(tournament, remaining.map((snapshot, position) =>
+    position === index ? { ...snapshot, isReBuy: true } : snapshot,
+  ));
 }
 
 /**

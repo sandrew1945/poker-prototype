@@ -4,7 +4,7 @@
  *
  * The parts always give the balance: the base (the last snapshot) plus each change is the balance of now. Start chips
  * that the player typed on P08 for a hand and the later hands (M4-08-R12) replace the balance before that hand. They are
- * one more part, with the difference to the sum of the parts before.
+ * one more part, with the difference to the sum of the parts before. With no snapshot, they are the base.
  *
  * While a hand is pending, the base is the last confirmed balance. The parts are then the hands after it: a pending hand
  * gives the blind and the ante that Hero already paid. They are not a part of the last confirmed balance (P2-Q54).
@@ -20,8 +20,23 @@ export const BALANCE_PART = Object.freeze({
 });
 
 /**
+ * Gives the base of a settled balance: the last snapshot. With no snapshot, only typed start chips can give a balance:
+ * then the first hand of the balance has them, and they are the base.
+ * @param {object} balance - the balance (chip-balance.js, balanceOf), with chips that are not null
+ * @returns {{ chips: number, snapshot: object | null, record: object | null }} the chips, and the snapshot or the record
+ *   that gives them
+ */
+export function balanceBaseOf({ snapshot, entries }) {
+  if (snapshot) {
+    return { chips: snapshot.chips, snapshot, record: null };
+  }
+  const [{ record }] = entries;
+  return { chips: typedBaseOf(record), snapshot: null, record };
+}
+
+/**
  * Gives the parts of the balance, in the order of the hands. The hands with no chip change are one part at the end.
- * @param {object} balance - the balance (chip-balance.js, balanceOf), with a snapshot
+ * @param {object} balance - the balance (chip-balance.js, balanceOf), with chips that are not null
  * @returns {{ kind: string, records: object[], change: number | null, isUnsure: boolean }[]} the parts; "change" is null
  *   for a pending hand before typed start chips, because the typed start chips contain its chip change
  */
@@ -29,7 +44,7 @@ export function balancePartsOf(balance) {
   const entries = balance.isPending ? unconfirmedEntries(balance) : balance.entries;
   const parts = [];
   const folds = [];
-  let sum = balance.isPending ? balance.chips : balance.snapshot.chips;
+  let sum = balance.isPending ? balance.chips : balanceBaseOf(balance).chips;
   for (const { record, startChips, settlement } of entries) {
     const typedBase = typedBaseOf(record);
     if (typedBase !== null && typedBase !== sum) {

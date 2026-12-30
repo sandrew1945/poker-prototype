@@ -13718,7 +13718,8 @@ const { upcomingLevel } = __builtModules.get("js/tournament.js");
  * last hand before the snapshot; null for a snapshot before the first hand.
  * "isReBuy" marks the first snapshot after a Re-buy: it starts a new interval
  * of the reconciliation. The tournament keeps "isReBuySnapshotDue" from the
- * Re-buy to that snapshot (M5-01-R16).
+ * Re-buy to that snapshot (M5-01-R16). After the delete of that snapshot, the
+ * snapshot after it is the first one, and it gets the mark.
  * The list tournament.chipSnapshots is in the order of time. The balance of
  * now comes from the last snapshot and the later hands (chip-balance.js).
  *
@@ -13892,7 +13893,7 @@ function changeSnapshot(tournament, index, { chips, time }) {
 
 /**
  * Deletes a snapshot (M5-01-R9). The delete has no confirmation (draft P10-D, note). After the delete of a Re-buy
- * snapshot, the App asks for the new chips again.
+ * snapshot, the snapshot after it gives the chips of the Re-buy. With no later snapshot, the App asks for them again.
  * @param {object} tournament - the tournament
  * @param {number} index - the index of the snapshot
  * @returns {object} the new tournament
@@ -13901,8 +13902,16 @@ function changeSnapshot(tournament, index, { chips, time }) {
 function removeSnapshot(tournament, index) {
   const snapshots = snapshotsOf(tournament);
   assertIndex(snapshots, index);
-  const next = withSnapshots(tournament, snapshots.filter((_, position) => position !== index));
-  return snapshots[index].isReBuy ? withReBuySnapshotDue(next) : next;
+  const remaining = snapshots.filter((_, position) => position !== index);
+  if (!snapshots[index].isReBuy) {
+    return withSnapshots(tournament, remaining);
+  }
+  if (index === remaining.length) {
+    return withReBuySnapshotDue(withSnapshots(tournament, remaining));
+  }
+  return withSnapshots(tournament, remaining.map((snapshot, position) =>
+    position === index ? { ...snapshot, isReBuy: true } : snapshot,
+  ));
 }
 
 /**
@@ -20201,7 +20210,7 @@ const { HAND_STATUS } = __builtModules.get("js/settlement.js");
  *
  * The parts always give the balance: the base (the last snapshot) plus each change is the balance of now. Start chips
  * that the player typed on P08 for a hand and the later hands (M4-08-R12) replace the balance before that hand. They are
- * one more part, with the difference to the sum of the parts before.
+ * one more part, with the difference to the sum of the parts before. With no snapshot, they are the base.
  *
  * While a hand is pending, the base is the last confirmed balance. The parts are then the hands after it: a pending hand
  * gives the blind and the ante that Hero already paid. They are not a part of the last confirmed balance (P2-Q54).
@@ -20215,8 +20224,23 @@ const BALANCE_PART = Object.freeze({
 });
 
 /**
+ * Gives the base of a settled balance: the last snapshot. With no snapshot, only typed start chips can give a balance:
+ * then the first hand of the balance has them, and they are the base.
+ * @param {object} balance - the balance (chip-balance.js, balanceOf), with chips that are not null
+ * @returns {{ chips: number, snapshot: object | null, record: object | null }} the chips, and the snapshot or the record
+ *   that gives them
+ */
+function balanceBaseOf({ snapshot, entries }) {
+  if (snapshot) {
+    return { chips: snapshot.chips, snapshot, record: null };
+  }
+  const [{ record }] = entries;
+  return { chips: typedBaseOf(record), snapshot: null, record };
+}
+
+/**
  * Gives the parts of the balance, in the order of the hands. The hands with no chip change are one part at the end.
- * @param {object} balance - the balance (chip-balance.js, balanceOf), with a snapshot
+ * @param {object} balance - the balance (chip-balance.js, balanceOf), with chips that are not null
  * @returns {{ kind: string, records: object[], change: number | null, isUnsure: boolean }[]} the parts; "change" is null
  *   for a pending hand before typed start chips, because the typed start chips contain its chip change
  */
@@ -20224,7 +20248,7 @@ function balancePartsOf(balance) {
   const entries = balance.isPending ? unconfirmedEntries(balance) : balance.entries;
   const parts = [];
   const folds = [];
-  let sum = balance.isPending ? balance.chips : balance.snapshot.chips;
+  let sum = balance.isPending ? balance.chips : balanceBaseOf(balance).chips;
   for (const { record, startChips, settlement } of entries) {
     const typedBase = typedBaseOf(record);
     if (typedBase !== null && typedBase !== sum) {
@@ -20266,7 +20290,7 @@ function settledKind({ status, net, forcedBets, detail }) {
 function createPart(kind, record, change, isUnsure = false) {
   return { kind, records: [record], change, isUnsure };
 }
-return Object.freeze({ BALANCE_PART, balancePartsOf });
+return Object.freeze({ BALANCE_PART, balanceBaseOf, balancePartsOf });
 })());
 
 // ---- js/hand-status-labels.js
@@ -20525,6 +20549,19 @@ function lastSnapshotLabel(snapshot) {
 }
 
 /**
+ * The first line of a settled balance with no snapshot: the start chips that the player typed on P08 (M4-08-R12).
+ * @param {object} record - the hand with the typed start chips
+ * @param {number} chips - the typed start chips
+ * @returns {{ label: string, value: string }} for example "#26 start chips, typed" and "23,200 (58BB)", with the BB of the hand
+ */
+function typedBaseLine(record, chips) {
+  return {
+    label: balancePartLabel({ kind: BALANCE_PART.TYPED_START_CHIPS, records: [record] }),
+    value: chipsWithDepthText(chips, bigBlindOfHand(record)),
+  };
+}
+
+/**
  * The first line of a pending balance.
  * @param {number | null} handNumber - the display number of the last hand in the confirmed balance; null before hand 1
  * @returns {string} for example "Last confirmed, after #25"
@@ -20549,7 +20586,11 @@ function balancePartLabel({ kind, records }) {
  * @returns {string} for example "-800 (-2BB)" or "0"; "—" for a pending hand
  */
 function balancePartValue({ records, change }) {
-  return change === null ? UNKNOWN : changeText(change, records[0].context.blinds?.bigBlind ?? null);
+  return change === null ? UNKNOWN : changeText(change, bigBlindOfHand(records[0]));
+}
+
+function bigBlindOfHand(record) {
+  return record.context.blinds?.bigBlind ?? null;
 }
 
 /**
@@ -20704,7 +20745,7 @@ function signOf(value) {
   }
   return value < 0 ? MINUS : '';
 }
-return Object.freeze({ CHIPS_TEXT, depthText, chipsWithDepthText, signedChipsText, signedBigBlindsText, changeText, lastSnapshotLabel, lastConfirmedLabel, balancePartLabel, balancePartValue, waitsForText, typedChipsText, changeFromBalanceText, typedDepthText, changeFromLastText, intervalTexts, snapshotRowText, editTitleText, resultStripLines, reBuyText });
+return Object.freeze({ CHIPS_TEXT, depthText, chipsWithDepthText, signedChipsText, signedBigBlindsText, changeText, lastSnapshotLabel, typedBaseLine, lastConfirmedLabel, balancePartLabel, balancePartValue, waitsForText, typedChipsText, changeFromBalanceText, typedDepthText, changeFromLastText, intervalTexts, snapshotRowText, editTitleText, resultStripLines, reBuyText });
 })());
 
 // ---- js/friends.js
@@ -32327,7 +32368,8 @@ function saveSnapshotEdit(state, nowMs) {
 
 /**
  * Deletes the snapshot of the edit panel ("Delete snapshot"). The delete has no
- * confirmation (draft P10-D, note).
+ * confirmation (draft P10-D, note). When the App then asks for the chips of a
+ * Re-buy again, an empty input gets the preset value (M5-01-R16).
  * @param {object} state - the state
  * @returns {object} the new state
  */
@@ -32337,7 +32379,8 @@ function deleteSnapshotInEdit(state) {
     return state;
   }
   const tournament = removeSnapshot(state.data.tournament, input.edit.index);
-  return { ...withTournament(state, tournament), chipsInput: { ...input, edit: null } };
+  const text = input.text || reBuyPresetText(tournament);
+  return { ...withTournament(state, tournament), chipsInput: { ...input, text, edit: null } };
 }
 
 // ---- The question after a snapshot of 0 (P10-G) ----------------------------
@@ -32739,10 +32782,10 @@ return Object.freeze({ MANUAL_FOCUS_FIELD, clockTournament, withClockView, withC
 // ---- js/chips-model.js
 __builtModules.set("js/chips-model.js", (() => {
 const { formatChips } = __builtModules.get("js/amount.js");
-const { balancePartsOf } = __builtModules.get("js/balance-parts.js");
+const { balanceBaseOf, balancePartsOf } = __builtModules.get("js/balance-parts.js");
 const { balanceOf } = __builtModules.get("js/chip-balance.js");
 const { buildCurve, currentBigBlind, isReBuySnapshotDue, readChipsText, reBuyAmount, reBuyPresetText, reconcile, snapshotBigBlind } = __builtModules.get("js/chips.js");
-const { balancePartLabel, balancePartValue, CHIPS_TEXT, changeFromBalanceText, changeFromLastText, chipsWithDepthText, depthText, editTitleText, intervalTexts, lastConfirmedLabel, lastSnapshotLabel, reBuyText, resultStripLines, snapshotRowText, typedChipsText, typedDepthText, waitsForText } = __builtModules.get("js/chips-labels.js");
+const { balancePartLabel, balancePartValue, CHIPS_TEXT, changeFromBalanceText, changeFromLastText, chipsWithDepthText, depthText, editTitleText, intervalTexts, lastConfirmedLabel, lastSnapshotLabel, reBuyText, resultStripLines, snapshotRowText, typedBaseLine, typedChipsText, typedDepthText, waitsForText } = __builtModules.get("js/chips-labels.js");
 const { CHIP_NOTICE_REASON, chipsInputOf } = __builtModules.get("js/chips-view.js");
 const { handNumberOf } = __builtModules.get("js/hand-numbers.js");
 const { INFO_TEXT, withCurrencyText } = __builtModules.get("js/part1-labels.js");
@@ -32782,8 +32825,9 @@ function buildChipsModel(tournament, chipsInput) {
 }
 
 /**
- * The balance of now and its parts (M5-05-R9). A settled balance has the last snapshot and each later hand. A pending
- * balance has the last confirmed balance, the blinds that Hero paid after it, and the hands that wait (M5-05-R6).
+ * The balance of now and its parts (M5-05-R9). A settled balance has the last snapshot and each later hand. With no
+ * snapshot, it has the start chips that the player typed on P08 and each hand from there (M4-08-R12). A pending balance
+ * has the last confirmed balance, the blinds that Hero paid after it, and the hands that wait (M5-05-R6).
  * @param {object} tournament - the tournament
  * @returns {{ label: string, value: string, isPending: boolean, isUnsure: boolean,
  *   lines: { label: string, value: string, isUnsure: boolean }[], waits: { recordId: number, text: string }[],
@@ -32813,12 +32857,18 @@ function buildBalance(tournament) {
   };
 }
 
-function baseLine(tournament, { isPending, chips, snapshot, confirmedAfterId }) {
-  if (!isPending) {
-    return { label: lastSnapshotLabel(snapshot), value: formatChips(snapshot.chips), isUnsure: false };
+function baseLine(tournament, balance) {
+  if (!balance.isPending) {
+    return settledBaseLine(balanceBaseOf(balance));
   }
+  const { chips, confirmedAfterId } = balance;
   const handNumber = confirmedAfterId === null ? null : handNumberOf(tournament, confirmedAfterId);
   return { label: lastConfirmedLabel(handNumber), value: chipsWithDepthText(chips, currentBigBlind(tournament)), isUnsure: false };
+}
+
+function settledBaseLine({ chips, snapshot, record }) {
+  const texts = snapshot ? { label: lastSnapshotLabel(snapshot), value: formatChips(chips) } : typedBaseLine(record, chips);
+  return { ...texts, isUnsure: false };
 }
 
 function partLine(part) {
@@ -32859,16 +32909,14 @@ function buildTypedValue(text, typed, bigBlind, isReBuy) {
     : { text, typedChips: typedChipsText(typed.chips, bigBlind) };
 }
 
+/** With no snapshot, typed start chips can give a balance (M4-08-R12): then only the first line shows. */
 function changeTexts(tournament, chips) {
-  const last = (tournament.chipSnapshots ?? []).at(-1);
-  if (!last) {
-    return [];
-  }
   const bigBlind = currentBigBlind(tournament);
   const balance = balanceOf(tournament);
+  const last = (tournament.chipSnapshots ?? []).at(-1);
   return [
-    changeFromBalanceText(chips - balance.chips, bigBlind, balance.isPending),
-    changeFromLastText(chips - last.chips, bigBlind),
+    ...(balance.chips === null ? [] : [changeFromBalanceText(chips - balance.chips, bigBlind, balance.isPending)]),
+    ...(last ? [changeFromLastText(chips - last.chips, bigBlind)] : []),
   ];
 }
 

@@ -145,6 +145,19 @@ export function lastSnapshotLabel(snapshot) {
 }
 
 /**
+ * The first line of a settled balance with no snapshot: the start chips that the player typed on P08 (M4-08-R12).
+ * @param {object} record - the hand with the typed start chips
+ * @param {number} chips - the typed start chips
+ * @returns {{ label: string, value: string }} for example "#26 start chips, typed" and "23,200 (58BB)", with the BB of the hand
+ */
+export function typedBaseLine(record, chips) {
+  return {
+    label: balancePartLabel({ kind: BALANCE_PART.TYPED_START_CHIPS, records: [record] }),
+    value: chipsWithDepthText(chips, bigBlindOfHand(record)),
+  };
+}
+
+/**
  * The first line of a pending balance.
  * @param {number | null} handNumber - the display number of the last hand in the confirmed balance; null before hand 1
  * @returns {string} for example "Last confirmed, after #25"
@@ -169,7 +182,11 @@ export function balancePartLabel({ kind, records }) {
  * @returns {string} for example "-800 (-2BB)" or "0"; "—" for a pending hand
  */
 export function balancePartValue({ records, change }) {
-  return change === null ? UNKNOWN : changeText(change, records[0].context.blinds?.bigBlind ?? null);
+  return change === null ? UNKNOWN : changeText(change, bigBlindOfHand(records[0]));
+}
+
+function bigBlindOfHand(record) {
+  return record.context.blinds?.bigBlind ?? null;
 }
 
 /**

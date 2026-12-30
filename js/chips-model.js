@@ -9,7 +9,7 @@
  * and "Poker PRD Part 3", M8-01-R7.
  */
 import { formatChips } from './amount.js';
-import { balancePartsOf } from './balance-parts.js';
+import { balanceBaseOf, balancePartsOf } from './balance-parts.js';
 import { balanceOf } from './chip-balance.js';
 import {
   buildCurve, currentBigBlind, isReBuySnapshotDue, readChipsText, reBuyAmount, reBuyPresetText, reconcile, snapshotBigBlind,
@@ -17,7 +17,7 @@ import {
 import {
   balancePartLabel, balancePartValue, CHIPS_TEXT, changeFromBalanceText, changeFromLastText, chipsWithDepthText, depthText,
   editTitleText, intervalTexts, lastConfirmedLabel, lastSnapshotLabel, reBuyText, resultStripLines, snapshotRowText,
-  typedChipsText, typedDepthText, waitsForText,
+  typedBaseLine, typedChipsText, typedDepthText, waitsForText,
 } from './chips-labels.js';
 import { CHIP_NOTICE_REASON, chipsInputOf } from './chips-view.js';
 import { handNumberOf } from './hand-numbers.js';
@@ -48,8 +48,9 @@ export function buildChipsModel(tournament, chipsInput) {
 }
 
 /**
- * The balance of now and its parts (M5-05-R9). A settled balance has the last snapshot and each later hand. A pending
- * balance has the last confirmed balance, the blinds that Hero paid after it, and the hands that wait (M5-05-R6).
+ * The balance of now and its parts (M5-05-R9). A settled balance has the last snapshot and each later hand. With no
+ * snapshot, it has the start chips that the player typed on P08 and each hand from there (M4-08-R12). A pending balance
+ * has the last confirmed balance, the blinds that Hero paid after it, and the hands that wait (M5-05-R6).
  * @param {object} tournament - the tournament
  * @returns {{ label: string, value: string, isPending: boolean, isUnsure: boolean,
  *   lines: { label: string, value: string, isUnsure: boolean }[], waits: { recordId: number, text: string }[],
@@ -79,12 +80,18 @@ export function buildBalance(tournament) {
   };
 }
 
-function baseLine(tournament, { isPending, chips, snapshot, confirmedAfterId }) {
-  if (!isPending) {
-    return { label: lastSnapshotLabel(snapshot), value: formatChips(snapshot.chips), isUnsure: false };
+function baseLine(tournament, balance) {
+  if (!balance.isPending) {
+    return settledBaseLine(balanceBaseOf(balance));
   }
+  const { chips, confirmedAfterId } = balance;
   const handNumber = confirmedAfterId === null ? null : handNumberOf(tournament, confirmedAfterId);
   return { label: lastConfirmedLabel(handNumber), value: chipsWithDepthText(chips, currentBigBlind(tournament)), isUnsure: false };
+}
+
+function settledBaseLine({ chips, snapshot, record }) {
+  const texts = snapshot ? { label: lastSnapshotLabel(snapshot), value: formatChips(chips) } : typedBaseLine(record, chips);
+  return { ...texts, isUnsure: false };
 }
 
 function partLine(part) {
@@ -125,16 +132,14 @@ function buildTypedValue(text, typed, bigBlind, isReBuy) {
     : { text, typedChips: typedChipsText(typed.chips, bigBlind) };
 }
 
+/** With no snapshot, typed start chips can give a balance (M4-08-R12): then only the first line shows. */
 function changeTexts(tournament, chips) {
-  const last = (tournament.chipSnapshots ?? []).at(-1);
-  if (!last) {
-    return [];
-  }
   const bigBlind = currentBigBlind(tournament);
   const balance = balanceOf(tournament);
+  const last = (tournament.chipSnapshots ?? []).at(-1);
   return [
-    changeFromBalanceText(chips - balance.chips, bigBlind, balance.isPending),
-    changeFromLastText(chips - last.chips, bigBlind),
+    ...(balance.chips === null ? [] : [changeFromBalanceText(chips - balance.chips, bigBlind, balance.isPending)]),
+    ...(last ? [changeFromLastText(chips - last.chips, bigBlind)] : []),
   ];
 }
 

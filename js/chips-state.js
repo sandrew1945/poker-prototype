@@ -157,7 +157,8 @@ export function saveSnapshotEdit(state, nowMs) {
 
 /**
  * Deletes the snapshot of the edit panel ("Delete snapshot"). The delete has no
- * confirmation (draft P10-D, note).
+ * confirmation (draft P10-D, note). When the App then asks for the chips of a
+ * Re-buy again, an empty input gets the preset value (M5-01-R16).
  * @param {object} state - the state
  * @returns {object} the new state
  */
@@ -167,7 +168,8 @@ export function deleteSnapshotInEdit(state) {
     return state;
   }
   const tournament = removeSnapshot(state.data.tournament, input.edit.index);
-  return { ...withTournament(state, tournament), chipsInput: { ...input, edit: null } };
+  const text = input.text || reBuyPresetText(tournament);
+  return { ...withTournament(state, tournament), chipsInput: { ...input, text, edit: null } };
 }
 
 // ---- The question after a snapshot of 0 (P10-G) ----------------------------

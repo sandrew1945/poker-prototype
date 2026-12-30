@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { BALANCE_PART, balancePartsOf } from '../js/balance-parts.js';
+import { BALANCE_PART, balanceBaseOf, balancePartsOf } from '../js/balance-parts.js';
 import { balanceOf } from '../js/chip-balance.js';
 import { balancePartLabel, balancePartValue, waitsForText } from '../js/chips-labels.js';
 import { buildBalance } from '../js/chips-model.js';
@@ -21,10 +21,10 @@ function rowsOf(tournament) {
   return balancePartsOf(balanceOf(tournament)).map((part) => [balancePartLabel(part), balancePartValue(part)]);
 }
 
-/** The last snapshot plus the change of each part. */
+/** The base (the last snapshot, or typed start chips) plus the change of each part. */
 function sumOfParts(tournament) {
   const balance = balanceOf(tournament);
-  return balancePartsOf(balance).reduce((sum, part) => sum + (part.change ?? 0), balance.snapshot.chips);
+  return balancePartsOf(balance).reduce((sum, part) => sum + (part.change ?? 0), balanceBaseOf(balance).chips);
 }
 
 describe('the parts of the balance (M5-05-R9, layout L13)', () => {
@@ -73,6 +73,31 @@ describe('the parts of the balance (M5-05-R9, layout L13)', () => {
     assert.deepEqual(balance.lines.map(({ label, value }) => [label, value]), [
       ['Last confirmed, after #25', '23,500 (59BB)'], ['#26 small blind', '-200 (-0.5BB)'], ['#27 fold', '0'],
     ]);
+  });
+
+  test('with no snapshot, the typed start chips are the base, and the sum is the balance (M4-08-R12)', () => {
+    const noSnapshot = { ...sampleTournament(), chipSnapshots: [] };
+    const typed = withRecord(noSnapshot, 26, { startChips: { chips: 23200, appliesToLater: true } });
+    assert.deepEqual(rowsOf(typed), [['#26 win', '+1,200 (+3BB)'], ['#27 fold', '0']]);
+    assert.deepEqual([sumOfParts(typed), balanceOf(typed).chips], [24400, 24400]);
+    // Later typed start chips are one more part, as with a snapshot.
+    const typedAgain = withRecord(typed, 27, { startChips: { chips: 24000, appliesToLater: true } });
+    assert.deepEqual(rowsOf(typedAgain), [['#26 win', '+1,200 (+3BB)'], ['#27 start chips, typed', '-400 (-1BB)'], ['#27 fold', '0']]);
+    assert.deepEqual([sumOfParts(typedAgain), balanceOf(typedAgain).chips], [24000, 24000]);
+  });
+
+  test('with no snapshot, a pending hand after typed start chips shows the typed chips as the last confirmed balance', () => {
+    const noSnapshot = { ...sampleTournament(), chipSnapshots: [] };
+    const linesWith = (tournament, recordId) => {
+      const typed = withRecord(tournament, recordId, { startChips: { chips: 23200, appliesToLater: true } });
+      const balance = buildBalance(withRecordToParse(typed, 26));
+      assert.equal(balance.value, 'Pending');
+      return balance.lines.map(({ label, value }) => [label, value]);
+    };
+    const later = [['#26 small blind', '-200 (-0.5BB)'], ['#27 fold', '0']];
+    assert.deepEqual(linesWith(noSnapshot, 26), [['Last confirmed, after #25', '23,200 (58BB)'], ...later]);
+    const firstHand = { ...noSnapshot, records: noSnapshot.records.slice(25) };
+    assert.deepEqual(linesWith(firstHand, 26), [['Last confirmed, before #1', '23,200 (58BB)'], ...later]);
   });
 
   test('the names of the blinds and the antes (M5-05-R2, A5)', () => {

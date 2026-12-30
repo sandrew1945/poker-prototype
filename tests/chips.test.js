@@ -6,7 +6,7 @@ import {
   currentPageRoute, goBack, isValidAppState, navigateTo, openListedState, setCondition, startFreeSession, tickAppState,
 } from '../js/app-state.js';
 import {
-  addSnapshot, applyChipsKey, buildCurve, changeSnapshot, readChipsText, reconcile, removeSnapshot,
+  addSnapshot, applyChipsKey, buildCurve, changeSnapshot, readChipsText, reconcile, removeSnapshot, withReBuySnapshotDue,
 } from '../js/chips.js';
 import { changeText, depthText, signedBigBlindsText } from '../js/chips-labels.js';
 import { buildChipNoticeModel, buildChipsModel } from '../js/chips-model.js';
@@ -23,7 +23,7 @@ import { tapFold } from '../js/quick-input-state.js';
 import { SITUATION_ID } from '../js/situations.js';
 import { findListedState } from '../js/state-list.js';
 import { buildStatusBar } from '../js/status-bar.js';
-import { deleteRecord } from '../js/tournament.js';
+import { deleteRecord, findRecord, replaceRecord } from '../js/tournament.js';
 
 const START = 1_700_000_000_000;
 const P10 = createRoute('P10');
@@ -194,6 +194,19 @@ describe('P10: the page model', () => {
     const { balance, input } = modelOf(pressKeys(showChipsInput(listedState('P10-F')), ['2', 'k']));
     assert.deepEqual([balance.value, balance.lines, balance.note], ['--', [], 'No chip snapshot yet']);
     assert.deepEqual([input.typedChips, input.changes], ['= 2,000 (5BB)', []]);
+  });
+
+  test('with no snapshot, typed start chips for the later hands give the balance, its lines, and the difference (M4-08-R12)', () => {
+    const { tournament } = listedState('P10-F').data;
+    const typed = replaceRecord(tournament, {
+      ...findRecord(tournament, 26), startChips: { chips: 23200, appliesToLater: true },
+    });
+    const { balance, input } = buildChipsModel(typed, { text: '24.5k' });
+    assert.deepEqual([balance.value, balance.isPending, balance.note], ['24,400 (61BB)', false, null]);
+    assert.equal(buildStatusBar(typed).chips, '24,400');
+    assert.deepEqual(linesOf(balance), [['#26 start chips, typed', '23,200 (58BB)'], ['#26 win', '+1,200 (+3BB)'], ['#27 fold', '0']]);
+    // There is no last snapshot, thus only the difference to the balance shows (M5-01-R7).
+    assert.deepEqual(input.changes, ['From the balance now: +100 (+0.3BB)']);
   });
 
   test('P10-E, P10-H, and SF-2 show their notices', () => {
@@ -430,6 +443,36 @@ describe('P10: the snapshot after a Re-buy (M5-01-R16, draft P10-N)', () => {
     const { tournament } = saveSnapshot(reBuyFromStrip(lostAllIn(), START), START + 10).data;
     const deleted = removeSnapshot(tournament, 4);
     assert.equal(addSnapshot(deleted, { chips: 30000, time: '16:20' }).chipSnapshots.at(-1).isReBuy, true);
+  });
+
+  test('after the delete in the edit panel, "Record chips" shows the start chips again', () => {
+    const saved = saveSnapshot(reBuyFromStrip(lostAllIn(), START), START + 10);
+    const deleted = deleteSnapshotInEdit(openSnapshotEdit(navigateTo(saved, P10), 4));
+    const { input } = modelOf(showChipsInput(deleted));
+    assert.deepEqual([input.text, input.reBuy.title], ['20,000', 'Re-buy: your new chips']);
+  });
+
+  test('after the delete of an old Re-buy snapshot, the snapshot after it gives the chips of the Re-buy (M5-01-R9, R16)', () => {
+    const { tournament } = saveSnapshot(reBuyFromStrip(lostAllIn(), START), START + 10).data;
+    const later = addSnapshot(tournament, { chips: 25000, time: '16:20' });
+    const deleted = removeSnapshot(later, 4);
+    assert.deepEqual([deleted.chipSnapshots.at(-1).isReBuy, deleted.isReBuySnapshotDue], [true, false]);
+    assert.equal(balanceOf(deleted).chips, 25000);
+    // P10 does not ask for the chips of the Re-buy again.
+    const { input, review } = buildChipsModel(deleted, null);
+    assert.deepEqual([input.text, input.reBuy, review.snapshots[0].tag], ['', null, 'Re-buy']);
+    // No interval crosses the Re-buy, thus the new chips are not in an unexplained difference (M5-01-A13).
+    assert.deepEqual(reconcile(deleted).map((interval) => interval.toIndex), [1, 2, 3]);
+    // The next usual snapshot has no mark, and it has its interval (M5-03-R3).
+    const next = addSnapshot(deleted, { chips: 26000, time: '16:30' });
+    assert.deepEqual([next.chipSnapshots.at(-1).isReBuy, reconcile(next).at(-1).measured], [undefined, 1000]);
+  });
+
+  test('a second Re-buy that waits for its chips still waits after the delete of the first Re-buy snapshot', () => {
+    const { tournament } = saveSnapshot(reBuyFromStrip(lostAllIn(), START), START + 10).data;
+    const bustAgain = withReBuySnapshotDue(addSnapshot(tournament, { chips: 0, time: '16:20' }));
+    const deleted = removeSnapshot(bustAgain, 4);
+    assert.deepEqual([deleted.chipSnapshots.at(-1).isReBuy, deleted.isReBuySnapshotDue], [true, true]);
   });
 });
 
