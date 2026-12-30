@@ -6570,6 +6570,12 @@ button.card:active {
   display: block;
 }
 
+/* The label "Opponents" is wider than the column of a position. */
+.share-action.is-opponents {
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+}
+
 .share-action-actor {
   font-weight: bold;
 }
@@ -6607,7 +6613,7 @@ button.card:active {
   font-weight: bold;
 }
 
-.share-result-side {
+.share-result-status {
   font-weight: bold;
   text-align: right;
 }
@@ -6616,6 +6622,16 @@ button.card:active {
   color: var(--color-muted);
   font-size: 12px;
   text-align: right;
+}
+
+/* The full record of a hand card (P14-E): the status of Hero, above the context. */
+.card-record-status {
+  font-weight: bold;
+}
+
+/* P15: the title has the number of the hand and the channel, thus the sides are small. */
+.screen-share .title-bar {
+  grid-template-columns: 44px 1fr 44px;
 }
 
 /* P15: the card scrolls; the controls stay in the lower part of the page. */
@@ -6694,14 +6710,15 @@ button.card:active {
   gap: 6px;
   min-width: 0;
   overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .share-friend {
   flex-shrink: 0;
-  min-height: 40px;
-  padding: 0 14px;
+  min-height: 44px;
+  padding: 0 11px;
   border: 1px solid var(--color-border);
-  border-radius: 20px;
+  border-radius: 22px;
   background: var(--color-surface);
 }
 

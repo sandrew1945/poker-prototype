@@ -35,8 +35,9 @@
  * by nickname and a text message; Part 3, M7-01-A1 and M7-02-A1), the card
  * POKER-35 (T14 and T15; Part 3, section 5.2, M7-04-A1 and M7-05-A1), and the
  * card POKER-66 (T10 from "Continue", and the new entries of the quick input
- * page), and the card POKER-68 (T10 for a hand that is not recorded, and "Insert
- * and write" for a missed hand). The time of the simulated wait of an AI
+ * page), the card POKER-68 (T10 for a hand that is not recorded, and "Insert
+ * and write" for a missed hand), and the card POKER-71 (T14 and T15 with the two
+ * share pages, and the seven actions of path 4). The time of the simulated wait of an AI
  * result, and of the progress of a share link, is a part of the task time.
  * All functions are pure.
  */
@@ -45,6 +46,7 @@ import { deepFreeze } from './data-utils.js';
 import { HAND_LIST_SEGMENT } from './hand-list-view.js';
 import { TIMER_START, TIME_LIMIT_SECONDS } from './measurement.js';
 import { createRoute } from './navigation.js';
+import { SHARE_RESULT } from './share-view.js';
 import { CLOCK_STATUS, SITUATION_ID, TOURNAMENT_ID } from './situations.js';
 import { DRAFT_26_CHANGES, MISSING_RESULT_28_CHANGES } from './state-list-records.js';
 import { SEAT_7_EMPTY_CHANGES } from './state-list-table.js';
@@ -53,10 +55,14 @@ import { TABLE_EVENT_KIND } from './table-events.js';
 const P02 = createRoute('P02');
 const P06 = createRoute('P06');
 const P13 = createRoute('P13');
-/** T14 and T15 start on P08 of hand 19 (Part 3: "Hand 19" for the AI review and the share). */
+/** T14 and T15 start on P08 of hand 19, a hand with no missing item, or on P06 (path 4). */
 const P08_HAND_19 = createRoute('P08', 19);
 const SHARE_EVENTS = [APP_EVENT.HAND_CARD_SENT, APP_EVENT.HAND_CARD_SHARED];
 const T12_NAME = 'View the AI review of a hand';
+const T14_NAME = 'Send a hand to a friend';
+const T15_NAME = 'Share a hand outside the App';
+/** The hand of path 4: example hand 1 of T09 (Part 3, section 5.2). */
+const PATH_4_HAND_TEXT = 'AKo r2.5bb BB c';
 /** The text of the test task of a text message (M7-02-A1 gives a question about the river). */
 const CHAT_EXAMPLE_TEXT = 'I was afraid of a better king.';
 /** The chips of the example of T11: "21.3k" (M5-01-A2). */
@@ -546,48 +552,52 @@ export const TEST_TASKS = deepFreeze([
     expected: { type: APP_EVENT.CHAT_MESSAGE_SENT, nickname: 'Mika' },
     isInPaths: false,
   },
-  {
+  shareTask({
     id: 'T14-send',
     taskId: 'T14',
-    name: 'Send a hand to a friend',
+    name: T14_NAME,
     variant: 'Hand 19 to Mika',
     instruction: 'You want to talk about hand 19 with Mika. Tap "Send to friend". Then tap "Send to Mika".',
-    reference: null,
-    keySequence: [],
-    situationId: SITUATION_ID.IN_PROGRESS,
-    startChanges: [],
-    startRoute: P08_HAND_19,
-    conditions: {},
-    timerStart: TIMER_START.FIRST_ACTION,
-    startEvents: [],
-    endEvents: SHARE_EVENTS,
-    stopEvents: [APP_EVENT.SHARE_PAGE_LEFT],
     timeLimitSeconds: TIME_LIMIT_SECONDS,
-    expected: { type: APP_EVENT.HAND_CARD_SENT, nickname: 'Mika' },
+    expected: { type: APP_EVENT.HAND_CARD_SENT, recordId: 19, nickname: 'Mika' },
+  }),
+  // Path 4 of Part 3, section 5.2: seven actions. The hand has no result, thus "Share anyway" is one of them (M7-03-R16).
+  shareTask({
+    id: 'T14-after-record',
+    taskId: 'T14',
+    name: T14_NAME,
+    variant: 'Record a hand, then send it to Mika',
+    instruction:
+      'Record a hand and send it to Mika. You do not remember the result. Type the reference input with the poker keyboard, ' +
+      'and tap "Save + next". Then tap "History 28" and hand 28. Tap "Send to friend", then "Share anyway", then "Send to Mika".',
+    reference: PATH_4_HAND_TEXT,
+    keySequence: ['A', 'K', 'o', 'r', '2', '.', '5', 'bb', 'BB', 'c'],
+    startRoute: P06,
+    stopEvents: [APP_EVENT.HAND_INPUT_LEFT, APP_EVENT.SHARE_PAGE_LEFT],
+    expected: { type: APP_EVENT.HAND_CARD_SENT, recordId: 28, nickname: 'Mika' },
     isInPaths: true,
-  },
-  {
+  }),
+  shareTask({
     id: 'T15-system-share',
     taskId: 'T15',
-    name: 'Share a hand outside the App',
+    name: T15_NAME,
     variant: 'Hand 19, system share',
     instruction:
-      'You want to send hand 19 to a friend in a different app. Tap "Share outside". Then tap "System share (image and link)". ' +
-      'On the example of the system share sheet, tap a target. The task ends when the hand detail shows "Shared".',
-    reference: null,
-    keySequence: [],
-    situationId: SITUATION_ID.IN_PROGRESS,
-    startChanges: [],
-    startRoute: P08_HAND_19,
-    conditions: {},
-    timerStart: TIMER_START.FIRST_ACTION,
-    startEvents: [],
-    endEvents: SHARE_EVENTS,
-    stopEvents: [APP_EVENT.SHARE_PAGE_LEFT, APP_EVENT.SYSTEM_SHARE_CLOSED],
-    timeLimitSeconds: null,
-    expected: { type: APP_EVENT.HAND_CARD_SHARED },
+      'You want to send hand 19 to a friend in a different app. Tap "Share outside". Then tap "Open the system share". ' +
+      'On the example of the system share sheet, tap a target. The task ends when the page shows "Handed to the system".',
+    expected: { type: APP_EVENT.HAND_CARD_SHARED, recordId: 19, result: SHARE_RESULT.HANDED_TO_SYSTEM },
     isInPaths: true,
-  },
+  }),
+  shareTask({
+    id: 'T15-copy-link',
+    taskId: 'T15',
+    name: T15_NAME,
+    variant: 'Hand 19, link',
+    instruction:
+      'You want to put a link to hand 19 into a message of a different app. Tap "Share outside". Then tap "Copy link". ' +
+      'The task ends when the page shows "Link copied".',
+    expected: { type: APP_EVENT.HAND_CARD_SHARED, recordId: 19, result: SHARE_RESULT.LINK_COPIED },
+  }),
   postTournamentTask({
     id: 'T16-generate',
     taskId: 'T16',
@@ -731,6 +741,36 @@ function postTournamentTask({ id, taskId, name, variant, instruction, endEvent, 
     timeLimitSeconds: null,
     expected: { type: endEvent },
     isInPaths: true,
+  };
+}
+
+/**
+ * A test task of T14 or T15 (Part 3, section 5.2). It starts at the first tap, on P08 of hand 19 if the task gives no page. It
+ * stops when the player leaves P15 or the pop-up "Missing information" before a complete share.
+ */
+function shareTask({
+  id, taskId, name, variant, instruction, reference = null, keySequence = [], startRoute = P08_HAND_19,
+  stopEvents = [APP_EVENT.SHARE_PAGE_LEFT], timeLimitSeconds = null, expected, isInPaths = false,
+}) {
+  return {
+    id,
+    taskId,
+    name,
+    variant,
+    instruction,
+    reference,
+    keySequence,
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startChanges: [],
+    startRoute,
+    conditions: {},
+    timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
+    endEvents: SHARE_EVENTS,
+    stopEvents,
+    timeLimitSeconds,
+    expected,
+    isInPaths,
   };
 }
 

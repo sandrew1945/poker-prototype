@@ -155,7 +155,7 @@ function buildShareStreet(street) {
 
 /** "Opponents Unknown", or the opponents that the player added (P15-R, M7-03-R16). */
 function buildOpponentsRow({ label, text, isUnknown }) {
-  return buildElement('div', { className: 'share-action' }, [
+  return buildElement('div', { className: 'share-action is-opponents' }, [
     buildElement('span', { className: 'share-action-actor', text: label }),
     buildElement('span', { className: isUnknown ? 'share-action-text muted' : 'share-action-text', text }),
   ]);
