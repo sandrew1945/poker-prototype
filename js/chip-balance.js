@@ -39,10 +39,11 @@ export function settleTournament(tournament) {
   const records = tournament.records ?? [];
   const snapshotsAfter = snapshotsByPlace(tournament);
   let balance = withSnapshots(emptyBalance(), snapshotsAfter.get(null));
-  const entries = records.map((record) => {
+  const entries = records.map((record, index) => {
     const { startChips, startChipsSource } = startChipsBefore(record, balance);
     const entry = { record, startChips, startChipsSource, settlement: settleRecord(record, { startChips }) };
-    balance = withSnapshots(withEntry(withTypedBase(balance, record), entry), snapshotsAfter.get(record.id));
+    const base = withTypedBase(balance, record, records[index - 1]?.id ?? null);
+    balance = withSnapshots(withEntry(base, entry), snapshotsAfter.get(record.id));
     return entry;
   });
   return { entries, balance };
@@ -109,6 +110,16 @@ export function typedStartChipsOf(record) {
 }
 
 /**
+ * Gives the start chips of the player that are also the new base of the later hands and of the balance (M4-08-R12).
+ * @param {object} record - the record
+ * @returns {number | null} the chips, or null if the balance before the hand does not change
+ */
+export function typedBaseOf(record) {
+  const typed = typedStartChipsOf(record);
+  return typed && typed.appliesToLater ? typed.chips : null;
+}
+
+/**
  * Gives the balance before a hand, as the App shows it for that hand: the last confirmed chips and the mark "Pending".
  * @param {object} tournament - the tournament
  * @param {number} recordId - the internal number of the record
@@ -153,12 +164,13 @@ function sourceOf({ chips, isPending, waitsFor, entries, confirmedAfterId, snaps
     : { kind: START_CHIPS_SOURCE.BALANCE, recordId: confirmedAfterId };
 }
 
-/** The typed start chips that apply to the later hands replace the balance before the hand. Nothing is pending after them. */
-function withTypedBase(balance, record) {
-  const typed = typedStartChipsOf(record);
-  return typed && typed.appliesToLater && typed.chips !== null
-    ? { ...balance, chips: typed.chips, isPending: false, waitsFor: [] }
-    : balance;
+/**
+ * The typed start chips that apply to the later hands replace the balance before the hand. Nothing is pending after them,
+ * and they are the confirmed balance after the hand before.
+ */
+function withTypedBase(balance, record, previousRecordId) {
+  const chips = typedBaseOf(record);
+  return chips === null ? balance : { ...balance, chips, isPending: false, waitsFor: [], confirmedAfterId: previousRecordId };
 }
 
 function entryOf(tournament, recordId) {

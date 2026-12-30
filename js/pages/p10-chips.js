@@ -1,17 +1,18 @@
 /**
- * The page P10 (Chips): the drafts P10-chips-v2-1 to -3 of "Poker PRD Part 2",
+ * The page P10 (Chips): the drafts P10-chips-v2-1 to -5 of "Poker PRD Part 2",
  * section 4.4, and the save-failed notice SF-2 of "Poker PRD Part 3".
  *
- * Entries: "Chips" and "Record chips" on P06, and the chip zone of the status
- * bar (M5-01-R2). The page opens with "Chips now" in the input state and the
- * number pad (M5-01-R3). "Save snapshot" goes back to the page before P10.
+ * Entries: the chip zone of the status bar (M5-01-R2), a "Re-buy" with a balance
+ * of 0 (M5-01-R16), and "Record chips" on P12. The page opens with the balance of
+ * now, "Correct the balance" in the input state, and the number pad (M5-01-R3,
+ * M5-05-R9). "Save snapshot" goes back to the page before P10.
  *
  * Each tap on a control is a user action. A key of the number pad is a key
  * press in the typed field: the key acts at the touch start, as the keys of P06.
  */
 import { registerTap } from '../app-state.js';
 import {
-  closeSnapshotEdit, deleteSnapshotInEdit, leaveChips, openSnapshotEdit, pressChipsKey, saveSnapshot,
+  closeSnapshotEdit, deleteSnapshotInEdit, leaveChips, openPendingHand, openSnapshotEdit, pressChipsKey, saveSnapshot,
   saveSnapshotEdit, showChipsInput, showChipsReview,
 } from '../chips-state.js';
 import { buildChipsModel } from '../chips-model.js';
@@ -42,6 +43,7 @@ export const P10_PAGE = Object.freeze({
     buildChipsFrame(section);
     onDataClick(section, 'control', context.safely((control) => handleControl(context, control)));
     onDataClick(section, 'snapshotEdit', context.safely((index) => tap(context, (state) => openSnapshotEdit(state, Number(index)))));
+    onDataClick(section, 'pendingHand', context.safely((recordId) => tap(context, (state) => openPendingHand(state, Number(recordId)))));
     onKeyPress(section, 'chipsKey', context.safely((keyId) => context.commit(pressChipsKey(context.getState(), keyId, context.now()))));
     bindLayer(context, section);
   },

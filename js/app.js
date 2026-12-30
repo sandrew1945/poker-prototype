@@ -65,11 +65,12 @@ const RE_BUY_CONTROLS = Object.freeze([CHIP_NOTICE_CONTROL.RE_BUY, CHIP_NOTICE_C
 
 /**
  * The page after a Re-buy, by the reason of the question: the set-up of a table on P05 after a bust of Hero (P03-E,
- * M1-01-R11), and P10 after the strip "Chips 0" of P06 (M5-01-R16).
+ * M1-01-R11), and P10 after a balance of 0 (M5-01-R16): the strip "Chips 0" of P06, or a snapshot of 0.
  */
 const AFTER_RE_BUY = Object.freeze({
   [CHIP_NOTICE_REASON.BUST]: openSetupAfterReBuy,
   [CHIP_NOTICE_REASON.BALANCE]: openChipsAfterReBuy,
+  [CHIP_NOTICE_REASON.SNAPSHOT]: openChipsAfterReBuy,
 });
 
 /** The ID of the typed field of the amount of a Re-buy in the measurement (P03-I). */
@@ -381,7 +382,7 @@ function handleChipNoticeControl(control) {
     return;
   }
   const nowMs = Date.now();
-  const afterReBuy = RE_BUY_CONTROLS.includes(control) ? AFTER_RE_BUY[appState.chipNotice?.reason] : null;
+  const afterReBuy = RE_BUY_CONTROLS.includes(control) ? AFTER_RE_BUY[appState.chipNotice?.reason ?? CHIP_NOTICE_REASON.SNAPSHOT] : null;
   const next = transition(registerTap(appState, nowMs), nowMs, readReBuyAmount());
   commit(afterReBuy ? afterReBuy(next) : next);
 }

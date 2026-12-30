@@ -39,6 +39,7 @@
 import { isAiRequestPending } from './ai-request.js';
 import { APP_EVENT, createAppEvent } from './app-events.js';
 import { deliverQueuedMessages, findFriend, findMessage, hasDeliverableMessages, withParsedCards } from './chat.js';
+import { reBuyPresetText } from './chips.js';
 import { createChipsInput, enterChipsInput, isValidChipNotice, isValidChipsInput } from './chips-view.js';
 import { keepClockCurrent } from './clock.js';
 import { advanceClockView, clockViewOf, isValidClockView, withClockViewClosed } from './clock-view.js';
@@ -101,7 +102,7 @@ export const STATE_VERSION = 16;
 
 export const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
-/** The IDs of the typed fields of P10: "Chips now" and the box of the edit panel (P10-D). */
+/** The IDs of the typed fields of P10: "Correct the balance" and the box of the edit panel (P10-D). */
 export const CHIPS_FIELD_ID = Object.freeze({ CHIPS_NOW: 'chipsNow', SNAPSHOT_EDIT: 'snapshotEdit' });
 
 const HAND_LIST_ROUTE = createRoute(PAGE_ID.HAND_LIST);
@@ -181,7 +182,7 @@ export function navigateTo(state, route) {
     return withQuickInputOpened(opened);
   }
   if (route.page === PAGE_ID.CHIPS) {
-    return { ...opened, chipsInput: enterChipsInput(opened.chipsInput) };
+    return { ...opened, chipsInput: enterChipsInput(opened.chipsInput, reBuyPresetText(opened.data?.tournament ?? null)) };
   }
   if (route.page === PAGE_ID.HAND_LIST) {
     return { ...opened, handList: { ...handListViewOf(opened.handList), focusRecordId: null } };

@@ -9,7 +9,7 @@
  * - chipNotice: the notice after "Save snapshot" on the page before P10,
  * - input: the input of P06 (state-list-quick-input.js).
  */
-import { CONDITION_ID, STORAGE } from './conditions.js';
+import { CONDITION_ID, NETWORK, STORAGE } from './conditions.js';
 import { deepFreeze } from './data-utils.js';
 import { HAND_LIST_SEGMENT } from './hand-list-model.js';
 import { createRoute } from './navigation.js';
@@ -17,13 +17,15 @@ import { SAMPLE_DATA } from './sample-data/index.js';
 import { CLOCK_STATUS, SITUATION_ID } from './situations.js';
 import { LISTED_INPUT_KIND } from './state-list-quick-input.js';
 import {
-  SAMPLE_TIME_NOW, sampleTournament, tournamentChange, tournamentWithPastHand, tournamentWithSnapshot,
+  SAMPLE_TIME_NOW, sampleTournament, timeLeft, tournamentAfterReBuy, tournamentBeforeHand, tournamentChange,
+  tournamentWithPastHand, tournamentWithSnapshot, withRecordToParse,
 } from './state-list-records.js';
 import { deleteRecord } from './tournament.js';
 
 const P06 = createRoute('P06');
 const P09 = createRoute('P09');
 const P10 = createRoute('P10');
+const NO_NETWORK = Object.freeze({ [CONDITION_ID.NETWORK]: NETWORK.OFF });
 const STORAGE_FULL = Object.freeze({ [CONDITION_ID.STORAGE]: STORAGE.FULL });
 const [STARTING_CHIPS] = SAMPLE_DATA.part2.chipSnapshots;
 /** The past hand of P09-D and P08-I: a Draft after hand 12 (M4-10-R16, A12). */
@@ -57,6 +59,8 @@ function chipsState(stateId, name, { route = P10, conditions = {}, changes = [],
 }
 
 const REVIEW = Object.freeze({ isReviewShown: true });
+/** The snapshot 24,100 at 16:18, after hand 27: 11:34 of L5 is left (drafts P10-L and P10-M, M5-03-A1). */
+const SNAPSHOT_24100_CHANGES = Object.freeze([tournamentChange(tournamentWithSnapshot(24100, '16:18')), timeLeft(11, 34)]);
 
 export const HAND_LIST_AND_CHIPS_STATES = deepFreeze([
   handListState('P09-A', 'All hands', { handList: { segment: HAND_LIST_SEGMENT.ALL } }),
@@ -80,13 +84,18 @@ export const HAND_LIST_AND_CHIPS_STATES = deepFreeze([
     handList: { segment: HAND_LIST_SEGMENT.TO_COMPLETE },
   }),
 
-  chipsState('P10-A', 'Input of a snapshot', { chipsInput: { text: '21.3k' } }),
-  chipsState('P10-C', 'Result strip after the save', {
-    route: P06,
-    changes: [tournamentChange(tournamentWithSnapshot(21300))],
-    chipNotice: { isDialogOpen: false },
+  chipsState('P10-J', 'All hands are settled', { chipsInput: { text: '24.4k' } }),
+  chipsState('P10-K', 'Hand 26 waits for the parse', {
+    conditions: NO_NETWORK,
+    changes: [tournamentChange(withRecordToParse(tournamentBeforeHand(27), 26)), timeLeft(15, 34)],
+    chipsInput: { text: '24.4k' },
   }),
-  chipsState('P10-B', 'Curve, reconciliation, and snapshots', { chipsInput: REVIEW }),
+  chipsState('P10-L', 'Result strip after the save', { route: P06, changes: SNAPSHOT_24100_CHANGES, chipNotice: { isDialogOpen: false } }),
+  chipsState('P10-M', 'Curve, reconciliation, and snapshots', { changes: SNAPSHOT_24100_CHANGES, chipsInput: REVIEW }),
+  chipsState('P10-N', 'New snapshot after a Re-buy', {
+    changes: [tournamentChange(tournamentAfterReBuy()), timeLeft(10, 34)],
+    chipsInput: { text: '20000' },
+  }),
   chipsState('P10-D', 'Edit and delete of a snapshot', {
     chipsInput: { isReviewShown: true, edit: { index: 3, text: '24300' } },
   }),

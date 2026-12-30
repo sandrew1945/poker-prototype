@@ -235,6 +235,10 @@ function unexplainedOf(tournament, snapshots) {
     return sample;
   }
   const intervals = reconcile(tournament);
+  if (intervals.length === 0) {
+    // Each later snapshot is a Re-buy: there is no reconciliation (M5-03-R9).
+    return null;
+  }
   const largest = intervals.reduce((best, interval) => (Math.abs(interval.unexplained) > Math.abs(best.unexplained) ? interval : best));
   return {
     total: intervals.reduce((sum, interval) => sum + interval.unexplained, 0),

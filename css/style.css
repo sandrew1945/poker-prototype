@@ -2412,13 +2412,20 @@ button.card:active {
   font-size: 16px;
 }
 
-/* P10 Chips (drafts P10-chips-v2-1 to -3). The input is in the upper half; the number pad is in the lower half. */
+/* P10 Chips (drafts P10-chips-v2-1 to -5). The balance and the input are in the upper half; the number pad is in the
+   lower half. A long list of parts scrolls in the balance, thus the input is always visible (M5-01-R3). */
 
 .screen-chips {
   position: relative;
 }
 
-.chips-input-part,
+.chips-input-part {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .chips-review-part {
   flex: 1;
   min-height: 0;
@@ -2427,29 +2434,87 @@ button.card:active {
   -webkit-overflow-scrolling: touch;
 }
 
-.chips-last {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius);
-  background: var(--color-panel);
-  font-size: 14px;
+.chips-balance {
+  flex: 0 1 auto;
+  min-height: 56px;
+  overflow-y: auto;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--color-line);
+  -webkit-overflow-scrolling: touch;
 }
 
-.chips-last-label {
+.chips-balance-head,
+.chips-balance-line,
+.chips-balance-wait {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.chips-balance-label {
+  margin: 0;
+  font-size: 15px;
+}
+
+.chips-balance-value {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.chips-balance-value.is-pending {
+  color: var(--color-accent);
+}
+
+.chips-balance-line {
+  align-items: baseline;
+  padding: 1px 0 1px 12px;
+  font-size: 13px;
+}
+
+.chips-balance-line-label {
   color: var(--color-muted);
 }
 
-.chips-last-value {
+.chips-balance-line-value {
+  flex: none;
+}
+
+.chips-balance-wait {
+  padding: 3px 0 3px 12px;
+  font-size: 13px;
   font-weight: bold;
-  text-align: right;
+}
+
+.chips-balance-open {
+  flex: none;
+  min-width: 68px;
+  min-height: 34px;
+  font-weight: normal;
+}
+
+.chips-balance-note {
+  margin: 4px 0 0 12px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.chips-correct {
+  flex: none;
+  padding: 10px var(--side-space) 8px;
+}
+
+.chips-correct-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 20px;
+  padding: 0 4px;
 }
 
 .chips-field-label {
-  color: var(--color-muted);
-  font-weight: normal;
+  margin: 0;
+  font-size: 14px;
 }
 
 .chips-field {
@@ -2490,20 +2555,31 @@ button.card:active {
   white-space: nowrap;
 }
 
-.chips-depth {
-  margin-top: 8px;
-  font-size: 16px;
+.chips-change {
+  margin: 4px 4px 0;
+  font-size: 13px;
+}
+
+.chips-field + .chips-change {
+  margin-top: 6px;
   font-weight: bold;
 }
 
-.chips-change {
-  margin-top: 4px;
-  font-size: 14px;
+.chips-review-link {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  text-align: left;
 }
 
-.chips-review-link {
-  display: block;
-  margin: 14px auto 0;
+.chips-review-link-arrow {
+  color: var(--color-muted);
+  font-size: 18px;
 }
 
 .chips-pad {

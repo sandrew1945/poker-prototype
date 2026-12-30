@@ -2,9 +2,12 @@
  * The chip snapshots of the page P10 (Chips): the typed value, the BB depth,
  * the change of the snapshots, the reconciliation, and the chip curve.
  *
- * A snapshot is { time, levelId, chips, isStartingChips?, blinds?,
+ * A snapshot is { time, levelId, chips, isStartingChips?, isReBuy?, blinds?,
  * afterRecordId, editedAt? }. "afterRecordId" is the internal number of the
  * last hand before the snapshot; null for a snapshot before the first hand.
+ * "isReBuy" marks the first snapshot after a Re-buy: it starts a new interval
+ * of the reconciliation. The tournament keeps "isReBuySnapshotDue" from the
+ * Re-buy to that snapshot (M5-01-R16).
  * The list tournament.chipSnapshots is in the order of time. The balance of
  * now comes from the last snapshot and the later hands (chip-balance.js).
  *
@@ -112,7 +115,7 @@ export function bigBlindsOf(chips, bigBlind) {
 /**
  * Saves a new snapshot ("Save snapshot", M5-01-R5, R6). The snapshot has the
  * time, the Level and the blinds of now, and the last record before it. It is
- * then the balance (M5-05-R8).
+ * then the balance (M5-05-R8). The first snapshot after a Re-buy gets the mark "Re-buy" (M5-01-R16).
  * @param {object} tournament - the tournament
  * @param {{ chips: number, time: string }} snapshot - the chips and the clock time
  * @returns {object} the new tournament
@@ -129,8 +132,37 @@ export function addSnapshot(tournament, { chips, time }) {
     chips,
     isStartingChips: false,
     afterRecordId: lastRecord ? lastRecord.id : null,
+    ...(isReBuySnapshotDue(tournament) ? { isReBuy: true } : {}),
   };
-  return withSnapshots(tournament, [...snapshotsOf(tournament), snapshot]);
+  return { ...withSnapshots(tournament, [...snapshotsOf(tournament), snapshot]), isReBuySnapshotDue: false };
+}
+
+/**
+ * Notes a Re-buy: the App does not know the new chips, thus the next snapshot gives them (M5-01-R16).
+ * @param {object} tournament - the tournament
+ * @returns {object} the new tournament
+ */
+export function withReBuySnapshotDue(tournament) {
+  return { ...tournament, isReBuySnapshotDue: true };
+}
+
+/**
+ * Tells if the player bought in again and did not save the new chips.
+ * @param {object} tournament - the tournament
+ * @returns {boolean} true from a Re-buy to the next snapshot
+ */
+export function isReBuySnapshotDue(tournament) {
+  return Boolean(tournament.isReBuySnapshotDue);
+}
+
+/**
+ * Gives the preset value of the input after a Re-buy: the start chips of the tournament (M5-01-R16, KP6).
+ * @param {object | null} tournament - the tournament
+ * @returns {string} for example "20000"; "" when no Re-buy waits for its chips, or without start chips
+ */
+export function reBuyPresetText(tournament) {
+  const hasPreset = tournament !== null && isReBuySnapshotDue(tournament) && Number.isFinite(tournament.startChips);
+  return hasPreset ? String(tournament.startChips) : '';
 }
 
 /**
@@ -151,7 +183,8 @@ export function changeSnapshot(tournament, index, { chips, time }) {
 }
 
 /**
- * Deletes a snapshot (M5-01-R9). The delete has no confirmation (draft P10-D, note).
+ * Deletes a snapshot (M5-01-R9). The delete has no confirmation (draft P10-D, note). After the delete of a Re-buy
+ * snapshot, the App asks for the new chips again.
  * @param {object} tournament - the tournament
  * @param {number} index - the index of the snapshot
  * @returns {object} the new tournament
@@ -160,17 +193,19 @@ export function changeSnapshot(tournament, index, { chips, time }) {
 export function removeSnapshot(tournament, index) {
   const snapshots = snapshotsOf(tournament);
   assertIndex(snapshots, index);
-  return withSnapshots(tournament, snapshots.filter((_, position) => position !== index));
+  const next = withSnapshots(tournament, snapshots.filter((_, position) => position !== index));
+  return snapshots[index].isReBuy ? withReBuySnapshotDue(next) : next;
 }
 
 /**
  * Reconciles each interval between two snapshots (M5-03-R3, R5, R7).
  * Measured = later chips − earlier chips. Ledger = the sum of the chip
  * changes of the settled hands in the interval; a pending hand is not in it.
- * Unexplained = measured − ledger.
- * The App does not give the difference to a hand (M5-03-R4).
+ * Unexplained = measured − ledger. Start chips that the player typed are not a chip change of a hand, thus their
+ * difference is in "unexplained".
+ * The App does not give the difference to a hand (M5-03-R4). A Re-buy snapshot has no interval before it (M5-03-R9).
  * @param {object} tournament - the tournament
- * @returns {object[]} one interval for each snapshot after the first, the oldest first:
+ * @returns {object[]} one interval for each snapshot after the first that is not a Re-buy, the oldest first:
  *   { fromIndex, toIndex, from, to, measured, ledger, unexplained, knownCount, pendingCount,
  *     isLedgerUnsure, bigBlind }
  */
@@ -178,7 +213,7 @@ export function reconcile(tournament) {
   const snapshots = snapshotsOf(tournament);
   const { entries } = settleTournament(tournament);
   const places = snapshots.map((snapshot) => entries.findIndex((entry) => entry.record.id === snapshot.afterRecordId));
-  return snapshots.slice(1).map((to, offset) => {
+  const intervals = snapshots.slice(1).map((to, offset) => {
     const from = snapshots[offset];
     const inside = entries.slice(places[offset] + 1, places[offset + 1] + 1).map((entry) => entry.settlement);
     const settledHands = inside.filter((settlement) => settlement.net !== null);
@@ -198,6 +233,7 @@ export function reconcile(tournament) {
       bigBlind: snapshotBigBlind(to, tournament.structure),
     };
   });
+  return intervals.filter((interval) => !interval.to.isReBuy);
 }
 
 /**

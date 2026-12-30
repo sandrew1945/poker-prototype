@@ -14,6 +14,7 @@
  */
 import { APP_EVENT, createAppEvent } from './app-events.js';
 import { currentPageRoute, goBack, navigateTo, openLiveMain, reportEvent } from './app-state.js';
+import { withReBuySnapshotDue } from './chips.js';
 import { clockTimeText } from './labels.js';
 import { createRoute, popRoute } from './navigation.js';
 import { PAGE_ID } from './page-map.js';
@@ -429,18 +430,18 @@ export function saveReBuyAmount(state, text, nowMs) {
   if (!amount.isValid || amount.isEmpty) {
     return { ...state, chipNotice: { ...state.chipNotice, hasAmountError: true } };
   }
-  const changed = addBuyIn(tournament, { amount: amount.value, time: clockTimeText(nowMs) });
+  const changed = withReBuySnapshotDue(addBuyIn(tournament, { amount: amount.value, time: clockTimeText(nowMs) }));
   return closeQuestion({ ...state, data: replaceTournament(state.data, changed) });
 }
 
 /**
  * "Skip" of the amount of a Re-buy: the question closes, and the App records no
  * amount. The player can add the Buy-in later on P03 (M1-02-R6).
- * @param {object} state - the state
+ * @param {object} state - the state, with a tournament in progress
  * @returns {object} the new state
  */
 export function skipReBuyAmount(state) {
-  return closeQuestion(state);
+  return closeQuestion({ ...state, data: replaceTournament(state.data, withReBuySnapshotDue(state.data.tournament)) });
 }
 
 // ---- Helpers -------------------------------------------------------------------------

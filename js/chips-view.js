@@ -5,8 +5,8 @@
  *
  * Shape of the page state "chipsInput":
  * { text, isNotSavedLastTime, hasSaveFailed, isReviewShown, edit: null | { index, text } }
- * - text: the typed value of "Chips now". It stays when the player leaves P10
- *   without a save (M5-01-R10).
+ * - text: the typed value of "Correct the balance". It stays when the player leaves P10
+ *   without a save (M5-01-R10). After a Re-buy, it starts with the start chips (M5-01-R16).
  * - isNotSavedLastTime: the note "Not saved last time" (draft P10-H).
  * - hasSaveFailed: the notice of a save that failed (SF-2, M8-01-R7).
  * - isReviewShown: the part below the input shows (curve, reconciliation, snapshots).
@@ -57,23 +57,27 @@ export function createChipsInput(spec = {}) {
 
 /**
  * The page state when the player opens P10: the input shows first, with the
- * kept value (drafts P10-F and P10-I, note).
+ * kept value (drafts P10-F and P10-I, note). An empty input gets the preset value.
  * @param {object | null} chipsInput - the page state
+ * @param {string} presetText - the preset value after a Re-buy (chips.js, reBuyPresetText), or ""
  * @returns {object} the page state
  */
-export function enterChipsInput(chipsInput) {
-  return { ...chipsInputOf(chipsInput), hasSaveFailed: false, isReviewShown: false, edit: null };
+export function enterChipsInput(chipsInput, presetText) {
+  const current = chipsInputOf(chipsInput);
+  return { ...current, text: current.text || presetText, hasSaveFailed: false, isReviewShown: false, edit: null };
 }
 
 /**
  * The page state when the player leaves P10 without a save. A typed value stays
  * and shows the note "Not saved last time" at the next entry (M5-01-R10, A6).
+ * The player did not type the preset value: it does not stay.
  * @param {object | null} chipsInput - the page state
+ * @param {string} presetText - the preset value after a Re-buy (chips.js, reBuyPresetText), or ""
  * @returns {object} the page state
  */
-export function leaveChipsInput(chipsInput) {
-  const current = chipsInputOf(chipsInput);
-  return { ...EMPTY_INPUT, text: current.text, isNotSavedLastTime: current.text !== '' };
+export function leaveChipsInput(chipsInput, presetText) {
+  const { text } = chipsInputOf(chipsInput);
+  return text === presetText ? { ...EMPTY_INPUT } : { ...EMPTY_INPUT, text, isNotSavedLastTime: text !== '' };
 }
 
 /**
