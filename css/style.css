@@ -5765,6 +5765,11 @@ button.card:active {
   border-bottom: 1px solid var(--color-line);
 }
 
+/* P15-Z: a field that the channel cannot show. */
+.switch-row.is-disabled {
+  color: var(--color-muted);
+}
+
 .switch-text {
   display: flex;
   flex: 1;
@@ -6565,6 +6570,12 @@ button.card:active {
   display: block;
 }
 
+/* The label "Opponents" is wider than the column of a position. */
+.share-action.is-opponents {
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+}
+
 .share-action-actor {
   font-weight: bold;
 }
@@ -6602,7 +6613,7 @@ button.card:active {
   font-weight: bold;
 }
 
-.share-result-side {
+.share-result-status {
   font-weight: bold;
   text-align: right;
 }
@@ -6611,6 +6622,16 @@ button.card:active {
   color: var(--color-muted);
   font-size: 12px;
   text-align: right;
+}
+
+/* The full record of a hand card (P14-E): the status of Hero, above the context. */
+.card-record-status {
+  font-weight: bold;
+}
+
+/* P15: the title has the number of the hand and the channel, thus the sides are small. */
+.screen-share .title-bar {
+  grid-template-columns: 44px 1fr 44px;
 }
 
 /* P15: the card scrolls; the controls stay in the lower part of the page. */
@@ -6666,39 +6687,38 @@ button.card:active {
 }
 
 .share-selection-text {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
+  font-size: 14px;
 }
 
-.share-selection-shown {
-  font-weight: bold;
-}
-
-.share-selection-hidden,
-.share-friends-label {
-  color: var(--color-muted);
-  font-size: 12px;
-}
-
+/* P15-Q: the friends are above the card. */
 .share-friends {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px var(--side-space) 0;
+}
+
+.share-friends-label {
+  color: var(--color-muted);
+  font-size: 14px;
 }
 
 .share-friend-row {
   display: flex;
+  flex: 1;
   gap: 6px;
+  min-width: 0;
   overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .share-friend {
   flex-shrink: 0;
-  min-height: 40px;
-  padding: 0 14px;
+  min-height: 44px;
+  padding: 0 11px;
   border: 1px solid var(--color-border);
-  border-radius: 20px;
+  border-radius: 22px;
   background: var(--color-surface);
 }
 
@@ -6713,11 +6733,19 @@ button.card:active {
   margin-left: auto;
 }
 
+/* On a narrow phone, the three friends and "All friends" fit in the row. */
+@media (max-width: 380px) {
+  .share-friend {
+    padding: 0 7px;
+  }
+}
+
 .share-no-friends {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  margin: 8px var(--side-space) 0;
   padding: 10px 12px;
   border: 1.5px dashed var(--color-border);
   border-radius: var(--radius);
@@ -6734,6 +6762,25 @@ button.card:active {
   font-weight: bold;
 }
 
+.share-note-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 10px;
+}
+
+.share-note-label {
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+/* P15-S: the line below the box of the note (M7-05-R14). */
+.share-note-line {
+  grid-column: 2;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
 .share-note {
   width: 100%;
   min-height: 42px;
@@ -6748,26 +6795,70 @@ button.card:active {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-top: 6px;
-  border-top: 1px solid var(--color-line);
+  min-height: 32px;
 }
 
-.share-link-text,
+.share-link-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+/* P15-Y, P15-AC: the notice of the network. */
 .share-network {
   display: flex;
   flex-direction: column;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-panel);
   font-size: 12px;
 }
 
-.share-link-title,
 .share-network-title {
   font-size: 14px;
   font-weight: bold;
 }
 
-.share-network {
-  padding-top: 6px;
-  border-top: 1px solid var(--color-line);
+/* P15-S: "Copy link" and "Save image" in one row. */
+.share-methods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* P15-T to P15-X: the status line with one result. A failure has a dark frame. */
+.share-status {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+}
+
+.share-status.is-failed {
+  border: 2px solid var(--color-text);
+}
+
+.share-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.share-status-text {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+/* The mark of a simulated action of the prototype. */
+.share-simulated {
+  color: var(--color-tool);
+  font-size: 11px;
+  font-weight: normal;
 }
 
 /* P15-B: the card above the panel stays visible, so the player sees each change at once (M7-07-R5). */
@@ -6901,27 +6992,27 @@ button.card:active {
   min-width: 0;
 }
 
-.share-target-wide {
-  width: 100%;
-  margin-top: 8px;
-  text-align: left;
-  padding: 0 12px;
+.share-item-note {
+  overflow-wrap: anywhere;
+  font-size: 13px;
 }
 
 .share-tool-box {
+  margin-top: 0;
+  padding: 4px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
-/* The result strip on P08 after a send or a system share (P15-N, P15-O). */
+/* The result strip on P08 after a send (P15-AD). */
 .share-strip {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin: 6px var(--side-space) 0;
+  margin: 6px var(--side-space);
   padding: 6px 6px 6px 12px;
   border: 1px solid var(--color-accent);
   border-radius: var(--radius);
@@ -6929,6 +7020,8 @@ button.card:active {
 }
 
 .share-strip-text {
+  display: flex;
+  flex-direction: column;
   font-weight: bold;
 }
 

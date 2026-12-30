@@ -30,8 +30,6 @@ export const DETAIL_TEXT = Object.freeze({
   HERO_FOLDED: 'Hero folded',
   SHOWDOWN: 'Showdown',
   SYSTEM_DECISION: 'System decision',
-  /** The label of the net on the hand cards (P14, P15). P08 has the block "Chips". */
-  ACTUAL_RESULT: 'Actual result',
   POT_WON: 'Pot won',
   BET_NOT_CALLED: 'Bet not called',
   TOTAL_PAID_IN: 'Total paid in',
@@ -256,34 +254,6 @@ export function amountParts(chips, bigBlind) {
     return null;
   }
   return { chipsText: formatChips(chips), bigBlindsText: bigBlindsText(chips, bigBlind, '') };
-}
-
-/**
- * The parts of a net result with its sign (M4-12-R7).
- * @param {number | null} chips - the net result; null when it is not known
- * @param {number | null} bigBlind - the BB of the hand
- * @returns {{ chipsText: string, bigBlindsText: string } | null} for example "Net +6,200" and "(+15.5BB)"
- */
-export function netParts(chips, bigBlind) {
-  if (!Number.isFinite(chips)) {
-    return null;
-  }
-  const sign = signOf(chips);
-  return {
-    chipsText: `Net ${sign}${formatChips(Math.abs(chips))}`,
-    bigBlindsText: bigBlindsText(Math.abs(chips), bigBlind, sign),
-  };
-}
-
-/**
- * The text of a net result, for example "Net +6,200 (+15.5BB)" or "Net Unknown".
- * @param {number | null} chips - the net result
- * @param {number | null} bigBlind - the BB of the hand
- * @returns {string} the text
- */
-export function netText(chips, bigBlind) {
-  const parts = netParts(chips, bigBlind);
-  return parts ? `${parts.chipsText} ${parts.bigBlindsText}` : `Net ${DETAIL_TEXT.UNKNOWN}`;
 }
 
 /**

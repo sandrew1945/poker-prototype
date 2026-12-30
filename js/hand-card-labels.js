@@ -2,17 +2,22 @@
  * The English texts of the hand card (M7-03, M7-04): the card in the chat
  * (P14), its full record that the player cannot change (P14-E, P14-F), and the
  * card of a share (P15, P17). The texts come from the tables of the texts below
- * the drafts P14-chat-v2-1 and -2, P15-card-share-v2-1 and -2, and
+ * the drafts P14-chat-v2-1 and -2, P15-card-share-v2-1 to -10, and
  * P17-share-page-v2-1 of "Poker PRD Part 3", section 5.3. A few texts of the
  * prototype are not in the drafts: they are marked "prototype" below.
  * All functions are pure.
  */
 import { formatBlinds, formatChips, formatChipsWithBigBlinds } from './amount.js';
-import { actionLabel, actionText, netParts } from './hand-detail-labels.js';
+import { ACTION_TYPE } from './hand-actions.js';
+import { actionLabel, actionText } from './hand-detail-labels.js';
+import { signedBigBlindsText, signedChipsText, statusText } from './hand-status-labels.js';
+import { HAND_STATUS } from './settlement.js';
 
 const SEPARATOR = ' · ';
-/** netParts() gives "Net +6,200". The card shows the amount without the word. */
-const NET_PREFIX = 'Net ';
+/** The separator of the card of a share (drafts P15-Q to P15-AA). */
+const PART_SEPARATOR = ' - ';
+/** The end of the result of a hand that the folds decide (hand-record.js). */
+const NO_SHOWDOWN_SUFFIX = ', no showdown';
 
 export const HAND_CARD_TEXT = Object.freeze({
   VIEW_FULL_RECORD: 'View full record',
@@ -30,6 +35,12 @@ export const HAND_CARD_TEXT = Object.freeze({
   SHOWDOWN: 'Showdown',
   RESULT: 'Result',
   UNKNOWN: 'Unknown',
+  STACK_UNKNOWN: 'Stack unknown',
+  /** Prototype: the status of a hand with no settlement (M7-03-R2). */
+  STATUS_UNKNOWN: 'Status unknown',
+  ALL_IN_UNKNOWN: 'All-in, amount unknown',
+  OPPONENTS: 'Opponents',
+  HERO_NOT_IN: 'Hero: not in this hand',
   PARSING_LINE: 'The hand shows after the parse.',
   /** Prototype: the label of the notes of the player on a card (M7-03-R12). */
   NOTES: 'Notes',
@@ -64,11 +75,11 @@ export function cardContextText(context) {
 /**
  * The chips of Hero with the BB depth (M7-04-R6, M5-02-R11).
  * @param {{ chips: number | null, blinds: object | null }} context - the context of the hand
- * @returns {string | null} for example "18,400 (46BB)"; null if the chips are not known
+ * @returns {string} for example "18,400 (46BB)"; "Stack unknown" if the chips are not known (M7-03-R4)
  */
 export function cardStackText(context) {
   if (!Number.isFinite(context.chips)) {
-    return null;
+    return HAND_CARD_TEXT.STACK_UNKNOWN;
   }
   return formatChipsWithBigBlinds(context.chips, context.blinds ? context.blinds.bigBlind : null);
 }
@@ -77,52 +88,61 @@ export function cardStackText(context) {
  * The chips of Hero on the card of a share (P15, P17). A card with the field "Level and SB/BB/Ante" hidden has no
  * BB, so it shows the chips only: a hidden field does not show as "Unknown" (M7-07-R7).
  * @param {{ chips: number | null, blinds: object | null }} context - the context of the card
- * @returns {string | null} for example "18,400 (46BB)" or "18,400"; null if the chips do not show
+ * @returns {string} for example "18,400 (46BB)" or "18,400"; "Stack unknown" if the chips are not known (P15-R)
  */
 export function shareStackText(context) {
   if (!Number.isFinite(context.chips)) {
-    return null;
+    return HAND_CARD_TEXT.STACK_UNKNOWN;
   }
   return context.blinds ? formatChipsWithBigBlinds(context.chips, context.blinds.bigBlind) : formatChips(context.chips);
 }
 
 /**
- * The context line of the card of a share (P15-A, P17-A): the Level, the blinds, Hero's position, and the players.
+ * The context line of the card of a share (P15-Q, P17-A): the Level, the blinds, Hero's position, and the players.
  * @param {{ level: string | null, blinds: object | null, heroPosition: string | null, playerCount: number | null }}
  *   context - the context of the card
- * @returns {string} for example "L5 · 200/400/400 · CO · 9 players"
+ * @returns {string} for example "L5 - 200/400/400 - CO - 9 players"
  */
 export function shareContextText(context) {
+  return shareContextParts(context).join(PART_SEPARATOR);
+}
+
+/**
+ * The context line of the full record (P14-E, P14-F).
+ * @param {{ level: string | null, blinds: object | null, heroPosition: string | null, playerCount: number | null }}
+ *   context - the context of the hand
+ * @param {string | null} stackText - the chips of Hero, or null if the record does not show them
+ * @returns {string} for example "L5 · 200/400/400 · CO · 9 players · 18,400 (46BB)"
+ */
+export function recordContextText(context, stackText) {
+  return [...shareContextParts(context), stackText].filter((part) => part).join(SEPARATOR);
+}
+
+function shareContextParts(context) {
   return [
     context.level,
     context.blinds ? formatBlinds(context.blinds) : null,
     context.heroPosition,
     Number.isInteger(context.playerCount) ? `${context.playerCount} players` : null,
-  ]
-    .filter((part) => part)
-    .join(SEPARATOR);
-}
-
-/**
- * The context line of the full record (P14-E, P14-F).
- * @param {{ level: string | null, blinds: object | null, heroPosition: string | null, playerCount: number | null,
- *   chips: number | null }} context - the context of the hand
- * @returns {string} for example "L5 · 200/400/400 · CO · 9 players · 18,400 (46BB)"
- */
-export function recordContextText(context) {
-  return [shareContextText(context), cardStackText(context)].filter((part) => part).join(SEPARATOR);
+  ].filter((part) => part);
 }
 
 /**
  * The values of the clock sync of the stage (M7-03-R13, M7-03-A10), as the card of a share shows them after "Stage".
  * @param {{ playersLeft: number, entries: number | null, averageStack: number | null, syncedAt: string }} counts
  *   the values of the clock sync before the hand
- * @returns {string} for example "148 / 412 left · Avg 31,200 · synced 15:58"
+ * @returns {string} for example "148 / 412 left - Avg 31,200 - synced 15:58"
  */
 export function stageCountsValueText(counts) {
-  const players = Number.isInteger(counts.entries) ? `${counts.playersLeft} / ${counts.entries} left` : `${counts.playersLeft} left`;
-  const average = Number.isFinite(counts.averageStack) ? `${SEPARATOR}Avg ${formatChips(counts.averageStack)}` : '';
-  return `${players}${average}${SEPARATOR}synced ${counts.syncedAt}`;
+  return stageCountsParts(counts).join(PART_SEPARATOR);
+}
+
+function stageCountsParts(counts) {
+  return [
+    Number.isInteger(counts.entries) ? `${counts.playersLeft} / ${counts.entries} left` : `${counts.playersLeft} left`,
+    Number.isFinite(counts.averageStack) ? `Avg ${formatChips(counts.averageStack)}` : null,
+    `synced ${counts.syncedAt}`,
+  ].filter((part) => part);
 }
 
 /**
@@ -132,7 +152,7 @@ export function stageCountsValueText(counts) {
  * @returns {string} for example "Stage: 148 / 412 left · Avg 31,200 · synced 15:58"
  */
 export function stageCountsText(counts) {
-  return `${HAND_CARD_TEXT.STAGE}: ${stageCountsValueText(counts)}`;
+  return `${HAND_CARD_TEXT.STAGE}: ${stageCountsParts(counts).join(SEPARATOR)}`;
 }
 
 /**
@@ -140,9 +160,12 @@ export function stageCountsText(counts) {
  * the amount shows in chips only (M7-07-R7).
  * @param {{ type: string, chips?: number | null, totalChips?: number }} action - the action
  * @param {number | null} bigBlind - the BB of the card, or null
- * @returns {string} for example "Raise to 1,000 (2.5BB)" or "Raise to 1,000"
+ * @returns {string} for example "Raise to 1,000 (2.5BB)", "Raise to 1,000", or "All-in, amount unknown" (P15-R)
  */
 export function shareActionText(action, bigBlind) {
+  if (action.type === ACTION_TYPE.ALL_IN && !Number.isFinite(action.chips)) {
+    return HAND_CARD_TEXT.ALL_IN_UNKNOWN;
+  }
   if (Number.isFinite(bigBlind) || !Number.isFinite(action.chips)) {
     return actionText(action, bigBlind);
   }
@@ -150,17 +173,29 @@ export function shareActionText(action, bigBlind) {
 }
 
 /**
- * The net result on the card of a share. With no BB, the net shows in chips only (M7-07-R7).
- * @param {number | null} net - the net result in chips, or null
- * @param {number | null} bigBlind - the BB of the card, or null
- * @returns {string | null} for example "Net +6,200 (+15.5BB)" or "Net +6,200"; null if the net is not known
+ * The result on a card. The card does not say that the hand had no showdown: it shows "Hero wins" (P15-Q), and "BTN wins"
+ * (P15-AA).
+ * @param {string} text - the result of the record, for example "Hero wins, no showdown"
+ * @returns {string} for example "Hero wins"
  */
-export function shareNetText(net, bigBlind) {
-  const parts = netParts(net, bigBlind);
-  if (!parts) {
-    return null;
+export function cardResultText(text) {
+  return text.endsWith(NO_SHOWDOWN_SUFFIX) ? text.slice(0, -NO_SHOWDOWN_SUFFIX.length) : text;
+}
+
+/**
+ * The status of Hero on a card with the chip change (M7-03-R2, M7-04-R6). A hand with no settlement shows "Status unknown".
+ * With no BB (the field "Level and SB/BB/Ante" is hidden), the chip change shows in chips only (M7-07-R7).
+ * @param {{ status: string, net: number | null }} settlement - the status (HAND_STATUS) and the chip change
+ * @param {number | null} bigBlind - the BB of the card, or null
+ * @returns {string} for example "Win +1,200 (+3BB)", "Win +1,200", "Fold 0 (0BB)", or "Status unknown"
+ */
+export function cardStatusText({ status, net }, bigBlind) {
+  if (status === HAND_STATUS.PENDING || net === null) {
+    return HAND_CARD_TEXT.STATUS_UNKNOWN;
   }
-  return Number.isFinite(bigBlind) ? `${parts.chipsText} ${parts.bigBlindsText}` : parts.chipsText;
+  const isBigBlindKnown = Number.isFinite(bigBlind) && bigBlind > 0;
+  const bigBlindsText = isBigBlindKnown ? ` (${signedBigBlindsText(net / bigBlind)})` : '';
+  return `${statusText(status)} ${signedChipsText(net)}${bigBlindsText}`;
 }
 
 /**
@@ -179,33 +214,6 @@ export function sharedByText(nickname) {
  */
 export function stageMilestoneText(milestone) {
   return STAGE_MILESTONE_TEXTS[milestone] ?? '';
-}
-
-/**
- * The result line of a card (M7-04-R6).
- * @param {string | null} resultText - for example "Hero wins"; null if not known
- * @param {number | null} net - the net result in chips; null if not known
- * @param {number | null} bigBlind - the BB of the hand
- * @param {{ isShareCard?: boolean }} [options] - true for the card of a share: with no BB, the amount shows in chips
- *   only, because a hidden field does not show as "Unknown" (M7-07-R7)
- * @returns {string} for example "Hero wins · +6,200 (+15.5BB)", "Hero wins · +6,200", or "Result: Unknown"
- */
-export function cardResultText(resultText, net, bigBlind, { isShareCard = false } = {}) {
-  const amount = cardNetAmountText(net, bigBlind, isShareCard);
-  if (resultText && amount) {
-    return `${resultText}${SEPARATOR}${amount}`;
-  }
-  return resultText ?? amount ?? HAND_CARD_TEXT.RESULT_UNKNOWN;
-}
-
-/** The net amount of the result line, for example "+6,200 (+15.5BB)"; null if the net is not known. */
-function cardNetAmountText(net, bigBlind, isShareCard) {
-  const parts = netParts(net, bigBlind);
-  if (!parts) {
-    return null;
-  }
-  const chipsText = parts.chipsText.slice(NET_PREFIX.length);
-  return isShareCard && !Number.isFinite(bigBlind) ? chipsText : `${chipsText} ${parts.bigBlindsText}`;
 }
 
 /**

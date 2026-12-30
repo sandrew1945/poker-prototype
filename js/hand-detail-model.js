@@ -34,7 +34,6 @@ import { recordContextParts, tagsButtonText } from './labels.js';
 import { buildMissingRows } from './missing-information.js';
 import { settledRecordOf } from './settled-record.js';
 import { isWaitingForParse } from './settlement.js';
-import { shortPositionName } from './positions.js';
 import { TAGS, tagsOf } from './tags.js';
 import { isNotRecorded } from './tournament.js';
 
@@ -109,7 +108,8 @@ export function buildHandDetailModel({ record, tournament, isNetworkOn, view }) 
  * Part 3", M7-04-R7; drafts P14-E and P14-F). It is the standard record of P08 with no control: the streets,
  * the showdown, and the result row.
  * @param {object} resolved - the standard record with the changes of the player (resolveStandardRecord)
- * @param {{ heroPosition: string | null, blinds: object | null }} context - the context of the hand
+ * @param {{ heroPosition: string | null, blinds: object | null }} context - the context of the hand, with the name of
+ *   the position that the page shows
  * @param {{ actionTextOf?: (value: object, bigBlind: number | null) => string }} [options] - the text of an action.
  *   The card of a share gives its own text: with no BB, the amount shows in chips only (M7-07-R7).
  * @returns {{ streets: object[], showdown: object | null, resultRow: object | null, hasUnsureField: boolean }} the body
@@ -121,7 +121,7 @@ export function buildReadOnlyRecordBody(resolved, context, { actionTextOf = acti
     isBigBlindsUnsure: false,
     isControl: false,
     actionTextOf,
-    heroPositionText: context.heroPosition ? shortPositionName(context.heroPosition) : null,
+    heroPositionText: context.heroPosition ?? null,
   };
   const body = buildRecordBody(resolved, shared);
   return { streets: body.streets, showdown: body.showdown, resultRow: body.resultRow, hasUnsureField: hasUnsureField(body) };

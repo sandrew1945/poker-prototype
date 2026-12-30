@@ -32,7 +32,7 @@
  * to -6, P09-hand-list-v2-2 to -5, and P10-chips-v2-2 to -5 (Part 2,
  * section 4.4), the draft M8-01-save-failed-v2-1, and the drafts
  * P11-ai-hand-review-v2-1 to -4, P12-stage-review-v2-1 to -4, P13-friends-v2-1 to -6, P14-chat-v2-1 to -3,
- * P15-card-share-v2-1 to -5, P17-share-page-v2-1 and -2, P18-tournament-review-v2-1 to -4,
+ * P15-card-share-v2-1 to -10, P17-share-page-v2-1 and -2, P18-tournament-review-v2-1 to -4,
  * and P19-result-card-v2-1 to -3 (Part 3, section 5.3).
  */
 import { deepCopy, deepFreeze, isObject } from './data-utils.js';

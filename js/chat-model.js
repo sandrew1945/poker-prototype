@@ -12,19 +12,26 @@
 import { findMessage, MESSAGE_FROM, MESSAGE_KIND, MESSAGE_STATUS } from './chat.js';
 import { buildCardRecordModel, buildHandCardModel } from './hand-card-model.js';
 import { recentShareableRecords } from './hand-card.js';
+import { buildDetailPanel } from './hand-detail-panels.js';
+import { PANEL_KIND } from './hand-detail-view.js';
+import { isHandEnded } from './hand-ended.js';
+import { resolveStandardRecord, standardRecordOf } from './hand-record.js';
+import { buildMissingRows } from './missing-information.js';
 import { shortPositionName } from './positions.js';
 import { CHAT_TEXT, recentHandText, sendHandTitle } from './social-labels.js';
 import { buildSheetModel } from './social-sheets-model.js';
 import { SHEET_KIND, socialViewOf } from './social-view.js';
 import { tagLabelsOf } from './tags.js';
+import { findRecord } from './tournament.js';
 
 /**
  * Builds the content of a chat.
- * @param {{ social: object, nickname: string, view: object | null, isNetworkOn: boolean, tournament: object | null }} input
- *   the social data, the friend, the page state, the condition "Network", and the tournament of the session
+ * @param {{ social: object, nickname: string, view: object | null, isNetworkOn: boolean, tournament: object | null,
+ *   handDetail?: object | null }} input - the social data, the friend, the page state, the condition "Network", the
+ *   tournament of the session, and the pop-up "Missing information" of a hand of "Recent hands" (hand-detail-view.js)
  * @returns {object | null} the model of the page, or null if the friend does not exist
  */
-export function buildChatModel({ social, nickname, view, isNetworkOn, tournament }) {
+export function buildChatModel({ social, nickname, view, isNetworkOn, tournament, handDetail = null }) {
   const friend = social.friends.find((candidate) => candidate.nickname === nickname);
   if (!friend) {
     return null;
@@ -38,7 +45,21 @@ export function buildChatModel({ social, nickname, view, isNetworkOn, tournament
       sheet && sheet.kind === SHEET_KIND.HANDS
         ? handsSheetModel(friend.nickname, tournament)
         : buildSheetModel(sheet, { social, isNetworkOn, findMessage: (id) => findMessage(social, id) }),
+    missing: missingPopUpModel(handDetail, tournament),
   };
+}
+
+/** The pop-up "Missing information" of a hand of "Recent hands" (M7-03-R16). It is the pop-up of P08 (P08-V, P15-P). */
+function missingPopUpModel(handDetail, tournament) {
+  const record = handDetail && tournament ? findRecord(tournament, handDetail.recordId) : null;
+  const standard = record ? standardRecordOf(record) : null;
+  if (!standard || handDetail.panel?.kind !== PANEL_KIND.MISSING) {
+    return null;
+  }
+  const missingRows = buildMissingRows(resolveStandardRecord(standard, record), {
+    context: record.context, playerCount: tournament.playerCount, openItem: handDetail.openItem,
+  });
+  return buildDetailPanel(handDetail.panel, { record, resolved: null, tournament, bigBlind: null, missingRows });
 }
 
 /**
@@ -89,9 +110,10 @@ function timeLineOf(message, next) {
   return message.from === MESSAGE_FROM.ME ? `${time} · ${CHAT_TEXT.SENT}` : time;
 }
 
-/** P14-D: the records that the player can share, the newest first (M7-04-R10, M7-03-R10). */
+/** P14-D: the records that the player can share, the newest first (M7-04-R10, M7-03-R10). A hand must be over (M6-01-R24). */
 function handsSheetModel(nickname, tournament) {
-  const rows = recentShareableRecords(tournament).map((record) => ({
+  const records = recentShareableRecords(tournament).filter((record) => isHandEnded(record, tournament));
+  const rows = records.map((record) => ({
     recordId: record.id,
     text: recentHandText({ ...record, context: { ...record.context, heroPosition: displayPosition(record.context.heroPosition) } }),
     marks: [

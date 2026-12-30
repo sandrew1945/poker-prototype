@@ -21,7 +21,7 @@ import { calibrateFromBar, calibrateOnPage, finishSetup, selectSeatEvent, tapSet
 import { TABLE_EVENT_KIND } from '../js/table-events.js';
 import { CONDITION_ID, NETWORK } from '../js/conditions.js';
 import { AI_WAIT_MS } from '../js/ai-request.js';
-import { addResult, requestReview, toggleMissingItem } from '../js/hand-request-state.js';
+import { addResult, requestReview, shareAnyway, toggleMissingItem } from '../js/hand-request-state.js';
 import { REVIEW_TARGET } from '../js/hand-detail-view.js';
 import { requestStageReview } from '../js/stage-review-state.js';
 import { requestPostMessage, requestTournamentSummary } from '../js/post-tournament-state.js';
@@ -45,8 +45,9 @@ import { tapNewTournament } from '../js/tournament-list-state.js';
 import { dateOfTime } from '../js/tournaments.js';
 import { findPlayer, openAddFriend, openChat, sendRequestToFoundPlayer } from '../js/friends-state.js';
 import { sendMessage, typeMessage } from '../js/chat-state.js';
-import { sendHandCard, shareToTarget, startSystemShare } from '../js/share-state.js';
-import { SHARE_PROGRESS_MS } from '../js/share-view.js';
+import { SHARE_PROGRESS_MS } from '../js/share-outside.js';
+import { sendHandCard, shareOutside, shareToTarget } from '../js/share-state.js';
+import { SHARE_METHOD } from '../js/share-view.js';
 
 const START = 1_700_000_000_000;
 const P06 = createRoute('P06');
@@ -266,6 +267,8 @@ const TASK_DOERS = Object.freeze({
   'M7-01-nickname': doFriendRequestTask,
   'M7-02-message': doTextMessageTask,
   'T14-send': doSendCardTask,
+  'T14-after-record': doRecordAndSendTask,
+  'T15-copy-link': doCopyLinkTask,
   'T15-system-share': doSystemShareTask,
   'T16-generate': (state, clock) => doPostTournamentTask(state, clock, tournamentReviewRoute, requestTournamentSummary),
   'T17-generate': (state, clock) => doPostTournamentTask(state, clock, resultCardRoute, requestPostMessage),
@@ -282,7 +285,7 @@ function doPostTournamentTask(state, clock, routeOf, request) {
   return waitForAiResult(requested, clock);
 }
 
-/** Does the task T14 (M7-04-A1): "Share" on P08 of hand 19, then "Send to Mika". */
+/** Does the task T14 (M7-04-A1): "Send to friend" on P08 of hand 19, then "Send to Mika". */
 function doSendCardTask(state, clock) {
   const started = beginCurrentTask(state, clock.next());
   const shared = tap(started, clock, (current, nowMs) => requestReview(current, 19, REVIEW_TARGET.SEND_TO_FRIEND, nowMs));
@@ -290,13 +293,41 @@ function doSendCardTask(state, clock) {
 }
 
 /**
- * Does the task T15 (M7-05-A1): "Share", "System share (image and link)", the wait of the progress, then a target of
- * the example of the system share sheet. The target is not a user action of the App.
+ * Does path 4 (Part 3, section 5.2): the hand of example 1 and "Save + next", "History", the hand, "Send to friend",
+ * "Share anyway" (the hand has no result), then "Send to Mika".
+ */
+function doRecordAndSendTask(state, clock) {
+  const typed = typeKeys(beginCurrentTask(state, clock.next()), clock, findTestTask('T14-after-record').keySequence);
+  const saved = tap(typed, clock, saveAndNext);
+  const list = tap(saved, clock, (current) => openHandList(current, null));
+  const detail = tap(list, clock, (current) => navigateTo(current, createRoute('P08', 28)));
+  const asked = tap(detail, clock, (current, nowMs) => requestReview(current, 28, REVIEW_TARGET.SEND_TO_FRIEND, nowMs));
+  const shared = tap(asked, clock, (current, nowMs) => shareAnyway(current, 28, nowMs));
+  return tap(shared, clock, (current, nowMs) => sendHandCard(current, '', nowMs));
+}
+
+/** Does the task T15 with the link: "Share outside", "Copy link", then the wait of the progress. */
+function doCopyLinkTask(state, clock) {
+  const started = beginCurrentTask(state, clock.next());
+  const shared = tap(started, clock, (current, nowMs) => requestReview(current, 19, REVIEW_TARGET.SHARE_OUTSIDE, nowMs));
+  let waiting = tap(shared, clock, (current, nowMs) =>
+    shareOutside(current, { method: SHARE_METHOD.COPY_LINK, linkId: 'Test02' }, nowMs));
+  const rowCount = state.test.rows.length;
+  while (waiting.test.rows.length === rowCount) {
+    waiting = tickAppState(waiting, clock.next());
+  }
+  return waiting;
+}
+
+/**
+ * Does the task T15 (M7-05-A1): "Share outside", "Open the system share", the wait of the progress, then a target of the
+ * example of the system share sheet. The target is not a user action of the App.
  */
 function doSystemShareTask(state, clock) {
   const started = beginCurrentTask(state, clock.next());
-  const shared = tap(started, clock, (current, nowMs) => requestReview(current, 19, REVIEW_TARGET.SEND_TO_FRIEND, nowMs));
-  let waiting = tap(shared, clock, (current, nowMs) => startSystemShare(current, 'Test01', nowMs));
+  const shared = tap(started, clock, (current, nowMs) => requestReview(current, 19, REVIEW_TARGET.SHARE_OUTSIDE, nowMs));
+  let waiting = tap(shared, clock, (current, nowMs) =>
+    shareOutside(current, { method: SHARE_METHOD.SYSTEM_SHARE, linkId: 'Test01' }, nowMs));
   for (let elapsed = 0; elapsed <= SHARE_PROGRESS_MS; elapsed += 250) {
     waiting = tickAppState(waiting, clock.next());
   }
@@ -416,7 +447,7 @@ describe('a full test session with the set "All tasks"', () => {
       'T04-after-end', 'T05-setup', 'T06-bust', 'T06-seat-filled', 'T07-bar', 'T07-page', 'T08-fold',
       'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-continue', 'T10-in-place',
       'T10-shorthand', 'T10-past-hand', 'T10-not-recorded', 'T11-snapshot', 'T12-review', 'T12-missing', 'T13-generate',
-      'T14-send', 'T15-system-share', 'T16-generate', 'T17-generate',
+      'T14-send', 'T14-after-record', 'T15-system-share', 'T15-copy-link', 'T16-generate', 'T17-generate',
       'M2-10-sheet', 'M7-01-nickname', 'M7-02-message', 'T08-cards',
     ]);
     assert.equal(rowOf('M8-02-export'), undefined, 'The export is not in the product (card POKER-47).');
@@ -438,10 +469,12 @@ describe('a full test session with the set "All tasks"', () => {
   });
 
   test('T14 and T15 give the numbers of Part 3, section 5.2 (card POKER-35)', () => {
-    const ids = ['T14-send', 'T15-system-share'];
+    const ids = ['T14-send', 'T14-after-record', 'T15-system-share', 'T15-copy-link'];
     assert.deepEqual(ids.map((id) => [id, ...rowNumbers(rowOf(id))]), [
       ['T14-send', 2, 0, 0],
+      ['T14-after-record', 7, 1, 10],
       ['T15-system-share', 2, 0, 0],
+      ['T15-copy-link', 2, 0, 0],
     ]);
     for (const id of ids) {
       assert.equal(rowOf(id).result, TASK_RESULT.COMPLETED, id);
@@ -624,7 +657,7 @@ describe('a full test session with the set "All tasks"', () => {
     assert.equal(pageOf(state), 'results');
     assert.equal(state.test.measurement, null);
     assert.ok(state.test.finishedAtMs > START);
-    assert.equal(sessionSnapshot(state).rows.length, 33);
+    assert.equal(sessionSnapshot(state).rows.length, 35);
     assert.equal(sessionSnapshot(state).setName, 'All tasks');
   });
 });
@@ -644,9 +677,9 @@ describe('the set "Path 2" (T08, T09 with example hand 1)', () => {
 
   test('"Path 4" has T14 and T15 (main page, section 9.2; Part 3, section 5.2)', () => {
     const state = doFullSession(createClock(), 'path-4');
-    assert.deepEqual(state.test.rows.map((row) => [row.testTaskId, row.result]), [
-      ['T14-send', TASK_RESULT.COMPLETED],
-      ['T15-system-share', TASK_RESULT.COMPLETED],
+    assert.deepEqual(state.test.rows.map((row) => [row.testTaskId, row.result, row.matchesExpected, row.userActions]), [
+      ['T14-after-record', TASK_RESULT.COMPLETED, true, 7],
+      ['T15-system-share', TASK_RESULT.COMPLETED, true, 2],
     ]);
   });
 });

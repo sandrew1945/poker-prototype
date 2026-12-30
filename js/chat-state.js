@@ -14,12 +14,13 @@ import { APP_EVENT, createAppEvent } from './app-events.js';
 import { navigateTo, registerKeyPress, reportEvent } from './app-state.js';
 import { cancelQueuedMessage, findMessage, MESSAGE_FROM, sendAgain, sendTextMessage, setUnsentText } from './chat.js';
 import { ownRecordOf } from './hand-card.js';
+import { REVIEW_TARGET } from './hand-detail-view.js';
+import { requestReview } from './hand-request-state.js';
 import { createRoute } from './navigation.js';
 import { PAGE_ID } from './page-map.js';
-import { isSocialNetworkOn, withSocial } from './social-state.js';
+import { closeSocialSheet, isSocialNetworkOn, withSocial } from './social-state.js';
 import { cardRouteParam, SHEET_KIND, withSheet } from './social-view.js';
 import { clockTimeText } from './structure.js';
-import { findRecord } from './tournament.js';
 
 /** The ID of the typed field of a message in the measurement. */
 export const MESSAGE_FIELD_ID = 'chatMessage';
@@ -92,18 +93,17 @@ export function openRecentHands(state) {
 }
 
 /**
- * A tap on a hand of "Recent hands" (M7-04-R10, M7-04-A9): P15 with the friend selected. The friend is the chat
- * before P15 in the trail (share-view.js, selectedFriendOf).
+ * A tap on a hand of "Recent hands" (M7-04-R10, M7-04-A9): "Send to friend" of P15 with the friend selected. The friend is
+ * the chat before P15 in the trail (share-view.js, selectedFriendOf). For a hand with a missing item, the pop-up "Missing
+ * information" shows first on P14 (M7-03-R16).
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
- * @returns {object} the new state; the same state if the tournament has no such record
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state; the same state if the player cannot share the hand
  */
-export function selectRecentHand(state, recordId) {
-  const tournament = state.data.tournament;
-  if (!tournament || !findRecord(tournament, recordId)) {
-    return state;
-  }
-  return navigateTo(state, createRoute(PAGE_ID.HAND_CARD_SHARE, recordId));
+export function selectRecentHand(state, recordId, nowMs) {
+  const requested = requestReview(state, recordId, REVIEW_TARGET.SEND_TO_FRIEND, nowMs);
+  return requested === state ? state : closeSocialSheet(requested);
 }
 
 /**

@@ -1,33 +1,38 @@
 /**
  * The page state of P15 (Hand card and share) in the state of the prototype:
- * "shareView". The browser keeps it, so it is not trusted: it has a check.
+ * "shareView". The browser keeps it, so it is not trusted: it has a check. The
+ * two pages of P15, "Send to friend" and "Share outside" (share-route.js), use
+ * the same shape. One visit of a page of P15 is one preview.
  *
- * Shape: { fields, friend, sheet, strip }
- * - fields: the shown fields that the player selects on this page, or null for
- *   the selection of the last share (M7-07-R3). The App keeps a change only
- *   with a send or a system share (Part 3, section 5.2, the interruptions of T14).
+ * Shape: { fields, friend, sheet, strip, linkId, result }
+ * - fields: the selection of the shown fields on this page, or null for the
+ *   selection of the last share of the channel (M7-07-R3). The App keeps a change
+ *   only with a share (Part 3, section 5.2, the interruptions of T14).
  * - friend: the friend that the player selected, or null for the friend that
  *   the App selects (M7-04-R2, R10).
  * - sheet: the panel or the dialog over the page, or null. { kind } with kind = SHARE_SHEET:
- *   - FIELDS: the switches of the shown fields (P15-B).
+ *   - FIELDS: the switches of the shown fields (P15-Z).
  *   - FRIENDS: the list of all friends (P15-F).
- *   - PROGRESS: "Making the image and the link…" (P15-J). startedAtMs (null:
- *     the next tick starts the time) and linkId, the ID of the new link.
+ *   - PROGRESS: "Making the image and the link…" (P15-J). method (SHARE_METHOD),
+ *     startedAtMs (null: the next tick starts the time), and linkId, the ID of the new link.
  *   - SYSTEM_SHARE: an example of the system share sheet (P15-K). linkId.
  *   - STOP_CONFIRM: the confirmation of "Stop sharing" (P15-M).
- * - strip: the result strip on P08 after a send or a system share (P15-N,
- *   P15-O), or null: { recordId, kind: SHARE_STRIP, nickname }.
+ * - strip: the result strip on P08 after a send (P15-AD), or null: { recordId, nickname }.
+ * - linkId: the ID of the link that the App made in this preview, or null. The next share of the same preview uses it
+ *   again (M7-05-R9).
+ * - result: the result of the last share outside, or null (M7-05-R12): { kind (SHARE_RESULT), method (SHARE_METHOD),
+ *   reason (SHARE_FAILURE, or null) }. A new result replaces the old one.
  *
  * A different page and the back control close the sheet and remove the strip.
- * The time of PROGRESS continues on each tick of the shell (tickAppState).
+ * The time of PROGRESS continues on each tick of the shell (share-outside.js).
  * All functions are pure.
  */
 import { isObject } from './data-utils.js';
-import { isShareableRecord, shareCardFromRecord } from './hand-card.js';
+import { isHeroInHand, isShareableRecord } from './hand-card.js';
 import { currentRoute, previousRoute } from './navigation.js';
-import { cardFriendChoices, isValidLinkId, rememberedFieldsOf, withRememberedFields, withShareLink } from './share-data.js';
-import { isValidShownFields } from './share-fields.js';
-import { clockTimeText } from './structure.js';
+import { cardFriendChoices, isValidLinkId, rememberedFieldsOf } from './share-data.js';
+import { isValidShownFields, shownFieldsOfShare } from './share-fields.js';
+import { readShareRouteParam } from './share-route.js';
 import { findRecord } from './tournament.js';
 
 export const SHARE_SHEET = Object.freeze({
@@ -38,32 +43,51 @@ export const SHARE_SHEET = Object.freeze({
   STOP_CONFIRM: 'stopConfirm',
 });
 
-export const SHARE_STRIP = Object.freeze({ SENT: 'sent', SHARED: 'shared' });
+/** The three methods of "Share outside" (M7-05-R1). */
+export const SHARE_METHOD = Object.freeze({ COPY_LINK: 'copyLink', SAVE_IMAGE: 'saveImage', SYSTEM_SHARE: 'systemShare' });
 
-/** How long the App shows "Making the image and the link…" (P15-J). The draft says: for a short time. */
-export const SHARE_PROGRESS_MS = 1500;
+/** The five results of "Share outside" (M7-05-R12). "Handed to the system" does not mean that the other person got it (R13). */
+export const SHARE_RESULT = Object.freeze({
+  LINK_COPIED: 'linkCopied',
+  IMAGE_SAVED: 'imageSaved',
+  HANDED_TO_SYSTEM: 'handedToSystem',
+  CANCELED: 'canceled',
+  FAILED: 'failed',
+});
+
+/** The reasons of the result FAILED (M7-05-R12). */
+export const SHARE_FAILURE = Object.freeze({ NO_LINK: 'noLink', NO_PHOTO_ACCESS: 'noPhotoAccess' });
 
 /** The IDs of the pages P15 and P14 in the routes. */
 const SHARE_PAGE_ID = 'P15';
 const CHAT_PAGE_ID = 'P14';
 const MAX_NICKNAME_LENGTH = 40;
 
+const EMPTY_VIEW = Object.freeze({ fields: null, friend: null, sheet: null, strip: null, linkId: null, result: null });
+
 /**
  * Gives the page state with a value for each field.
  * @param {object | null} view - the page state, or null
- * @returns {{ fields: string[] | null, friend: string | null, sheet: object | null, strip: object | null }} the page state
+ * @returns {{ fields: string[] | null, friend: string | null, sheet: object | null, strip: object | null,
+ *   linkId: string | null, result: object | null }} the page state
  */
 export function shareViewOf(view) {
-  if (!isValidShareView(view)) {
-    return { fields: null, friend: null, sheet: null, strip: null };
-  }
-  return { ...view };
+  return isValidShareView(view) ? { ...view } : { ...EMPTY_VIEW };
+}
+
+/**
+ * Gives the page state of P08 after a send: the result strip "Sent to Mika" (P15-AD).
+ * @param {{ recordId: number, nickname: string }} strip - the hand and the friend
+ * @returns {object} the page state
+ */
+export function shareViewWithStrip(strip) {
+  return { ...EMPTY_VIEW, strip };
 }
 
 /**
  * Shows a sheet over the page.
  * @param {object | null} view - the page state
- * @param {object} sheet - the sheet: { kind, ... }
+ * @param {object | null} sheet - the sheet: { kind, ... }, or null to close it
  * @returns {object} the new page state
  */
 export function withShareSheet(view, sheet) {
@@ -96,74 +120,58 @@ export function openShareSheetOf(view, kind) {
  * @returns {boolean} true if the page state can be used
  */
 export function isValidShareView(value) {
-  if (!isObject(value) || !(value.fields === null || isValidShownFields(value.fields))) {
+  if (!isObject(value)) {
     return false;
   }
-  if (!(value.friend === null || isNickname(value.friend))) {
-    return false;
-  }
-  return (value.sheet === null || isValidSheet(value.sheet)) && (value.strip === null || isValidStrip(value.strip));
+  const { fields, friend, sheet, strip, linkId, result } = value;
+  return (
+    (fields === null || isValidShownFields(fields)) &&
+    (friend === null || isNickname(friend)) &&
+    (sheet === null || isValidSheet(sheet)) &&
+    (strip === null || isValidStrip(strip)) &&
+    (linkId === null || isValidLinkId(linkId)) &&
+    (result === null || isValidResult(result))
+  );
 }
 
 /**
- * Continues "Making the image and the link…" (P15-J, M7-05-R6). After the short time, the App makes the image card
- * and the share link with the shown fields (M7-05-R2, R4), keeps the selection (M7-07-R3), and opens the example of
- * the system share sheet (P15-K). The shell calls it on each tick.
+ * Gives the hand and the channel of the current route of P15.
  * @param {object} state - the state of the prototype
- * @param {number} nowMs - the present time
- * @returns {object} the new state; the same state if nothing changed
- */
-export function advanceShareProgress(state, nowMs) {
-  const sheet = openShareSheetOf(state.shareView ?? null, SHARE_SHEET.PROGRESS);
-  if (!sheet) {
-    return state;
-  }
-  if (sheet.startedAtMs === null) {
-    return { ...state, shareView: withShareSheet(state.shareView, { ...sheet, startedAtMs: nowMs }) };
-  }
-  if (nowMs - sheet.startedAtMs < SHARE_PROGRESS_MS) {
-    return state;
-  }
-  const located = sharedRecordOf(state);
-  if (!located) {
-    return { ...state, shareView: withShareSheet(state.shareView, null) };
-  }
-  const { tournament, record } = located;
-  const view = shareViewOf(state.shareView);
-  const fields = view.fields ?? rememberedFieldsOf(state.data.share);
-  const nickname = state.data.account ? state.data.account.nickname : null;
-  const card = shareCardFromRecord(record, tournament, fields, { nickname });
-  const link = { id: sheet.linkId, tournamentId: tournament.id, recordId: record.id, madeAt: clockTimeText(nowMs), card };
-  const share = withRememberedFields(withShareLink(state.data.share, link), fields);
-  return {
-    ...state,
-    data: { ...state.data, share },
-    shareView: withShareSheet(view, { kind: SHARE_SHEET.SYSTEM_SHARE, linkId: sheet.linkId }),
-  };
-}
-
-/**
- * Gives the record of the current route of P15 and its tournament.
- * @param {object} state - the state of the prototype
- * @returns {{ tournament: object, record: object } | null} the record that the player can share, or null
+ * @returns {{ tournament: object, record: object, channel: string, isHeroIn: boolean } | null} the record that the player can
+ *   share, the SHARE_CHANNEL, and false for a hand that Hero did not play; or null
  */
 export function sharedRecordOf(state) {
   const route = currentRoute(state.trail);
   const tournament = state.data ? state.data.tournament : null;
-  if (route.page !== SHARE_PAGE_ID || !tournament) {
+  const target = route.page === SHARE_PAGE_ID ? readShareRouteParam(route.param) : null;
+  if (!tournament || !target) {
     return null;
   }
-  const record = findRecord(tournament, Number(route.param));
-  return record && isShareableRecord(record) ? { tournament, record } : null;
+  const record = findRecord(tournament, target.recordId);
+  return record && isShareableRecord(record)
+    ? { tournament, record, channel: target.channel, isHeroIn: isHeroInHand(record) }
+    : null;
 }
 
 /**
- * Gives the shown fields of the page: the selection on the page, or the selection of the last share (M7-07-R3).
+ * Gives the selection of the page: that of the player on the page, or that of the last share of the channel (M7-07-R3).
+ * It can have fields that the hand does not have (M7-03-R17), so that the App also keeps them for the next hand.
  * @param {object} state - the state of the prototype
+ * @param {string} channel - the SHARE_CHANNEL of the page
+ * @returns {string[]} the fields of the selection
+ */
+export function pageSelectionOf(state, channel) {
+  return shareViewOf(state.shareView ?? null).fields ?? rememberedFieldsOf(state.data.share, channel);
+}
+
+/**
+ * Gives the shown fields of the page: the fields of the selection that the hand has and that the channel can show.
+ * @param {object} state - the state of the prototype
+ * @param {{ channel: string, isHeroIn: boolean }} located - the result of sharedRecordOf()
  * @returns {string[]} the shown fields
  */
-export function pageShownFieldsOf(state) {
-  return shareViewOf(state.shareView ?? null).fields ?? rememberedFieldsOf(state.data.share);
+export function pageShownFieldsOf(state, located) {
+  return shownFieldsOfShare(pageSelectionOf(state, located.channel), located);
 }
 
 /**
@@ -192,16 +200,25 @@ function isValidSheet(sheet) {
     return false;
   }
   if (sheet.kind === SHARE_SHEET.PROGRESS) {
-    return isValidLinkId(sheet.linkId) && (sheet.startedAtMs === null || Number.isFinite(sheet.startedAtMs));
+    const isTimeValid = sheet.startedAtMs === null || Number.isFinite(sheet.startedAtMs);
+    return isTimeValid && isValidLinkId(sheet.linkId) && isMethod(sheet.method);
   }
   return sheet.kind === SHARE_SHEET.SYSTEM_SHARE ? isValidLinkId(sheet.linkId) : true;
 }
 
 function isValidStrip(strip) {
-  if (!isObject(strip) || !Number.isInteger(strip.recordId) || !Object.values(SHARE_STRIP).includes(strip.kind)) {
+  return isObject(strip) && Number.isInteger(strip.recordId) && isNickname(strip.nickname);
+}
+
+function isValidResult(result) {
+  if (!isObject(result) || !Object.values(SHARE_RESULT).includes(result.kind) || !isMethod(result.method)) {
     return false;
   }
-  return strip.nickname === null || isNickname(strip.nickname);
+  return result.kind === SHARE_RESULT.FAILED ? Object.values(SHARE_FAILURE).includes(result.reason) : result.reason === null;
+}
+
+function isMethod(value) {
+  return Object.values(SHARE_METHOD).includes(value);
 }
 
 function isNickname(value) {

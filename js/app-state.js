@@ -49,7 +49,9 @@ import {
 import { isObject } from './data-utils.js';
 import { isShareableRecord, parsedHandCard } from './hand-card.js';
 import { isValidShareData } from './share-data.js';
-import { advanceShareProgress, isValidShareView, shareViewOf, withShareSheetClosed } from './share-view.js';
+import { advanceOutsideShare } from './share-outside.js';
+import { readShareRouteParam } from './share-route.js';
+import { isValidShareView, shareViewOf, withShareSheetClosed } from './share-view.js';
 import { isValidTableView, tableViewOf } from './table-view.js';
 import { createEntry, textForSave } from './keyboard.js';
 import { addKeyPress, addTap, startAtEvent, startMeasurement } from './measurement.js';
@@ -89,6 +91,10 @@ import { tagsOf } from './tags.js';
 import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
 
 /**
+ * Version 20 (card POKER-71): the share data have one selection of the shown fields for each channel, and the channel of
+ * each note. The page state of P15 has the link of the preview and the result of a share outside, and P08 has no strip
+ * "Shared". A route of P15 can have the suffix "-outside". The record of a hand card has the status of Hero, the opponents,
+ * and the items that the text does not give.
  * Version 19 (card POKER-70): the tournament has the list of its clock syncs ("clockSyncs"), and an Ante can be not known
  * (null). The page state of P04 has the reading in the background, the message about an old scan, the new Level before a
  * Level, and the panel of the current Level. A table can have the seats of the current hand while a change waits for the
@@ -107,7 +113,7 @@ import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
  * Version 12 (card POKER-36): the facts of the ended tournament and the AI results of P18 and P19, the page state
  * "postView" of P18, and the sample references of the key hands (sample-data/sample-refs.js).
  */
-export const STATE_VERSION = 19;
+export const STATE_VERSION = 20;
 
 export const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
@@ -320,7 +326,8 @@ export function isRouteAvailable(state, route) {
   if (route.page === PAGE_ID.HAND_CARD_SHARE) {
     // P15 shares a record with content (M7-03-R10).
     const { tournament } = state.data;
-    const record = tournament ? findRecord(tournament, Number(route.param)) : null;
+    const target = readShareRouteParam(route.param);
+    const record = tournament && target ? findRecord(tournament, target.recordId) : null;
     return Boolean(record && isShareableRecord(record) && state.data.share);
   }
   if (route.page === PAGE_ID.SHARE_PAGE) {
@@ -777,12 +784,18 @@ export function tickAppState(state, nowMs) {
   const kept = tournament ? keepClockCurrent(tournament, nowMs) : null;
   const withClock = kept && kept !== tournament ? withTournament(state, kept) : state;
   const withAi = deliverChatMessages(reportShownAiResult(advanceAiResults(withParsedHands(withClock), nowMs), nowMs));
-  const withShare = advanceShareProgress(withAi, nowMs);
+  const withShare = withOutsideShareAdvanced(withAi, nowMs);
   if (!withShare.clockView) {
     return withShare;
   }
   const view = advanceClockView(withShare.clockView, activeTournament(withShare.data), nowMs);
   return view === withShare.clockView ? withShare : { ...withShare, clockView: view };
+}
+
+/** Continues the progress of "Share outside" on P15 (share-outside.js), and reports a complete share. */
+function withOutsideShareAdvanced(state, nowMs) {
+  const { state: advanced, event } = advanceOutsideShare(state, nowMs);
+  return event ? reportEvent(advanced, event, nowMs) : advanced;
 }
 
 /**

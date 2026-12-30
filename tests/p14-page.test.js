@@ -84,7 +84,7 @@ describe('P14 messages and hand cards (P14-A, M7-02-R3, R4, M7-04-R6)', () => {
     assert.equal(card.contextText, 'CO · L5 · 200/400/400');
     assert.equal(card.stackText, '18,400 (46BB)');
     assert.deepEqual(card.board.cards.map((field) => field.card), ['K♥', '7♠', '2♦', '5♣', '9♥']);
-    assert.deepEqual(card.result, { text: 'Hero wins · +6,200 (+15.5BB)', isUnsure: false });
+    assert.deepEqual(card.result, { text: 'Win +6,200 (+15.5BB)', isUnsure: false });
     assert.equal(model.messages[1].canOpenRecord, true);
   });
 
@@ -98,13 +98,13 @@ describe('P14 messages and hand cards (P14-A, M7-02-R3, R4, M7-04-R6)', () => {
     );
   });
 
-  test('the card of a friend: the cards with no suit, "Board: Unknown", and "Hero lost" (P14-B, M7-03-R4)', () => {
+  test('the card of a friend: the cards with no suit, "Board: Unknown", and "Lose" (P14-B, M7-03-R4)', () => {
     const card = chatModelOf(listed('P14-B')).messages[1].card;
     assert.equal(card.tournamentName, 'City Open Day 1');
     assert.deepEqual(card.heroCards.map((field) => field.card), ['Q', 'Q']);
-    assert.equal(card.contextText, 'MP · L5 · 200/400/400');
+    assert.equal(card.contextText, 'MP2 · L5 · 200/400/400');
     assert.deepEqual(card.board, { cards: [], isUnknown: true });
-    assert.equal(card.result.text, 'Hero lost · −14,000 (−35BB)');
+    assert.equal(card.result.text, 'Lose -14,000 (-35BB)');
   });
 
   test('a hidden field "Tournament name and date" does not show (P14-C, M7-04-R6, M7-07-R7)', () => {
@@ -212,11 +212,11 @@ describe('P14 hand cards: full record, deleted record, and "+ Hand" (M7-03-R9, R
     assert.deepEqual(currentPageRoute(opened), createRoute('P14', 'card-Mika-2'));
     const model = buildCardRecordPageModel(opened.data.social, 'Mika-2');
     assert.deepEqual(
-      [model.title, model.tag, model.sentAtText, model.tournamentName, model.contextText, model.stageLines, model.actualText, model.hasLegend],
+      [model.title, model.tag, model.sentAtText, model.tournamentName, model.contextText, model.stageLines, model.statusText, model.hasLegend],
       [
         'Hand of Mika', 'Read-only', 'The card as Mika sent it at 16:24', 'City Open Day 1',
-        'L5 · 200/400/400 · MP · 9 players · 14,000 (35BB)', ['Stage: 212 / 530 left · Avg 25,000 · synced 15:40'],
-        'Net −14,000 (−35BB)', true,
+        'L5 · 200/400/400 · MP2 · 9 players · 14,000 (35BB)', ['Stage: 212 / 530 left · Avg 25,000 · synced 15:40'],
+        'Lose -14,000 (-35BB)', true,
       ],
     );
     assert.deepEqual(model.body.streets.map((street) => [street.label, street.isKnown, street.actions.length]), [
@@ -262,7 +262,7 @@ describe('P14 hand cards: full record, deleted record, and "+ Hand" (M7-03-R9, R
     ]);
     assert.deepEqual(model.stageLines, ['Stage: 148 / 412 left · Avg 31,200 · synced 15:58', 'After registration closed']);
     assert.equal(model.body.showdown.decision.text, 'Hero wins');
-    assert.equal(model.actualText, 'Net +6,200 (+15.5BB)');
+    assert.equal(model.statusText, 'Win +6,200 (+15.5BB)');
     assert.deepEqual(currentPageRoute(openCardRecord(inChatWithout19(), 'Mika-2')), createRoute('P14', 'card-Mika-2'));
   });
 

@@ -7,7 +7,6 @@
  * The data of a card go into the page only as text.
  */
 import { HAND_CARD_TEXT } from '../hand-card-labels.js';
-import { DETAIL_TEXT } from '../hand-detail-labels.js';
 import { buildCardRow } from './card-view.js';
 import { buildResultRow, buildShowdown, buildStreet } from './detail-view.js';
 import { buildElement } from './dom.js';
@@ -28,6 +27,7 @@ export function buildHandCard(model, { recordControl = null, footer = null, isQu
       buildElement('div', { className: 'hand-card-context' }, [
         buildElement('div', { className: 'hand-card-line', text: model.contextText }),
         model.stackText ? buildElement('div', { className: 'hand-card-stack', text: model.stackText }) : null,
+        model.heroNote ? buildElement('div', { className: 'hand-card-stack', text: model.heroNote }) : null,
       ]),
       model.isDraft ? buildElement('span', { className: 'tag', text: HAND_CARD_TEXT.DRAFT }) : null,
     ]),
@@ -55,23 +55,18 @@ export function buildCardRecordBody(model) {
       buildElement('span', { className: 'tag', text: model.tag }),
       buildElement('span', { text: model.sentAtText }),
     ]),
+    model.statusText ? buildElement('div', { className: 'card-record-status', text: model.statusText }) : null,
     buildElement('div', { className: 'card-record-context' }, [
       model.tournamentName ? buildElement('div', { className: 'card-record-name', text: model.tournamentName }) : null,
       buildElement('div', { className: 'card-record-line', text: model.contextText }),
+      model.heroNote ? buildElement('div', { className: 'card-record-line', text: model.heroNote }) : null,
       ...model.stageLines.map((line) => buildElement('div', { className: 'card-record-line', text: line })),
     ]),
     model.isParsing ? buildParsing() : null,
+    model.opponents ? buildOpponentsRow(model.opponents) : null,
     body ? buildElement('div', { className: 'record-streets' }, body.streets.map(buildStreet)) : null,
     body && body.showdown ? buildShowdown(body.showdown) : null,
     body && body.resultRow ? buildResultRow(body.resultRow) : null,
-    model.actualText
-      ? buildElement('div', { className: 'actual-result' }, [
-          buildElement('div', { className: 'actual-result-head' }, [
-            buildElement('span', { className: 'muted', text: DETAIL_TEXT.ACTUAL_RESULT }),
-            buildElement('span', { className: 'actual-result-net', text: model.actualText }),
-          ]),
-        ])
-      : null,
     model.hasLegend
       ? buildElement('div', { className: 'card-record-legend' }, [
           buildElement('span', { className: 'detail-legend-swatch is-unsure', attributes: { 'aria-hidden': 'true' } }),
@@ -82,8 +77,9 @@ export function buildCardRecordBody(model) {
 }
 
 /**
- * Makes the card of a share (drafts P15-A to P15-E, P17-A, P17-C): the context of the tournament, the stage, the
- * streets with the cards at the left and the actions at the right, the showdown, and the result.
+ * Makes the card of a share (drafts P15-Q to P15-AA, P17-A, P17-C): the context of the tournament, the stage, the
+ * streets with the cards at the left and the actions at the right, the opponents that the text does not give, the
+ * showdown, and the result with the status of Hero.
  * @param {object} model - the model of buildShareCardModel()
  * @param {{ className?: string }} [options] - a class more, for example for the image card
  * @returns {HTMLElement} the card
@@ -103,6 +99,7 @@ export function buildShareCard(model, { className = '' } = {}) {
           model.stackText ? buildElement('span', { className: 'share-card-stack', text: model.stackText }) : null,
         ])
       : null,
+    model.heroNote ? buildElement('div', { className: 'share-card-line', text: model.heroNote }) : null,
     model.stage ? buildShareStage(model.stage) : null,
     model.isParsing ? buildShareParsing(model.parsingLine) : null,
     model.streets.length > 0 ? buildElement('div', { className: 'share-card-streets' }, model.streets.map(buildShareStreet)) : null,
@@ -150,8 +147,17 @@ function buildShareStreet(street) {
     ]),
     buildElement('div', { className: 'share-street-actions' }, [
       ...actions,
+      street.opponents ? buildOpponentsRow(street.opponents) : null,
       street.unknownText ? buildElement('div', { className: 'share-action muted', text: street.unknownText }) : null,
     ]),
+  ]);
+}
+
+/** "Opponents Unknown", or the opponents that the player added (P15-R, M7-03-R16). */
+function buildOpponentsRow({ label, text, isUnknown }) {
+  return buildElement('div', { className: 'share-action is-opponents' }, [
+    buildElement('span', { className: 'share-action-actor', text: label }),
+    buildElement('span', { className: isUnknown ? 'share-action-text muted' : 'share-action-text', text }),
   ]);
 }
 
@@ -174,7 +180,7 @@ function buildShareResult(result) {
     buildElement('div', { className: 'share-result-row' }, [
       buildElement('span', { className: 'share-street-label', text: result.label }),
       buildElement('span', { className: valueClass, text: result.text }),
-      result.sideText ? buildElement('span', { className: 'share-result-side', text: result.sideText }) : null,
+      result.statusText ? buildElement('span', { className: 'share-result-status', text: result.statusText }) : null,
     ]),
     result.noteText ? buildElement('div', { className: 'share-result-note', text: result.noteText }) : null,
   ]);

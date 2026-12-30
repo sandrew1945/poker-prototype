@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 
 import { APP_EVENT, createAppEvent } from '../js/app-events.js';
 import {
-  AI_RESULT, CAMERA, CLOCK_SCAN, CONDITION_ID, conditionValue, defaultConditions, isNetworkOn, NETWORK, normalizeConditions,
+  AI_RESULT, CAMERA, CLOCK_SCAN, CONDITION_ID, conditionValue, defaultConditions, isNetworkOn, NETWORK, normalizeConditions, OUTSIDE_SHARE,
   SIGN_IN, STORAGE, withCondition,
 } from '../js/conditions.js';
 import { handListViewOf, isValidHandListView } from '../js/hand-list-view.js';
@@ -97,12 +97,12 @@ describe('the tool "State list"', () => {
     ]);
   });
 
-  test('has the 20 states of the drafts of P15 and P17 (Part 3, section 5.3), and no state of P16 (POKER-47)', () => {
+  test('has the 26 states of the drafts of P15 and P17 that apply (Part 3, section 5.3), and no state of P16 (POKER-47)', () => {
     const [p15, p17] = groupStates().slice(15);
     assert.equal(p15.title, 'P15 Hand card and share');
     assert.deepEqual(p15.states.map((state) => state.stateId), [
-      'P15-A', 'P15-B', 'P15-C', 'P15-D', 'P15-E', 'P15-F', 'P15-G', 'P15-H', 'P15-I', 'P15-J', 'P15-K', 'P15-L', 'P15-M',
-      'P15-N', 'P15-O', 'P15-P',
+      'P15-P', 'P15-Q', 'P15-R', 'P15-D', 'P15-E', 'P15-AA', 'P15-F', 'P15-Z', 'P15-H', 'P15-AB', 'P15-AC', 'P15-AD',
+      'P15-S', 'P15-J', 'P15-K', 'P15-T', 'P15-U', 'P15-V', 'P15-W', 'P15-X', 'P15-Y', 'P15-M',
     ]);
     assert.equal(p17.title, 'P17 Read-only share page');
     assert.deepEqual(p17.states.map((state) => state.stateId), ['P17-A', 'P17-B', 'P17-D', 'P17-C']);
@@ -139,6 +139,7 @@ describe('the conditions', () => {
       clockScan: CLOCK_SCAN.RESULT,
       aiResult: AI_RESULT.RESULT,
       camera: CAMERA.ALLOWED,
+      outsideShare: OUTSIDE_SHARE.SUCCEEDS,
     });
     assert.equal(isNetworkOn(defaultConditions()), true);
     assert.equal(isNetworkOn(withCondition(defaultConditions(), CONDITION_ID.NETWORK, NETWORK.OFF)), false);
@@ -159,6 +160,7 @@ describe('the conditions', () => {
       clockScan: CLOCK_SCAN.RESULT,
       aiResult: AI_RESULT.RESULT,
       camera: CAMERA.ALLOWED,
+      outsideShare: OUTSIDE_SHARE.SUCCEEDS,
     };
     assert.deepEqual(normalizeConditions({ network: 'slow', other: 'x' }), defaults);
     assert.deepEqual(normalizeConditions(null), defaults);
@@ -197,15 +199,27 @@ describe('the test tasks and the test sets', () => {
     assert.deepEqual(availableTestSets(withoutT15).map((set) => set.name), ['All tasks', 'Path 1', 'Path 2', 'Path 3']);
   });
 
-  test('"Path 4" has T14 and T15; T14 has the time limit of 30 seconds (D8, M7-04-R12), T15 has none', () => {
+  test('"Path 4" records a hand and shares it (T14), then shares outside (T15) (Part 3, section 5.2)', () => {
     const tasks = testTasksOfSet(findTestSet('path-4'));
     assert.deepEqual(tasks.map((task) => [task.id, task.startRoute.page, task.startRoute.param, task.timeLimitSeconds]), [
-      ['T14-send', 'P08', '19', 30],
+      ['T14-after-record', 'P06', null, null],
       ['T15-system-share', 'P08', '19', null],
     ]);
     assert.deepEqual(tasks.map((task) => task.stopEvents), [
-      [APP_EVENT.SHARE_PAGE_LEFT], [APP_EVENT.SHARE_PAGE_LEFT, APP_EVENT.SYSTEM_SHARE_CLOSED],
+      [APP_EVENT.HAND_INPUT_LEFT, APP_EVENT.SHARE_PAGE_LEFT], [APP_EVENT.SHARE_PAGE_LEFT],
     ]);
+  });
+
+  test('T14 from the hand detail has the time limit of 30 seconds (D8, M7-04-R12); T15 has none', () => {
+    const limitOf = (id) => TEST_TASKS.find((task) => task.id === id).timeLimitSeconds;
+    assert.deepEqual([limitOf('T14-send'), limitOf('T15-copy-link'), limitOf('T15-system-share')], [30, null, null]);
+  });
+
+  test('no text of a task names "Skip", "Record hand", P07, or "Is this hand over?" (card POKER-71)', () => {
+    for (const task of TEST_TASKS) {
+      assert.doesNotMatch(`${task.name} ${task.variant} ${task.instruction}`, /\bSkip\b|Record hand|P07|Is this hand over/, task.id);
+      assert.notEqual(task.startRoute.page, 'P07', task.id);
+    }
   });
 
   test('no test task is about the export: the export is not in the product (card POKER-47)', () => {
@@ -214,14 +228,14 @@ describe('the test tasks and the test sets', () => {
     assert.equal(TEST_TASKS.some((task) => /export|Save to Files/i.test(`${task.name} ${task.variant} ${task.instruction}`)), false);
   });
 
-  test('"All tasks" has the 33 test tasks: T01 to T17 in their order, then the tasks with an ID of the prototype', () => {
+  test('"All tasks" has the 35 test tasks: T01 to T17 in their order, then the tasks with an ID of the prototype', () => {
     const tasks = testTasksOfSet(findTestSet('all'));
     assert.deepEqual(tasks.map((task) => task.id), [
       'T01-default', 'T01-buy-in-chips', 'T02-scan', 'T03-structure', 'T03-not-in-structure', 'T04-next-level',
       'T04-after-end', 'T05-setup', 'T06-bust', 'T06-seat-filled', 'T07-bar', 'T07-page', 'T08-fold',
       'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-continue', 'T10-in-place',
       'T10-shorthand', 'T10-past-hand', 'T10-not-recorded', 'T11-snapshot', 'T12-review', 'T12-missing', 'T13-generate',
-      'T14-send', 'T15-system-share', 'T16-generate', 'T17-generate',
+      'T14-send', 'T14-after-record', 'T15-system-share', 'T15-copy-link', 'T16-generate', 'T17-generate',
       'M2-10-sheet', 'M7-01-nickname', 'M7-02-message', 'T08-cards',
     ]);
     // Each PRD task T01 to T17 has a test task, but the automatic change of the Level (T04 has "Next level" only).

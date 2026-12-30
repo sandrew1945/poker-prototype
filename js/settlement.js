@@ -300,10 +300,16 @@ function isContextUnsure(record) {
 
 function settled(net, { forced, isSplit = false, isUnsure = false, detail = null }) {
   // "+ 0" changes −0 to 0.
-  return { status: statusOf(net, isSplit), net: net + 0, isUnsure, missing: [], forcedBets: forced.total, detail };
+  return { status: statusOfNet(net, isSplit), net: net + 0, isUnsure, missing: [], forcedBets: forced.total, detail };
 }
 
-function statusOf(net, isSplit) {
+/**
+ * Gives the status of a chip change (M4-12-R16).
+ * @param {number} net - the chip change of Hero in chips
+ * @param {boolean} [isSplit] - true for a split pot, which is a win
+ * @returns {string} a HAND_STATUS value
+ */
+export function statusOfNet(net, isSplit = false) {
   if (isSplit || net > 0) {
     return HAND_STATUS.WIN;
   }
