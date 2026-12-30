@@ -77,13 +77,14 @@ function buildRecipients(friend) {
   return friend.hasFriends ? buildFriends(friend) : buildNoFriends();
 }
 
-/** P15-Q, P15-AC: the notice of the network, the selection, the note, and "Send to Mika". */
+/** P15-Q, P15-AC: the notice of the network, the selection, the note, the mark of the simulated send, and "Send to Mika". */
 function buildFriendControls(model, noteText) {
-  const { send } = model.friend;
+  const { send, simulationText } = model.friend;
   return buildElement('div', { className: 'share-controls' }, [
     model.networkNotice ? buildNetworkNotice(model.networkNotice) : null,
     buildSelection(model.selectionText),
     buildNote(model.note, noteText),
+    buildSimulationMark(simulationText),
     buildButton(send.text, {
       className: 'button button-accent button-block button-tall',
       data: { control: SHARE_CONTROL.SEND },
@@ -134,7 +135,7 @@ function buildStatus(status) {
         ? buildButton(SHARE_TEXT.RETRY, { className: 'button button-accent button-small', data: { shareMethod: status.retryMethod } })
         : null,
     ]),
-    buildElement('span', { className: 'share-simulated', text: status.simulationText }),
+    buildSimulationMark(status.simulationText),
   ]);
 }
 
@@ -147,6 +148,11 @@ function buildLinkTool() {
 }
 
 // ---- The parts of the two pages --------------------------------------------
+
+/** The mark of a simulated action of the prototype. */
+function buildSimulationMark(text) {
+  return buildElement('span', { className: 'share-simulated', text });
+}
 
 /** The line of the selection with "Edit" (M7-07-R4). */
 function buildSelection(selectionText) {

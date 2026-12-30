@@ -79,7 +79,10 @@ function selectionTextOf({ channel, fields, available }) {
     : hiddenFieldsText(hiddenFieldsOf(fields, available));
 }
 
-/** The friends and "Send to Mika" (M7-04-R2 to R4). With no friend, "Send" is not available (P15-AB, R11). */
+/**
+ * The friends and "Send to Mika" (M7-04-R2 to R4). With no friend, "Send" is not available (P15-AB, R11). The page has the mark
+ * of the simulated send, because the App can go back to P14, and P14 has no result strip with the mark.
+ */
 function friendPartOf({ state, hasContent }) {
   const choices = cardFriendChoices(state.data.social, state.data.share);
   const friend = selectedFriendOf(state);
@@ -87,6 +90,7 @@ function friendPartOf({ state, hasContent }) {
     chips: friendChips(choices, friend),
     hasFriends: choices.length > 0,
     send: { text: sendButtonText(choices.length > 0 ? friend : null), isEnabled: hasContent && friend !== null },
+    simulationText: SHARE_TEXT.SIMULATED_SEND,
   };
 }
 

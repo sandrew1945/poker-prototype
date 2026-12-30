@@ -30,7 +30,6 @@ export const DETAIL_TEXT = Object.freeze({
   HERO_FOLDED: 'Hero folded',
   SHOWDOWN: 'Showdown',
   SYSTEM_DECISION: 'System decision',
-  /** The label of the net on the hand cards (P14, P15). P08 has the block "Chips". */
   POT_WON: 'Pot won',
   BET_NOT_CALLED: 'Bet not called',
   TOTAL_PAID_IN: 'Total paid in',

@@ -39,6 +39,7 @@ import { findRecord, replaceRecord } from '../js/tournament.js';
 const NOW = new Date(2026, 10, 28, 16, 30, 0).getTime();
 const MIKA = 'Mika';
 const LINK_ID = 'Test01';
+const SIMULATED_SEND = 'Simulated: no message goes to a person.';
 
 function listed(stateId) {
   return openListedState(findListedState(stateId));
@@ -332,7 +333,7 @@ describe('P15 send to a friend (T14, M7-04)', () => {
 
   test('the App goes back to P08 with "Sent to Mika" and "Go to chat" (P15-AD)', () => {
     assert.equal(currentPageRoute(sent).page, 'P08');
-    assert.deepEqual(buildShareStripModel(sent.shareView, 19), { text: 'Sent to Mika', simulationText: 'Simulated: no message goes to a person.' });
+    assert.deepEqual(buildShareStripModel(sent.shareView, 19), { text: 'Sent to Mika', simulationText: SIMULATED_SEND });
     assert.equal(buildShareStripModel(sent.shareView, 20), null);
     assert.equal(currentPageRoute(goToChatFromStrip(sent)).param, MIKA);
     assert.equal(buildShareStripModel(goBack(sent).shareView, 19), null);
@@ -388,6 +389,14 @@ describe('P15 send to a friend (T14, M7-04)', () => {
     const page = selectRecentHand(chat, 19, NOW);
     assert.equal(buildSharePageModel(page).friend.send.text, 'Send to Ana_R');
     assert.equal(currentPageRoute(sendHandCard(page, '', NOW)).param, 'Ana_R');
+  });
+
+  test('"Send to friend" has the mark of a simulated send from P08 and from P14, because P14 shows no strip after the send', () => {
+    const fromChat = selectRecentHand(navigateTo(startFreeSession(SITUATION_ID.IN_PROGRESS), createRoute('P14', MIKA)), 26, NOW);
+    for (const page of [onShare(), fromChat]) {
+      assert.equal(buildSharePageModel(page).friend.simulationText, SIMULATED_SEND);
+    }
+    assert.equal(currentPageRoute(sendHandCard(fromChat, '', NOW)).page, 'P14');
   });
 
   test('"+ Hand" of P14 with a missing item shows the pop-up; "Share anyway" opens "Send to friend" (M7-03-R16)', () => {
@@ -585,6 +594,12 @@ describe('P15 "Share outside" (T15, M7-05)', () => {
     assert.equal(stopped.data.share.links[0].card, null);
     assert.equal(outsideOf(stopped).linkText, 'Link: made when you share');
     assert.equal(buildSharedHandModel(stopped.data, LINK_ID).kind, SHARED_PAGE_KIND.STOPPED);
+  });
+
+  test('"Stop sharing" removes the status of the last share; "Cancel" of the confirmation keeps it', () => {
+    const confirm = openStopConfirm(shareBy(onOutside(), SHARE_METHOD.COPY_LINK));
+    assert.equal(statusOf(closeShareSheet(confirm, NOW)).text, 'Status: ✓ Link copied');
+    assert.equal(statusOf(confirmStopSharing(confirm)), null);
   });
 
   test('after the delete of the hand, the share page shows "Sharing has stopped" (M7-03-R14)', () => {

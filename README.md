@@ -552,7 +552,7 @@ With no network, the three requests stay available. P11 and P15 show what waits 
 - The pot and the Showdown decision are sample data. After a change, the prototype does not calculate them again. The calls, the net, and the missing items are calculations: a new amount, a new kind of an action, or a new result changes them. Example: a new suit of the BTN cards in P08-M does not change the system decision.
 - A change of a fold can decide the hand. Then the showdown, the result, and the net of the sample data do not apply. If no fold decides a hand with no showdown after the change, the result is missing, and the hand is a Draft.
 - After a change of the text on P06, the page shows the standard record of the new text, if the file has one. The changes of the player stay for the fields that the new record also has.
-- After "Send to Mika" on P15, P08 shows the strip "Sent to Mika" with "Go to chat" below the title bar (P15-AD). A different page removes the strip. After "Share outside" there is no strip: the result shows on P15.
+- After "Send to Mika" on P15, P08 shows the strip "Sent to Mika" with "Go to chat" above the buttons (P15-AD). A different page removes the strip. After "Share outside" there is no strip: the result shows on P15.
 - No draft gives the panel for the opponents, the source texts "From: chip snapshot at 16:08", "You typed this value.", and "No chip count before this hand.", and the line "The App needs: amount.". They are of the prototype.
 - P11-P shows no box "Missing items" for the current Draft. The prototype shows it, because P08 must list the missing items (M4-10-R5).
 - "+ Hand" on P14 opens the same pop-up "Missing information" for a hand with a missing item.
@@ -926,7 +926,7 @@ The prototype has no chat server and no second user. The friends, the friend req
 ### Limits of P13 and P14
 
 - The prototype has no second user: no new message, no new request, and no answer arrive. The unread counts and the time of a message of a friend are sample data.
-- The texts of the drafts show "MP2" on the cards of P14. The prototype shows "MP" for UTG+1 to UTG+3, as P08 and the status bar do (decisions.md, POKER-16, P1-C17).
+- The cards of P14 show the names of the position keys, for example "MP2", as P08 and the drafts do. The list "Recent hands" shows "MP" for UTG+1 to UTG+3, as the status bar does (decisions.md, POKER-16, P1-C17).
 - The hand card of P14-A stays "Queued": the sample data have no parse of its text.
 - The sample cards of the chats show all fields; the card of hand 19 in P14-C hides "Tournament name and date". A card that the player sends from P15 shows only the shown fields (see "Pages P15 and P17").
 - The situation "New player" has no friends. A new account and the sample sign-in "Jay" start with an empty friend list.
@@ -937,7 +937,7 @@ The prototype has no chat server and no second user. The friends, the friend req
 
 The pages use the revised "Poker PRD Part 3" and its new drafts `P15-card-share-v2-1` to `-10` and `P17-share-page-v2-1` and `-2`. The text of the pages comes from the tables of the texts below the drafts.
 
-The prototype has no server. It makes no real share link, copies nothing, saves no image, and puts no page on an Internet host. The system share sheet and the chat application of P17-D are examples with the mark "System screen (example)". Each page of P15 has a line that tells the player that the action is simulated. A tap on an example of a system screen is not a user action of the App.
+The prototype has no server. It makes no real share link, copies nothing, saves no image, and puts no page on an Internet host. The system share sheet and the chat application of P17-D are examples with the mark "System screen (example)". The two pages of P15 mark each simulated action. "Send to friend" always shows "Simulated: no message goes to a person." above the send button, also for a hand from P14. "Share outside" shows "Simulated: no real link, image, or share." with each result. A tap on an example of a system screen is not a user action of the App.
 
 P15 has two pages. The two controls of P08 open them:
 
@@ -950,7 +950,7 @@ P15 has two pages. The two controls of P08 open them:
 
 - For a hand with a missing item, the pop-up "Missing information" of P08 shows first (P15-P, the same as P08-V). After "Share anyway", the card shows the missing items as "Unknown" (P15-R). P15 shows the status bar while a tournament is in progress.
 - The preview is the card that the other person gets (M7-03-R7). It shows the stage of the hand (M7-03-R13), the cards that the opponents showed, and the result. A field that is not sure has the highlight.
-- The card shows the status of Hero: Win, Lose, Fold, or Pending. A hand that Hero did not play has no Win and no Lose (P15-AA). An all-in with no amount shows as "All-in, amount unknown".
+- The card shows the status of Hero with the chip change: Win, Lose, or Fold. A hand with no settlement shows "Status unknown". If the result is not known, the card shows "Unknown" and no status (P15-R). A hand that Hero did not play has no Win and no Lose (P15-AA). An all-in with no amount shows as "All-in, amount unknown".
 - The lines "Shown" and "Hidden" show the selection. "Edit" opens the 10 switches in the lower half (P15-Z). Each switch changes the card at once. "Done" closes the panel.
 - The first share shows all fields but "Notes" and "My nickname" (M7-07-R2). Each page keeps its own selection. Only a complete share keeps the selection as the default of the next share of that page (M7-07-R3). When the player goes back with no share, the App does not keep the change. The note stays for the hand and the page.
 - A hidden field is not in the card: not as a value and not as "Unknown". Hero's position and the number of players go with "Actions and amounts" (M7-07-R10). The cards that an opponent showed go with "Result". The name of a hand does not show when "Board" is hidden (P3-Q38). With "Level and SB/BB/Ante" hidden, the card has no BB, so the amounts show in chips only.
@@ -981,7 +981,7 @@ P15 has two pages. The two controls of P08 open them:
 | "Canceled" | "Cancel" of the progress, or the close control of the system share sheet | P15-W |
 | "Failed" with the reason and "Retry" | The condition "Share outside: Fails", or the network goes off during the progress | P15-X |
 
-- A hand with an active link shows the link and "Stop sharing". "Stop sharing" asks first (P15-M). Then all the links of the hand stop.
+- A hand with an active link shows the link and "Stop sharing". "Stop sharing" asks first (P15-M). Then all the links of the hand stop, and the status of the last share goes away.
 - "Open the link (share page P17)" is a control of the prototype. It opens P17 of the newest link.
 - With the condition "Network: Off", only "Save image" is available (P15-Y).
 

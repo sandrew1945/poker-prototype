@@ -6733,6 +6733,13 @@ button.card:active {
   margin-left: auto;
 }
 
+/* On a narrow phone, the three friends and "All friends" fit in the row. */
+@media (max-width: 380px) {
+  .share-friend {
+    padding: 0 7px;
+  }
+}
+
 .share-no-friends {
   display: flex;
   align-items: center;

@@ -6746,6 +6746,13 @@ button.card:active {
   margin-left: auto;
 }
 
+/* On a narrow phone, the three friends and "All friends" fit in the row. */
+@media (max-width: 380px) {
+  .share-friend {
+    padding: 0 7px;
+  }
+}
+
 .share-no-friends {
   display: flex;
   align-items: center;
@@ -16508,7 +16515,6 @@ const DETAIL_TEXT = Object.freeze({
   HERO_FOLDED: 'Hero folded',
   SHOWDOWN: 'Showdown',
   SYSTEM_DECISION: 'System decision',
-  /** The label of the net on the hand cards (P14, P15). P08 has the block "Chips". */
   POT_WON: 'Pot won',
   BET_NOT_CALLED: 'Bet not called',
   TOTAL_PAID_IN: 'Total paid in',
@@ -44236,7 +44242,10 @@ function selectionTextOf({ channel, fields, available }) {
     : hiddenFieldsText(hiddenFieldsOf(fields, available));
 }
 
-/** The friends and "Send to Mika" (M7-04-R2 to R4). With no friend, "Send" is not available (P15-AB, R11). */
+/**
+ * The friends and "Send to Mika" (M7-04-R2 to R4). With no friend, "Send" is not available (P15-AB, R11). The page has the mark
+ * of the simulated send, because the App can go back to P14, and P14 has no result strip with the mark.
+ */
 function friendPartOf({ state, hasContent }) {
   const choices = cardFriendChoices(state.data.social, state.data.share);
   const friend = selectedFriendOf(state);
@@ -44244,6 +44253,7 @@ function friendPartOf({ state, hasContent }) {
     chips: friendChips(choices, friend),
     hasFriends: choices.length > 0,
     send: { text: sendButtonText(choices.length > 0 ? friend : null), isEnabled: hasContent && friend !== null },
+    simulationText: SHARE_TEXT.SIMULATED_SEND,
   };
 }
 
@@ -44769,7 +44779,8 @@ function openStopConfirm(state) {
 
 /**
  * "Stop sharing" in the confirmation: all the links of the hand stop at once (M7-05-R8, M7-06-R8). The share page
- * then shows "Sharing has stopped" (P17-B).
+ * then shows "Sharing has stopped" (P17-B). The status of the last share goes away, because
+ * it can tell about a link that does not operate now.
  * @param {object} state - the state
  * @returns {object} the new state
  */
@@ -44779,7 +44790,7 @@ function confirmStopSharing(state) {
     return state;
   }
   const share = withLinksStopped(state.data.share, located.tournament.id, located.record.id);
-  return { ...state, data: { ...state.data, share }, shareView: withShareSheet(state.shareView, null) };
+  return { ...state, data: { ...state.data, share }, shareView: { ...withShareSheet(state.shareView, null), result: null } };
 }
 
 /**
@@ -51441,13 +51452,14 @@ function buildRecipients(friend) {
   return friend.hasFriends ? buildFriends(friend) : buildNoFriends();
 }
 
-/** P15-Q, P15-AC: the notice of the network, the selection, the note, and "Send to Mika". */
+/** P15-Q, P15-AC: the notice of the network, the selection, the note, the mark of the simulated send, and "Send to Mika". */
 function buildFriendControls(model, noteText) {
-  const { send } = model.friend;
+  const { send, simulationText } = model.friend;
   return buildElement('div', { className: 'share-controls' }, [
     model.networkNotice ? buildNetworkNotice(model.networkNotice) : null,
     buildSelection(model.selectionText),
     buildNote(model.note, noteText),
+    buildSimulationMark(simulationText),
     buildButton(send.text, {
       className: 'button button-accent button-block button-tall',
       data: { control: SHARE_CONTROL.SEND },
@@ -51498,7 +51510,7 @@ function buildStatus(status) {
         ? buildButton(SHARE_TEXT.RETRY, { className: 'button button-accent button-small', data: { shareMethod: status.retryMethod } })
         : null,
     ]),
-    buildElement('span', { className: 'share-simulated', text: status.simulationText }),
+    buildSimulationMark(status.simulationText),
   ]);
 }
 
@@ -51511,6 +51523,11 @@ function buildLinkTool() {
 }
 
 // ---- The parts of the two pages --------------------------------------------
+
+/** The mark of a simulated action of the prototype. */
+function buildSimulationMark(text) {
+  return buildElement('span', { className: 'share-simulated', text });
+}
 
 /** The line of the selection with "Edit" (M7-07-R4). */
 function buildSelection(selectionText) {

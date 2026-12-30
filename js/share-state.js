@@ -215,7 +215,8 @@ export function openStopConfirm(state) {
 
 /**
  * "Stop sharing" in the confirmation: all the links of the hand stop at once (M7-05-R8, M7-06-R8). The share page
- * then shows "Sharing has stopped" (P17-B).
+ * then shows "Sharing has stopped" (P17-B). The status of the last share goes away, because
+ * it can tell about a link that does not operate now.
  * @param {object} state - the state
  * @returns {object} the new state
  */
@@ -225,7 +226,7 @@ export function confirmStopSharing(state) {
     return state;
   }
   const share = withLinksStopped(state.data.share, located.tournament.id, located.record.id);
-  return { ...state, data: { ...state.data, share }, shareView: withShareSheet(state.shareView, null) };
+  return { ...state, data: { ...state.data, share }, shareView: { ...withShareSheet(state.shareView, null), result: null } };
 }
 
 /**
