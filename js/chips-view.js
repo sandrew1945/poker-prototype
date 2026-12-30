@@ -15,15 +15,19 @@
  * Shape of the notice "chipNotice": { isDialogOpen, reason?, isAmountOpen?, hasAmountError? }.
  * The result strip shows the last snapshot. isDialogOpen is true after a
  * snapshot of 0 (M5-01-R15). The same question shows after a bust of Hero
- * (Part 1, P03-E): then reason is "bust", and no result strip shows.
+ * (Part 1, P03-E): then reason is "bust", and no result strip shows. "Re-buy" of
+ * the strip "Chips 0" of P06 shows only the box of the amount: then reason is "balance".
  * isAmountOpen: the question shows the box of the amount of a Re-buy (P03-I).
  * All functions are pure.
  */
 import { isObject } from './data-utils.js';
 import { MAX_CHIPS_TEXT_LENGTH } from './chips.js';
 
-/** Why the question "You are out of chips" shows: a snapshot of 0 (P10-G) or a bust of Hero (P03-E). */
-export const CHIP_NOTICE_REASON = Object.freeze({ SNAPSHOT: 'snapshot', BUST: 'bust' });
+/**
+ * Why the question "You are out of chips" shows: a snapshot of 0 (P10-G), a bust of Hero (P03-E), or a settled balance
+ * of 0 (the strip of P06-Q; only for the amount of a Re-buy, P03-I).
+ */
+export const CHIP_NOTICE_REASON = Object.freeze({ SNAPSHOT: 'snapshot', BUST: 'bust', BALANCE: 'balance' });
 
 const EMPTY_INPUT = Object.freeze({
   text: '',

@@ -6,14 +6,14 @@ import {
 } from '../js/navigation.js';
 
 const P06 = createRoute('P06');
-const P07 = createRoute('P07');
+const P09 = createRoute('P09');
 const P08_HAND = createRoute('P08', 19);
 
 describe('routes and addresses', () => {
-  test('each page P01 to P15 and P17 to P19 has a route with its page ID', () => {
+  test('each page of the page map has a route with its page ID; P07 and P16 have none', () => {
     for (let number = 1; number <= 19; number += 1) {
       const pageId = `P${String(number).padStart(2, '0')}`;
-      const expected = pageId === 'P16' ? null : createRoute(pageId);
+      const expected = ['P07', 'P16'].includes(pageId) ? null : createRoute(pageId);
       assert.deepEqual(parseRoute(`#/${pageId}`), expected, pageId);
     }
   });
@@ -49,15 +49,15 @@ describe('routes and addresses', () => {
 
 describe('the trail', () => {
   test('a push adds a route, and the same route adds nothing', () => {
-    assert.deepEqual(pushRoute([P06], P07), [P06, P07]);
+    assert.deepEqual(pushRoute([P06], P09), [P06, P09]);
     const trail = [P06];
     assert.equal(pushRoute(trail, createRoute('P06')), trail);
   });
 
   test('a pop removes the current route, but not the last one', () => {
-    assert.deepEqual(popRoute([P06, P07]), [P06]);
+    assert.deepEqual(popRoute([P06, P09]), [P06]);
     assert.deepEqual(popRoute([P06]), [P06]);
-    assert.equal(previousRoute([P06, P07]), P06);
+    assert.equal(previousRoute([P06, P09]), P06);
     assert.equal(previousRoute([P06]), null);
   });
 
@@ -71,21 +71,21 @@ describe('the trail', () => {
 
 describe('the browser history agrees with the trail', () => {
   test('a new page adds an entry', () => {
-    assert.deepEqual(planHistorySync([P06], [P06, P07]), { action: 'push', routes: [P07] });
+    assert.deepEqual(planHistorySync([P06], [P06, P09]), { action: 'push', routes: [P09] });
   });
 
   test('the back control goes one entry back', () => {
-    assert.deepEqual(planHistorySync([P06, P07], [P06]), { action: 'back', routes: [P06] });
+    assert.deepEqual(planHistorySync([P06, P09], [P06]), { action: 'back', routes: [P06] });
   });
 
   test('a new session replaces the current entry and adds the entries of its start trail', () => {
     const P02 = createRoute('P02');
     assert.deepEqual(planHistorySync([createRoute('home')], [P02, P06]), { action: 'replace', routes: [P02, P06] });
-    assert.deepEqual(planHistorySync([P06, P07], [createRoute('task')]), { action: 'replace', routes: [createRoute('task')] });
+    assert.deepEqual(planHistorySync([P06, P09], [createRoute('task')]), { action: 'replace', routes: [createRoute('task')] });
   });
 
   test('a back over two pages replaces the current entry', () => {
-    assert.deepEqual(planHistorySync([P06, P07, P08_HAND], [P06]), { action: 'replace', routes: [P06] });
+    assert.deepEqual(planHistorySync([P06, P09, P08_HAND], [P06]), { action: 'replace', routes: [P06] });
   });
 
   test('no change gives no action', () => {

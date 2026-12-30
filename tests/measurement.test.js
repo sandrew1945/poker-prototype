@@ -33,7 +33,7 @@ describe('start of the timer', () => {
     assert.equal(summarizeMeasurement(measurement, SHOWN_AT + 5000).timeMs, null);
   });
 
-  test('T10 from the continuation bar: the time starts at the start event; earlier taps are not counted', () => {
+  test('T10 from "Continue": the time starts at the start event; earlier taps are not counted', () => {
     let measurement = startMeasurement(TIMER_START.START_EVENT, SHOWN_AT);
     measurement = addTap(measurement, SHOWN_AT + 1000);
     measurement = addKeyPress(measurement, 'shorthand', SHOWN_AT + 2000);

@@ -1,39 +1,54 @@
 /**
- * The page P06 (On-site main screen): the drafts P06-live-main-v2-1 to -3 of
- * "Poker PRD Part 2", section 4.4.
+ * The page P06 (Quick input): the drafts P06-quick-input-v2-1 to -6 of "Poker PRD Part 2", section 4.4. It is the
+ * page of the on-site use: the poker keyboard is always open, and the player records one hand after the other.
  *
- * Entries: "Record hand", "Continue", and a Draft in the last records open P07.
- * A different record opens P08. "Chips" and "Record chips" open P10, "Hands"
- * opens P09, "Complete" opens the segment "To complete" of P09, and
- * "Stage review" opens P12. The status bar opens P04, P05, and P10 (shell).
- * After "Save snapshot" on P10, the result strip of the snapshot shows in the
- * place of the record result strip (draft P10-C).
+ * Entries: "Continue" on P02 and P03, "Start tournament", and "Back to quick input" on P11 and P12. The route
+ * "#/P06/22" shows a hand of the history ("Complete" or "Edit text" on P08), and "#/P06/past-hand" shows a missed hand
+ * ("Add a past hand" on P09).
+ *
+ * "History" opens P09, "Check" opens P08, and the status bar opens P04, P05, and P10 (shell). These pages do not end the
+ * hand (M4-09-R12). The back control of the page and of the browser opens P03 and ends a hand with a text (M4-09-R8).
  */
-import {
-  closeCardKeys, navigateTo, openContinuationDraft, openHandList, openLastRecord, openNewDraft, pressCardKey,
-  readCondition, registerTap, tapFold, toggleCardKeys, undoFold,
-} from '../app-state.js';
+import { navigateTo, openHandList, readCondition, registerTap } from '../app-state.js';
 import { buildChipNoticeModel } from '../chips-model.js';
 import { CONDITION_ID, NETWORK } from '../conditions.js';
-import { HAND_LIST_SEGMENT } from '../hand-list-model.js';
 import { createRoute } from '../navigation.js';
 import { PAGE_ID } from '../page-map.js';
+import { lastHandOf } from '../quick-input.js';
+import { ACTION_KEY, buildQuickInputModel } from '../quick-input-model.js';
+import {
+  closeCardKeys, countSystemKeyPress, isOtherHandShown, leaveQuickInput, openCardKeys, pressCardKey, pressInputKey,
+  saveAndNext, saveOtherHand, selectPastHandAnchor, shownInputOf, syncInputText, tapFold, toggleInputTag,
+  togglePastHandPicker, toggleSystemKeyboard, toggleTagPanel, undoFold,
+} from '../quick-input-state.js';
+import { quickInputStrip } from '../quick-strip.js';
 import { activeTournament } from '../situations.js';
 import { getElement, onDataClick } from '../ui/dom.js';
+import { buildRoleKeys, focusShorthandBox, getShorthandBox, readSelection, showEntry } from '../ui/input-view.js';
 import { onKeyPress } from '../ui/key-press.js';
-import { buildCardKeys, renderLiveScreen } from '../ui/live-view.js';
+import { buildCardKeys, renderQuickInputPage } from '../ui/live-view.js';
 
-const ENTRY_ROUTES = Object.freeze({
-  chips: createRoute(PAGE_ID.CHIPS),
-  'record-chips': createRoute(PAGE_ID.CHIPS),
-  review: createRoute(PAGE_ID.STAGE_REVIEW),
+const TAG_LAYER = 'tags-close';
+
+/** The controls of the page. Each gets the state after the tap and the time of the tap. */
+const CONTROLS = Object.freeze({
+  [ACTION_KEY.FOLD]: tapFold,
+  [ACTION_KEY.SAVE_NEXT]: saveAndNext,
+  [ACTION_KEY.SAVE]: saveOtherHand,
+  undo: undoFold,
+  'add-cards': openCardKeys,
+  'card-keys-done': closeCardKeys,
+  check: openLastHand,
+  history: (state) => openHandList(state, null),
+  tags: toggleTagPanel,
+  abc: toggleSystemKeyboard,
+  'poker-keys': toggleSystemKeyboard,
+  'change-anchor': togglePastHandPicker,
+  'close-picker': togglePastHandPicker,
 });
 
-/** "Hands" opens the last segment of P09; "Complete" on the card of a break opens "To complete". */
-const HAND_LIST_ENTRIES = Object.freeze({
-  hands: null,
-  complete: HAND_LIST_SEGMENT.TO_COMPLETE,
-});
+/** True while a panel or a dialog covers the box. The input focus comes back when it closes. */
+let isBoxCovered = false;
 
 export const P06_PAGE = Object.freeze({
   id: PAGE_ID.LIVE_MAIN,
@@ -42,55 +57,112 @@ export const P06_PAGE = Object.freeze({
   bind(context) {
     const section = getElement('screen-live');
     buildCardKeys();
+    buildRoleKeys();
     onDataClick(section, 'control', context.safely((control) => handleControl(context, control)));
-    onDataClick(section, 'record', context.safely((recordId) => handleRecordTap(context, Number(recordId))));
-    onKeyPress(getElement('card-keys'), 'cardKey', context.safely((keyId) => handleCardKey(context, keyId)));
+    onDataClick(section, 'tag', context.safely((tagId) => tap(context, (state) => toggleInputTag(state, tagId))));
+    onDataClick(section, 'anchor', context.safely((recordId) =>
+      tap(context, (state) => selectPastHandAnchor(state, Number(recordId)))));
+    getElement('tag-panel').addEventListener('click', context.safely((event) => closeOnDarkPage(context, event)));
+    // A card key is a key press in the typed field of the card keys, not a tap (M4-04-A9).
+    onKeyPress(getElement('card-keys'), 'cardKey', context.safely((keyId) =>
+      context.commit(pressCardKey(context.getState(), keyId, context.now()))));
+    bindKeyboard(context);
   },
 
-  render(context) {
+  render(context, { isEntering }) {
     const state = context.getState();
-    const isNetworkOn = readCondition(state, CONDITION_ID.NETWORK) === NETWORK.ON;
+    const input = shownInputOf(state);
+    renderQuickInputPage(buildQuickInputModel(activeTournament(state.data), isOtherHandShown(state) ? input : null));
+    if (isEntering || getShorthandBox().value !== input.text) {
+      showEntry(input);
+    }
+    updateFocus(state, input, isEntering);
+  },
+
+  leave() {
+    getShorthandBox().blur();
+  },
+
+  /** The transition of the back control. */
+  back: leaveQuickInput,
+
+  /** The one strip below the status bar (M4-01-R12). The shell shows it and keeps its countdown current. */
+  strip(state, nowMs) {
     const tournament = activeTournament(state.data);
-    const notice = buildChipNoticeModel(tournament, state.chipNotice);
-    renderLiveScreen(tournament, { isNetworkOn, chipStripLines: notice ? notice.lines : null });
+    const chipNotice = buildChipNoticeModel(tournament, state.chipNotice);
+    return quickInputStrip({
+      tournament,
+      input: shownInputOf(state),
+      isOtherHand: isOtherHandShown(state),
+      nowMs,
+      isNetworkOn: readCondition(state, CONDITION_ID.NETWORK) === NETWORK.ON,
+      snapshotLines: chipNotice ? chipNotice.lines : null,
+    });
   },
 });
 
-/** Each tap on a control of P06 is a user action. A tap on a different control closes the card keys. */
 function handleControl(context, control) {
   if (control === 'live-back') {
     context.goBackFromPage();
+  } else if (CONTROLS[control]) {
+    tap(context, CONTROLS[control]);
+  }
+}
+
+/** Each tap on a control of the page is a user action. */
+function tap(context, transition) {
+  const nowMs = context.now();
+  context.commit(transition(registerTap(context.getState(), nowMs), nowMs));
+}
+
+/** "Check" opens the standard record of the last hand (P06-C22, O9). */
+function openLastHand(state) {
+  return navigateTo(state, createRoute(PAGE_ID.HAND_DETAIL, lastHandOf(state.data.tournament).id));
+}
+
+/** A tap on the dark page above the tag panel closes it, as "Done" does. */
+function closeOnDarkPage(context, event) {
+  if (event.target.dataset && event.target.dataset.layer === TAG_LAYER) {
+    tap(context, toggleTagPanel);
+  }
+}
+
+function bindKeyboard(context) {
+  onKeyPress(getElement('poker-keyboard'), 'key', context.safely((keyId) => pressKeyButton(context, keyId)));
+
+  const box = getShorthandBox();
+  box.addEventListener(
+    'beforeinput',
+    context.safely(() => context.commit(countSystemKeyPress(context.getState(), context.now()))),
+  );
+  box.addEventListener(
+    'input',
+    context.safely(() => context.commit(syncInputText(context.getState(), box.value, box.selectionStart, context.now()))),
+  );
+}
+
+function pressKeyButton(context, keyId) {
+  const selection = document.activeElement === getShorthandBox() ? readSelection() : null;
+  context.commit(pressInputKey(context.getState(), keyId, selection, context.now()));
+  showEntry(shownInputOf(context.getState()));
+}
+
+/**
+ * The box is always in the input state (M4-01-R2). With the poker keyboard, the box gets the focus back after each tap.
+ * The system keyboard opens again only when the page or a panel gives the box back, because the player can close it.
+ */
+function updateFocus(state, input, isEntering) {
+  const box = getShorthandBox();
+  const wasCovered = isBoxCovered;
+  isBoxCovered = input.isTagPanelOpen || Boolean(input.pastHand && input.pastHand.isPickerOpen)
+    || Boolean(state.chipNotice && state.chipNotice.isDialogOpen);
+  if (isBoxCovered) {
+    box.blur();
     return;
   }
-  const nowMs = context.now();
-  const state = registerTap(context.getState(), nowMs);
-  if (control === 'fold') {
-    context.commit(tapFold(state, nowMs));
-  } else if (control === 'add-cards') {
-    context.commit(toggleCardKeys(state));
-  } else if (control === 'undo') {
-    context.commit(undoFold(state));
-  } else if (control === 'record') {
-    context.commit(openNewDraft(state, nowMs));
-  } else if (control === 'continue') {
-    context.commit(openContinuationDraft(state, nowMs));
-  } else if (control in HAND_LIST_ENTRIES) {
-    context.commit(openHandList(state, HAND_LIST_ENTRIES[control]));
-  } else if (ENTRY_ROUTES[control]) {
-    context.commit(navigateTo(state, ENTRY_ROUTES[control]));
-  } else {
-    context.commit(closeCardKeys(state));
-    context.showNotInPrototype();
+  const hasPokerKeyboard = !input.usesSystemKeyboard;
+  const isKeyboardNew = (box.getAttribute('inputmode') === 'none') !== hasPokerKeyboard;
+  if (isEntering || wasCovered || isKeyboardNew || (hasPokerKeyboard && document.activeElement !== box)) {
+    focusShorthandBox(input.usesSystemKeyboard);
   }
-}
-
-/** A tap on a row of the last records is a user action (M4-04-R12). */
-function handleRecordTap(context, recordId) {
-  const nowMs = context.now();
-  context.commit(openLastRecord(registerTap(context.getState(), nowMs), recordId, nowMs));
-}
-
-/** A card key is a key press in the typed field of the card keys, not a tap (M4-04-A9). */
-function handleCardKey(context, keyId) {
-  context.commit(pressCardKey(context.getState(), keyId, context.now()));
 }

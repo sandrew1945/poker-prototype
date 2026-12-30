@@ -3,8 +3,7 @@ import { describe, test } from 'node:test';
 
 import { APP_EVENT } from '../js/app-events.js';
 import {
-  currentPageRoute, isValidAppState, navigateTo, openListedState, openNewDraft, pressDraftKey, saveDraft, setCondition,
-  startFreeSession, tapFold,
+  currentPageRoute, isValidAppState, navigateTo, openListedState, setCondition, startFreeSession,
 } from '../js/app-state.js';
 import {
   addSnapshot, applyChipsKey, buildCurve, changeSnapshot, readChipsText, reconcile, removeSnapshot,
@@ -19,6 +18,7 @@ import { isValidChipsInput } from '../js/chips-view.js';
 import { balanceOf } from '../js/chip-balance.js';
 import { CONDITION_ID, STORAGE } from '../js/conditions.js';
 import { createRoute } from '../js/navigation.js';
+import { tapFold } from '../js/quick-input-state.js';
 import { SITUATION_ID } from '../js/situations.js';
 import { findListedState } from '../js/state-list.js';
 import { buildStatusBar } from '../js/status-bar.js';
@@ -262,15 +262,6 @@ describe('P10: the transitions', () => {
     assert.equal(failed.data.tournament.chipSnapshots.length, 4);
     const retried = saveSnapshot(setCondition(failed, CONDITION_ID.STORAGE, STORAGE.AVAILABLE), START + 20);
     assert.equal(balanceOf(retried.data.tournament).chips, 21300);
-  });
-
-  test('with "Phone storage: Full", "Save" on P07 fails and the input stays (SF-1, M8-01-R7)', () => {
-    const opened = openNewDraft(setCondition(startFreeSession(SITUATION_ID.IN_PROGRESS), CONDITION_ID.STORAGE, STORAGE.FULL), START);
-    const typed = ['A', 'K', 'o'].reduce((current, keyId, index) => pressDraftKey(current, keyId, null, START + index), opened);
-    const failed = saveDraft(typed, START + 10);
-    assert.equal(currentPageRoute(failed).page, 'P07');
-    assert.deepEqual([failed.draft.text, failed.draft.hasSaveFailed], ['AKo', true]);
-    assert.equal(failed.data.tournament.records.length, 27);
   });
 
   test('the edit panel saves or deletes a snapshot; the delete has no confirmation (P10-D)', () => {

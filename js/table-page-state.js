@@ -15,6 +15,7 @@ import { CHIP_NOTICE_REASON } from './chips-view.js';
 import { recordIdOf } from './hand-numbers.js';
 import { currentRoute, createRoute } from './navigation.js';
 import { PAGE_ID } from './page-map.js';
+import { withPositionOfNow } from './quick-input.js';
 import { activeTournament } from './situations.js';
 import { clockTimeText } from './structure.js';
 import {
@@ -151,6 +152,8 @@ export function finishSetup(state, nowMs) {
     return state;
   }
   const changed = withTablePositions({ ...keepEarlierTable(tournament, moveOf(tournament, nowMs)), table: tableFromSetup(setup) });
+  // A current hand that started with an unknown position gets the position of the new table.
+  const located = tournament.heroPosition === null ? withPositionOfNow(changed) : changed;
   const position = optionNameOf(changed.heroPosition, changed.playerCount);
   const event = createAppEvent(APP_EVENT.TABLE_SET, {
     seatCount: setup.seatCount,
@@ -159,7 +162,7 @@ export function finishSetup(state, nowMs) {
     position,
     text: `${setup.seatCount}-max · Seat ${setup.heroSeat} · Button seat ${setup.buttonSeat} · ${position ?? '—'}`,
   });
-  return reportEvent(goBack(withTournament(state, changed)), event, nowMs);
+  return reportEvent(goBack(withTournament(state, located)), event, nowMs);
 }
 
 /**
@@ -536,13 +539,14 @@ function changeHeroSeat(state, seat, nowMs) {
   return reportEvent(changed, event, nowMs);
 }
 
+/** The position of now belongs to the current hand, also after its first key (M3-04-R5). */
 function calibrate(state, position, nowMs) {
   const tournament = tableTournament(state);
   if (!tournament || !tournament.table.isSet) {
     return state;
   }
   const table = calibrateTable(tournament.table, position, clockTimeText(nowMs));
-  return table === tournament.table ? state : withTournament(state, withTablePositions({ ...tournament, table }));
+  return table === tournament.table ? state : withTournament(state, withPositionOfNow(withTablePositions({ ...tournament, table })));
 }
 
 function reportCalibration(state, position, nowMs) {

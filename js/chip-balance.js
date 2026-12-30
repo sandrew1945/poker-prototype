@@ -64,6 +64,31 @@ export function startChipsOf(tournament, recordId) {
   return entryOf(tournament, recordId)?.startChips ?? null;
 }
 
+/**
+ * Gives the balance before a hand, as the App shows it for that hand: the last confirmed chips and the mark "Pending".
+ * @param {object} tournament - the tournament
+ * @param {number} recordId - the internal number of the record
+ * @returns {object} the balance (balanceOf) of the hands before the record; the balance of now if the record does not exist
+ */
+export function balanceBefore(tournament, recordId) {
+  const index = tournament.records.findIndex((record) => record.id === recordId);
+  return balanceOf(index === -1 ? tournament : { ...tournament, records: tournament.records.slice(0, index) });
+}
+
+/**
+ * Finds the hand after which the settled balance is 0 (M4-01-R13, M5-05-R13). A snapshot of 0 has its own question
+ * (M5-01-R15), and a hand that waits does not make the balance 0.
+ * @param {object} tournament - the tournament
+ * @returns {number | null} the internal number of the hand, or null if no hand made the balance 0
+ */
+export function zeroBalanceHandOf(tournament) {
+  const { chips, isPending, entries } = balanceOf(tournament);
+  if (isPending || chips !== 0) {
+    return null;
+  }
+  return entries.findLast((entry) => entry.settlement.net !== 0)?.record.id ?? null;
+}
+
 function entryOf(tournament, recordId) {
   return settleTournament(tournament).entries.find((entry) => entry.record.id === recordId) ?? null;
 }

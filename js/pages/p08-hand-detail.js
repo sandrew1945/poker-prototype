@@ -3,9 +3,9 @@
  * PRD Part 2", section 4.4. The route has the internal number of the hand, for example
  * "#/P08/19".
  *
- * Entries: a record of the last records of P06 that is not a Draft, and the
- * links of P09, P14, P18, and P19. "Complete" and "Edit text" open P07; "Save"
- * in P07 goes back to P08. "AI review" opens P11 and starts the review of a
+ * Entries: "Check" on the last-hand strip of P06, and the
+ * links of P09, P14, P18, and P19. "Complete" and "Edit text" open P06 with the text of the hand; "Save"
+ * there goes back to P08. "AI review" opens P11 and starts the review of a
  * hand that has none; its key shows the state of the review (P11-J, P11-K).
  * "Share" opens P15. After a send or a system share, P15 goes back to P08 with
  * the result strip "Sent to Mika" and "Go to chat", or "Shared" (P15-N, P15-O).
@@ -14,7 +14,7 @@
  * the player taps "Done" or "Save".
  */
 import { readTypedAmount } from '../amount.js';
-import { openRecordInput, readCondition, registerTap } from '../app-state.js';
+import { readCondition, registerTap } from '../app-state.js';
 import { CONDITION_ID, NETWORK } from '../conditions.js';
 import { amountConversionText } from '../hand-detail-labels.js';
 import { buildHandDetailModel } from '../hand-detail-model.js';
@@ -27,6 +27,7 @@ import {
 import { detailViewFor, OPEN_ITEM, PANEL_KIND, REVIEW_TARGET, SCROLL_TARGET } from '../hand-detail-view.js';
 import { currentRoute } from '../navigation.js';
 import { PAGE_ID } from '../page-map.js';
+import { openRecordInput } from '../quick-input-state.js';
 import { buildShareStripModel } from '../share-model.js';
 import { goToChatFromStrip } from '../share-state.js';
 import { findRecord } from '../tournament.js';
@@ -152,7 +153,7 @@ function handleControl(context, control) {
   }
 }
 
-/** "Complete" or "Edit text" opens P07. After the end of the tournament, P07 cannot show. */
+/** "Complete" or "Edit text" opens P06 with the text of the hand. After the end of the tournament, P06 cannot show. */
 function openInput(context) {
   const nowMs = context.now();
   const state = registerTap(context.getState(), nowMs);

@@ -17,7 +17,7 @@ export const AI_RESULT_TEXT = Object.freeze({
   TIMED_OUT: 'Timed out',
   REVIEW_FAILED: 'Review failed',
   RETRY: 'Retry',
-  BACK_TO_MAIN_SCREEN: 'Back to main screen',
+  BACK_TO_QUICK_INPUT: 'Back to quick input',
   /** Prototype: the label of the spinner of a wait, for a screen reader. */
   IN_PROGRESS_LABEL: 'In progress',
 });

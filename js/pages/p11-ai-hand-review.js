@@ -5,9 +5,9 @@
  *
  * Entry: "AI review" on P08 (M6-01-R1). The question "Is this hand over?"
  * (P11-C) is the dialog of P08. The review waits on each page; the result is
- * ready when the player comes back (M6-01-R10). "Back to main screen" opens
+ * ready when the player comes back (M6-01-R10). "Back to quick input" opens
  * P06, and "Back to hand" opens P08 (M6-01-R17). "Complete" of "Not enough
- * data" opens P07 (M6-01-R8).
+ * data" opens P06 with the text of the hand (M6-01-R8).
  *
  * Each tap on a control is a user action.
  */
@@ -87,7 +87,7 @@ function tap(context, transition) {
   context.commit(transition(state, routeRecordId(state), nowMs));
 }
 
-/** "Complete" opens P07. After the end of the tournament, P07 cannot show (README, "Limits of P08"). */
+/** "Complete" opens P06. After the end of the tournament, P06 cannot show (README, "Limits of P08"). */
 function openInput(context) {
   const nowMs = context.now();
   const state = registerTap(context.getState(), nowMs);

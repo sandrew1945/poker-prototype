@@ -10,10 +10,11 @@
  */
 import { isAiRequestPending } from './ai-request.js';
 import { APP_EVENT, createAppEvent } from './app-events.js';
-import { aiRequestInput, goBack, navigateTo, openRecordInput, reportEvent, returnToLiveMain } from './app-state.js';
+import { aiRequestInput, goBack, navigateTo, openLiveMain, reportEvent } from './app-state.js';
 import { handReviewOf, needsNewRequest, rateHandReview, startHandReview } from './hand-review.js';
 import { createRoute, currentRoute, popRoute, previousRoute, pushRoute, routesEqual } from './navigation.js';
 import { PAGE_ID } from './page-map.js';
+import { openRecordInput } from './quick-input-state.js';
 
 /**
  * Opens P11 for a hand that is over: "AI review" on P08, or "Hand is over" in the question (M6-01-R1, R21).
@@ -58,10 +59,10 @@ export function rateReviewOfHand(state, recordId, rating) {
 }
 
 /**
- * "Complete" of "Not enough data" (P11-E, M6-01-R8): P07 opens with the text of the record.
+ * "Complete" of "Not enough data" (P11-E, M6-01-R8): P06 opens with the text of the record.
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
- * @returns {object} the new state; the same state if P07 cannot show
+ * @returns {object} the new state; the same state if P06 cannot show
  */
 export function completeFromReview(state, recordId) {
   return openRecordInput(state, recordId);
@@ -83,14 +84,14 @@ export function backToHand(state, recordId, nowMs) {
 }
 
 /**
- * "Back to main screen" (M6-01-R17): P06, where the player continues to record. The review continues (M6-01-R10).
+ * "Back to quick input" (M6-01-R17): P06, where the player continues to record. The review continues (M6-01-R10).
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
  */
 export function backToMainFromReview(state, recordId, nowMs) {
-  return reportLeft(state, returnToLiveMain(state), recordId, nowMs);
+  return reportLeft(state, openLiveMain(state), recordId, nowMs);
 }
 
 /**

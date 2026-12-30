@@ -9,7 +9,8 @@
  * item of a list by its index, for example "tournament.records.26.text".
  * A change can also add an item to a list ({ path, insertAt, value }) or
  * remove one ({ path, removeAt }).
- * A state of P07 also has "draft": the input of the page (LISTED_DRAFT_KIND).
+ * A state of P06 can have "input" or "otherInput": the input of the page
+ * (state-list-quick-input.js, with the states of the status bar).
  * A state of P08 can have "detail": the panel or the dialog of the page
  * (state-list-hand-detail.js). A state of P09 or P10 can have "handList",
  * "chipsInput", and "chipNotice" (state-list-hands-chips.js). A state of P01,
@@ -21,160 +22,41 @@
  * "socialView" (state-list-social.js). A state of P15 can have "shareView"
  * (state-list-share.js, with the states of P17). A state of P18 can have
  * "postView" (state-list-post.js, with the states of P19). The list has no
- * state of P16: P16 is not in the product (card POKER-47).
+ * state of P07: P06 has its input (card POKER-66). It has no state of P16: P16
+ * is not in the product (card POKER-47).
  * All functions are pure.
  *
  * Sources: the drafts P01-account-v2-1 and -2, P02-tournament-list-v2-1 and
- * -2, P03-tournament-info-v2-1 to -3, SB-status-bar-v2-1 and -2 (Part 1), the drafts
- * P06-live-main-v2-1 to -4, P07-hand-input-v2-1 to -4, P08-hand-detail-v2-1
+ * -2, P03-tournament-info-v2-1 to -3, SB-status-bar-v2-1 to -3 (Part 1), the drafts
+ * P06-quick-input-v2-1 to -6, P08-hand-detail-v2-1
  * to -6, P09-hand-list-v2-1 and -2, and P10-chips-v2-1 to -3 (Part 2,
- * section 4.4; the draft P06-live-main-v2-4 of the card POKER-49 replaces the
- * frame P06-F of -2), the draft M8-01-save-failed-v2-1, and the drafts
+ * section 4.4), the draft M8-01-save-failed-v2-1, and the drafts
  * P11-ai-hand-review-v2-1 to -4, P12-stage-review-v2-1 to -4, P13-friends-v2-1 to -6, P14-chat-v2-1 to -3,
  * P15-card-share-v2-1 to -5, P17-share-page-v2-1 and -2, P18-tournament-review-v2-1 to -4,
  * and P19-result-card-v2-1 to -3 (Part 3, section 5.3).
  */
-import { MS_PER_MINUTE } from './clock.js';
 import { deepCopy, deepFreeze, isObject } from './data-utils.js';
-import { createRoute } from './navigation.js';
 import { findAppPage, isAppPageId } from './page-map.js';
-import { SAMPLE_DATA } from './sample-data/index.js';
-import { CLOCK_STATUS, SITUATION_ID } from './situations.js';
 import { AI_REVIEW_STATES } from './state-list-ai.js';
-import { AUTOMATIC_CHANGE_STATE, CLOCK_PAGE_STATES, STRUCTURE_ENDED_CHANGES } from './state-list-clock.js';
+import { CLOCK_PAGE_STATES } from './state-list-clock.js';
 import { HAND_DETAIL_STATES } from './state-list-hand-detail.js';
 import { HAND_LIST_AND_CHIPS_STATES } from './state-list-hands-chips.js';
 import { POST_TOURNAMENT_STATES } from './state-list-post.js';
-import { DRAFT_26_CHANGES, SAMPLE_TIME_NOW, tournamentChange, tournamentWithHand28 } from './state-list-records.js';
+import { QUICK_INPUT_STATES, STATUS_BAR_STATES } from './state-list-quick-input.js';
 import { SHARE_STATES } from './state-list-share.js';
 import { SOCIAL_STATES } from './state-list-social.js';
-import { SEAT_4_BUST_CHANGES, TABLE_PAGE_STATES, TEN_SEATS_CHANGES } from './state-list-table.js';
+import { TABLE_PAGE_STATES } from './state-list-table.js';
 import { TOURNAMENT_PAGE_STATES } from './state-list-tournaments.js';
-import { TAG_ID } from './tags.js';
-import { RECORD_KIND } from './tournament.js';
-
-/** The kinds of the input of a listed state of P07. */
-export const LISTED_DRAFT_KIND = Object.freeze({ NEW: 'new', RECORD: 'record', PAST_HAND: 'pastHand' });
 
 /** Groups that are not App pages. A group of an App page uses the ID of the page, for example "P06". */
 const GROUP_TITLES = Object.freeze({ SB: 'Status bar', SF: 'M8-01 Save failed (no page of its own)' });
-
-const P06 = createRoute('P06');
-const P07 = createRoute('P07');
-
-const L5_BLINDS = Object.freeze({ smallBlind: 200, bigBlind: 400, ante: 400 });
-/**
- * After "Next level" at L5 · 12:34: L6 with its full duration and the undo bar (SB-7). In the state list,
- * the undo bar shows for one minute, so the Human can compare it with its draft. In the App, it shows for UNDO_BAR_MS.
- */
-const UNDO_BAR_LISTED_MS = 60 * 1000;
-const UNDO_LEVEL_CHANGES = Object.freeze([
-  { path: 'tournament.level', value: 'L6' },
-  { path: 'tournament.blinds', value: { smallBlind: 300, bigBlind: 600, ante: 600 } },
-  { path: 'tournament.clock.remainingMs', value: 30 * MS_PER_MINUTE },
-  {
-    path: 'tournament.clock.undo',
-    value: {
-      previous: {
-        level: 'L5',
-        blinds: L5_BLINDS,
-        status: CLOCK_STATUS.RUNNING,
-        nextLevelId: null,
-        endsAtMs: null,
-        remainingMs: 754 * 1000,
-        milestones: SAMPLE_DATA.part1.milestones,
-      },
-      untilMs: null,
-      showMs: UNDO_BAR_LISTED_MS,
-    },
-  },
-]);
-/** The result strip of the fold of hand 27 with no input (draft P06-A). */
-const FOLD_27_RESULT = Object.freeze({ recordId: 27, kind: RECORD_KIND.FOLD, text: '', canUndo: true, isUpdate: false });
-/** The text of hand 28 that waits for the parse in P06-F (draft P06-live-main-v2-4 of the card POKER-49). */
-const P06_F_HAND_28_TEXT = 'KQs r1k BB c';
-
-function newDraft(text, details = {}) {
-  return { kind: LISTED_DRAFT_KIND.NEW, time: SAMPLE_TIME_NOW, text, ...details };
-}
-
-function statusBarState(stateId, name, situationId, changes = []) {
-  return { stateId, name, group: 'SB', route: P06, situationId, conditions: {}, changes };
-}
-
-function p06State(stateId, name, { situationId = SITUATION_ID.IN_PROGRESS, conditions = {}, changes = [] } = {}) {
-  return { stateId, name, group: 'P06', route: P06, situationId, conditions, changes };
-}
-
-function p07State(stateId, name, draft, { changes = [] } = {}) {
-  return { stateId, name, group: 'P07', route: P07, situationId: SITUATION_ID.IN_PROGRESS, conditions: {}, changes, draft };
-}
 
 export const STATE_LIST = deepFreeze([
   ...TOURNAMENT_PAGE_STATES,
   ...CLOCK_PAGE_STATES,
   ...TABLE_PAGE_STATES,
-
-  statusBarState('SB-1', 'Normal', SITUATION_ID.IN_PROGRESS),
-  statusBarState('SB-2', 'Before the start', SITUATION_ID.BEFORE_START),
-  statusBarState('SB-5', 'Position to calibrate', SITUATION_ID.IN_PROGRESS, [
-    { path: 'tournament.table.isPositionToCalibrate', value: true },
-  ]),
-  statusBarState('SB-6', 'Break', SITUATION_ID.BREAK),
-  statusBarState('SB-7', 'Undo bar after "Next level"', SITUATION_ID.IN_PROGRESS, UNDO_LEVEL_CHANGES),
-  statusBarState('SB-8', 'Structure ended', SITUATION_ID.IN_PROGRESS, STRUCTURE_ENDED_CHANGES),
-  AUTOMATIC_CHANGE_STATE,
-
-  p06State('P06-A', 'Usual state, after a fold with no input', {
-    changes: [{ path: 'tournament.lastResult', value: FOLD_27_RESULT }],
-  }),
-  p06State('P06-E', 'Card keys after "+ Add cards"', {
-    changes: [
-      { path: 'tournament.records.26.text', value: '72o f' },
-      { path: 'tournament.records.26.holeCards', value: '72o' },
-      { path: 'tournament.lastResult', value: { ...FOLD_27_RESULT, text: '72o f' } },
-      { path: 'tournament.cardKeysRecordId', value: 27 },
-    ],
-  }),
-  p06State('P06-B', 'Continue bar and calibration bar', {
-    changes: [
-      tournamentChange(tournamentWithHand28({ text: 'AKo r2.5bb', isDraft: true })),
-      { path: 'tournament.table.isPositionToCalibrate', value: true },
-    ],
-  }),
-  p06State('P06-C', 'Break', { situationId: SITUATION_ID.BREAK }),
-  p06State('P06-D', 'Before the start', { situationId: SITUATION_ID.BEFORE_START }),
-  p06State('P06-F', 'No network, after a save', {
-    conditions: { network: 'off' },
-    changes: [tournamentChange(tournamentWithHand28({ text: P06_F_HAND_28_TEXT, isDraft: false }))],
-  }),
-  p06State('P06-G', 'Undo bar after "Next level"', { changes: UNDO_LEVEL_CHANGES }),
-  p06State('P06-H', 'Structure ended', { changes: STRUCTURE_ENDED_CHANGES }),
-
-  p07State('P07-A', 'Opened: full keyboard, "Save" not available', newDraft('')),
-  p07State('P07-B', 'During the input: BB to chips', newDraft('AKo r2.5bb', { tags: [TAG_ID.KEY_HAND] })),
-  p07State(
-    'P07-C',
-    'Completion of a Draft that has text',
-    { kind: LISTED_DRAFT_KIND.RECORD, recordId: 26, text: 'AKo r2.5bb BB c / K72 x BB b1200 f' },
-    { changes: DRAFT_26_CHANGES },
-  ),
-  p07State('P07-D', 'System keyboard', newDraft('AKo r2.5bb BB c villain is tight', { usesSystemKeyboard: true })),
-  p07State('P07-G', 'Total bet and added amount', newDraft('AKo b4000 BB r+8000')),
-  p07State('P07-H', 'BB not known', newDraft('AKo b4000'), {
-    changes: [{ path: 'tournament.clock.status', value: CLOCK_STATUS.NOT_SYNCED }],
-  }),
-  // The number of players comes from the table: seat 4 is empty (8 players), or the table has 10 seats (P07-E, P07-F).
-  p07State('P07-E', 'Position keys for 8 players', newDraft('KQs r2.5bb MP c'), { changes: SEAT_4_BUST_CHANGES }),
-  p07State('P07-F', 'Position keys for 10 players', newDraft('QQ r1k MP3 c'), { changes: TEN_SEATS_CHANGES }),
-  p07State('P07-I', 'Past hand', { kind: LISTED_DRAFT_KIND.PAST_HAND, time: SAMPLE_TIME_NOW, text: 'QQ r1k BTN c' }),
-  p07State('P07-J', 'Past hand: selection of the record before it', {
-    kind: LISTED_DRAFT_KIND.PAST_HAND,
-    time: SAMPLE_TIME_NOW,
-    text: 'QQ r1k BTN c',
-    isPickerOpen: true,
-  }),
-
+  ...STATUS_BAR_STATES,
+  ...QUICK_INPUT_STATES,
   ...HAND_DETAIL_STATES,
   ...HAND_LIST_AND_CHIPS_STATES,
   ...AI_REVIEW_STATES,

@@ -13,11 +13,14 @@ export const APP_EVENT = Object.freeze({
   ONE_TAP_RECORDED: 'oneTapRecorded',
   /** P06: the card keys made the hole cards of a fold complete, for example "72o". Details: recordId, text. */
   FOLD_CARDS_ADDED: 'foldCardsAdded',
-  /** P06: the player opened a Draft from the continuation bar or from the last records. Details: recordId, source. */
+  /** P02 or P03: "Continue" opened the current Draft on P06. Details: recordId. */
   DRAFT_OPENED: 'draftOpened',
-  /** P07: the player saved the hand. Details: recordId, text. */
+  /** P06: the player saved a hand with a text. Details: recordId, text, endKey (a HAND_END_KEY value). */
   HAND_SAVED: 'handSaved',
-  /** P07: the player left the page before the save. Details: text (the auto-saved text, or ""). */
+  /**
+   * P06: the player left the current hand with a text (the exit to P03), or left a hand of the history before "Save".
+   * A tool page does not leave the hand. Details: text (the text that the App keeps, or "").
+   */
   HAND_INPUT_LEFT: 'handInputLeft',
   /** P08: the player selected a value of the missing item "+ Result" in place. Details: recordId, outcome, text. */
   RESULT_ADDED: 'resultAdded',
@@ -89,8 +92,8 @@ export const APP_EVENT = Object.freeze({
   RESULT_CARD_LEFT: 'resultCardLeft',
 });
 
-/** Where the player opened a Draft (the detail "source" of DRAFT_OPENED). */
-export const DRAFT_SOURCE = Object.freeze({ CONTINUATION_BAR: 'continuationBar', LAST_RECORDS: 'lastRecords' });
+/** The key that ended a hand with a text (the detail "endKey" of HAND_SAVED; Part 2, section 4.3). */
+export const HAND_END_KEY = Object.freeze({ SAVE: 'save', FOLD: 'fold' });
 
 /** The text of a fold with no input in the test results. */
 export const FOLD_RESULT_TEXT = 'Fold - not recorded';

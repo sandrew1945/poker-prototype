@@ -8,20 +8,22 @@
  * page gets a context object with the functions of the shell.
  */
 import {
-  closeCardKeys, createInitialAppState, currentPageRoute, currentTask, goBack, isMeasuring, isRouteAvailable, MODE,
-  navigateTo, recoverAfterReload, registerKeyPress, registerTap, sessionSnapshot, tickAppState,
+  createInitialAppState, currentPageRoute, currentTask, goBack, isMeasuring, isRouteAvailable, MODE, navigateTo,
+  openHandList, recoverAfterReload, registerKeyPress, registerTap, sessionSnapshot, tickAppState,
 } from './app-state.js';
-import { closeOutOfChips, endTournamentFromQuestion, reBuy } from './chips-state.js';
+import { closeOutOfChips, endTournamentFromQuestion, openChipsAfterReBuy, reBuy, reBuyFromStrip } from './chips-state.js';
 import { undoLevelChange } from './clock-page-state.js';
 import { saveReBuyAmount, skipReBuyAmount } from './tournament-info-state.js';
 import { buildChipNoticeModel } from './chips-model.js';
 import { CHIP_NOTICE_REASON } from './chips-view.js';
 import { friendsBadgeCount } from './friends.js';
+import { HAND_LIST_SEGMENT } from './hand-list-model.js';
 import {
   createRoute, formatRoute, HOME_ROUTE, parseRoute, planHistorySync, previousRoute, routesEqual,
 } from './navigation.js';
 import { isAppPageId, PAGE_ID, showsStatusBar, showsTabBar } from './page-map.js';
 import { allAppPages, appPageFor } from './pages/index.js';
+import { closeCardKeys, closeZeroBalance, endTournamentFromStrip } from './quick-input-state.js';
 import { activeTournament, findSituation, sessionFacts } from './situations.js';
 import { buildStatusBar, NOTICE_ACTION } from './status-bar.js';
 import { calibrateFromBar, openSetupAfterReBuy } from './table-page-state.js';
@@ -58,8 +60,17 @@ const CHIP_NOTICE_TRANSITIONS = Object.freeze({
   [CHIP_NOTICE_CONTROL.AMOUNT_SKIP]: skipReBuyAmount,
 });
 
-/** The answers of the question of a bust of Hero after which P05 shows the set-up of a table (P03-E, P03-I, M1-01-R11). */
+/** The answers that add a Re-buy. Then a different page can show: AFTER_RE_BUY. */
 const RE_BUY_CONTROLS = Object.freeze([CHIP_NOTICE_CONTROL.RE_BUY, CHIP_NOTICE_CONTROL.AMOUNT_SAVE, CHIP_NOTICE_CONTROL.AMOUNT_SKIP]);
+
+/**
+ * The page after a Re-buy, by the reason of the question: the set-up of a table on P05 after a bust of Hero (P03-E,
+ * M1-01-R11), and P10 after the strip "Chips 0" of P06 (M5-01-R16).
+ */
+const AFTER_RE_BUY = Object.freeze({
+  [CHIP_NOTICE_REASON.BUST]: openSetupAfterReBuy,
+  [CHIP_NOTICE_REASON.BALANCE]: openChipsAfterReBuy,
+});
 
 /** The ID of the typed field of the amount of a Re-buy in the measurement (P03-I). */
 const RE_BUY_AMOUNT_FIELD_ID = 'reBuyAmount';
@@ -74,7 +85,23 @@ const NOTICE_ROUTES = Object.freeze({
   [NOTICE_ACTION.SCAN_CLOCK]: createRoute('P04'),
   [NOTICE_ACTION.ENTER_MANUALLY]: createRoute('P04'),
   [NOTICE_ACTION.SET_UP_TABLE]: createRoute('P05'),
-  [NOTICE_ACTION.STAGE_REVIEW]: createRoute('P12'),
+});
+
+/**
+ * The other controls of the strip below the status bar. Each gets the state after the tap, the time of the tap, and the
+ * value of the control. The card keys of P06 close before (M4-04-R13).
+ */
+const NOTICE_TRANSITIONS = Object.freeze({
+  // A position of the calibration strip SB-5 saves at once. The player stays on the page (M3-04-R2).
+  [NOTICE_ACTION.CALIBRATE]: (state, nowMs, value) => calibrateFromBar(state, value ?? '', nowMs),
+  // "Undo" of the strip after "Next level" (SB-11, M2-08-R12).
+  [NOTICE_ACTION.UNDO_LEVEL]: undoLevelChange,
+  // The strip of a break opens the hands to complete (P06-P).
+  [NOTICE_ACTION.TO_COMPLETE]: (state) => openHandList(state, HAND_LIST_SEGMENT.TO_COMPLETE),
+  // The strip of a settled balance of 0 (P06-Q, M4-01-R13).
+  [NOTICE_ACTION.END_TOURNAMENT]: endTournamentFromStrip,
+  [NOTICE_ACTION.RE_BUY]: reBuyFromStrip,
+  [NOTICE_ACTION.NOT_NOW]: closeZeroBalance,
 });
 
 let appState = createInitialAppState();
@@ -215,12 +242,24 @@ function onPopState() {
     return;
   }
   if (route && routesEqual(route, previousRoute(appState.trail))) {
-    commit(backTransition(appState), { isHistorySynced: true });
+    goBackFromHistory();
   } else if (route && isRouteAvailable(appState, route)) {
     commit(navigateTo(appState, route), { isHistorySynced: true });
   } else {
     replaceHistoryEntry();
   }
+}
+
+/**
+ * The browser is on the entry before the page. If the page does not close, for example because the save of the hand
+ * failed (M4-09-R13), it gets its entry back. Thus the next back control also starts from the page.
+ */
+function goBackFromHistory() {
+  const next = backTransition(appState);
+  if (next.trail.length === appState.trail.length && routesEqual(currentPageRoute(next), currentPageRoute(appState))) {
+    pushHistoryEntry(currentPageRoute(appState), appState.trail.length - 1);
+  }
+  commit(next, { isHistorySynced: true });
 }
 
 // ---- Pages -----------------------------------------------------------------
@@ -303,7 +342,13 @@ function shellBarsOf(route) {
 function statusBarModel(route) {
   const facts = sessionFacts(appState.data);
   const isShown = showsStatusBar(route.page, facts.isTournamentInProgress) && shellBarsOf(route).statusBar;
-  return isShown ? buildStatusBar(activeTournament(appState.data), Date.now()) : null;
+  if (!isShown) {
+    return null;
+  }
+  const nowMs = Date.now();
+  const model = buildStatusBar(activeTournament(appState.data), nowMs);
+  const page = pageFor(route.page);
+  return page.strip ? { ...model, notice: page.strip(appState, nowMs) } : model;
 }
 
 // ---- Shell controls --------------------------------------------------------
@@ -329,19 +374,16 @@ function countReBuyAmountKey(event) {
   }
 }
 
-/**
- * A tap on a control of the question after a snapshot of 0 is a user action (draft P10-G). After a bust
- * of Hero, "Re-buy" then shows the set-up of a table on P05 (P03-E, M1-01-R11).
- */
+/** A tap on a control of the question after a snapshot of 0 is a user action (draft P10-G). */
 function handleChipNoticeControl(control) {
   const transition = CHIP_NOTICE_TRANSITIONS[control];
   if (!transition) {
     return;
   }
   const nowMs = Date.now();
-  const isBust = Boolean(appState.chipNotice) && appState.chipNotice.reason === CHIP_NOTICE_REASON.BUST;
+  const afterReBuy = RE_BUY_CONTROLS.includes(control) ? AFTER_RE_BUY[appState.chipNotice?.reason] : null;
   const next = transition(registerTap(appState, nowMs), nowMs, readReBuyAmount());
-  commit(isBust && RE_BUY_CONTROLS.includes(control) ? openSetupAfterReBuy(next) : next);
+  commit(afterReBuy ? afterReBuy(next) : next);
 }
 
 /** A tap on a control of the shell on an App page is a user action. */
@@ -358,21 +400,11 @@ function handleNoticeAction(action, value) {
     openAppRoute(NOTICE_ROUTES[action]);
     return;
   }
-  if (action === NOTICE_ACTION.CALIBRATE) {
-    // A position of the calibration bar SB-5 saves at once. The player stays on the page (M3-04-R2).
+  const transition = NOTICE_TRANSITIONS[action];
+  if (transition) {
     const nowMs = Date.now();
-    commit(calibrateFromBar(closeCardKeys(registerTap(appState, nowMs)), value ?? '', nowMs));
-    return;
+    commit(transition(closeCardKeys(registerTap(appState, nowMs)), nowMs, value));
   }
-  if (action === NOTICE_ACTION.UNDO_LEVEL) {
-    // "Undo" of the undo bar after "Next level" (SB-7, M2-08-R12).
-    const nowMs = Date.now();
-    commit(undoLevelChange(closeCardKeys(registerTap(appState, nowMs)), nowMs));
-    return;
-  }
-  // A tap on a different control closes the card keys of P06 (M4-04-R13).
-  commit(closeCardKeys(registerTap(appState, Date.now())));
-  showToast(MESSAGES.notInPrototype);
 }
 
 /** Runs an event handler. An error does not stop the prototype. */

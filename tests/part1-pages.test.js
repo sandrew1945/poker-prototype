@@ -188,7 +188,7 @@ describe('P02: the tournament list (M1-01-R6 to R8, M1-04)', () => {
   });
 
   test('"End it and start a new one": the end panel, then the new tournament (P1-Q31)', () => {
-    const start = navigateTo(startFreeSession(SITUATION_ID.IN_PROGRESS), createRoute('P02'));
+    const start = { ...startFreeSession(SITUATION_ID.IN_PROGRESS), trail: [createRoute('P02')] };
     const panel = endAndStartNew(tapNewTournament(start));
     assert.equal(routeOf(panel), `P03/${SAMPLE_ID}`);
     assert.equal(panel.tournamentInfoView.panel.kind, PANEL_KIND.END);
@@ -223,11 +223,11 @@ describe('P03-A: the new tournament (T01)', () => {
     assert.equal(model.fields.game.text, 'NLH MTT');
   });
 
-  test('"Start tournament" makes the tournament in progress and shows P06; P06 goes back to P02 (M1-01-R3)', () => {
+  test('"Start tournament" makes the tournament in progress and shows P06; P06 goes back to P03 (M1-01-R3)', () => {
     const started = startTournament(form, { ...EMPTY_FORM, name: '2026-12-02 MTT NLH', date: '2026-12-02' }, NOW);
     assert.equal(pageOf(started), 'P06');
-    assert.deepEqual(started.trail.map((route) => route.page), ['P02', 'P06']);
     const tournament = activeTournament(started.data);
+    assert.deepEqual(started.trail, [createRoute('P02'), createRoute('P03', tournament.id), createRoute('P06')]);
     assert.deepEqual([tournament.name, tournament.status, tournament.buyIns], ['2026-12-02 MTT NLH', 'inProgress', []]);
     assert.equal(allTournaments(started.data).length, 16);
   });
@@ -270,8 +270,9 @@ describe('P03: a tournament in progress and an ended tournament', () => {
     assert.deepEqual(model.buyIns.rows.map((row) => `${row.label}: ${row.value}`), ['Buy-in 1 · 14:02: USD 500', 'Buy-in 2 · 14:05: USD 500']);
     assert.deepEqual(model.financial.map((cell) => cell.value), ['USD 1,000', 'Not recorded', 'Unknown']);
     assert.deepEqual(model.actions.main.map((action) => action.label), ['End tournament']);
-    // The control "Export" is not in the product (card POKER-47): "Delete tournament" is alone in its row.
-    assert.deepEqual(model.actions.pairs.map((pair) => pair.map((action) => action.label)), [['Delete tournament']]);
+    // "Stage review" is a temporary entry of P12 until the card POKER-69.
+    assert.deepEqual(model.actions.pairs.map((pair) => pair.map((action) => action.label)), [['Stage review', 'Delete tournament']]);
+    assert.deepEqual(model.currentHand, { title: 'Hand 28', isDraft: false, text: '', continueText: 'Continue' });
   });
 
   test('P03-C: the result and the entries to P18 and P19 show only for an ended tournament (M1-01-R16)', () => {
@@ -282,6 +283,7 @@ describe('P03: a tournament in progress and an ended tournament', () => {
       ['Tournament review', 'Result card'], ['Open again'],
     ]);
     assert.equal(model.actions.link.label, 'Delete tournament');
+    assert.equal(model.currentHand, null);
   });
 
   test('P03-D: change and delete of a Buy-in; "+ Add a Buy-in" has no delete key', () => {

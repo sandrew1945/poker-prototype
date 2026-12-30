@@ -18,7 +18,7 @@ import { PART2 } from './part2.js';
 import { PART3 } from './part3.js';
 import {
   EARLIER_SAMPLE_HANDS, IN_PROGRESS_RECORDS, LATE_DRAFT_TEXTS, LATE_HAND_TEXTS, LATE_RECORD_KINDS, LATE_SAMPLE_REFS,
-  LATE_TIME_ANCHORS,
+  LATE_TIME_ANCHORS, LOST_ALL_IN_TEXT,
 } from './records.js';
 import { SOCIAL } from './social.js';
 import { HAND_DETAIL_STATE_RECORDS, STANDARD_RECORDS } from './standard-records.js';
@@ -31,6 +31,7 @@ export const SAMPLE_DATA = deepFreeze({
   records: {
     inProgress: IN_PROGRESS_RECORDS,
     earlierHands: EARLIER_SAMPLE_HANDS,
+    lostAllInText: LOST_ALL_IN_TEXT,
     lateKinds: LATE_RECORD_KINDS,
     lateHandTexts: LATE_HAND_TEXTS,
     lateDraftTexts: LATE_DRAFT_TEXTS,

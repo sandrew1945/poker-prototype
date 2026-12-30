@@ -4,7 +4,7 @@
  *
  * The page has the stage control, the data of the stage (no AI, no network;
  * M6-02-R5), the key hands, the AI part, "Record chips" and "Complete", the
- * earlier reviews, and "Back to main screen". The AI part is one of: "Not made
+ * earlier reviews, and "Back to quick input". The AI part is one of: "Not made
  * yet" with "Generate review" (P12-C), the wait (P12-A), the notices (P12-F to
  * P12-I), or the result with its conditions and limits (P12-B, P12-J, P12-L).
  * With no network, "Not made yet" also says that the AI part needs the network,
@@ -79,7 +79,7 @@ export function buildStageReviewModel({ tournament, view, outcome, isNetworkOn, 
         : { recordChipsText: STAGE_REVIEW_TEXT.RECORD_CHIPS, completeText: completeKeyText(draftQueue(tournament).length) },
     earlierReviews: buildEarlierReviews(tournament, focus.shownReview),
     backToMain: {
-      text: AI_RESULT_TEXT.BACK_TO_MAIN_SCREEN,
+      text: AI_RESULT_TEXT.BACK_TO_QUICK_INPUT,
       isAccent: ai.kind === STAGE_AI_KIND.RESULT && !(newData && newData.hasNewData) && !ai.noSnapshot,
       isEnabled: canOpenMainScreen,
     },
@@ -118,7 +118,7 @@ export function buildSavedReviewModel({ tournament, reviewId, canOpenMainScreen 
     ai: { ...resultOf(tournament, review, { isCurrent: false }), head: null },
     recordKeys: null,
     earlierReviews: null,
-    backToMain: { text: AI_RESULT_TEXT.BACK_TO_MAIN_SCREEN, isAccent: false, isEnabled: canOpenMainScreen },
+    backToMain: { text: AI_RESULT_TEXT.BACK_TO_QUICK_INPUT, isAccent: false, isEnabled: canOpenMainScreen },
     sheet: null,
   };
 }

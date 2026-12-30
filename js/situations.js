@@ -11,7 +11,7 @@
  * "social" has the friends and the chats of P13 and P14 (social-data.js).
  * "share" has the share data of P15 and P17 (share-data.js).
  *
- * The tournament has the fields that the pages P06 and P07 use (level,
+ * The tournament has the fields that the page P06 uses (level,
  * blinds, anteType, heroPosition, chipSnapshots, records, ...), the fields of the status
  * bar (clock, table; see clock.js), the fields of the page P04
  * (structureSource, isStructureChanged, changeLog, milestones, clockStats),
@@ -216,7 +216,7 @@ function pastStructureFields(name) {
 }
 
 function beforeStartData() {
-  const { part1 } = SAMPLE_DATA;
+  const { part1, part2 } = SAMPLE_DATA;
   const structure = deepCopy(part1.structure);
   const firstLevel = structure.levels[0];
   return playerData({
@@ -229,7 +229,8 @@ function beforeStartData() {
     changeLog: deepCopy(part1.changeLog.slice(0, 1)),
     milestones: null,
     heroPosition: null,
-    chipSnapshots: [],
+    // The player typed the starting chips: they are the first snapshot (M5-01-R14, draft P06-R).
+    chipSnapshots: deepCopy(part2.chipSnapshots.filter((snapshot) => snapshot.isStartingChips)),
     ...recordFields([]),
   });
 }
@@ -307,6 +308,8 @@ function inProgressTournament() {
     heroPosition: part1.table.heroPosition,
     chipSnapshots: deepCopy(part2.chipSnapshots),
     ...recordFields(records),
+    // Hand 27 is the last hand: a "Fold" with no input. Its "Undo" is available (draft P06-I).
+    lastFold: { recordId: records.at(-1).id, endedDraft: null },
     clockStats: sampleClockStats(SAMPLE_DATA.part3.clockSyncs.beforeHand19),
     // The first stage review of the samples: 15:30, L1 to L3 (Part 3, M6-02-A11; card POKER-33).
     stageReviews: [deepCopy(SAMPLE_DATA.part3.aiReviews.savedStageReviews.first)],
@@ -342,9 +345,11 @@ function baseTournament(structure) {
     endTime: null,
     playerCount: SAMPLE_DATA.part1.table.playersInRotation,
     anteType: DEFAULT_ANTE_TYPE,
-    lastResult: null,
-    continuationRecordId: null,
+    // The input of the current hand, the last "Fold" with its "Undo", and the panels of P06 (quick-input.js, tournament.js).
+    currentInput: null,
+    lastFold: null,
     cardKeysRecordId: null,
+    closedZeroBalanceId: null,
     structureSource: { kind: 'default', copiedFromName: null, copiedFromDate: null },
     isStructureChanged: false,
     changeLog: deepCopy(SAMPLE_DATA.part1.changeLog),
@@ -367,7 +372,12 @@ function tableData() {
   const { table, tableEvents } = SAMPLE_DATA.part1;
   const setUp = withSetupSeats({ ...createEmptyTable(table.seatCount), isSet: true, heroSeat: table.heroSeat, emptySeats: [7] });
   const withEvents = tableEvents.reduce((current, event) => addTableEvent(current, event).table, setUp);
-  return withButtonSeat({ ...withEvents, lastBlinds: blindsForButton(withEvents, table.buttonSeat) });
+  return withButtonSeat({
+    ...withEvents,
+    lastBlinds: blindsForButton(withEvents, table.buttonSeat),
+    // Hero had the Button in hand 27 (records.js). "Undo" of that hand moves the Button back.
+    blindsBeforeRecord: blindsForButton(withEvents, table.heroSeat),
+  });
 }
 
 /**

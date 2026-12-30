@@ -11,7 +11,7 @@
  */
 import { isAiRequestPending } from './ai-request.js';
 import { APP_EVENT, createAppEvent } from './app-events.js';
-import { aiRequestInput, goBack, navigateTo, openHandList, reportEvent, returnToLiveMain } from './app-state.js';
+import { aiRequestInput, goBack, navigateTo, openHandList, openLiveMain, reportEvent } from './app-state.js';
 import { HAND_LIST_SEGMENT } from './hand-list-model.js';
 import { createRoute, currentRoute } from './navigation.js';
 import { PAGE_ID } from './page-map.js';
@@ -125,13 +125,13 @@ export function completeFromStage(state) {
 }
 
 /**
- * "Back to main screen" (Part 3, section 5.2): P06. The request continues.
+ * "Back to quick input" (Part 3, section 5.2): P06. The request continues.
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
  */
 export function backToMainFromStage(state, nowMs) {
-  return reportLeft(state, returnToLiveMain(state), nowMs);
+  return reportLeft(state, openLiveMain(state), nowMs);
 }
 
 /**

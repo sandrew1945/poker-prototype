@@ -348,7 +348,7 @@ describe('position of Hero and calibration (M3-03, M3-04, T07)', () => {
     assert.equal(folded.table.buttonSeat, 7);
   });
 
-  test('the position keys of P07 agree with the number of players in the rotation (P07-E)', () => {
+  test('the position keys of P06 agree with the number of players in the rotation (P06-V)', () => {
     const state = taps(onTablePage(), (current, nowMs) => tapTableSeat(current, 4, nowMs), (current, nowMs) => selectSeatEvent(current, 'bust', nowMs));
     const keys = keyboardRows(tournamentOf(state).playerCount)[0].keys.map((key) => key.label ?? key.id);
     assert.equal(keys.length, 8);
@@ -360,13 +360,13 @@ describe('position of Hero and calibration (M3-03, M3-04, T07)', () => {
     assert.equal(buildStatusBar(tournamentOf(state)).position, 'BTN');
   });
 
-  test('M3-04-A1: one tap in the calibration bar saves the position; the "?" and the bar go', () => {
+  test('M3-04-A1: one tap in the calibration strip saves the position; the "?" and the strip go', () => {
     const listed = openListedState(findListedState('SB-5'));
     assert.equal(buildStatusBar(tournamentOf(listed)).position, 'CO ?');
     const state = taps(listed, (current, nowMs) => calibrateFromBar(current, 'MP1', nowMs));
     const bar = buildStatusBar(tournamentOf(state));
     assert.equal(bar.position, 'MP');
-    assert.equal(bar.notices.some((notice) => notice.id === 'calibrate'), false);
+    assert.equal(bar.notice, null);
     assert.equal(pageOf(state), 'P06');
   });
 });

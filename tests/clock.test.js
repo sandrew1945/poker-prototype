@@ -62,7 +62,7 @@ describe('the automatic change of the Level (M2-08)', () => {
     assert.equal(changed.level, 'L6');
     assert.deepEqual(changed.blinds, { smallBlind: 300, bigBlind: 600, ante: 600 });
     assert.equal(clockText(changed, NOW + 754 * SECOND), 'L6 · 30:00 · Level · Time left · 300/600/600');
-    assert.deepEqual(buildStatusBar(changed, NOW + 754 * SECOND).notices, []);
+    assert.deepEqual(buildStatusBar(changed, NOW + 754 * SECOND).notice, null);
   });
 
   test('after L6 comes the break with the blinds of L7; after the break comes L7 (R8; A8, A14)', () => {
@@ -85,7 +85,7 @@ describe('the automatic change of the Level (M2-08)', () => {
     const ended = advanceClock(tournament, NOW + 20 * MINUTE);
     assert.equal(ended.clock.status, CLOCK_STATUS.STRUCTURE_ENDED);
     assert.equal(clockText(ended, NOW + 20 * MINUTE), 'L10 · --:-- · Structure ended · 800/1,600/1,600');
-    assert.deepEqual(buildStatusBar(ended, NOW + 20 * MINUTE).notices, []);
+    assert.deepEqual(buildStatusBar(ended, NOW + 20 * MINUTE).notice, null);
     assert.deepEqual(buildHandContext(ended, '18:40').blinds, { smallBlind: 800, bigBlind: 1600, ante: 1600 });
   });
 
@@ -115,7 +115,7 @@ describe('"Next level" and the undo bar (M2-08-R11, R12)', () => {
     const { tournament: changed, manualLevelNumber } = goToNextItem(tournament, tapAt);
     assert.equal(manualLevelNumber, null);
     assert.equal(clockText(changed, tapAt), 'L6 · 30:00 · Level · Time left · 300/600/600');
-    assert.deepEqual(buildStatusBar(changed, tapAt).notices.map((notice) => notice.text), ['Now in L6']);
+    assert.equal(buildStatusBar(changed, tapAt).notice.text, 'Now in L6');
     assert.equal(isUndoBarShown(changed.clock, tapAt + UNDO_BAR_MS - 1), true);
     assert.equal(advanceClock(changed, tapAt + UNDO_BAR_MS).clock.undo, null);
   });

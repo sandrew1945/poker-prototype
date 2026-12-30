@@ -1,25 +1,31 @@
 /**
+ * The App does not use this file (card POKER-66): the quick input page (p06-live-main.js) has the input of P07, and
+ * pages/index.js does not import this page. The file stays in the repository. It uses the new names of the
+ * transitions, so it still loads. Its section "screen-input" is not in index.html.
+ *
  * The page P07 (Hand input): the drafts P07-hand-input-v2-1 to -4 of "Poker
  * PRD Part 2", section 4.4.
  *
  * The back control of the page and of the browser leaves the page with the
- * interruption rule: an input that is not empty becomes a Draft (leaveDraft).
+ * interruption rule: an input that is not empty becomes a Draft (leaveQuickInput).
  */
+import { registerTap } from '../app-state.js';
+import { buildQuickInputModel } from '../quick-input-model.js';
 import {
-  countSystemKeyPress, leaveDraft, pressDraftKey, registerTap, saveDraft, selectPastHandAnchor, syncDraftText,
-  toggleKeyHand, togglePastHandPicker, toggleSystemKeyboard,
-} from '../app-state.js';
-import { PAGE_ID } from '../page-map.js';
+  countSystemKeyPress, leaveQuickInput, pressInputKey, saveOtherHand, selectPastHandAnchor, syncInputText,
+  toggleInputTag, togglePastHandPicker, toggleSystemKeyboard,
+} from '../quick-input-state.js';
 import { activeTournament } from '../situations.js';
+import { TAG_ID } from '../tags.js';
 import { getElement, onDataClick } from '../ui/dom.js';
 import {
-  focusShorthandBox, getShorthandBox, readSelection, renderInputScreen, showEntry,
+  focusShorthandBox, getShorthandBox, readSelection, renderInput, showEntry,
 } from '../ui/input-view.js';
 import { onKeyPress } from '../ui/key-press.js';
 
 /** The controls that change the draft and keep the input focus in the shorthand box. */
 const DRAFT_CONTROLS = Object.freeze({
-  'key-hand': toggleKeyHand,
+  'key-hand': (state) => toggleInputTag(state, TAG_ID.KEY_HAND),
   abc: toggleSystemKeyboard,
   'poker-keys': toggleSystemKeyboard,
   'change-anchor': togglePastHandPicker,
@@ -27,7 +33,7 @@ const DRAFT_CONTROLS = Object.freeze({
 });
 
 export const P07_PAGE = Object.freeze({
-  id: PAGE_ID.HAND_INPUT,
+  id: 'P07',
   sectionId: 'screen-input',
 
   bind(context) {
@@ -39,11 +45,11 @@ export const P07_PAGE = Object.freeze({
 
   render(context, { isEntering }) {
     const state = context.getState();
-    renderInputScreen(state.draft, activeTournament(state.data));
+    renderInput(buildQuickInputModel(activeTournament(state.data), state.otherInput));
     if (isEntering) {
-      showEntry(state.draft);
+      showEntry(state.otherInput);
       // P07 opens in the input state, with the poker keyboard (M4-01-R2).
-      focusInput(state.draft);
+      focusInput(state.otherInput);
     }
   },
 
@@ -52,7 +58,7 @@ export const P07_PAGE = Object.freeze({
   },
 
   /** The transition of the back control. */
-  back: leaveDraft,
+  back: leaveQuickInput,
 });
 
 /** Each tap on a control of P07 is a user action. */
@@ -64,10 +70,10 @@ function handleControl(context, control) {
   const nowMs = context.now();
   const state = registerTap(context.getState(), nowMs);
   if (control === 'save') {
-    context.commit(saveDraft(state, nowMs));
+    context.commit(saveOtherHand(state, nowMs));
   } else if (DRAFT_CONTROLS[control]) {
     context.commit(DRAFT_CONTROLS[control](state));
-    focusInput(context.getState().draft);
+    focusInput(context.getState().otherInput);
   } else {
     context.commit(state);
     context.showNotInPrototype();
@@ -78,7 +84,7 @@ function handleControl(context, control) {
 function handleAnchorTap(context, recordId) {
   const nowMs = context.now();
   context.commit(selectPastHandAnchor(registerTap(context.getState(), nowMs), recordId));
-  focusInput(context.getState().draft);
+  focusInput(context.getState().otherInput);
 }
 
 /** While the record list of a past hand shows, the shorthand box has no focus. */
@@ -103,19 +109,19 @@ function bindKeyboard(context) {
   );
   box.addEventListener(
     'input',
-    context.safely(() => context.commit(syncDraftText(context.getState(), box.value, box.selectionStart))),
+    context.safely(() => context.commit(syncInputText(context.getState(), box.value, box.selectionStart, context.now()))),
   );
 }
 
 function pressKeyButton(context, keyId) {
-  if (!context.getState().draft) {
+  if (!context.getState().otherInput) {
     return;
   }
   const box = getShorthandBox();
   const selection = document.activeElement === box ? readSelection() : null;
-  context.commit(pressDraftKey(context.getState(), keyId, selection, context.now()));
-  showEntry(context.getState().draft);
+  context.commit(pressInputKey(context.getState(), keyId, selection, context.now()));
+  showEntry(context.getState().otherInput);
   if (document.activeElement !== box) {
-    focusShorthandBox(context.getState().draft.usesSystemKeyboard);
+    focusShorthandBox(context.getState().otherInput.usesSystemKeyboard);
   }
 }

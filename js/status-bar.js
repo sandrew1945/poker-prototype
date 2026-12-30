@@ -1,12 +1,13 @@
 /**
  * The on-site status bar (rule R10 of the main page): the values of its three
- * zones and the bars below it.
+ * zones and the strip below it.
  *
- * Source: the new drafts SB-status-bar-v2-1.svg and SB-status-bar-v2-2.svg of
- * "Poker PRD Part 1", section 7.3 (card POKER-20). The states are:
- * SB-1 normal, SB-2 before the start, SB-5 position to calibrate, SB-6 break,
- * SB-7 undo bar after "Next level", and SB-8 structure ended. The states SB-3
- * and SB-4 are not used. All functions are pure.
+ * Source: the drafts SB-status-bar-v2-1.svg to SB-status-bar-v2-3.svg of
+ * "Poker PRD Part 1", section 7.3 (cards POKER-20 and POKER-62). The states are:
+ * SB-1 normal, SB-2 before the start, SB-5 position to calibrate, SB-8 structure
+ * ended, SB-9 break, SB-10 balance of 0, and SB-11 undo strip after "Next level".
+ * One strip shows at a time (Part 1, section 7.1). The quick input page (P06) has
+ * more strips: quick-strip.js gives its strip. All functions are pure.
  *
  * The position zone shows "MP" for UTG+1, UTG+2, and UTG+3. The calibration
  * bar lists all positions with MP1 to MP3 (Part 1, section 4.3, P1-C17).
@@ -35,29 +36,35 @@ export const STATUS_BAR_TEXT = Object.freeze({
   TO_CALIBRATE_MARK: ' ?',
 });
 
-/** The actions of the controls in the bars below the status bar. */
+/** The actions of the controls in the strip below the status bar. */
 export const NOTICE_ACTION = Object.freeze({
   SCAN_CLOCK: 'scanClock',
   ENTER_MANUALLY: 'enterManually',
   SET_UP_TABLE: 'setUpTable',
-  STAGE_REVIEW: 'stageReview',
   UNDO_LEVEL: 'undoLevel',
   CALIBRATE: 'calibrate',
+  TO_COMPLETE: 'toComplete',
+  END_TOURNAMENT: 'endTournament',
+  RE_BUY: 'reBuy',
+  NOT_NOW: 'notNow',
 });
+
+/** The places of the controls of a strip: at the right of the text, in a row below it, or as a row of small options. */
+export const NOTICE_LAYOUT = Object.freeze({ LINE: 'line', ROW: 'row', OPTIONS: 'options' });
 
 /**
  * Gives the content of the status bar for a tournament in progress.
  * @param {object} tournament - the tournament in progress
  * @param {number | null} [nowMs] - the present time for the countdown (M2-07-R4); null for a clock that did not start
- * @returns {object} the texts of the three zones, the highlight, and the bars below
- *   (notices: [{ id, text, actions: [{ action, label, isMain, value? }] }])
+ * @returns {object} the texts of the three zones, the highlight, and the strip below
+ *   (notice: { id, text, lines, layout, actions: [{ action, label, value? }] }, or null)
  */
 export function buildStatusBar(tournament, nowMs = null) {
   return {
     ...clockZone(tournament, nowMs),
     ...positionZone(tournament),
     ...chipsZone(tournament),
-    notices: buildNotices(tournament, nowMs),
+    notice: undoLevelNotice(tournament, nowMs) ?? calibrationNotice(tournament) ?? setupNotice(tournament),
   };
 }
 
@@ -116,19 +123,17 @@ function positionZone(tournament) {
  * The chip zone: the balance and its BB depth now (M5-02-R5). While a hand is
  * pending, it shows the last confirmed balance with the mark "Pending" (P2-Q40).
  * With no snapshot, the chips show "--" (M5-02-R6, draft P10-F). Before the
- * start, the zone shows "—" (draft SB-2).
+ * clock sync, the BB is not known, and the depth shows "—" (draft P06-R).
  */
 function chipsZone(tournament) {
-  if (tournament.clock.status === CLOCK_STATUS.NOT_SYNCED) {
-    return { chips: STATUS_BAR_TEXT.UNKNOWN, depth: STATUS_BAR_TEXT.UNKNOWN };
-  }
   const { chips, isPending } = balanceOf(tournament);
   if (chips === null) {
-    return { chips: STATUS_BAR_TEXT.NO_CHIPS, depth: STATUS_BAR_TEXT.UNKNOWN };
+    return { chips: STATUS_BAR_TEXT.NO_CHIPS, depth: STATUS_BAR_TEXT.UNKNOWN, isPending: false };
   }
   // The BB depth is a whole number, as the drafts show it: "21,300 · 53BB" (P10-C, M5-01-A2).
-  const depth = depthText(chips, depthBigBlind(tournament));
-  return { chips: formatChips(chips), depth: isPending ? `${depth} · ${STATUS_BAR_TEXT.PENDING}` : depth };
+  const isBigBlindKnown = tournament.clock.status !== CLOCK_STATUS.NOT_SYNCED;
+  const depth = isBigBlindKnown ? depthText(chips, depthBigBlind(tournament)) : STATUS_BAR_TEXT.UNKNOWN;
+  return { chips: formatChips(chips), depth: isPending ? `${depth} · ${STATUS_BAR_TEXT.PENDING}` : depth, isPending };
 }
 
 /** During a break, the BB depth uses the BB of the next Level (Part 3: "24,000 = 30BB" at the break after L6). */
@@ -137,38 +142,51 @@ function depthBigBlind(tournament) {
   return next ? next.bigBlind : tournament.blinds.bigBlind;
 }
 
-function buildNotices(tournament, nowMs) {
-  const notices = [];
-  const setupNotice = buildSetupNotice(tournament);
-  if (setupNotice) {
-    notices.push(setupNotice);
+/**
+ * Makes a strip.
+ * @param {string} id - the ID of the strip
+ * @param {string} text - the first line
+ * @param {{ lines?: string[], layout?: string, actions?: object[], isFailure?: boolean }} [options] - the other lines,
+ *   the place of the controls (NOTICE_LAYOUT), the controls, and true for the mark "!" of a failed save
+ * @returns {object} the strip
+ */
+export function createNotice(id, text, { lines = [], layout = NOTICE_LAYOUT.LINE, actions = [], isFailure = false } = {}) {
+  return { id, text, lines, layout, actions, isFailure };
+}
+
+/**
+ * The undo strip after "Next level" (SB-11, M2-08-R12). It shows for a short time, with no sound.
+ * @param {object} tournament - the tournament
+ * @param {number | null} nowMs - the present time
+ * @returns {object | null} the strip, or null
+ */
+export function undoLevelNotice(tournament, nowMs) {
+  if (!isUndoBarShown(tournament.clock, nowMs)) {
+    return null;
   }
-  if (tournament.table.isSet && tournament.table.isPositionToCalibrate) {
-    notices.push(buildCalibrationNotice(tournament.playerCount));
+  return createNotice('undoLevel', `Now in ${tournament.level}`, { actions: [{ action: NOTICE_ACTION.UNDO_LEVEL, label: 'Undo' }] });
+}
+
+/**
+ * The calibration strip (SB-5, M3-04-R2): all the positions of the table.
+ * @param {object} tournament - the tournament
+ * @returns {object | null} the strip, or null if the position is not "to calibrate"
+ */
+export function calibrationNotice(tournament) {
+  if (!tournament.table.isSet || !tournament.table.isPositionToCalibrate) {
+    return null;
   }
-  if (tournament.clock.status === CLOCK_STATUS.BREAK) {
-    notices.push({
-      id: 'break',
-      text: STATUS_BAR_TEXT.BREAK,
-      actions: [{ action: NOTICE_ACTION.STAGE_REVIEW, label: 'Stage review', isMain: true }],
-    });
-  }
-  // The undo bar after "Next level" shows for a short time, with no sound (M2-08-R12; SB-7).
-  if (isUndoBarShown(tournament.clock, nowMs)) {
-    notices.push({
-      id: 'undoLevel',
-      text: `Now in ${tournament.level}`,
-      actions: [{ action: NOTICE_ACTION.UNDO_LEVEL, label: 'Undo', isMain: true }],
-    });
-  }
-  return notices;
+  const actions = displayPositionNames(tournament.playerCount).map((name) => ({ action: NOTICE_ACTION.CALIBRATE, label: name, value: name }));
+  return createNotice('calibrate', 'Tap your position now:', { layout: NOTICE_LAYOUT.OPTIONS, actions });
 }
 
 /**
  * Before the start (SB-2). If only one of the two tasks is complete, the key of
  * the other task stays (recommended answer of P1-Q35).
+ * @param {object} tournament - the tournament
+ * @returns {object | null} the strip, or null if the clock is synced and the table is set
  */
-function buildSetupNotice(tournament) {
+export function setupNotice(tournament) {
   const isClockMissing = tournament.clock.status === CLOCK_STATUS.NOT_SYNCED;
   const isTableMissing = !tournament.table.isSet;
   if (!isClockMissing && !isTableMissing) {
@@ -177,24 +195,11 @@ function buildSetupNotice(tournament) {
   const texts = [isClockMissing ? 'Clock not synced.' : '', isTableMissing ? 'Table not set.' : ''];
   const actions = [];
   if (isClockMissing) {
-    actions.push({ action: NOTICE_ACTION.SCAN_CLOCK, label: 'Scan clock', isMain: true });
-    actions.push({ action: NOTICE_ACTION.ENTER_MANUALLY, label: 'Enter manually', isMain: false });
+    actions.push({ action: NOTICE_ACTION.SCAN_CLOCK, label: 'Scan clock' });
+    actions.push({ action: NOTICE_ACTION.ENTER_MANUALLY, label: 'Enter manually' });
   }
   if (isTableMissing) {
-    actions.push({ action: NOTICE_ACTION.SET_UP_TABLE, label: 'Set up table', isMain: !isClockMissing });
+    actions.push({ action: NOTICE_ACTION.SET_UP_TABLE, label: 'Set up table' });
   }
-  return { id: 'setup', text: texts.filter(Boolean).join(' '), actions };
-}
-
-function buildCalibrationNotice(playerCount) {
-  return {
-    id: 'calibrate',
-    text: 'Tap your position now:',
-    actions: displayPositionNames(playerCount).map((name) => ({
-      action: NOTICE_ACTION.CALIBRATE,
-      label: name,
-      isMain: false,
-      value: name,
-    })),
-  };
+  return createNotice('setup', texts.filter(Boolean).join(' '), { layout: NOTICE_LAYOUT.ROW, actions });
 }

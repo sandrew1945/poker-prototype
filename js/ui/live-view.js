@@ -1,42 +1,33 @@
 /**
- * Shows the page P06 (On-site main screen). The shell shows the status bar (shell-view.js).
- * Layout: the drafts P06-live-main-v2-1 to -4 of "Poker PRD Part 2", section 4.4.
+ * Shows the quick input page (P06) from its model (quick-input-model.js): the last-hand strip or the card keys, the
+ * title and the context line of the hand, the tags, and the keys that end the hand. input-view.js shows the box and the
+ * poker keyboard. The shell shows the status bar and the strip (shell-view.js).
+ * Layout: the drafts P06-quick-input-v2-1 to -6 of "Poker PRD Part 2", section 4.4.
  * Typed text goes into the page only as text.
  */
 import { CARD_KEYS } from '../card-keys.js';
-import { settlementOf } from '../chip-balance.js';
-import { currentHandNumber } from '../hand-numbers.js';
-import {
-  continuationTitleText, countsText, firstToCompleteText, handsButtonText, lastSnapshotTexts, LIVE_TEXT,
-  nextHandContextText, nextHandTitleText, recentRecordText, resultBarText, toCompleteTitleText,
-} from '../labels.js';
-import { canAddFoldCards, countHands, draftQueue, findRecord, lastChipSnapshot, recentRecords } from '../tournament.js';
-import { CLOCK_STATUS } from '../tournament-status.js';
-import { renderResultStrip } from './chip-notice-view.js';
-import { buildElement, getElement, setText, setVisible } from './dom.js';
+import { buildButton, buildElement, getElement, setText, setVisible } from './dom.js';
+import { buildPicker, renderInput } from './input-view.js';
+
+const EMPTY_STAR = '☆';
+const STAR = '★';
+const CHECK_MARK = '✓';
 
 /**
- * Shows the page P06.
- * @param {object} tournament - the tournament
- * @param {{ isNetworkOn: boolean, chipStripLines?: string[] | null }} options - the simulated conditions that the
- *   page shows, and the lines of the result strip of a snapshot (draft P10-C), or null
+ * Shows the page.
+ * @param {object} model - the model of the page
  */
-export function renderLiveScreen(tournament, { isNetworkOn, chipStripLines = null }) {
-  setText(getElement('live-title'), tournament.name);
-  setText(getElement('live-offline'), LIVE_TEXT.OFFLINE);
-  setVisible(getElement('live-offline'), !isNetworkOn);
-  renderContinuationBar(tournament);
-  renderBreakCards(tournament);
-  setText(getElement('next-hand-title'), nextHandTitleText(currentHandNumber(tournament)));
-  setText(getElement('next-hand-context'), nextHandContextText(tournament));
-  renderRecords(tournament);
-  renderResultBar(tournament, isNetworkOn, chipStripLines !== null);
-  renderResultStrip(getElement('chip-result-bar'), chipStripLines);
-  renderCardKeys(tournament);
-  setText(getElement('hands-button'), handsButtonText(countHands(tournament.records).toComplete));
+export function renderQuickInputPage(model) {
+  renderLastHand(model.lastHand);
+  renderCardKeys(model.cardKeys);
+  renderHandHead(model.hand);
+  renderInput(model);
+  renderEndKeys(model.actionKeys);
+  renderTagPanel(model.tagPanel);
+  renderPicker(model.picker);
 }
 
-/** Builds the card keys one time: two rows of eight keys (draft P06-E). */
+/** Builds the card keys one time: two rows of eight keys (draft P06-O). */
 export function buildCardKeys() {
   const keys = CARD_KEYS.map((key) =>
     buildElement('button', {
@@ -49,97 +40,116 @@ export function buildCardKeys() {
   getElement('card-keys').replaceChildren(...keys);
 }
 
-function renderContinuationBar(tournament) {
-  const record =
-    tournament.continuationRecordId === null ? null : findRecord(tournament, tournament.continuationRecordId);
-  setVisible(getElement('continuation-bar'), record !== null);
-  if (!record) {
+function renderLastHand(lastHand) {
+  setVisible(getElement('last-hand'), lastHand !== null);
+  if (!lastHand) {
     return;
   }
-  setText(getElement('continuation-title'), continuationTitleText(record.handNumber));
-  setText(getElement('continuation-raw'), record.text);
+  setText(getElement('last-hand-title'), lastHand.title);
+  setText(getElement('last-hand-detail'), lastHand.detail);
+  setText(getElement('history-button'), lastHand.history);
+  setVisible(getElement('last-hand-pending'), lastHand.isPending);
+  setVisible(getElement('undo-button'), lastHand.canUndo);
+  setVisible(getElement('add-cards-button'), lastHand.canAddCards);
+  setVisible(getElement('check-button'), lastHand.checkRecordId !== null);
 }
 
-/** During a break, the hands to complete and the last snapshot come first (section 4.1, S3). */
-function renderBreakCards(tournament) {
-  const isBreak = tournament.clock.status === CLOCK_STATUS.BREAK;
-  setVisible(getElement('break-cards'), isBreak);
-  if (!isBreak) {
+/** The keys of the saved hole cards are marked (draft P06-O). */
+function renderCardKeys(cardKeys) {
+  setVisible(getElement('card-keys-panel'), cardKeys !== null);
+  if (!cardKeys) {
     return;
   }
-  const [first] = draftQueue(tournament);
-  setText(getElement('to-complete-title'), toCompleteTitleText(countHands(tournament.records).toComplete));
-  setText(getElement('to-complete-first'), first ? firstToCompleteText(first) : '');
-  const snapshot = lastChipSnapshot(tournament);
-  setVisible(getElement('snapshot-card'), snapshot !== null);
-  if (snapshot) {
-    const texts = lastSnapshotTexts(snapshot, tournament.structure);
-    setText(getElement('snapshot-title'), texts.title);
-    setText(getElement('snapshot-detail'), texts.detail);
+  setText(getElement('card-keys-title'), cardKeys.title);
+  for (const keyButton of getElement('card-keys').children) {
+    keyButton.classList.toggle('is-selected', cardKeys.selectedKeys.includes(keyButton.dataset.cardKey));
   }
 }
 
-function renderRecords(tournament) {
-  const hasRecords = tournament.records.length > 0;
-  setVisible(getElement('records-summary'), hasRecords);
-  setVisible(getElement('no-records'), !hasRecords);
-  if (!hasRecords) {
-    return;
-  }
-  setText(getElement('session-counts'), countsText(countHands(tournament.records)));
-  getElement('recent-records').replaceChildren(
-    ...recentRecords(tournament).map((record) => buildRecordRow(record, settlementOf(tournament, record.id))),
-  );
+function renderHandHead(hand) {
+  setText(getElement('hand-title'), hand.title);
+  setVisible(getElement('hand-mark'), hand.mark !== null);
+  setText(getElement('hand-mark'), hand.mark ?? '');
+  setText(getElement('hand-context-text'), hand.context);
+  setVisible(getElement('hand-context-unsure'), hand.unsureText !== '');
+  setText(getElement('hand-context-unsure'), hand.unsureText);
+  setVisible(getElement('hand-context-pending'), hand.isPending);
+  setVisible(getElement('change-place-button'), hand.canChangePlace);
+  const stars = hand.tags.colors.length > 0 ? hand.tags.colors.map(buildStar) : [buildStar(null)];
+  getElement('tags-button').replaceChildren(...stars, buildElement('span', { text: hand.tags.text }));
 }
 
-/** A row of the last records is one control: a Draft opens P07, a different record opens P08 (M4-04-R12). */
-function buildRecordRow(record, settlement) {
-  const { head, main, tag } = recentRecordText(record, settlement);
-  const tagElement = tag ? buildElement('span', { className: tagClassName(tag), text: tag }) : null;
-  const row = buildElement(
+/** A star in the color of its tag, or an empty star. The text of the tag always shows with it (M4-09-R17). */
+function buildStar(color) {
+  return buildElement('span', {
+    className: color ? `tag-star is-${color}` : 'tag-star',
+    text: color ? STAR : EMPTY_STAR,
+    attributes: { 'aria-hidden': 'true' },
+  });
+}
+
+/** "Fold" and "Save + next", or only "Save". The elements stay the same while the keys do not change, so a tap is not lost. */
+function renderEndKeys(actionKeys) {
+  const container = getElement('end-keys');
+  const key = JSON.stringify(actionKeys);
+  if (container.dataset.modelKey === key) {
+    return;
+  }
+  container.dataset.modelKey = key;
+  container.replaceChildren(...actionKeys.map(buildEndKey));
+}
+
+function buildEndKey({ control, label, hint, isMain, isEnabled }) {
+  const button = buildElement(
     'button',
-    { className: 'recent-record', attributes: { type: 'button' }, data: { record: String(record.id) } },
+    { className: isMain ? 'action-key is-main' : 'action-key', attributes: { type: 'button' }, data: { control } },
     [
-      buildElement('span', { className: 'recent-record-head', text: head }),
-      buildElement('span', { className: 'recent-record-main', text: main }),
-      tagElement,
-      buildElement('span', { className: 'recent-record-arrow', text: '›', attributes: { 'aria-hidden': 'true' } }),
+      buildElement('span', { className: 'action-key-label', text: label }),
+      hint ? buildElement('span', { className: 'action-key-hint', text: hint }) : null,
     ],
   );
-  return buildElement('li', {}, [row]);
+  button.disabled = !isEnabled;
+  return button;
 }
 
-function tagClassName(tag) {
-  return tag === LIVE_TEXT.DRAFT ? 'tag tag-draft' : 'tag tag-parse';
-}
-
-/** The result strip of the last record. The strip of a new snapshot shows in its place (draft P10-C). */
-function renderResultBar(tournament, isNetworkOn, isSnapshotStripShown) {
-  const { lastResult } = tournament;
-  const record = lastResult ? findRecord(tournament, lastResult.recordId) : null;
-  setVisible(getElement('record-result-bar'), record !== null && !isSnapshotStripShown);
-  if (!record || isSnapshotStripShown) {
+/** The tag panel comes from below (P06-K). The box stays visible above it. */
+function renderTagPanel(tagPanel) {
+  const layer = getElement('tag-panel');
+  setVisible(layer, tagPanel !== null);
+  const key = JSON.stringify(tagPanel);
+  if (layer.dataset.modelKey === key) {
     return;
   }
-  const settlement = settlementOf(tournament, record.id);
-  setText(getElement('record-result-text'), resultBarText(lastResult, { record, settlement, isNetworkOn }));
-  setVisible(getElement('undo-button'), lastResult.canUndo);
-  const addCardsButton = getElement('add-cards-button');
-  setVisible(addCardsButton, canAddFoldCards(tournament));
-  addCardsButton.setAttribute('aria-pressed', String(tournament.cardKeysRecordId !== null));
+  layer.dataset.modelKey = key;
+  layer.replaceChildren(...(tagPanel ? [buildTagSheet(tagPanel)] : []));
 }
 
-/** The card keys show above the lower half. The keys of the saved hole cards are marked (draft P06-E). */
-function renderCardKeys(tournament) {
-  const recordId = tournament.cardKeysRecordId;
-  const record = recordId === null ? null : findRecord(tournament, recordId);
-  const keys = getElement('card-keys');
-  setVisible(keys, record !== null);
-  if (!record) {
-    return;
-  }
-  const chosen = Array.from(record.holeCards ?? '');
-  for (const keyButton of keys.children) {
-    keyButton.classList.toggle('is-selected', chosen.includes(keyButton.dataset.cardKey));
+function buildTagSheet({ title, rows, note }) {
+  return buildElement('div', { className: 'detail-sheet tag-sheet', attributes: { role: 'dialog', 'aria-label': title } }, [
+    buildElement('div', { className: 'sheet-header' }, [
+      buildElement('h2', { className: 'sheet-title', text: title }),
+      buildButton('Done', { className: 'button button-accent tag-sheet-done', data: { control: 'tags' } }),
+    ]),
+    ...rows.map(buildTagRow),
+    buildElement('p', { className: 'sheet-note', text: note }),
+  ]);
+}
+
+function buildTagRow({ id, color, label, isSelected }) {
+  return buildElement(
+    'button',
+    { className: 'tag-row', attributes: { type: 'button', role: 'checkbox', 'aria-checked': String(isSelected) }, data: { tag: id } },
+    [
+      buildElement('span', { className: 'tag-row-box', text: isSelected ? CHECK_MARK : '', attributes: { 'aria-hidden': 'true' } }),
+      buildStar(color),
+      buildElement('span', { className: 'tag-row-label', text: label }),
+    ],
+  );
+}
+
+function renderPicker(picker) {
+  setVisible(getElement('past-hand-picker'), picker !== null);
+  if (picker) {
+    getElement('picker-records').replaceChildren(...buildPicker(picker));
   }
 }

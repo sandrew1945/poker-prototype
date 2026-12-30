@@ -4,9 +4,11 @@
  * the places of the snapshots, and the balance are correct.
  */
 import { addSnapshot } from './chips.js';
+import { parsedRecord } from './record-facts.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
-import { createSessionData, SITUATION_ID } from './situations.js';
+import { createSessionData, recordFields, SITUATION_ID } from './situations.js';
 import { blindsOf, findLevel } from './structure.js';
+import { advanceHand, calibrateTable, withTablePositions } from './table-rules.js';
 import { buildHandContext, findRecord, RECORD_KIND, replaceRecord, saveNewHand, savePastHand } from './tournament.js';
 
 /** The time "now" of the sample tournament in progress. */
@@ -59,6 +61,42 @@ export const TWO_READINGS_21_CHANGES = Object.freeze(earlierHandChanges(earlierH
 export function tournamentWithHand28({ text, isDraft }) {
   const tournament = sampleTournament();
   return saveNewHand(tournament, { text, tags: [], context: buildHandContext(tournament, SAMPLE_TIME_NOW), isDraft });
+}
+
+/**
+ * Gives the sample tournament at an earlier moment: the hand is the current hand, and the hands before it are recorded.
+ * If the last hand is a "Fold" with no input, its "Undo" is available.
+ * @param {number} recordId - the number of the current hand, for example 27
+ * @returns {object} the tournament
+ */
+export function tournamentBeforeHand(recordId) {
+  const tournament = sampleTournament();
+  const records = tournament.records.slice(0, recordId - 1);
+  const lastRecord = records.at(-1);
+  const { heroPosition, time } = lastRecord.context;
+  const table = advanceHand(calibrateTable(tournament.table, heroPosition, time));
+  const lastFold = lastRecord.kind === RECORD_KIND.FOLD ? { recordId: lastRecord.id, endedDraft: null } : null;
+  return withTablePositions({ ...tournament, ...recordFields(records), table, lastFold });
+}
+
+/**
+ * Puts the mark "To parse" on a hand: the App saved it with no network.
+ * @param {object} tournament - the tournament
+ * @param {number} recordId - the internal number of the record
+ * @returns {object} the tournament
+ */
+export function withRecordToParse(tournament, recordId) {
+  return replaceRecord(tournament, { ...findRecord(tournament, recordId), isToParse: true });
+}
+
+/**
+ * Saves hand 28 with an all-in that Hero lost, after its parse: the settled balance is 0 (drafts P06-Q and SB-10,
+ * M5-05-A11).
+ * @returns {object} the tournament; the current hand is 29, and Hero is in HJ
+ */
+export function tournamentWithLostAllIn() {
+  const tournament = tournamentWithHand28({ text: SAMPLE_DATA.records.lostAllInText, isDraft: false });
+  return replaceRecord(tournament, parsedRecord(findRecord(tournament, 28)));
 }
 
 /**

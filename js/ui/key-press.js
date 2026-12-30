@@ -1,5 +1,5 @@
 /**
- * Keys that act at the touch start: the poker keyboard of P07 and the card keys
+ * Keys that act at the touch start: the poker keyboard and the card keys
  * of P06. The default action is stopped, so the shorthand box keeps the input
  * focus and the caret, and the system keyboard does not open. Fast taps with
  * two thumbs are not lost.

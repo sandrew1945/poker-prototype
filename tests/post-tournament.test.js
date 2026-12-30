@@ -4,14 +4,14 @@ import { describe, test } from 'node:test';
 import { AI_REQUEST_STATUS, AI_WAIT_MS, RATING } from '../js/ai-request.js';
 import { APP_EVENT } from '../js/app-events.js';
 import {
-  currentPageRoute, goBack, isRouteAvailable, isValidAppState, navigateTo, openListedState, openNewDraft, pressDraftKey,
-  registerTap, saveDraft, setCondition, startFreeSession, tickAppState,
+  currentPageRoute, goBack, isRouteAvailable, isValidAppState, navigateTo, openListedState, registerTap, setCondition, startFreeSession, tickAppState,
 } from '../js/app-state.js';
 import { settlementOf } from '../js/chip-balance.js';
 import { AI_RESULT, CONDITION_ID, NETWORK } from '../js/conditions.js';
 import { DETAIL_CONTENT, detailContentOf } from '../js/hand-detail-model.js';
 import { findStandardRecord, standardRecordOf } from '../js/hand-record.js';
 import { createRoute } from '../js/navigation.js';
+import { pressInputKey, saveAndNext } from '../js/quick-input-state.js';
 import { APP_PAGES, PAGE_ID } from '../js/page-map.js';
 import { appPageFor } from '../js/pages/index.js';
 import { PLACEHOLDER_PAGE } from '../js/pages/placeholder-page.js';
@@ -458,11 +458,11 @@ describe('the hand numbers and the changes of an AI result (M4-10-R19, M6-04-R10
 describe('the sample values of the key hands apply only to their sample records (review 1 of POKER-36, finding F1)', () => {
   const KEY_HAND_TEXTS = ['A♦J♦ ai', 'A♣K♣ ai', 'JJ', 'K♠K♥ ai', 'A♦Q♦ ai'];
 
-  /** Free mode, situation "In progress": "Record hand", type the keys, "Save". The new record is hand 28. */
+  /** Free mode, situation "In progress": type the keys, then "Save + next". The new record is hand 28. */
   function typedRecord(keyIds) {
-    const opened = openNewDraft(startFreeSession(SITUATION_ID.IN_PROGRESS), NOW);
-    const typed = keyIds.reduce((current, keyId) => pressDraftKey(current, keyId, null, NOW), opened);
-    const saved = tickAppState(saveDraft(typed, NOW), NOW);
+    const free = startFreeSession(SITUATION_ID.IN_PROGRESS);
+    const typed = keyIds.reduce((current, keyId) => pressInputKey(current, keyId, null, NOW), free);
+    const saved = tickAppState(saveAndNext(typed, NOW), NOW);
     return { tournament: saved.data.tournament, record: findRecord(saved.data.tournament, 28) };
   }
 

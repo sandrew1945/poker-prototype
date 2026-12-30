@@ -6,15 +6,15 @@ import {
 } from '../js/page-map.js';
 
 describe('page map (section 8 of the main page)', () => {
-  test('has the 18 pages P01 to P15 and P17 to P19 with English names: P16 is not in the product (POKER-47)', () => {
+  test('has 17 pages with English names: P07 is a part of P06 (POKER-54, O2), and P16 is not in the product (POKER-47)', () => {
     assert.deepEqual(
       APP_PAGES.map((page) => page.id),
-      Array.from({ length: 19 }, (_, index) => `P${String(index + 1).padStart(2, '0')}`).filter((pageId) => pageId !== 'P16'),
+      Array.from({ length: 19 }, (_, index) => `P${String(index + 1).padStart(2, '0')}`).filter((pageId) => !['P07', 'P16'].includes(pageId)),
     );
-    assert.equal(isAppPageId('P16'), false);
-    assert.equal(isKnownPageId('P16'), false);
-    assert.equal(pageName('P06'), 'On-site main screen');
-    assert.equal(pageName('P07'), 'Hand input');
+    for (const pageId of ['P07', 'P16']) {
+      assert.deepEqual([isAppPageId(pageId), isKnownPageId(pageId)], [false, false], pageId);
+    }
+    assert.equal(pageName('P06'), 'Quick input');
     assert.equal(pageName('home'), 'Prototype home');
   });
 
@@ -43,7 +43,7 @@ describe('page map (section 8 of the main page)', () => {
 
   test('the pages of on-site use show the status bar while a tournament is in progress', () => {
     const withStatusBar = APP_PAGES.filter((page) => showsStatusBar(page.id, true)).map((page) => page.id);
-    assert.deepEqual(withStatusBar, ['P03', 'P04', 'P05', 'P06', 'P07', 'P08', 'P09', 'P10', 'P11', 'P12', 'P14', 'P15']);
+    assert.deepEqual(withStatusBar, ['P03', 'P04', 'P05', 'P06', 'P08', 'P09', 'P10', 'P11', 'P12', 'P14', 'P15']);
     assert.equal(showsStatusBar('P06', false), false);
   });
 
@@ -52,6 +52,12 @@ describe('page map (section 8 of the main page)', () => {
     assert.deepEqual(inProgress.map((link) => [link.to, link.label]), [['P06', 'Continue'], ['P03', 'Tournament information']]);
     const ended = availableLinks('P02', { hasTournament: true, isTournamentInProgress: false });
     assert.deepEqual(ended.map((link) => link.to), ['P03']);
+  });
+
+  test('P03 is the page before P06, and the only entry of P12 during a tournament (O3)', () => {
+    assert.deepEqual([findAppPage('P06').parentId, findAppPage('P12').parentId], ['P03', 'P03']);
+    const toStageReview = APP_PAGES.filter((page) => page.links.some((link) => link.to === 'P12')).map((page) => page.id);
+    assert.deepEqual(toStageReview, ['P03']);
   });
 
   test('an ended tournament leads from P03 to P18 and P19', () => {

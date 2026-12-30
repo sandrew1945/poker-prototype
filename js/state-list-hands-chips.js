@@ -7,7 +7,7 @@
  * - handList: the page state of P09 (hand-list-model.js),
  * - chipsInput: the page state of P10 (chips-view.js),
  * - chipNotice: the notice after "Save snapshot" on the page before P10,
- * - draft: the input of P07 (state-list.js).
+ * - input: the input of P06 (state-list-quick-input.js).
  */
 import { CONDITION_ID, STORAGE } from './conditions.js';
 import { deepFreeze } from './data-utils.js';
@@ -15,13 +15,13 @@ import { HAND_LIST_SEGMENT } from './hand-list-model.js';
 import { createRoute } from './navigation.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { CLOCK_STATUS, SITUATION_ID } from './situations.js';
+import { LISTED_INPUT_KIND } from './state-list-quick-input.js';
 import {
   SAMPLE_TIME_NOW, sampleTournament, tournamentChange, tournamentWithPastHand, tournamentWithSnapshot,
 } from './state-list-records.js';
 import { deleteRecord } from './tournament.js';
 
 const P06 = createRoute('P06');
-const P07 = createRoute('P07');
 const P09 = createRoute('P09');
 const P10 = createRoute('P10');
 const STORAGE_FULL = Object.freeze({ [CONDITION_ID.STORAGE]: STORAGE.FULL });
@@ -108,14 +108,13 @@ export const HAND_LIST_AND_CHIPS_STATES = deepFreeze([
 
   {
     stateId: 'SF-1',
-    name: 'Save failed: hand input (P07)',
+    name: 'Save failed: quick input (P06)',
     group: 'SF',
-    route: P07,
+    route: P06,
     situationId: SITUATION_ID.IN_PROGRESS,
     conditions: STORAGE_FULL,
     changes: [],
-    // The kind "new" is LISTED_DRAFT_KIND.NEW of state-list.js (that module imports this one).
-    draft: { kind: 'new', time: SAMPLE_TIME_NOW, text: 'AKo r2.5bb BB c', hasSaveFailed: true },
+    input: { kind: LISTED_INPUT_KIND.CURRENT, time: SAMPLE_TIME_NOW, text: 'AKo r2.5bb BB c', hasSaveFailed: true },
   },
   {
     stateId: 'SF-2',

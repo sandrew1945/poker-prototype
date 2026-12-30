@@ -24,8 +24,7 @@
  * A test set is a list of PRD task IDs. Sources: section 9.2 of the main page
  * "Poker PRD" (the four paths), section 4.3 of "Poker PRD Part 2" (the paths 1
  * and 2 use T09 with example hand 1), the card POKER-13 (T08 and T09), the
- * card POKER-27 (T08 with cards, and T10 from the last records and from the
- * continuation bar), the card POKER-29 (T10 in place, with shorthand, and
+ * card POKER-27 (T08 with cards), the card POKER-29 (T10 in place, with shorthand, and
  * for a past hand, and T11), the card POKER-30 (T01 with the default values,
  * and with a Buy-in and starting chips; "Poker PRD Part 1", section 7.2), and
  * the card POKER-31 (T02, T03, T04, and the structure sheet; Part 1, sections
@@ -33,8 +32,10 @@
  * with the values of M3-01-A1, M3-02-A1, M3-02-A9, M3-04-A1, and M3-04-A2),
  * the card POKER-33 (T12 and T13; Part 3, section 5.2, with the values of
  * M6-01-A1, M6-01-A15, and M6-02-A13), and the card POKER-34 (a friend request
- * by nickname and a text message; Part 3, M7-01-A1 and M7-02-A1), and the card
- * POKER-35 (T14 and T15; Part 3, section 5.2, M7-04-A1 and M7-05-A1). The time
+ * by nickname and a text message; Part 3, M7-01-A1 and M7-02-A1), the card
+ * POKER-35 (T14 and T15; Part 3, section 5.2, M7-04-A1 and M7-05-A1), and the
+ * card POKER-66 (T10 from "Continue", and the new entries of the quick input
+ * page). The time
  * of the simulated wait of an AI result, and of the progress of a share link,
  * is a part of the task time.
  * All functions are pure.
@@ -64,7 +65,7 @@ const T11_CHIPS = 21300;
 const PAST_HAND_TEXT = 'QQ r1k BTN c';
 const RECORD_EVENTS = [APP_EVENT.ONE_TAP_RECORDED, APP_EVENT.HAND_SAVED];
 const T09_NAME = 'Quick record of a hand and save';
-const T09_INSTRUCTION_END = 'Type the reference input with the poker keyboard, then save the hand.';
+const T09_INSTRUCTION_END = 'Type the reference input with the poker keyboard. Then tap "Save + next".';
 const T10_NAME = 'Complete a hand';
 /** The timing note of the task card for each start rule of the time. */
 const TIMING_NOTES = Object.freeze({
@@ -75,17 +76,14 @@ const TIMING_NOTES = Object.freeze({
     'It stops at the end of the task.',
 });
 
-/**
- * The Draft #26 at the start of the tasks of T10 (DRAFT_26_CHANGES), and its completion (Part 2, M4-10-A5 and
- * M4-10-A10).
- */
+/** The Draft #26 at the start of the tasks of T10 (DRAFT_26_CHANGES), and its completion (Part 2, M4-10-A5). */
 const DRAFT_26_TEXT = 'AKo r2.5bb BB c';
 const DRAFT_26_ADDED_TEXT = '/ K72 x BB b1200 f';
 
 /** T01 with a Buy-in and starting chips (M1-02-A1, M1-01-A13). */
 const T01_BUY_IN = 500;
 const T01_START_CHIPS = 20000;
-const T01_NAME = 'Make a tournament and open the on-site main screen';
+const T01_NAME = 'Make a tournament and open the quick input page';
 
 /** The events that end a task of P04: a confirmed clock sync, or "Next level". A wrong one gives "not as expected". */
 const CLOCK_EVENTS = [APP_EVENT.CLOCK_SYNCED, APP_EVENT.LEVEL_ADVANCED];
@@ -118,8 +116,8 @@ export const TEST_TASKS = deepFreeze([
     id: 'T08-fold',
     taskId: 'T08',
     name: 'Record a fold',
-    variant: 'Fold, hole cards unknown',
-    instruction: 'In this hand you folded before the flop. You do not remember the hole cards. Record this hand.',
+    variant: 'Fold with no input',
+    instruction: 'In this hand you folded before the flop. You have no time to write. Record this hand: tap "Fold".',
     reference: null,
     keySequence: [],
     situationId: SITUATION_ID.IN_PROGRESS,
@@ -186,35 +184,13 @@ export const TEST_TASKS = deepFreeze([
     isInPaths: false,
   },
   {
-    id: 'T10-last-records',
+    id: 'T10-continue',
     taskId: 'T10',
     name: T10_NAME,
-    variant: 'Draft #26 from the last records',
+    variant: 'The current Draft from "Continue"',
     instruction:
-      `Hand 26 is a Draft: "${DRAFT_26_TEXT}". Flop K72: you check, BB bets 1,200, and you fold. ` +
-      'Tap the Draft #26 in the last records. Type the reference input with the poker keyboard, then save the hand.',
-    reference: DRAFT_26_ADDED_TEXT,
-    keySequence: ['/', 'K', '7', '2', 'x', 'BB', 'b', '1', '2', '0', '0', 'f'],
-    situationId: SITUATION_ID.IN_PROGRESS,
-    startChanges: DRAFT_26_CHANGES,
-    startRoute: P06,
-    conditions: {},
-    timerStart: TIMER_START.FIRST_ACTION,
-    startEvents: [],
-    endEvents: RECORD_EVENTS,
-    stopEvents: [APP_EVENT.HAND_INPUT_LEFT],
-    timeLimitSeconds: null,
-    expected: { type: APP_EVENT.HAND_SAVED, recordId: 26, text: `${DRAFT_26_TEXT} ${DRAFT_26_ADDED_TEXT}` },
-    isInPaths: false,
-  },
-  {
-    id: 'T10-continuation-bar',
-    taskId: 'T10',
-    name: T10_NAME,
-    variant: 'Draft from the continuation bar',
-    instruction:
-      'Preparation, not measured: tap "Record hand", type AKo r2.5bb, and tap the back control. ' +
-      'Then the measured part: tap "Continue", type BB c, and save the hand.',
+      'Preparation, not measured: type AKo r2.5bb and tap the back control. The tournament information shows the Draft. ' +
+      'Then the measured part: tap "Continue", type BB c, and tap "Save + next".',
     reference: null,
     keySequence: ['BB', 'c'],
     situationId: SITUATION_ID.IN_PROGRESS,
@@ -235,7 +211,7 @@ export const TEST_TASKS = deepFreeze([
     variant: 'One item in place: the result of Draft #26',
     instruction:
       `Hand 26 is a Draft: "${DRAFT_26_TEXT}". You lost this hand. ` +
-      'Tap "Hands". The page opens with "To complete", the segment that it showed last. ' +
+      'Tap "History 27". The page opens with "To complete", the segment that it showed last. ' +
       'Tap hand 26 in "To complete". Tap "+ Result", then "Lost".',
     reference: null,
     keySequence: [],
@@ -257,10 +233,10 @@ export const TEST_TASKS = deepFreeze([
     id: 'T10-shorthand',
     taskId: 'T10',
     name: T10_NAME,
-    variant: 'With shorthand: Draft #26 from "Hands"',
+    variant: 'With shorthand: Draft #26 from "History"',
     instruction:
       `Hand 26 is a Draft: "${DRAFT_26_TEXT}". Flop K72: you check, BB bets 1,200, and you fold. ` +
-      'Tap "Hands", then hand 26, then "Complete". Type the reference input with the poker keyboard, then save the hand.',
+      'Tap "History 27", then hand 26, then "Complete". Type the reference input with the poker keyboard, then tap "Save".',
     reference: DRAFT_26_ADDED_TEXT,
     keySequence: ['/', 'K', '7', '2', 'x', 'BB', 'b', '1', '2', '0', '0', 'f'],
     situationId: SITUATION_ID.IN_PROGRESS,
@@ -282,7 +258,7 @@ export const TEST_TASKS = deepFreeze([
     variant: 'Add a past hand',
     instruction:
       'You did not record a hand: you raised to 1,000 with QQ, and BTN called. ' +
-      'Tap "Hands", then "Add a past hand". Type the reference input with the poker keyboard, then save the hand.',
+      'Tap "History 27", then "Add a past hand". Type the reference input with the poker keyboard, then tap "Save".',
     reference: PAST_HAND_TEXT,
     keySequence: ['Q', 'Q', 'r', '1', 'k', 'BTN', 'c'],
     situationId: SITUATION_ID.IN_PROGRESS,
@@ -303,7 +279,7 @@ export const TEST_TASKS = deepFreeze([
     name: 'Record a chip snapshot',
     variant: 'Snapshot 21.3k',
     instruction:
-      'You counted your chips: 21,300. Tap "Chips" or the chip zone of the status bar. ' +
+      'You counted your chips: 21,300. Tap the chip zone of the status bar. ' +
       'Type the reference input with the number pad, then tap "Save snapshot".',
     reference: '21.3k',
     keySequence: ['2', '1', '.', '3', 'k'],
@@ -477,7 +453,8 @@ export const TEST_TASKS = deepFreeze([
     name: 'View the stage review and the advice for the next stage',
     variant: 'New review at the break after L6',
     instruction:
-      'It is the break after L6. Tap "Stage review". Then tap "Generate review". The task ends when the AI summary shows.',
+      'It is the break after L6. Tap the back control of the quick input page, then "Stage review". ' +
+      'Then tap "Generate review". The task ends when the AI summary shows.',
     reference: null,
     keySequence: [],
     situationId: SITUATION_ID.BREAK,
@@ -622,7 +599,7 @@ export const TEST_SETS = deepFreeze([
 export const DEFAULT_TEST_SET_ID = 'all';
 
 /**
- * A test task T01: from the list of the tournaments (P02) to the on-site main screen (P06) of the new
+ * A test task T01: from the list of the tournaments (P02) to the quick input page (P06) of the new
  * tournament (Part 1, section 7.2). It starts in the situation "Ended": no tournament is in progress.
  * T01 has no time limit.
  */

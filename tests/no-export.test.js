@@ -8,27 +8,25 @@ import { APP_EVENT } from '../js/app-events.js';
 import {
   createInitialAppState, isRouteAvailable, isValidAppState, navigateTo, openListedState, STATE_VERSION, startFreeSession,
 } from '../js/app-state.js';
-import { settlementOf } from '../js/chip-balance.js';
-import { currentHandNumber } from '../js/hand-numbers.js';
 import { HAND_LIST_TEXT, buildHandListModel } from '../js/hand-list-model.js';
-import { LIVE_TEXT, recentRecordText, resultBarText } from '../js/labels.js';
 import { createRoute, parseRoute } from '../js/navigation.js';
 import { APP_PAGES, availableLinks, isAppPageId } from '../js/page-map.js';
 import { allAppPages } from '../js/pages/index.js';
 import { INFO_TEXT } from '../js/part1-labels.js';
+import { P06_PAGE } from '../js/pages/p06-live-main.js';
+import { STRIP_TEXT } from '../js/quick-strip.js';
 import { findTestSet, TEST_TASKS, testTasksOfSet } from '../js/session-plan.js';
 import { SITUATION_ID, TOURNAMENT_ID } from '../js/situations.js';
 import { findListedState, STATE_LIST } from '../js/state-list.js';
 import { loadAppState, loadSessions } from '../js/storage.js';
 import { routeTournament } from '../js/tournament-info-state.js';
 import { buildTournamentInfoModel } from '../js/tournament-info-model.js';
-import { findRecord } from '../js/tournament.js';
 import { collectModules } from '../tools/single-file-build.js';
 
 /*
  * The card POKER-53: P16 (Data export) and the control "Export" are not in the product (card POKER-47, O2). The
  * 9 files of P16 stay in the repository (O4), but no module of the App imports them. The text with no network is
- * the text of P06-F in the draft P06-live-main-v2-4 (card POKER-49).
+ * the text of P06-L in the draft P06-quick-input-v2-2 (cards POKER-49 and POKER-61).
  */
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -110,10 +108,10 @@ describe('no route, no link, and no state opens P16 (POKER-47, O2)', () => {
 });
 
 describe('P03 and P09 have no control "Export" (POKER-47, O2)', () => {
-  test('P03 of a tournament in progress: "End tournament" and "Delete tournament" (P03-B)', () => {
+  test('P03 of a tournament in progress: "End tournament", "Stage review", and "Delete tournament" (P03-B)', () => {
     const actions = actionsOf(tournamentInfoModel(onTournamentInfo(SITUATION_ID.IN_PROGRESS)));
-    assert.deepEqual(actions.map((action) => action.control), ['end', 'delete']);
-    assert.deepEqual(actions.map((action) => action.label), ['End tournament', 'Delete tournament']);
+    assert.deepEqual(actions.map((action) => action.control), ['end', 'stage-review', 'delete']);
+    assert.deepEqual(actions.map((action) => action.label), ['End tournament', 'Stage review', 'Delete tournament']);
   });
 
   test('P03 of an ended tournament: P18, P19, "Open again", and the delete (P03-C)', () => {
@@ -132,10 +130,10 @@ describe('P03 and P09 have no control "Export" (POKER-47, O2)', () => {
 });
 
 describe('the test sets have no export task (POKER-47)', () => {
-  test('no test task is the export, and "All tasks" has 33 test tasks', () => {
+  test('no test task is the export, and "All tasks" has 32 test tasks', () => {
     assert.equal(TEST_TASKS.some((task) => task.id === 'M8-02-export'), false);
     const allTasks = testTasksOfSet(findTestSet('all'));
-    assert.equal(allTasks.length, 33);
+    assert.equal(allTasks.length, 32);
     assert.equal(allTasks.some((task) => task.taskId.startsWith('M8-')), false);
   });
 
@@ -146,30 +144,17 @@ describe('the test sets have no export task (POKER-47)', () => {
   });
 });
 
-describe('the text with no network is the new text of P06-F (POKER-49, draft P06-live-main-v2-4)', () => {
-  test('the constant and the page shell have the new text', () => {
-    assert.equal(LIVE_TEXT.OFFLINE, NEW_OFFLINE_TEXT);
-    const shell = readRepositoryFile('index.html');
-    assert.ok(shell.includes(`>${NEW_OFFLINE_TEXT}</p>`));
-    assert.equal(shell.includes(OLD_OFFLINE_TEXT), false);
+describe('the text with no network (POKER-49, draft P06-L)', () => {
+  test('the strip of P06 has the new text', () => {
+    assert.equal(STRIP_TEXT.NO_NETWORK, NEW_OFFLINE_TEXT);
+    const strip = P06_PAGE.strip(openListedState(findListedState('P06-L')), null);
+    assert.deepEqual([strip.id, strip.text, strip.actions], ['noNetwork', NEW_OFFLINE_TEXT, []]);
   });
 
   test('the one HTML file has the new text and not the old text', () => {
     const built = readRepositoryFile('package/poker-prototype.html');
     assert.ok(built.includes(NEW_OFFLINE_TEXT));
     assert.equal(built.includes(OLD_OFFLINE_TEXT), false);
-  });
-
-  test('P06-F: no network, "Next: hand 29", hand 28 "To parse", and the result strip with no "Undo"', () => {
-    const state = openListedState(findListedState('P06-F'));
-    const { tournament } = state.data;
-    assert.equal(state.conditions.network, 'off');
-    assert.equal(currentHandNumber(tournament), 29);
-    const record = findRecord(tournament, 28);
-    const settlement = settlementOf(tournament, 28);
-    assert.deepEqual(recentRecordText(record, settlement), { head: '#28 · 16:17', main: 'KQs r1k BB c', tag: 'To parse' });
-    assert.equal(resultBarText(tournament.lastResult, { record, settlement, isNetworkOn: false }), 'Hand 28 saved. Parse waits for the network.');
-    assert.equal(tournament.lastResult.canUndo, false);
   });
 });
 

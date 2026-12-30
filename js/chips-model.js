@@ -138,10 +138,11 @@ export function buildChipNoticeModel(tournament, chipNotice) {
   const snapshots = tournament && Array.isArray(tournament.chipSnapshots) ? tournament.chipSnapshots : [];
   const last = snapshots.at(-1);
   const isBust = Boolean(chipNotice) && chipNotice.reason === CHIP_NOTICE_REASON.BUST;
-  if (!chipNotice || !tournament || (!last && !isBust)) {
+  const isOfSnapshot = Boolean(chipNotice) && (chipNotice.reason ?? CHIP_NOTICE_REASON.SNAPSHOT) === CHIP_NOTICE_REASON.SNAPSHOT;
+  if (!chipNotice || !tournament || (!last && isOfSnapshot)) {
     return null;
   }
-  const lines = isBust ? null : snapshotLines(tournament, snapshots, last);
+  const lines = isOfSnapshot ? snapshotLines(tournament, snapshots, last) : null;
   if (!chipNotice.isDialogOpen) {
     return { lines, dialog: null };
   }

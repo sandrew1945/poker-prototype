@@ -7,7 +7,7 @@
  * number pad (M5-01-R3). "Save snapshot" goes back to the page before P10.
  *
  * Each tap on a control is a user action. A key of the number pad is a key
- * press in the typed field: the key acts at the touch start, as the keys of P07.
+ * press in the typed field: the key acts at the touch start, as the keys of P06.
  */
 import { registerTap } from '../app-state.js';
 import {

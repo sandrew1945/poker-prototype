@@ -4,11 +4,11 @@
  * player selected. The route "#/P12/review-1" shows an earlier review as a
  * page that the player cannot change (P12-K).
  *
- * Entries: "Stage review" on P06 and in the bar of the break (SB-6)
+ * Entry: "Stage review" on P03 of a tournament in progress
  * (M6-02-R1). The data show at once. The AI part shows "Not made yet" with
  * "Generate review" until the player asks (M6-02-R12). A key hand opens P08,
  * "Record chips" opens P10, "Complete · 3" opens the segment "To complete" of
- * P09, and "Back to main screen" opens P06.
+ * P09, and "Back to quick input" opens P06.
  *
  * Each tap on a control is a user action.
  */

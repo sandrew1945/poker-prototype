@@ -1,6 +1,6 @@
 /**
  * The state transitions of the page P02 (Tournament list): the card of the
- * tournament in progress, the selection of the period of the summary, the
+ * tournament in progress ("Continue" is in quick-input-state.js), the selection of the period of the summary, the
  * list of the ended tournaments, and "+ New tournament". All functions are
  * pure. The page code counts each tap as a user action before it calls them.
  *
@@ -17,17 +17,7 @@ import { activeTournament } from './situations.js';
 import { readPeriod } from './summary.js';
 import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
 
-const LIVE_MAIN_ROUTE = createRoute(PAGE_ID.LIVE_MAIN);
 const NEW_TOURNAMENT_ROUTE = createRoute(PAGE_ID.TOURNAMENT_INFO, NEW_TOURNAMENT_PARAM);
-
-/**
- * "Continue" on the card of the tournament in progress opens P06 (M1-01-R7).
- * @param {object} state - the state
- * @returns {object} the new state; the same state if no tournament is in progress
- */
-export function continueTournament(state) {
-  return activeTournament(state.data) ? navigateTo(state, LIVE_MAIN_ROUTE) : state;
-}
 
 /**
  * Opens P03 of a tournament: a row of "Ended", or the card "In progress".

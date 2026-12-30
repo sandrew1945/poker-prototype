@@ -1,72 +1,47 @@
 /**
- * Shows the page P07 (Hand input): the context bar, the shorthand box, the
- * conversion bar, the poker keyboard or the row above the system keyboard,
- * and the record list of a past hand. Layout: the drafts P07-hand-input-v2-1
- * to -4 of "Poker PRD Part 2", section 4.4. Typed text goes into the page only as text.
+ * Shows the input parts of the quick input page (P06): the shorthand box, the conversion bar, the poker keyboard, and
+ * the record list of a missed hand. live-view.js shows the other parts of the page. Layout: the drafts
+ * P06-quick-input-v2-1 to -6 of "Poker PRD Part 2", section 4.4. Typed text goes into the page only as text.
  */
-import { conversionText } from '../amount.js';
-import { balanceOf, settleTournament, startChipsOf } from '../chip-balance.js';
-import { handNumberOf } from '../hand-numbers.js';
-import { heroKeyId, isBlankText, keyboardRows } from '../keyboard.js';
-import { handContextText, inputTitleText, pastHandContextText, pickerRecordText, SAVE_FAILED_TEXT } from '../labels.js';
-import { hasGoldStar } from '../tags.js';
-import { findRecord } from '../tournament.js';
+import { keyboardRows, ROLE_KEYS, SPACE_KEY } from '../keyboard.js';
 import { buildElement, createElement, getElement, setText, setVisible } from './dom.js';
-import { buildNoticeBox } from './notice-view.js';
 
 const SMALL_LABEL_LENGTH = 3;
 const HERO_HINT = 'Hero';
-const CHANGE_ANCHOR_CONTROL = 'change-anchor';
 
 let builtKeyboardSignature = '';
 
 /**
- * Shows the page P07 for a draft. The text of the box is set by showEntry().
- * @param {object} draft - the input of the hand
- * @param {object} tournament - the tournament
+ * Shows the conversion bar and the keyboard. The text of the box is set by showEntry().
+ * @param {{ conversion: string | null, usesSystemKeyboard: boolean, keyboard: { playerCount: number,
+ *   heroKey: string | null } }} model - the model of the page
  */
-export function renderInputScreen(draft, tournament) {
-  const isPastHand = Boolean(draft.pastHand);
-  setText(getElement('input-title'), inputTitleText(handNumberOf(tournament, draft.recordId), isPastHand));
-  renderKeyHandButton(draft);
-  renderContextBar(draft, tournament);
-  const bigBlind = draft.context.blinds ? draft.context.blinds.bigBlind : null;
-  setText(getElement('conversion-bar'), conversionText(draft.text, bigBlind));
-  renderSaveFailedNotice(Boolean(draft.hasSaveFailed));
-  const isSaveAvailable = !isBlankText(draft.text);
-  getElement('save-button').disabled = !isSaveAvailable;
-  getElement('system-save-button').disabled = !isSaveAvailable;
-  getElement('abc-button').setAttribute('aria-pressed', String(draft.usesSystemKeyboard));
-  // The system keyboard covers the lower half: the row "Poker keys" and "Save" shows above it (P07-D, P2-Q32).
-  setVisible(getElement('poker-keyboard'), !draft.usesSystemKeyboard);
-  setVisible(getElement('system-keys-row'), draft.usesSystemKeyboard);
-  buildPokerKeys(tournament.playerCount, heroKeyId(draft.context.heroPosition, tournament.playerCount));
-  renderPastHandPicker(draft, tournament);
+export function renderInput({ conversion, usesSystemKeyboard, keyboard }) {
+  setVisible(getElement('conversion-bar'), conversion !== null);
+  setText(getElement('conversion-bar'), conversion ?? '');
+  // The system keyboard covers the lower half: the row with "Poker keys" shows above it (P06-U, P2-Q32).
+  setVisible(getElement('poker-keyboard'), !usesSystemKeyboard);
+  setVisible(getElement('poker-keys-button'), usesSystemKeyboard);
+  buildPokerKeys(keyboard.playerCount, keyboard.heroKey);
+}
+
+/** Builds the keys of row K6 one time: H, V, and the space key, after "ABC" (layout L1). */
+export function buildRoleKeys() {
+  const keys = [...ROLE_KEYS, SPACE_KEY].map((key) => createKeyButton(key, false, false));
+  getElement('role-keys').append(...keys);
 }
 
 /**
- * Shows the notice of a save that failed (SF-1): the input stays, and "Save" stays available (M8-01-R7).
- * @param {boolean} hasSaveFailed - true after a save that failed
+ * Puts the text and the caret of the input into the shorthand box.
+ * @param {{ text: string, caret: number }} input - the input
  */
-function renderSaveFailedNotice(hasSaveFailed) {
-  const notice = getElement('save-failed-notice');
-  setVisible(notice, hasSaveFailed);
-  notice.replaceChildren(
-    ...(hasSaveFailed ? [buildNoticeBox({ kind: 'error', title: SAVE_FAILED_TEXT.TITLE, lines: [...SAVE_FAILED_TEXT.LINES] })] : []),
-  );
-}
-
-/**
- * Puts the text and the caret of the draft into the shorthand box.
- * @param {{ text: string, caret: number }} draft - the draft
- */
-export function showEntry(draft) {
+export function showEntry(input) {
   const box = getShorthandBox();
-  if (box.value !== draft.text) {
-    box.value = draft.text;
+  if (box.value !== input.text) {
+    box.value = input.text;
   }
-  box.setSelectionRange(draft.caret, draft.caret);
-  if (draft.caret === draft.text.length) {
+  box.setSelectionRange(input.caret, input.caret);
+  if (input.caret === input.text.length) {
     box.scrollTop = box.scrollHeight;
   }
 }
@@ -105,41 +80,6 @@ export function getShorthandBox() {
   return getElement('shorthand-input');
 }
 
-function renderKeyHandButton(draft) {
-  getElement('key-hand-button').setAttribute('aria-pressed', String(hasGoldStar(draft)));
-}
-
-/**
- * The context bar (P07-C4). For a Draft it has the mark "Draft" (M4-09-R11).
- * For a past hand it says "Past hand · after hand N", and a tap on it opens
- * the record list (M4-10-R15).
- */
-function renderContextBar(draft, tournament) {
-  const bar = getElement('context-bar');
-  const isPastHand = Boolean(draft.pastHand);
-  const record = draft.continuesRecordId === null ? null : findRecord(tournament, draft.continuesRecordId);
-  setText(getElement('context-text'), contextText(draft, tournament));
-  setVisible(getElement('context-draft-mark'), Boolean(record && record.isDraft));
-  setVisible(getElement('context-change'), isPastHand);
-  bar.classList.toggle('is-control', isPastHand);
-  if (isPastHand) {
-    bar.dataset.control = CHANGE_ANCHOR_CONTROL;
-  } else {
-    delete bar.dataset.control;
-  }
-}
-
-/** The start chips of a saved hand come from its place; the start chips of the current hand are the balance of now. */
-function contextText(draft, tournament) {
-  if (draft.pastHand) {
-    return pastHandContextText(handNumberOf(tournament, draft.pastHand.afterRecordId));
-  }
-  const balance = balanceOf(tournament);
-  const balanceOfNow = balance.isPending ? null : balance.chips;
-  const chips = draft.continuesRecordId === null ? balanceOfNow : startChipsOf(tournament, draft.continuesRecordId);
-  return handContextText(draft.context, chips);
-}
-
 /** Builds rows K1 to K5 again only when the players or Hero's key change. */
 function buildPokerKeys(playerCount, heroKey) {
   const signature = `${playerCount}:${heroKey}`;
@@ -171,24 +111,17 @@ function createKeyButton(key, isPositionKey, isHeroPosition) {
   return button;
 }
 
-/** The record list of a past hand (P07-J): all records, the newest first. One tap selects a record. */
-function renderPastHandPicker(draft, tournament) {
-  const isOpen = Boolean(draft.pastHand && draft.pastHand.isPickerOpen);
-  setVisible(getElement('past-hand-picker'), isOpen);
-  if (!isOpen) {
-    return;
-  }
-  const rows = settleTournament(tournament).entries.reverse().map(({ record, settlement }) => {
-    const isSelected = record.id === draft.pastHand.afterRecordId;
-    const { head, main } = pickerRecordText(record, settlement);
-    return buildElement('li', {}, [
+/**
+ * Makes the record list of a missed hand: all records, the newest first. One tap selects a record.
+ * @param {{ recordId: number, isSelected: boolean, head: string, main: string }[]} records - the rows
+ * @returns {HTMLElement[]} the rows of the list
+ */
+export function buildPicker(records) {
+  return records.map(({ recordId, isSelected, head, main }) =>
+    buildElement('li', {}, [
       buildElement(
         'button',
-        {
-          className: 'picker-row',
-          attributes: { type: 'button', 'aria-pressed': String(isSelected) },
-          data: { anchor: String(record.id) },
-        },
+        { className: 'picker-row', attributes: { type: 'button', 'aria-pressed': String(isSelected) }, data: { anchor: String(recordId) } },
         [
           buildElement('span', { className: 'picker-radio', attributes: { 'aria-hidden': 'true' } }),
           buildElement('span', { className: 'picker-row-text' }, [
@@ -197,7 +130,6 @@ function renderPastHandPicker(draft, tournament) {
           ]),
         ],
       ),
-    ]);
-  });
-  getElement('picker-records').replaceChildren(...rows);
+    ]),
+  );
 }

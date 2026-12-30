@@ -6,9 +6,9 @@ import { currentHandNumber } from '../js/hand-numbers.js';
 import { displayPositionNames, positionAfterButtonMove, positionsFor, shortPositionName } from '../js/positions.js';
 import { CLOCK_STATUS, createSessionData, SITUATION_ID } from '../js/situations.js';
 import {
-  buildHandContext, canAddFoldCards, clearContinuation, countHands, deleteRecord, draftQueue, findRecord, foldRecordText,
-  isNotRecorded, isPlainFold, lastChipSnapshot, recentRecords, RECORD_KIND, recordFold, replaceRecord, saveNewHand,
-  savePastHand, setCardKeysOpen, setFoldCards, undoLastFold, upcomingLevel, updateHand,
+  buildHandContext, canUndoLastFold, countHands, deleteRecord, draftQueue, findRecord, foldDraft, foldRecordText,
+  isNotRecorded, isPlainFold, needsHoleCards, RECORD_KIND, recordFold, replaceRecord, saveNewHand, savePastHand,
+  setFoldCards, undoLastFold, upcomingLevel, updateHand, withCardKeysOf,
 } from '../js/tournament.js';
 
 const L5_BLINDS = { smallBlind: 200, bigBlind: 400, ante: 400 };
@@ -26,15 +26,14 @@ describe('sample tournament (situation "In progress")', () => {
     assert.equal(currentHandNumber(tournament), 28);
     assert.equal(tournament.heroPosition, 'CO');
     assert.deepEqual(countHands(tournament.records), SAMPLE_COUNTS);
-    assert.equal(tournament.lastResult, null);
   });
 
-  test('has the three recent records #27, #26, and #25 of the layout L8', () => {
-    const records = recentRecords(sampleTournament());
-    assert.deepEqual(
-      records.map((record) => [record.handNumber, record.kind, record.context.time, isNotRecorded(record)]),
-      [[27, RECORD_KIND.FOLD, '16:15', true], [26, RECORD_KIND.HAND, '16:13', false], [25, RECORD_KIND.FOLD, '16:11', true]],
-    );
+  test('the last hand is the "Fold" of hand 27, and its undo moves the Button back to Hero (draft P06-I)', () => {
+    const tournament = sampleTournament();
+    assert.deepEqual(tournament.lastFold, { recordId: 27, endedDraft: null });
+    const undone = undoLastFold(tournament);
+    assert.deepEqual([currentHandNumber(undone), undone.currentRecordId, undone.heroPosition], [27, 27, 'BTN']);
+    assert.equal(recordFold(undone, { time: '16:15' }).heroPosition, 'CO');
   });
 });
 
@@ -87,7 +86,7 @@ describe('the key "Fold" (M4-04, O7)', () => {
     assert.equal(tournament.heroPosition, 'HJ');
     assert.equal(currentHandNumber(tournament), 29);
     assert.deepEqual(countHands(tournament.records), { ...SAMPLE_COUNTS, all: 28, notRecorded: 19 });
-    assert.deepEqual(tournament.lastResult, { recordId: 28, kind: RECORD_KIND.FOLD, text: '', canUndo: true, isUpdate: false });
+    assert.deepEqual(tournament.lastFold, { recordId: 28, endedDraft: null });
   });
 
   test('with an input, it is a usual fold: the text stays, it waits for the parse, and it is not a Draft (M4-04-R17)', () => {
@@ -110,7 +109,7 @@ describe('the key "Fold" (M4-04, O7)', () => {
       assert.equal(undone.heroPosition, 'CO');
       assert.deepEqual([undone.currentRecordId, currentHandNumber(undone)], [28, 28]);
       assert.deepEqual(undone.records, sample.records);
-      assert.equal(undone.lastResult, null);
+      assert.equal(undone.lastFold, null);
     }
   });
 
@@ -123,6 +122,7 @@ describe('the key "Fold" (M4-04, O7)', () => {
   test('the undo is not available after a saved hand', () => {
     const folded = recordFold(sampleTournament(), { time: '14:41' });
     const saved = saveNewHand(folded, { text: 'AKo', tags: [], context: HAND_CONTEXT, isDraft: false });
+    assert.equal(canUndoLastFold(folded), true);
     assert.equal(undoLastFold(saved), saved);
   });
 
@@ -132,6 +132,36 @@ describe('the key "Fold" (M4-04, O7)', () => {
     const folded = recordFold(tournament, { time: '14:41' });
     assert.equal(folded.heroPosition, null);
     assert.equal(undoLastFold(folded).heroPosition, null);
+  });
+});
+
+describe('"Fold" of a Draft (M4-09-R15, M4-04-R7)', () => {
+  function tournamentWithDraft() {
+    return saveNewHand(sampleTournament(), { text: 'AKo r2.5bb', tags: ['question'], context: HAND_CONTEXT, isDraft: true });
+  }
+
+  test('with a text, the Draft becomes a usual fold; the Button does not move again', () => {
+    const before = tournamentWithDraft();
+    const folded = foldDraft(before, 28, { text: 'AKo r2.5bb BB r8bb', tags: ['question'] });
+    const record = findRecord(folded, 28);
+    assert.deepEqual([record.kind, record.text, record.isDraft, record.isToParse], [RECORD_KIND.FOLD, 'AKo r2.5bb BB r8bb', false, true]);
+    assert.deepEqual([folded.heroPosition, currentHandNumber(folded)], [before.heroPosition, 29]);
+  });
+
+  test('with no text, the hand is not recorded; a result that the player gave on P08 does not stay', () => {
+    const before = tournamentWithDraft();
+    const withEdit = replaceRecord(before, { ...findRecord(before, 28), edits: { result: 'won' } });
+    const empty = findRecord(foldDraft(withEdit, 28, { text: '', tags: [] }), 28);
+    assert.deepEqual([isNotRecorded(empty), 'edits' in empty], [true, false]);
+    const usual = findRecord(foldDraft(withEdit, 28, { text: 'AKo', tags: [] }), 28);
+    assert.equal(usual.edits.result, null);
+  });
+
+  test('the undo gives the Draft back, and the Button does not move', () => {
+    const before = tournamentWithDraft();
+    const undone = undoLastFold(foldDraft(before, 28, { text: '', tags: [] }));
+    assert.deepEqual(findRecord(undone, 28), findRecord(before, 28));
+    assert.deepEqual([undone.heroPosition, undone.records.length, undone.lastFold], [before.heroPosition, 28, null]);
   });
 });
 
@@ -146,25 +176,23 @@ describe('saved hands (M4-09)', () => {
     assert.deepEqual(countHands(tournament.records), { ...SAMPLE_COUNTS, all: 28, recorded: 10, complete: 8 });
     assert.equal(tournament.records.at(-1).text, 'AKo r2.5bb BB c');
     assert.deepEqual(tournament.records.at(-1).tags, ['keyHand']);
-    assert.equal(tournament.lastResult.text, 'AKo r2.5bb BB c');
-    assert.equal(tournament.continuationRecordId, null);
+    assert.equal(tournament.lastFold, null);
   });
 
-  test('an auto-save adds a Draft and shows the continuation bar (M4-09-R8, R10)', () => {
+  test('an exit to P03 adds a Draft (M4-09-R8, R10)', () => {
     const tournament = saveNewHand(sampleTournament(), {
       text: 'AKo r2.5bb', tags: [], context: HAND_CONTEXT, isDraft: true,
     });
     assert.equal(tournament.records.at(-1).isDraft, true);
     assert.deepEqual(countHands(tournament.records), { ...SAMPLE_COUNTS, all: 28, recorded: 10, toComplete: 3 });
-    assert.equal(tournament.continuationRecordId, 28);
-    assert.equal(tournament.lastResult, null);
+    assert.equal(tournament.lastFold, null);
   });
 
-  test('"Save" of a Draft does not move the position; the hand is "To parse" and leaves the queue (M4-10-R7, R8)', () => {
+  test('the save of a Draft does not move the position; the hand is "To parse" and leaves the queue (M4-10-R7, R8)', () => {
     const autoSaved = saveNewHand(sampleTournament(), {
       text: 'AKo r2.5bb', tags: [], context: HAND_CONTEXT, isDraft: true,
     });
-    const updated = updateHand(clearContinuation(autoSaved), 28, {
+    const updated = updateHand(autoSaved, 28, {
       text: 'AKo r2.5bb BB c', tags: [], isSave: true,
     });
     assert.equal(updated.heroPosition, autoSaved.heroPosition);
@@ -172,15 +200,15 @@ describe('saved hands (M4-09)', () => {
     assert.equal(updated.records.at(-1).isDraft, false);
     assert.equal(updated.records.at(-1).isToParse, true);
     assert.deepEqual(countHands(updated.records), { ...SAMPLE_COUNTS, all: 28, recorded: 10, complete: 8 });
-    assert.equal(updated.continuationRecordId, null);
-    assert.equal(updated.lastResult.isUpdate, true);
   });
 
   test('an auto-save of a Draft keeps the Draft and the counts (Part 2, section 4.3)', () => {
     const updated = updateHand(sampleTournament(), 22, { text: 'QQ ai BB c', tags: [], isSave: false });
     assert.equal(findRecord(updated, 22).isDraft, true);
     assert.deepEqual(countHands(updated.records), SAMPLE_COUNTS);
-    assert.equal(updated.lastResult, null);
+    // The fold of hand 27 is still the last fold. A change of hand 27 removes its undo.
+    assert.equal(canUndoLastFold(updated), true);
+    assert.equal(canUndoLastFold(updateHand(updated, 27, { text: '72o f', tags: [], isSave: true })), false);
   });
 
   test('rejects a change of a hand that does not exist', () => {
@@ -192,18 +220,22 @@ describe('saved hands (M4-09)', () => {
 });
 
 describe('hole cards of a fold (M4-04-R13, M4-04-A9)', () => {
-  test('"+ Add cards" is available only after a fold with no input', () => {
-    assert.equal(canAddFoldCards(sampleTournament()), false);
-    assert.equal(canAddFoldCards(recordFold(sampleTournament(), { time: '16:17' })), true);
-    assert.equal(canAddFoldCards(recordFold(sampleTournament(), { time: '16:17', text: '72o' })), false);
+  test('a fold with no input needs hole cards; a hand with a text waits for its parse (O8)', () => {
+    const needsCards = (fold) => needsHoleCards(recordFold(sampleTournament(), { time: '16:17', ...fold }).records.at(-1));
+    assert.deepEqual([needsCards({}), needsCards({ text: '72o' })], [true, false]);
+    assert.equal(needsHoleCards(findRecord(sampleTournament(), 26)), false);
+  });
+
+  test('two ranks are hole cards, also with no "s" or "o"; one rank is not', () => {
+    const cardsOf = (holeCards) => needsHoleCards(findRecord(setFoldCards(sampleTournament(), 27, holeCards), 27));
+    assert.deepEqual(['7', '72', '72o', '77'].map(cardsOf), [true, false, false, false]);
   });
 
   test('the cards are saved at once, the record shows "72o f", and the position does not move again', () => {
-    const folded = setCardKeysOpen(recordFold(sampleTournament(), { time: '16:17' }), true);
+    const folded = withCardKeysOf(recordFold(sampleTournament(), { time: '16:17' }), 28);
     assert.equal(folded.cardKeysRecordId, 28);
-    const withCards = setFoldCards(folded, '72o');
+    const withCards = setFoldCards(folded, 28, '72o');
     assert.equal(findRecord(withCards, 28).text, '72o f');
-    assert.equal(withCards.lastResult.text, '72o f');
     assert.equal(withCards.heroPosition, folded.heroPosition);
     // The hand is then a usual fold and no longer "not recorded" (M4-04-A9).
     assert.deepEqual(countHands(withCards.records), { ...SAMPLE_COUNTS, all: 28, recorded: 10, complete: 8 });
@@ -211,10 +243,10 @@ describe('hole cards of a fold (M4-04-R13, M4-04-A9)', () => {
   });
 
   test('the next record and the undo close the card keys', () => {
-    const open = setCardKeysOpen(recordFold(sampleTournament(), { time: '16:17' }), true);
+    const open = withCardKeysOf(recordFold(sampleTournament(), { time: '16:17' }), 28);
     assert.equal(recordFold(open, { time: '16:19' }).cardKeysRecordId, null);
     assert.equal(undoLastFold(open).cardKeysRecordId, null);
-    assert.equal(setCardKeysOpen(sampleTournament(), true).cardKeysRecordId, null);
+    assert.equal(setFoldCards(open, 26, '72o'), open, 'hand 26 is not a fold with no input');
   });
 });
 
@@ -249,7 +281,7 @@ describe('past hands (M4-10-R15, R16, M4-10-A12)', () => {
     const sample = sampleTournament();
     const saved = savePastHand(sample, { ...pastHand, afterRecordId: 27 });
     assert.equal(saved.heroPosition, sample.heroPosition);
-    assert.equal(recentRecords(saved)[0].handNumber, 28);
+    assert.equal(saved.records.at(-1).handNumber, 28);
   });
 
   test('two past hands and the current hand get different internal numbers', () => {
@@ -274,7 +306,7 @@ describe('context of the next hand (M4-08)', () => {
     });
   });
 
-  test('during a break, the next hand is in the Level after the break (draft P06-C)', () => {
+  test('during a break, the next hand is in the Level after the break (draft P06-P)', () => {
     const tournament = createSessionData(SITUATION_ID.BREAK).tournament;
     assert.deepEqual(upcomingLevel(tournament), { level: 'L7', blinds: { smallBlind: 400, bigBlind: 800, ante: 800 } });
   });
@@ -285,17 +317,13 @@ describe('context of the next hand (M4-08)', () => {
   });
 });
 
-describe('queue and snapshots', () => {
+describe('the queue', () => {
   test('the queue has the Drafts: the gold star first, then the newest (M4-10-R2, A2)', () => {
     const tournament = sampleTournament();
     assert.deepEqual(draftQueue(tournament).map((record) => record.id), [20, 22]);
     // A star of a different color does not change the order.
     const blue = replaceRecord(tournament, { ...findRecord(tournament, 20), tags: ['question'] });
     assert.deepEqual(draftQueue(blue).map((record) => record.id), [22, 20]);
-  });
-
-  test('the last chip snapshot is the snapshot of 16:08 (24,000)', () => {
-    assert.deepEqual(lastChipSnapshot(sampleTournament()), { time: '16:08', levelId: 'L5', chips: 24000, afterRecordId: 23 });
   });
 });
 
@@ -341,10 +369,10 @@ describe('P08: the change and the delete of a record (M4-10-R10, R14, R17, R18)'
     assert.deepEqual(placesOf(deleteRecord(beforeLast, 27)), [28]);
   });
 
-  test('the delete of the record of the result strip removes the strip and its undo', () => {
+  test('the delete of the last fold removes its undo', () => {
     const folded = recordFold(sampleTournament(), { time: '16:17' });
     const deleted = deleteRecord(folded, 28);
-    assert.equal(deleted.lastResult, null);
+    assert.equal(deleted.lastFold, null);
     assert.equal(undoLastFold(deleted), deleted);
   });
 
