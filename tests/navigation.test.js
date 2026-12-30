@@ -88,6 +88,15 @@ describe('the browser history agrees with the trail', () => {
     assert.deepEqual(planHistorySync([P06, P09, P08_HAND], [P06]), { action: 'replace', routes: [P06] });
   });
 
+  test('after the back control of the browser, a page that opens next gets a new entry (P10, then the set-up of P05)', () => {
+    const P10 = createRoute('P10');
+    const P05 = createRoute('P05');
+    const historyTrail = popRoute([P06, P10]);
+    assert.deepEqual(planHistorySync(historyTrail, [P06, P05]), { action: 'push', routes: [P05] });
+    assert.deepEqual(planHistorySync(historyTrail, [P06, P10]), { action: 'push', routes: [P10] }, 'the page did not close');
+    assert.deepEqual(planHistorySync(historyTrail, [P06]), { action: 'none' }, 'the page closed');
+  });
+
   test('no change gives no action', () => {
     assert.deepEqual(planHistorySync([P06], [createRoute('P06')]), { action: 'none' });
   });

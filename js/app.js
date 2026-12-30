@@ -19,7 +19,7 @@ import { CHIP_NOTICE_REASON } from './chips-view.js';
 import { friendsBadgeCount } from './friends.js';
 import { HAND_LIST_SEGMENT } from './hand-list-view.js';
 import {
-  createRoute, formatRoute, HOME_ROUTE, parseRoute, planHistorySync, previousRoute, routesEqual,
+  createRoute, formatRoute, HOME_ROUTE, parseRoute, planHistorySync, popRoute, previousRoute, routesEqual,
 } from './navigation.js';
 import { isAppPageId, PAGE_ID, showsStatusBar, showsTabBar } from './page-map.js';
 import { allAppPages, appPageFor } from './pages/index.js';
@@ -165,9 +165,10 @@ function loadStartState() {
 /**
  * Keeps a new state, saves it in the browser, and shows it.
  * @param {object} nextState - the new state
- * @param {{ isHistorySynced?: boolean }} [options] - isHistorySynced: the browser history already agrees
+ * @param {{ isHistorySynced?: boolean, historyTrail?: object[] }} [options] - isHistorySynced: the browser history
+ *   already agrees; historyTrail: the trail that the browser history has now (default: the trail before the change)
  */
-function commit(nextState, { isHistorySynced = false } = {}) {
+function commit(nextState, { isHistorySynced = false, historyTrail = appState.trail } = {}) {
   const previous = appState;
   appState = tickAppState(nextState, Date.now());
   saveAppState(appState);
@@ -178,7 +179,7 @@ function commit(nextState, { isHistorySynced = false } = {}) {
   if (isHistorySynced) {
     replaceHistoryEntryIfDifferent();
   } else {
-    syncHistory(previous.trail, appState.trail);
+    syncHistory(historyTrail, appState.trail);
   }
   render(previous);
 }
@@ -243,14 +244,11 @@ function onPopState() {
 
 /**
  * The browser is on the entry before the page. If the page does not close, for example because the save of the hand
- * failed (M4-09-R13), it gets its entry back. Thus the next back control also starts from the page.
+ * failed (M4-09-R13), it gets its entry back. If a different page opens, for example the set-up of the table after P10
+ * (M1-01-R11), that page gets a new entry. Thus the next back control also starts from the page that shows.
  */
 function goBackFromHistory() {
-  const next = backTransition(appState);
-  if (next.trail.length === appState.trail.length && routesEqual(currentPageRoute(next), currentPageRoute(appState))) {
-    pushHistoryEntry(currentPageRoute(appState), appState.trail.length - 1);
-  }
-  commit(next, { isHistorySynced: true });
+  commit(backTransition(appState), { historyTrail: popRoute(appState.trail) });
 }
 
 // ---- Pages -----------------------------------------------------------------

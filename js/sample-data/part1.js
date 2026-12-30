@@ -87,9 +87,11 @@ export const PART1 = {
     registrationClosesAfter: 'L4',
     registrationClosedAt: '16:00',
     isRegistrationAuto: true,
+    registrationSaved: { time: '16:00', bigBlind: 300 },
     inTheMoneyAt: null,
     inTheMoneyLevelId: null,
     isInTheMoneyEstimated: false,
+    inTheMoneySaved: null,
   },
   /** The result of the simulated scan of the tournament clock (draft P04-B). The photo has no Ante. */
   clockScan: {

@@ -9253,9 +9253,11 @@ const PART1 = {
     registrationClosesAfter: 'L4',
     registrationClosedAt: '16:00',
     isRegistrationAuto: true,
+    registrationSaved: { time: '16:00', bigBlind: 300 },
     inTheMoneyAt: null,
     inTheMoneyLevelId: null,
     isInTheMoneyEstimated: false,
+    inTheMoneySaved: null,
   },
   /** The result of the simulated scan of the tournament clock (draft P04-B). The photo has no Ante. */
   clockScan: {
@@ -9873,11 +9875,11 @@ const PART3 = {
   },
   /**
    * The clock syncs of the samples (M2-02-R12): 15:58 before hand 19 (P12-C), and 21:12 after ITM (P12-E).
-   * "time" is the clock time of the sync.
+   * "time" is the clock time of the sync, and "bigBlind" is the BB of its Level.
    */
   clockSyncs: {
-    beforeHand19: { time: '15:58', playersLeft: 148, entries: 412, placesPaid: 54, averageStack: 31200 },
-    afterItm: { time: '21:12', playersLeft: 52, entries: 412, placesPaid: 54, averageStack: 158500 },
+    beforeHand19: { time: '15:58', playersLeft: 148, entries: 412, placesPaid: 54, averageStack: 31200, bigBlind: 300 },
+    afterItm: { time: '21:12', playersLeft: 52, entries: 412, placesPaid: 54, averageStack: 158500, bigBlind: 6000 },
   },
   /** The player added these Levels after the structure ended at L10. Ante = BB. */
   levelsAfterL10: [
@@ -9896,7 +9898,7 @@ const PART3 = {
     durationText: '9 h 20 min',
     breakAfterLevelIds: ['L6', 'L12'],
     result: 'Final table',
-    lastClockSync: { time: '23:02', playersLeft: 9, averageStack: 915556 },
+    lastClockSync: { time: '23:02', playersLeft: 9, averageStack: 915556, bigBlind: 16000 },
     /** The counts of the card POKER-63. The App calculates them; the tests compare. */
     records: {
       all: 87,
@@ -11986,6 +11988,7 @@ __builtModules.set("js/structure.js", (() => {
  */
 
 const MINUTES_PER_HOUR = 60;
+const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 const CLOCK_TIME_PATTERN = /^(\d{1,2}):(\d{2})$/;
 const LEVEL_ID_PATTERN = /^L(\d+)$/;
 const BREAK_KEY_PREFIX = 'break:';
@@ -12017,6 +12020,17 @@ function clockTimeOf(minutes) {
   const hours = Math.floor(rounded / MINUTES_PER_HOUR);
   const rest = rounded % MINUTES_PER_HOUR;
   return `${String(hours).padStart(2, '0')}:${String(rest).padStart(2, '0')}`;
+}
+
+/**
+ * Gives the minutes from the start of a tournament to a clock time. A clock time has no date: a time before the start
+ * is a time after midnight.
+ * @param {string} startTime - the start of the tournament, for example "20:00"
+ * @param {string} time - the clock time, for example "00:30"
+ * @returns {number} the minutes, for example 270
+ */
+function minutesFromStart(startTime, time) {
+  return (minutesOf(time) - minutesOf(startTime) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
 }
 
 /**
@@ -12199,7 +12213,7 @@ function breakMinutesAfter(structure, levelId) {
   const pause = breakAfter(structure, levelId);
   return pause ? pause.minutes : 0;
 }
-return Object.freeze({ ITEM_KIND, minutesOf, clockTimeOf, clockTimeText, levelNumberOf, levelIdOf, levelMinutesOf, breakAfter, structureItems, breakKeyOf, findLevel, nextLevel, levelAfterNumber, hasLevel, blindsOf, levelAtTime, levelStartMinutes });
+return Object.freeze({ ITEM_KIND, minutesOf, clockTimeOf, minutesFromStart, clockTimeText, levelNumberOf, levelIdOf, levelMinutesOf, breakAfter, structureItems, breakKeyOf, findLevel, nextLevel, levelAfterNumber, hasLevel, blindsOf, levelAtTime, levelStartMinutes });
 })());
 
 // ---- js/tags.js
@@ -14512,6 +14526,7 @@ return Object.freeze({ CHANGE_MARK, changeLogOf, withChangeLogEntry, blindsText 
 // ---- js/milestones.js
 __builtModules.set("js/milestones.js", (() => {
 const { clockTimeText, minutesOf } = __builtModules.get("js/structure.js");
+const { upcomingLevel } = __builtModules.get("js/tournament.js");
 /**
  * The milestones of a tournament ("Poker PRD Part 1", M2-08-R16 and R17): the
  * close of the registration and the time "In the money". The stage review
@@ -14519,12 +14534,16 @@ const { clockTimeText, minutesOf } = __builtModules.get("js/structure.js");
  * not known, and the App does not tell the player.
  *
  * Shape of "tournament.milestones":
- * { registrationClosesAfter, registrationClosedAt, isRegistrationAuto, inTheMoneyAt, inTheMoneyLevelId, isInTheMoneyEstimated }
+ * { registrationClosesAfter, registrationClosedAt, isRegistrationAuto, registrationSaved, inTheMoneyAt,
+ *   inTheMoneyLevelId, isInTheMoneyEstimated, inTheMoneySaved }
  * - registrationClosesAfter: the key of the Level or the break at whose end the
  *   registration closes (see structure.js: "L4" or "break:L6"), or null.
  * - registrationClosedAt: the clock time "HH:MM", or null. isRegistrationAuto: the App saved it at the end of the item.
  * - inTheMoneyAt, inTheMoneyLevelId: the clock time and the Level, or null.
  *   isInTheMoneyEstimated: the App saved it after a clock sync; the actual time is not later (M2-08-R17).
+ * - registrationSaved, inTheMoneySaved: { time, bigBlind }, the time and the BB of the status bar (null before the clock
+ *   sync) when the App saved the milestone, or null. "Edit" of the time does not change them. The result card uses them
+ *   for the balance in BB (M6-05-R2): a clock sync can change the Level at any time, so a clock time does not give the BB.
  *
  * All functions are pure: each returns a new tournament.
  */
@@ -14533,9 +14552,11 @@ const EMPTY_MILESTONES = Object.freeze({
   registrationClosesAfter: null,
   registrationClosedAt: null,
   isRegistrationAuto: false,
+  registrationSaved: null,
   inTheMoneyAt: null,
   inTheMoneyLevelId: null,
   isInTheMoneyEstimated: false,
+  inTheMoneySaved: null,
 });
 
 /** The two milestones that have a time. */
@@ -14568,7 +14589,11 @@ function setRegistrationCloses(tournament, itemKey) {
  * @returns {object} the new tournament
  */
 function recordRegistrationClosed(tournament, nowMs) {
-  return withMilestones(tournament, { registrationClosedAt: clockTimeText(nowMs), isRegistrationAuto: false });
+  return withMilestones(tournament, {
+    registrationClosedAt: clockTimeText(nowMs),
+    isRegistrationAuto: false,
+    registrationSaved: savedAt(tournament, nowMs),
+  });
 }
 
 /**
@@ -14579,7 +14604,12 @@ function recordRegistrationClosed(tournament, nowMs) {
  * @returns {object} the new tournament
  */
 function recordInTheMoney(tournament, nowMs, levelId) {
-  return withMilestones(tournament, { inTheMoneyAt: clockTimeText(nowMs), inTheMoneyLevelId: levelId, isInTheMoneyEstimated: false });
+  return withMilestones(tournament, {
+    inTheMoneyAt: clockTimeText(nowMs),
+    inTheMoneyLevelId: levelId,
+    isInTheMoneyEstimated: false,
+    inTheMoneySaved: savedAt(tournament, nowMs),
+  });
 }
 
 /**
@@ -14621,7 +14651,7 @@ function readDayTime(text) {
 /**
  * The automatic time of the close of the registration: at the end of the item
  * of "Registration closes", if the player did not record it (M2-08-R16).
- * @param {object} tournament - the tournament
+ * @param {object} tournament - the tournament before the next item starts
  * @param {string} endedItemKey - the key of the item that ended
  * @param {number} endedAtMs - the time of the end
  * @returns {object} the new tournament; the same tournament if nothing changed
@@ -14631,13 +14661,17 @@ function withAutomaticRegistration(tournament, endedItemKey, endedAtMs) {
   if (milestones.registrationClosesAfter !== endedItemKey || milestones.registrationClosedAt !== null) {
     return tournament;
   }
-  return withMilestones(tournament, { registrationClosedAt: clockTimeText(endedAtMs), isRegistrationAuto: true });
+  return withMilestones(tournament, {
+    registrationClosedAt: clockTimeText(endedAtMs),
+    isRegistrationAuto: true,
+    registrationSaved: savedAt(tournament, endedAtMs),
+  });
 }
 
 /**
  * The automatic time "In the money" after a clock sync: the players left are
  * not more than the places paid, and no time is recorded (M2-08-R17).
- * @param {object} tournament - the tournament
+ * @param {object} tournament - the tournament with the Level of the sync
  * @param {{ playersLeft: number | null, placesPaid: number | null, atMs: number, levelId: string }} sync - the values of the sync
  * @returns {object} the new tournament; the same tournament if nothing changed
  */
@@ -14647,7 +14681,17 @@ function withAutomaticInTheMoney(tournament, { playersLeft, placesPaid, atMs, le
   if (!isInTheMoney || milestones.inTheMoneyAt !== null) {
     return tournament;
   }
-  return withMilestones(tournament, { inTheMoneyAt: clockTimeText(atMs), inTheMoneyLevelId: levelId, isInTheMoneyEstimated: true });
+  return withMilestones(tournament, {
+    inTheMoneyAt: clockTimeText(atMs),
+    inTheMoneyLevelId: levelId,
+    isInTheMoneyEstimated: true,
+    inTheMoneySaved: savedAt(tournament, atMs),
+  });
+}
+
+/** The time and the BB of the status bar when the App saves a milestone. */
+function savedAt(tournament, timeMs) {
+  return { time: clockTimeText(timeMs), bigBlind: upcomingLevel(tournament).blinds?.bigBlind ?? null };
 }
 
 function withMilestones(tournament, changes) {
@@ -15029,7 +15073,7 @@ function sameBlinds(level, blinds) {
 
 /**
  * The values of the clock that the App keeps for the stage review (M2-02-R12):
- * the average stack, the players left, the entries, the places paid, and
+ * the average stack, the players left, the entries, the places paid, the BB, and
  * their time. The entries and the places paid also go to the tournament (P1-Q3).
  */
 function withSyncStats(tournament, sync, nowMs) {
@@ -15039,7 +15083,7 @@ function withSyncStats(tournament, sync, nowMs) {
   }
   const changed = {
     ...tournament,
-    clockStats: { ...stats, atMs: nowMs },
+    clockStats: { ...stats, bigBlind: sync.blinds.bigBlind, atMs: nowMs },
     entries: Number.isInteger(stats.entries) ? stats.entries : tournament.entries,
     placesPaid: Number.isInteger(stats.placesPaid) ? stats.placesPaid : tournament.placesPaid ?? null,
   };
@@ -19264,7 +19308,7 @@ const { DEFAULT_SEAT_COUNT, isSeatCount } = __builtModules.get("js/table-rules.j
  * The page state of P05 (Table and position) in the state of the prototype:
  * "tableView". The browser keeps it, so it is not trusted: it has a check.
  *
- * Shape: { setup, isTableKept, menu, lastEventId, editEventId, isChangingSeat }
+ * Shape: { setup, isTableKept, isOpenedForSetup, menu, lastEventId, editEventId, isChangingSeat }
  * - setup: the set-up of a table (P05-A, P05-C), or null for the events and
  *   the calibration (P05-B): { seatCount, step, heroSeat, buttonSeat,
  *   selectedPosition, emptySeats, sitOutSeats }. step is 1 ("Your seat"), 2
@@ -19273,6 +19317,7 @@ const { DEFAULT_SEAT_COUNT, isSeatCount } = __builtModules.get("js/table-rules.j
  *   selectedPosition keeps that position (a name of positionsFor()), or null
  *   when the player selected the Button seat.
  * - isTableKept: after a Re-buy with a balance of 0, "Set up later" keeps the table (Part 1, M1-01-R11).
+ * - isOpenedForSetup: P05 opened only for the set-up after a Re-buy, so the back control shows the page before P05.
  * - menu: the menu of a seat, or null: { kind, seat }. kind is "seat" (P05-B),
  *   "hero" (P05-D), or "all" (press and hold, P05-F).
  * - lastEventId: the event after which the page shows "Undo" and the hints (P05-E), or null.
@@ -19284,7 +19329,15 @@ const { DEFAULT_SEAT_COUNT, isSeatCount } = __builtModules.get("js/table-rules.j
 const SETUP_STEP = Object.freeze({ YOUR_SEAT: 1, BUTTON_SEAT: 2, SEAT_STATES: 3 });
 const MENU_KIND = Object.freeze({ SEAT: 'seat', HERO: 'hero', ALL: 'all' });
 
-const EMPTY_VIEW = Object.freeze({ setup: null, isTableKept: false, menu: null, lastEventId: null, editEventId: null, isChangingSeat: false });
+const EMPTY_VIEW = Object.freeze({
+  setup: null,
+  isTableKept: false,
+  isOpenedForSetup: false,
+  menu: null,
+  lastEventId: null,
+  editEventId: null,
+  isChangingSeat: false,
+});
 
 /**
  * Gives the page state of P05 with a value for each field.
@@ -19345,6 +19398,7 @@ function isValidTableView(value) {
     isIdOrNull(view.lastEventId) &&
     isIdOrNull(view.editEventId) &&
     typeof view.isTableKept === 'boolean' &&
+    typeof view.isOpenedForSetup === 'boolean' &&
     typeof view.isChangingSeat === 'boolean'
   );
 }
@@ -21598,7 +21652,7 @@ function endedData() {
     heroPosition: null,
     chipSnapshots: withPlaces(deepCopy(part3.endedTournament.chipSnapshots), records),
     ...recordFields(records),
-    ...endedReviewFacts(),
+    ...endedReviewFacts(structure),
   });
 }
 
@@ -21606,7 +21660,7 @@ function endedData() {
  * The facts of the ended tournament that P18 and P19 show (card POKER-36; POKER-22, "Sample data of Part 3"): ITM at
  * 21:10 in L14, the last clock sync of 23:02, and the two stage reviews that the player made on-site (15:30 and 16:17).
  */
-function endedReviewFacts() {
+function endedReviewFacts(structure) {
   const { part1, part3 } = SAMPLE_DATA;
   const { lastClockSync } = part3.endedTournament;
   const { savedStageReviews } = part3.aiReviews;
@@ -21615,6 +21669,7 @@ function endedReviewFacts() {
       ...deepCopy(part1.milestones),
       inTheMoneyAt: part3.milestones.itmAt,
       inTheMoneyLevelId: part3.milestones.itmLevelId,
+      inTheMoneySaved: { time: part3.milestones.itmAt, bigBlind: findLevel(structure, part3.milestones.itmLevelId).bigBlind },
     },
     clockStats: sampleClockStats({ ...part3.clockSyncs.beforeHand19, ...lastClockSync }),
     stageReviews: [deepCopy(savedStageReviews.first), deepCopy(savedStageReviews.second)],
@@ -21648,8 +21703,8 @@ function inProgressTournament() {
  * of the sync ("time") and no time stamp.
  */
 function sampleClockStats(sync) {
-  const { time, playersLeft, entries, placesPaid, averageStack } = sync;
-  return { averageStack, playersLeft, entries, placesPaid, time, atMs: null };
+  const { time, playersLeft, entries, placesPaid, averageStack, bigBlind } = sync;
+  return { averageStack, playersLeft, entries, placesPaid, bigBlind, time, atMs: null };
 }
 
 function baseTournament(structure) {
@@ -23942,15 +23997,16 @@ return Object.freeze({ POST_TEXT, durationText, durationLabelText, levelsPlayedT
 
 // ---- js/tournament-facts.js
 __builtModules.set("js/tournament-facts.js", (() => {
-const { reconcile, snapshotBigBlind } = __builtModules.get("js/chips.js");
+const { currentBigBlind, reconcile, snapshotBigBlind } = __builtModules.get("js/chips.js");
 const { isObject } = __builtModules.get("js/data-utils.js");
 const { recordSignature } = __builtModules.get("js/hand-review.js");
 const { percentOf } = __builtModules.get("js/hand-list-model.js");
 const { milestonesOf } = __builtModules.get("js/milestones.js");
 const { SAMPLE_DATA } = __builtModules.get("js/sample-data/index.js");
 const { keyHandsOf, stageBalanceOf } = __builtModules.get("js/stage-data.js");
-const { clockTimeOf, findLevel, hasLevel, levelAtTime, levelNumberOf, minutesOf } = __builtModules.get("js/structure.js");
+const { clockTimeText, findLevel, hasLevel, minutesFromStart, minutesOf } = __builtModules.get("js/structure.js");
 const { countHands } = __builtModules.get("js/tournament.js");
+const { CLOCK_STATUS } = __builtModules.get("js/tournament-status.js");
 /**
  * The facts of a full ended tournament for the pages P18 (Tournament review)
  * and P19 (Result card) of "Poker PRD Part 3" (M6-04-R2, R3; M6-05-R2 to R4).
@@ -23964,10 +24020,12 @@ const { countHands } = __builtModules.get("js/tournament.js");
  * different total. The card POKER-36 says that the values of the data part of
  * this tournament are sample data. Thus the sample tournament uses the
  * unexplained difference of the drafts while its chip snapshots do not change.
+ *
+ * The Level and the BB come from the values that the App saved: a clock sync can change the Level at any time, so a
+ * clock time does not give the Level. A clock time has no date: the order of two times is their order from the start of
+ * the tournament, also after midnight.
  * All functions are pure.
  */
-
-const MINUTES_PER_DAY = 24 * 60;
 
 /** The two milestones of the important stages, in the order of their time (M6-05-R2). */
 const MILESTONE_KIND = Object.freeze({ REGISTRATION: 'registration', ITM: 'itm' });
@@ -24006,7 +24064,7 @@ function buildTournamentFacts(tournament) {
     startTime: tournament.startTime ?? null,
     endTime: tournament.endTime ?? null,
     durationMinutes: durationMinutesOf(tournament),
-    levels: levelsPlayedOf(tournament, records, snapshots),
+    levels: levelsPlayedOf(tournament),
     snapshots,
     milestones,
     clockSync: clockSyncOf(tournament),
@@ -24014,7 +24072,7 @@ function buildTournamentFacts(tournament) {
     keyHands: keyHandsOf(tournament, records),
     unexplained: unexplainedOf(tournament, snapshots),
     chipTrend: chipTrendOf(tournament, snapshots),
-    endBalance: balanceWithBigBlind(tournament, tournament.endTime ?? null),
+    endBalance: stageBalanceOf(tournament, endBigBlindOf(tournament)),
     importantStages: importantStagesOf(tournament, milestones),
     hasContent: counts.recorded > 0,
     hasSnapshot: snapshots.length > 0,
@@ -24069,19 +24127,6 @@ function isValidBasis(value) {
   );
 }
 
-/**
- * Gives the BB at a clock time of the tournament: the BB of the Level that runs at that time.
- * @param {object} tournament - the tournament
- * @param {string | null} time - the clock time "HH:MM"
- * @returns {number | null} the BB, or null if the structure or the time is not known
- */
-function bigBlindAt(tournament, time) {
-  if (!time || !hasStructure(tournament) || !tournament.startTime) {
-    return null;
-  }
-  return levelAtTime(tournament.structure, tournament.startTime, time).bigBlind;
-}
-
 // ---- Helpers ---------------------------------------------------------------
 
 function recordsOf(tournament) {
@@ -24100,6 +24145,16 @@ function hasStructure(tournament) {
   return isObject(tournament.structure) && Array.isArray(tournament.structure.levels) && tournament.structure.levels.length > 0;
 }
 
+/** Before the first clock sync, the Level is not known. A past sample tournament has no clock. */
+function isClockSynced(tournament) {
+  return isObject(tournament.clock) && tournament.clock.status !== CLOCK_STATUS.NOT_SYNCED;
+}
+
+/** The BB at the end: the clock stops at the end, so it is the last BB of the status bar and of P10 (M6-05-A2). */
+function endBigBlindOf(tournament) {
+  return isClockSynced(tournament) ? currentBigBlind(tournament) : null;
+}
+
 function firstKnown(...values) {
   return values.find((value) => Number.isFinite(value)) ?? null;
 }
@@ -24113,32 +24168,16 @@ function snapshotsWithBigBlind(tournament) {
   }));
 }
 
-/** The duration from the start to the end (M6-04-R2). A tournament that ends after midnight adds one day. */
+/** The duration from the start to the end (M6-04-R2). */
 function durationMinutesOf(tournament) {
-  if (!tournament.startTime || !tournament.endTime) {
-    return null;
-  }
-  const minutes = minutesOf(tournament.endTime) - minutesOf(tournament.startTime);
-  return minutes < 0 ? minutes + MINUTES_PER_DAY : minutes;
+  return tournament.startTime && tournament.endTime ? minutesFromStart(tournament.startTime, tournament.endTime) : null;
 }
 
-/**
- * The Levels played: from the first Level to the Level at the end time of the structure. Without a structure or
- * an end time, the Levels of the records and of the snapshots. Null if no Level is known.
- */
-function levelsPlayedOf(tournament, records, snapshots) {
-  if (hasStructure(tournament) && tournament.startTime && tournament.endTime) {
-    const { structure } = tournament;
-    return { first: structure.levels[0].id, last: levelAtTime(structure, tournament.startTime, tournament.endTime).id };
-  }
-  const ids = [...records.map((record) => record.context.level), ...snapshots.map((snapshot) => snapshot.levelId)].filter(
-    (id) => typeof id === 'string' && /^L\d+$/.test(id),
-  );
-  if (ids.length === 0) {
-    return null;
-  }
-  const sorted = [...ids].sort((first, second) => levelNumberOf(first) - levelNumberOf(second));
-  return { first: sorted[0], last: sorted.at(-1) };
+/** The Levels played: from the first Level to the Level of the clock at the end. Null if the Level is not known. */
+function levelsPlayedOf(tournament) {
+  return hasStructure(tournament) && isClockSynced(tournament)
+    ? { first: tournament.structure.levels[0].id, last: tournament.level }
+    : null;
 }
 
 /** The milestones with a known time (M2-08-R16, R17). The App does not guess a time. */
@@ -24146,9 +24185,11 @@ function knownMilestones(tournament) {
   const milestones = milestonesOf(tournament);
   return {
     registration: milestones.registrationClosedAt
-      ? { time: milestones.registrationClosedAt, itemKey: milestones.registrationClosesAfter }
+      ? { time: milestones.registrationClosedAt, itemKey: milestones.registrationClosesAfter, saved: milestones.registrationSaved }
       : null,
-    itm: milestones.inTheMoneyAt ? { time: milestones.inTheMoneyAt, levelId: milestones.inTheMoneyLevelId } : null,
+    itm: milestones.inTheMoneyAt
+      ? { time: milestones.inTheMoneyAt, levelId: milestones.inTheMoneyLevelId, saved: milestones.inTheMoneySaved }
+      : null,
   };
 }
 
@@ -24159,12 +24200,12 @@ function clockSyncOf(tournament) {
     return null;
   }
   return {
-    time: stats.time ?? null,
+    time: stats.time ?? (Number.isFinite(stats.atMs) ? clockTimeText(stats.atMs) : null),
     entries: firstKnown(stats.entries, tournament.entries),
     placesPaid: firstKnown(stats.placesPaid, tournament.placesPaid),
     playersLeft: firstKnown(stats.playersLeft),
     averageStack: firstKnown(stats.averageStack),
-    bigBlind: bigBlindAt(tournament, stats.time ?? null),
+    bigBlind: firstKnown(stats.bigBlind),
   };
 }
 
@@ -24236,31 +24277,87 @@ function startChipsItem(tournament) {
 /** The important stages (M6-05-R2): each known milestone and the balance at its time. */
 function importantStagesOf(tournament, milestones) {
   const items = [
-    milestones.registration ? { kind: MILESTONE_KIND.REGISTRATION, time: milestones.registration.time } : null,
-    milestones.itm ? { kind: MILESTONE_KIND.ITM, time: milestones.itm.time } : null,
+    milestones.registration ? { kind: MILESTONE_KIND.REGISTRATION, ...milestones.registration } : null,
+    milestones.itm ? { kind: MILESTONE_KIND.ITM, ...milestones.itm } : null,
   ].filter((item) => item !== null);
   return items
-    .sort((first, second) => minutesOf(first.time) - minutesOf(second.time))
-    .map((item) => ({ ...item, balance: balanceAt(tournament, item.time) }));
+    .sort((first, second) => orderOf(tournament, first.time) - orderOf(tournament, second.time))
+    .map(({ kind, time, saved }) => ({ kind, time, balance: balanceAt(tournament, time, saved) }));
 }
 
-/** The balance after the hands and the snapshots before a clock time (stageBalanceOf). */
-function balanceAt(tournament, time) {
-  const isBefore = (itemTime) => minutesOf(itemTime) < minutesOf(time);
+/**
+ * The balance after the hands and the snapshots before the time of a milestone (stageBalanceOf), with the BB at that time.
+ * "saved" is the time and the BB when the App saved the milestone (milestones.js). After "Edit" of the time, the hands,
+ * the snapshots, and the saved BB around the new time give the BB.
+ */
+function balanceAt(tournament, time, saved) {
+  const isBefore = (itemTime) => orderOf(tournament, itemTime) < orderOf(tournament, time);
   const records = recordsOf(tournament);
   // The order of the hands is the rule: a past hand can have the later time of its input.
   const lastIndex = records.findLastIndex((record) => isBefore(record.context.time));
-  const chipSnapshots = snapshotsOf(tournament).filter((snapshot) => isBefore(snapshot.time));
-  return balanceWithBigBlind({ ...tournament, records: records.slice(0, lastIndex + 1), chipSnapshots }, time);
+  const before = { ...tournament, records: records.slice(0, lastIndex + 1), chipSnapshots: snapshotsOf(tournament).filter((snapshot) => isBefore(snapshot.time)) };
+  if (saved?.time === time) {
+    return stageBalanceOf(before, saved.bigBlind);
+  }
+  const after = { ...tournament, records: records.slice(lastIndex + 1), chipSnapshots: snapshotsOf(tournament).filter((snapshot) => !isBefore(snapshot.time)) };
+  const isSavedBefore = saved ? isBefore(saved.time) : false;
+  const bigBlindsBefore = [...bigBlindsOf(before), isSavedBefore ? saved.bigBlind : null];
+  const bigBlindsAfter = [...bigBlindsOf(after), isSavedBefore ? null : saved?.bigBlind, endBigBlindOf(tournament)];
+  return stageBalanceOf(before, bigBlindBetween(bigBlindsBefore, bigBlindsAfter));
 }
 
-/** The balance with the BB of the Level that runs directly before a clock time; null for a BB that is not known. */
-function balanceWithBigBlind(tournament, time) {
-  const minuteBefore = time ? clockTimeOf((minutesOf(time) - 1 + MINUTES_PER_DAY) % MINUTES_PER_DAY) : null;
-  const bigBlind = bigBlindAt(tournament, minuteBefore);
-  return stageBalanceOf(tournament, bigBlind);
+/** The BB of each hand and of each snapshot of a part of a tournament. */
+function bigBlindsOf(part) {
+  return [
+    ...recordsOf(part).map((record) => record.context.blinds?.bigBlind),
+    ...snapshotsWithBigBlind(part).map((snapshot) => snapshot.bigBlind),
+  ];
 }
-return Object.freeze({ MILESTONE_KIND, isSampleEndedTournament, buildTournamentFacts, tournamentBasis, compareBasis, isValidBasis, bigBlindAt });
+
+/**
+ * The BB between two parts of a tournament. The BB goes up from Level to Level: if the highest BB before is also the
+ * lowest BB after, it is the BB between them. Else the BB is not known, and the App does not guess it (M6-05-R4).
+ */
+function bigBlindBetween(bigBlindsBefore, bigBlindsAfter) {
+  const highestBefore = Math.max(...bigBlindsBefore.filter(Number.isFinite));
+  const lowestAfter = Math.min(...bigBlindsAfter.filter(Number.isFinite));
+  return highestBefore === lowestAfter ? highestBefore : null;
+}
+
+/** The place of a clock time in the tournament, in minutes from its start. */
+function orderOf(tournament, time) {
+  return tournament.startTime ? minutesFromStart(tournament.startTime, time) : minutesOf(time);
+}
+return Object.freeze({ MILESTONE_KIND, isSampleEndedTournament, buildTournamentFacts, tournamentBasis, compareBasis, isValidBasis });
+})());
+
+// ---- js/sample-ended-records.js
+__builtModules.set("js/sample-ended-records.js", (() => {
+const { createSessionData, SITUATION_ID } = __builtModules.get("js/situations.js");
+const { isSampleEndedTournament, tournamentBasis } = __builtModules.get("js/tournament-facts.js");
+/**
+ * The records of the sample ended tournament "2026-11-28 MTT NLH". The AI texts of its drafts (P18-M, P19-K) name hands
+ * and values of these records. After a change of the records, a new AI result must use only the records of now
+ * (M6-04-R10, M6-07-R3), so the texts of the drafts do not apply to it. All functions are pure.
+ */
+
+const SAMPLE_RECORDS_KEY = recordsKeyOf(tournamentBasis(createSessionData(SITUATION_ID.ENDED).tournament));
+
+/**
+ * Tells if the texts of the drafts apply to an AI result: the tournament is the sample ended tournament, and the result
+ * comes from its sample records and its sample chip snapshots. The result of the tournament has no effect.
+ * @param {object} tournament - the tournament
+ * @param {object} basis - the basis of the AI result (tournamentBasis)
+ * @returns {boolean} true if the texts apply
+ */
+function hasSampleTexts(tournament, basis) {
+  return isSampleEndedTournament(tournament) && recordsKeyOf(basis) === SAMPLE_RECORDS_KEY;
+}
+
+function recordsKeyOf({ records, snapshots }) {
+  return JSON.stringify([records, snapshots]);
+}
+return Object.freeze({ hasSampleTexts });
 })());
 
 // ---- js/post-message.js
@@ -24268,12 +24365,13 @@ __builtModules.set("js/post-message.js", (() => {
 const { signedBigBlindsText } = __builtModules.get("js/hand-status-labels.js");
 const { durationText, trendValueText } = __builtModules.get("js/post-tournament-labels.js");
 const { SAMPLE_DATA } = __builtModules.get("js/sample-data/index.js");
-const { buildTournamentFacts, isSampleEndedTournament } = __builtModules.get("js/tournament-facts.js");
+const { hasSampleTexts } = __builtModules.get("js/sample-ended-records.js");
+const { buildTournamentFacts, tournamentBasis } = __builtModules.get("js/tournament-facts.js");
 const { TOURNAMENT_RESULT } = __builtModules.get("js/tournaments.js");
 /**
  * The text of the post-tournament message that the App writes on P19 ("Poker PRD Part 3", M6-07-R3, R4, R14). The
- * prototype has no AI: the sample tournament has the sentences of the draft P19-K, and each other tournament has
- * sentences from its known facts.
+ * prototype has no AI: the sample tournament has the sentences of the draft P19-K while its records do not change. Each
+ * other tournament, and the sample tournament after a change of its records, has sentences from its known facts of now.
  *
  * The message names the result only if it is known. It has no rank, no Buy-in, and no prize. A hand has its internal
  * number ("#81"): the page writes the display number of now (withHandNumbersOfNow in hand-numbers.js). All functions
@@ -24292,7 +24390,7 @@ const RESULT_SENTENCES = Object.freeze({
  * @returns {string} the message, with a maximum of 5 sentences (recommended answer of P3-Q24)
  */
 function messageTextOf(tournament) {
-  const sentences = isSampleEndedTournament(tournament)
+  const sentences = hasSampleTexts(tournament, tournamentBasis(tournament))
     ? SAMPLE_DATA.part3.postTournament.message.sentences
     : sentencesOfFacts(buildTournamentFacts(tournament));
   return [RESULT_SENTENCES[tournament.result], ...sentences].filter(Boolean).join(' ');
@@ -27001,7 +27099,7 @@ function afterItmTournament() {
     structure: ended.structure,
     level: findLevel(ended.structure, 'L14'),
     clock: sampleClock(CLOCK_STATUS.RUNNING, 10 * MS_PER_MINUTE),
-    milestones: { ...SAMPLE_DATA.part1.milestones, inTheMoneyAt: '21:10', inTheMoneyLevelId: 'L14', isInTheMoneyEstimated: false },
+    milestones: ended.milestones,
     clockStats: sampleClockStats(SAMPLE_DATA.part3.clockSyncs.afterItm),
     stageReviews: [SAVED.first, SAVED.second],
   });
@@ -28143,7 +28241,7 @@ const { messageTextOf } = __builtModules.get("js/post-message.js");
 const { COPY_RESULT, resultCardRoute, tournamentReviewRoute } = __builtModules.get("js/post-tournament-route.js");
 const { SAMPLE_DATA } = __builtModules.get("js/sample-data/index.js");
 const { buildRecord, createSessionData, recordFields, SITUATION_ID, withPlaces } = __builtModules.get("js/situations.js");
-const { blindsOf, clockTimeOf, levelAtTime, levelIdOf, minutesOf } = __builtModules.get("js/structure.js");
+const { blindsOf, clockTimeOf, findLevel, levelAtTime, levelIdOf, minutesOf } = __builtModules.get("js/structure.js");
 const { RECORD_KIND } = __builtModules.get("js/tournament.js");
 const { tournamentBasis } = __builtModules.get("js/tournament-facts.js");
 /**
@@ -28324,6 +28422,7 @@ function mainEventTournament() {
       inTheMoneyAt: sample.itmAt,
       inTheMoneyLevelId: sample.itmLevelId,
       isInTheMoneyEstimated: false,
+      inTheMoneySaved: { time: sample.itmAt, bigBlind: findLevel(structure, sample.itmLevelId).bigBlind },
     },
     chipSnapshots: withPlaces(deepCopy(sample.chipSnapshots), records),
     ...recordFields(records),
@@ -33609,8 +33708,10 @@ function openSetupAfterReBuy(state, { isTableKept }) {
   if (!tournament) {
     return state;
   }
-  const onTablePage = currentRoute(state.trail).page === PAGE_ID.TABLE ? state : navigateTo(state, TABLE_ROUTE);
-  return { ...onTablePage, tableView: { ...tableViewOf(null), setup: createSetup(tournament.table.seatCount), isTableKept } };
+  const isOpenedForSetup = currentRoute(state.trail).page !== PAGE_ID.TABLE;
+  const onTablePage = isOpenedForSetup ? navigateTo(state, TABLE_ROUTE) : state;
+  const setup = createSetup(tournament.table.seatCount);
+  return { ...onTablePage, tableView: { ...tableViewOf(null), setup, isTableKept, isOpenedForSetup } };
 }
 
 // ---- Calibration (M3-04) ------------------------------------------------------------
@@ -33644,7 +33745,8 @@ function calibrateFromBar(state, position, nowMs) {
 
 /**
  * The back control of P05: the edit panel, the menu, or "Change seat" closes first. The set-up after
- * "Move table" goes back to the table. Else the page before P05 shows.
+ * "Move table" goes back to the table. Else the page before P05 shows, also when P05 opened only for the set-up
+ * after a Re-buy.
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
@@ -33658,7 +33760,7 @@ function leaveTablePage(state, nowMs) {
   if (view.menu || view.isChangingSeat) {
     return withView(state, { menu: null, isChangingSeat: false });
   }
-  if (view.setup && tournament && tournament.table.isSet) {
+  if (view.setup && !view.isOpenedForSetup && tournament && tournament.table.isSet) {
     return withView(state, { setup: null, isTableKept: false });
   }
   return reportEvent(goBack(state), createAppEvent(APP_EVENT.TABLE_PAGE_LEFT, { text: '' }), nowMs);
@@ -49768,7 +49870,7 @@ const { hasEnoughPostData, postResultOf } = __builtModules.get("js/post-tourname
 const { notableHandMarks, notableHandStatus } = __builtModules.get("js/notable-hands.js");
 const { changedHandsText, POST_TEXT } = __builtModules.get("js/post-tournament-labels.js");
 const { holeCardsTextOf } = __builtModules.get("js/stage-data.js");
-const { minutesOf } = __builtModules.get("js/structure.js");
+const { minutesFromStart } = __builtModules.get("js/structure.js");
 const { compareBasis } = __builtModules.get("js/tournament-facts.js");
 /**
  * The parts of the content that P18 (Tournament review) and P19 (Result card)
@@ -49896,17 +49998,11 @@ function timeRange(facts) {
   const { snapshots } = facts;
   const startText = facts.startTime ?? snapshots[0].time;
   const endText = facts.endTime ?? snapshots.at(-1).time;
-  const start = minutesOf(startText);
-  let end = minutesOf(endText);
-  if (end <= start) {
-    end = start + 1;
-  }
-  return { start, end, startText, endText };
+  return { startText, endText, minutes: Math.max(minutesFromStart(startText, endText), 1) };
 }
 
 function positionOf(time, range) {
-  const value = (minutesOf(time) - range.start) / (range.end - range.start);
-  return Math.min(Math.max(value, 0), 1);
+  return Math.min(minutesFromStart(range.startText, time) / range.minutes, 1);
 }
 
 function chipsLabel(chips) {
@@ -49972,12 +50068,12 @@ const { allHandsText, averageStackLabel, coverageText, durationLabelText, durati
 const { buildCurveModel, buildKeyHandRows, buildPostAiPart, POST_AI_KIND } = __builtModules.get("js/post-tournament-model.js");
 const { withHandNumbersOfNow } = __builtModules.get("js/hand-numbers.js");
 const { SAMPLE_DATA } = __builtModules.get("js/sample-data/index.js");
-const { stageLevels } = __builtModules.get("js/stage-data.js");
+const { hasSampleTexts } = __builtModules.get("js/sample-ended-records.js");
 const { savedReviewsOf } = __builtModules.get("js/stage-review.js");
 const { buildSavedReviewModel } = __builtModules.get("js/stage-review-model.js");
 const { recordedCountsText } = __builtModules.get("js/stage-review-labels.js");
 const { signedChipsText } = __builtModules.get("js/hand-status-labels.js");
-const { buildTournamentFacts, isSampleEndedTournament } = __builtModules.get("js/tournament-facts.js");
+const { buildTournamentFacts } = __builtModules.get("js/tournament-facts.js");
 /**
  * The content of the page P18 (Tournament review) of "Poker PRD Part 3"
  * (M6-04; drafts P18-tournament-review-v2-1 to -6): the data of the full
@@ -50076,7 +50172,7 @@ function buildSavedStageReviewModel({ tournament, reviewId }) {
     title: POST_TEXT.STAGE_REVIEW,
     readOnlyBar: {
       title: savedStageReviewTitle(index + 1, reviews.length, review.generatedAt),
-      line: savedStageLineText(review.stage, reviewLevelsText(tournament, review)),
+      line: savedStageLineText(review.stage, review.levelsText),
       tag: POST_TEXT.READ_ONLY,
     },
     rows: saved.rows,
@@ -50123,7 +50219,10 @@ function buildClockSync(sync) {
   };
 }
 
-/** The stage reviews that the player made during the tournament, the newest first (M6-04-R11, M6-02-R15). */
+/**
+ * The stage reviews that the player made during the tournament, the newest first (M6-04-R11, M6-02-R15). A row has the
+ * Levels that the App saved with the review: after a clock sync, the clock times do not give them.
+ */
 function buildStageReviews(tournament) {
   const reviews = savedReviewsOf(tournament);
   return {
@@ -50133,18 +50232,10 @@ function buildStageReviews(tournament) {
       .map((review, index) => ({
         reviewId: review.id,
         title: stageReviewRowText(index + 1, review.generatedAt),
-        range: stageRangeText(review.stage, reviewLevelsText(tournament, review)),
+        range: stageRangeText(review.stage, review.levelsText),
       }))
       .reverse(),
   };
-}
-
-function reviewLevelsText(tournament, review) {
-  const levels = stageLevels(tournament, review.stage);
-  if (levels.length === 0) {
-    return review.levelsText ?? POST_TEXT.UNKNOWN;
-  }
-  return levelsPlayedText({ first: levels[0].id, last: levels.at(-1).id });
 }
 
 // ---- AI part ---------------------------------------------------------------
@@ -50155,7 +50246,8 @@ function buildSummaryPart(tournament, facts, isNetworkOn) {
   if (part.kind !== POST_AI_KIND.RESULT) {
     return part;
   }
-  const sample = isSampleEndedTournament(tournament) ? SAMPLE_DATA.part3.postTournament.summary : null;
+  const { basis } = postResultOf(tournament, POST_RESULT_KIND.SUMMARY).result;
+  const sample = hasSampleTexts(tournament, basis) ? SAMPLE_DATA.part3.postTournament.summary : null;
   const textOfNow = (text) => withHandNumbersOfNow(text, tournament);
   return {
     ...part,
@@ -52512,7 +52604,7 @@ const { buildChipNoticeModel } = __builtModules.get("js/chips-model.js");
 const { CHIP_NOTICE_REASON } = __builtModules.get("js/chips-view.js");
 const { friendsBadgeCount } = __builtModules.get("js/friends.js");
 const { HAND_LIST_SEGMENT } = __builtModules.get("js/hand-list-view.js");
-const { createRoute, formatRoute, HOME_ROUTE, parseRoute, planHistorySync, previousRoute, routesEqual } = __builtModules.get("js/navigation.js");
+const { createRoute, formatRoute, HOME_ROUTE, parseRoute, planHistorySync, popRoute, previousRoute, routesEqual } = __builtModules.get("js/navigation.js");
 const { isAppPageId, PAGE_ID, showsStatusBar, showsTabBar } = __builtModules.get("js/page-map.js");
 const { allAppPages, appPageFor } = __builtModules.get("js/pages/index.js");
 const { closeCardKeys, closeZeroBalance, endTournamentFromStrip } = __builtModules.get("js/quick-input-state.js");
@@ -52664,9 +52756,10 @@ function loadStartState() {
 /**
  * Keeps a new state, saves it in the browser, and shows it.
  * @param {object} nextState - the new state
- * @param {{ isHistorySynced?: boolean }} [options] - isHistorySynced: the browser history already agrees
+ * @param {{ isHistorySynced?: boolean, historyTrail?: object[] }} [options] - isHistorySynced: the browser history
+ *   already agrees; historyTrail: the trail that the browser history has now (default: the trail before the change)
  */
-function commit(nextState, { isHistorySynced = false } = {}) {
+function commit(nextState, { isHistorySynced = false, historyTrail = appState.trail } = {}) {
   const previous = appState;
   appState = tickAppState(nextState, Date.now());
   saveAppState(appState);
@@ -52677,7 +52770,7 @@ function commit(nextState, { isHistorySynced = false } = {}) {
   if (isHistorySynced) {
     replaceHistoryEntryIfDifferent();
   } else {
-    syncHistory(previous.trail, appState.trail);
+    syncHistory(historyTrail, appState.trail);
   }
   render(previous);
 }
@@ -52742,14 +52835,11 @@ function onPopState() {
 
 /**
  * The browser is on the entry before the page. If the page does not close, for example because the save of the hand
- * failed (M4-09-R13), it gets its entry back. Thus the next back control also starts from the page.
+ * failed (M4-09-R13), it gets its entry back. If a different page opens, for example the set-up of the table after P10
+ * (M1-01-R11), that page gets a new entry. Thus the next back control also starts from the page that shows.
  */
 function goBackFromHistory() {
-  const next = backTransition(appState);
-  if (next.trail.length === appState.trail.length && routesEqual(currentPageRoute(next), currentPageRoute(appState))) {
-    pushHistoryEntry(currentPageRoute(appState), appState.trail.length - 1);
-  }
-  commit(next, { isHistorySynced: true });
+  commit(backTransition(appState), { historyTrail: popRoute(appState.trail) });
 }
 
 // ---- Pages -----------------------------------------------------------------

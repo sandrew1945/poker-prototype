@@ -391,8 +391,10 @@ export function openSetupAfterReBuy(state, { isTableKept }) {
   if (!tournament) {
     return state;
   }
-  const onTablePage = currentRoute(state.trail).page === PAGE_ID.TABLE ? state : navigateTo(state, TABLE_ROUTE);
-  return { ...onTablePage, tableView: { ...tableViewOf(null), setup: createSetup(tournament.table.seatCount), isTableKept } };
+  const isOpenedForSetup = currentRoute(state.trail).page !== PAGE_ID.TABLE;
+  const onTablePage = isOpenedForSetup ? navigateTo(state, TABLE_ROUTE) : state;
+  const setup = createSetup(tournament.table.seatCount);
+  return { ...onTablePage, tableView: { ...tableViewOf(null), setup, isTableKept, isOpenedForSetup } };
 }
 
 // ---- Calibration (M3-04) ------------------------------------------------------------
@@ -426,7 +428,8 @@ export function calibrateFromBar(state, position, nowMs) {
 
 /**
  * The back control of P05: the edit panel, the menu, or "Change seat" closes first. The set-up after
- * "Move table" goes back to the table. Else the page before P05 shows.
+ * "Move table" goes back to the table. Else the page before P05 shows, also when P05 opened only for the set-up
+ * after a Re-buy.
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
@@ -440,7 +443,7 @@ export function leaveTablePage(state, nowMs) {
   if (view.menu || view.isChangingSeat) {
     return withView(state, { menu: null, isChangingSeat: false });
   }
-  if (view.setup && tournament && tournament.table.isSet) {
+  if (view.setup && !view.isOpenedForSetup && tournament && tournament.table.isSet) {
     return withView(state, { setup: null, isTableKept: false });
   }
   return reportEvent(goBack(state), createAppEvent(APP_EVENT.TABLE_PAGE_LEFT, { text: '' }), nowMs);

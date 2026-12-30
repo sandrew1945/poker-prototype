@@ -7,9 +7,12 @@ import {
   currentPageRoute, goBack, isRouteAvailable, isValidAppState, navigateTo, openListedState, registerTap, setCondition, startFreeSession, tickAppState,
 } from '../js/app-state.js';
 import { settlementOf } from '../js/chip-balance.js';
+import { addSnapshot } from '../js/chips.js';
+import { applyClockSync, keepClockCurrent, SYNC_METHOD } from '../js/clock.js';
 import { AI_RESULT, CONDITION_ID, NETWORK } from '../js/conditions.js';
 import { DETAIL_CONTENT, detailContentOf } from '../js/hand-detail-model.js';
 import { findStandardRecord, standardRecordOf } from '../js/hand-record.js';
+import { changeMilestoneTime, MILESTONE, recordInTheMoney, recordRegistrationClosed } from '../js/milestones.js';
 import { createRoute } from '../js/navigation.js';
 import { pressInputKey, saveAndNext } from '../js/quick-input-state.js';
 import { APP_PAGES, PAGE_ID } from '../js/page-map.js';
@@ -31,11 +34,13 @@ import { settleRecord } from '../js/settlement.js';
 import { SITUATION_ID } from '../js/situations.js';
 import { keyHandsOf } from '../js/stage-data.js';
 import { findListedState } from '../js/state-list.js';
+import { buildStatusBar } from '../js/status-bar.js';
 import { buildTournamentFacts } from '../js/tournament-facts.js';
 import { buildSavedStageReviewModel, buildTournamentReviewModel } from '../js/tournament-review-model.js';
 import { deleteRecord, findRecord, savePastHand } from '../js/tournament.js';
 import { endWithoutPrize, endWithPrize, openEndPanel } from '../js/tournament-info-state.js';
-import { findTournament } from '../js/tournaments.js';
+import { clockTimeText, findLevel } from '../js/structure.js';
+import { createTournament, endTournament, findTournament } from '../js/tournaments.js';
 
 const NOW = new Date(2026, 10, 28, 23, 38, 0).getTime();
 const ENDED_ID = 'tournament-2026-11-28';
@@ -333,6 +338,9 @@ describe('P18 Tournament review: the AI summary (M6-04-R4 to R10; drafts P18-M t
     const model = reviewModelOf(regenerated);
     assert.equal(model.ai.changed, null);
     assert.equal(model.ai.generatedText, 'Generated 23:38');
+    // The text of the draft names the old records, so it does not apply to the new summary.
+    assert.deepEqual([model.ai.stages, model.ai.repeatedProblem], [[], null]);
+    assert.equal(model.ai.noSampleText, 'The prototype has no sample review for this tournament.');
   });
 });
 
@@ -529,6 +537,31 @@ describe('P19 Result card and message (M6-05, M6-07; drafts P19-J to P19-R, P19-
     });
   });
 
+  describe('after a change of the records, the message uses only the results of now (M6-07-R3, R10)', () => {
+    /** "Generate again" on P19-K after a change of the tournament. */
+    function messageAfter(change) {
+      const state = listed('P19-K');
+      const changed = { ...state, data: { ...state.data, tournament: change(state.data.tournament) } };
+      assert.notEqual(cardModelOf(changed).message.changed, null, 'the page shows "Record changed"');
+      return cardModelOf(afterWait(tapAt(changed, NOW, generateMessageAgain), NOW)).message;
+    }
+
+    test('after the delete of a named hand, the new message does not name it', () => {
+      const message = messageAfter((tournament) => deleteRecord(tournament, 68));
+      assert.equal(message.changed, null);
+      assert.doesNotMatch(message.text, /deleted hand|JJ|6\.3BB/);
+      assert.match(message.text, /^Final table today\. 412 entries, 9 h 20 min of play\. The stack went from 20,000 \(200BB\)/);
+    });
+
+    test('after a change of a chip snapshot, the new message has the new peak', () => {
+      const message = messageAfter((tournament) => ({
+        ...tournament,
+        chipSnapshots: tournament.chipSnapshots.map((snapshot) => (snapshot.chips === 612000 ? { ...snapshot, chips: 600000 } : snapshot)),
+      }));
+      assert.match(message.text, /to a peak of 600,000 \(50BB\)\./);
+    });
+  });
+
   test('the card shows a new result at the next opening (M6-05-R6, A7)', () => {
     const state = onPage(resultCardRoute(ENDED_ID));
     const tournament = routeTournament(state);
@@ -566,6 +599,118 @@ describe('the facts of a past sample tournament with no records', () => {
     assert.equal(model.ai.noSampleText, 'The prototype has no sample review for this tournament.');
     assert.deepEqual(model.ai.limits, ['Hands with no record are not in the analysis.']);
     assert.equal(PAGE_ID.TOURNAMENT_REVIEW, 'P18');
+  });
+});
+
+describe('the Level and the BB of a tournament that the player ended (review 1 of POKER-69, finding F1)', () => {
+  const MINUTE = 60 * 1000;
+  const EVENING = new Date(2026, 11, 30, 20, 0, 0).getTime();
+
+  /** A new tournament of the evening with the default structure and 20,000 starting chips. Its clock is not synced. */
+  function newTournament() {
+    const startTime = clockTimeText(EVENING);
+    return createTournament({ id: 'new', name: 'Test', date: '2026-12-30', currency: 'USD', buyIn: null, startChips: 20000, startTime });
+  }
+
+  function syncedTo(tournament, levelNumber, nowMs, stats = null) {
+    const { smallBlind, bigBlind, ante } = findLevel(tournament.structure, `L${levelNumber}`);
+    const sync = { method: SYNC_METHOD.SCAN, levelNumber, blinds: { smallBlind, bigBlind, ante }, timeLeftMs: 20 * MINUTE, countsFromMs: nowMs, stats };
+    return applyClockSync(tournament, sync, nowMs);
+  }
+
+  const withChips = (tournament, chips, nowMs) => addSnapshot(tournament, { chips, time: clockTimeText(nowMs) });
+  const endedAt = (tournament, nowMs) => endTournament(keepClockCurrent(tournament, nowMs), { prize: null, result: null, time: clockTimeText(nowMs) });
+
+  function modelsOf(tournament) {
+    const input = { tournament, isNetworkOn: true };
+    return { card: buildResultCardModel(input).card, review: buildTournamentReviewModel(input) };
+  }
+
+  test('after a clock sync to L5, the balance at the end has the BB of L5 on P18 and P19', () => {
+    const synced = withChips(syncedTo(newTournament(), 5, EVENING + MINUTE), 24400, EVENING + 2 * MINUTE);
+    const { card, review } = modelsOf(endedAt(synced, EVENING + 3 * MINUTE));
+    assert.deepEqual(card.trend.slice(1).map((item) => item.value), ['24,400 (61BB)', '24,400 (61BB)']);
+    assert.equal(review.endBalance.value, '24,400 (61BB)');
+    assert.equal(card.cells.find((cell) => cell.label === 'Levels').value, 'L1 to L5');
+    assert.equal(review.summary.find((cell) => cell.label === 'Levels').value, 'L1 to L5');
+  });
+
+  test('an end after midnight keeps the Level of the clock: 64,000 in L10 is 40BB', () => {
+    const late = EVENING + 5 * 60 * MINUTE;
+    const synced = withChips(syncedTo(newTournament(), 10, late), 64000, late);
+    const { card, review } = modelsOf(endedAt(synced, late + MINUTE));
+    assert.equal(findLevel(synced.structure, 'L10').bigBlind, 1600);
+    assert.deepEqual([card.trend.at(-1).label, card.trend.at(-1).value], ['End - 01:01', '64,000 (40BB)']);
+    assert.equal(card.cells.find((cell) => cell.label === 'Levels').value, 'L1 to L10');
+    // The chip curve goes from 20:00 to 01:01: the last snapshot is at the end.
+    assert.deepEqual(review.curve.points.map((point) => Number(point.x.toFixed(2))), [0, 1]);
+  });
+
+  test('the time of the phone does not change the BB of the situation "In progress"', () => {
+    const { tournament } = startFreeSession(SITUATION_ID.IN_PROGRESS).data;
+    const bar = buildStatusBar(tournament);
+    for (const time of ['13:50', '16:20', '20:00', '00:30']) {
+      const { card } = modelsOf(endTournament(tournament, { prize: null, result: null, time }));
+      assert.equal(card.trend.at(-1).value, `${bar.chips} (${bar.depth})`, time);
+      assert.deepEqual(card.stages.map((stage) => stage.value), ['18,400 (61BB)'], time);
+    }
+  });
+
+  test('during a break, the end has the BB of the next Level, the same as the status bar and P10', () => {
+    const { tournament } = startFreeSession(SITUATION_ID.BREAK).data;
+    const bar = buildStatusBar(tournament);
+    const { card } = modelsOf(endTournament(tournament, { prize: null, result: null, time: '17:05' }));
+    assert.equal(card.trend.at(-1).value, `${bar.chips} (${bar.depth})`);
+    assert.equal(card.cells.find((cell) => cell.label === 'Levels').value, 'L1 to L6');
+  });
+
+  test('with no clock sync, the Levels and the BB are not known: the App does not guess them', () => {
+    const { card } = modelsOf(endedAt(newTournament(), EVENING + 60 * MINUTE));
+    assert.equal(card.cells.find((cell) => cell.label === 'Levels').value, 'Unknown');
+    assert.equal(card.trend.at(-1).value, '20,000 (—)');
+  });
+
+  test('the important stages have the BB of their time, after a clock sync and after midnight', () => {
+    const closed = EVENING + 3.5 * 60 * MINUTE;
+    const inTheMoney = EVENING + 4.5 * 60 * MINUTE;
+    let tournament = withChips(syncedTo(newTournament(), 5, closed - 2 * MINUTE), 24000, closed - MINUTE);
+    tournament = recordRegistrationClosed(tournament, closed);
+    tournament = withChips(syncedTo(tournament, 8, inTheMoney - 2 * MINUTE), 60000, inTheMoney - MINUTE);
+    tournament = recordInTheMoney(tournament, inTheMoney, 'L8');
+    tournament = withChips(syncedTo(tournament, 10, inTheMoney + 60 * MINUTE), 80000, inTheMoney + 61 * MINUTE);
+    const { card } = modelsOf(endedAt(tournament, inTheMoney + 62 * MINUTE));
+    const eighthBigBlind = findLevel(tournament.structure, 'L8').bigBlind;
+    assert.deepEqual(card.stages, [
+      { label: '23:30 - Registration closed', value: '24,000 (60BB)' },
+      { label: '00:30 - ITM', value: `60,000 (${Math.round(60000 / eighthBigBlind)}BB)` },
+    ]);
+    assert.equal(card.trend.at(-1).value, '80,000 (50BB)');
+  });
+
+  test('after "Edit" of a milestone, the known BB before and after the new time give the BB, or it is not known', () => {
+    const { tournament } = startFreeSession(SITUATION_ID.ENDED).data;
+    const stageValue = (time) => modelsOf(changeMilestoneTime(tournament, MILESTONE.REGISTRATION, time)).card.stages[0].value;
+    assert.equal(stageValue('15:50'), '18,400 (61BB)');
+    assert.equal(stageValue('16:00'), '18,400 (61BB)');
+    // The App saved the BB of L4 at 16:00, and the first hand of L5 is at 16:01. Before 15:31, only the BB of L3 is known.
+    assert.equal(stageValue('16:01'), '18,400 (—)');
+    assert.match(stageValue('15:31'), / \(—\)$/);
+    assert.match(stageValue('16:20'), /\(\d+BB\)$/);
+  });
+
+  test('P18 shows the time and the BB of the last clock sync', () => {
+    const stats = { averageStack: 40000, playersLeft: 90, entries: 200, placesPaid: 30, nextBreakMs: null };
+    const synced = syncedTo(newTournament(), 5, EVENING + 10 * MINUTE, stats);
+    const { review } = modelsOf(endedAt(synced, EVENING + 60 * MINUTE));
+    assert.equal(review.clockSync.side, 'Last sync 20:10');
+    assert.equal(review.clockSync.cells.at(-1).label, 'Avg stack - 100BB');
+  });
+
+  test('a stage review keeps the Levels that the App saved with it', () => {
+    const { tournament } = startFreeSession(SITUATION_ID.ENDED).data;
+    const [first, second] = tournament.stageReviews;
+    const { review } = modelsOf({ ...tournament, stageReviews: [first, { ...second, levelsText: 'L8 to L9' }] });
+    assert.match(review.stageReviews.rows[0].range, / - L8 to L9$/);
   });
 });
 

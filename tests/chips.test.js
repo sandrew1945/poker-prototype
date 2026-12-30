@@ -425,9 +425,15 @@ describe('P10: the snapshot after a Re-buy (M5-01-R16, draft P10-N)', () => {
       assert.deepEqual([currentPageRoute(later).page, later.data.tournament.table], ['P06', before.table]);
       assert.equal(later.data.tournament.heroPosition, before.heroPosition);
     }
-    // After the back control of the set-up, "Move table" with "Set up later" keeps no table, as before.
-    const table = leaveTablePage(leaveChips(reBuyFromStrip(lostAllIn(), START), START + 10), START + 20);
-    assert.equal(setUpLater(moveTable(table), START + 30).data.tournament.table.isSet, false);
+  });
+
+  test('the back control of the set-up after "Re-buy" of the strip shows P06 and keeps the table', () => {
+    const { table } = lostAllIn().data.tournament;
+    const left = leaveTablePage(leaveChips(reBuyFromStrip(lostAllIn(), START), START + 10), START + 20);
+    assert.deepEqual([currentPageRoute(left).page, left.data.tournament.table], ['P06', table]);
+    // After it, "Move table" with "Set up later" keeps no table, as before.
+    const moved = moveTable(navigateTo(left, createRoute('P05')));
+    assert.equal(setUpLater(moved, START + 30).data.tournament.table.isSet, false);
   });
 
   test('a second snapshot of 0 after a Re-buy asks again, and the set-up does not show (M5-01-R15)', () => {

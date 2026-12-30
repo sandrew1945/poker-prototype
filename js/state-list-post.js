@@ -25,7 +25,7 @@ import { messageTextOf } from './post-message.js';
 import { COPY_RESULT, resultCardRoute, tournamentReviewRoute } from './post-tournament-route.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { buildRecord, createSessionData, recordFields, SITUATION_ID, withPlaces } from './situations.js';
-import { blindsOf, clockTimeOf, levelAtTime, levelIdOf, minutesOf } from './structure.js';
+import { blindsOf, clockTimeOf, findLevel, levelAtTime, levelIdOf, minutesOf } from './structure.js';
 import { RECORD_KIND } from './tournament.js';
 import { tournamentBasis } from './tournament-facts.js';
 
@@ -187,6 +187,7 @@ function mainEventTournament() {
       inTheMoneyAt: sample.itmAt,
       inTheMoneyLevelId: sample.itmLevelId,
       isInTheMoneyEstimated: false,
+      inTheMoneySaved: { time: sample.itmAt, bigBlind: findLevel(structure, sample.itmLevelId).bigBlind },
     },
     chipSnapshots: withPlaces(deepCopy(sample.chipSnapshots), records),
     ...recordFields(records),

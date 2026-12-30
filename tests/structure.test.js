@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { SAMPLE_DATA } from '../js/sample-data/index.js';
-import { clockTimeOf, findLevel, levelAtTime, minutesOf, nextLevel } from '../js/structure.js';
+import { clockTimeOf, findLevel, levelAtTime, minutesFromStart, minutesOf, nextLevel } from '../js/structure.js';
 
 const STRUCTURE = SAMPLE_DATA.part1.structure;
 
@@ -11,6 +11,10 @@ describe('clock times', () => {
     assert.equal(minutesOf('16:15'), 975);
     assert.equal(clockTimeOf(975), '16:15');
     assert.equal(clockTimeOf(845.6), '14:06');
+  });
+
+  test('gives the minutes from the start of a tournament, also after midnight', () => {
+    assert.deepEqual(['20:00', '23:30', '00:00', '00:30'].map((time) => minutesFromStart('20:00', time)), [0, 210, 240, 270]);
   });
 
   test('rejects a text that is not a clock time', () => {

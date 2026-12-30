@@ -190,7 +190,7 @@ function afterItmTournament() {
     structure: ended.structure,
     level: findLevel(ended.structure, 'L14'),
     clock: sampleClock(CLOCK_STATUS.RUNNING, 10 * MS_PER_MINUTE),
-    milestones: { ...SAMPLE_DATA.part1.milestones, inTheMoneyAt: '21:10', inTheMoneyLevelId: 'L14', isInTheMoneyEstimated: false },
+    milestones: ended.milestones,
     clockStats: sampleClockStats(SAMPLE_DATA.part3.clockSyncs.afterItm),
     stageReviews: [SAVED.first, SAVED.second],
   });

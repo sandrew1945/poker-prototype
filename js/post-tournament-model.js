@@ -14,7 +14,7 @@ import { hasEnoughPostData, postResultOf } from './post-tournament-ai.js';
 import { notableHandMarks, notableHandStatus } from './notable-hands.js';
 import { changedHandsText, POST_TEXT } from './post-tournament-labels.js';
 import { holeCardsTextOf } from './stage-data.js';
-import { minutesOf } from './structure.js';
+import { minutesFromStart } from './structure.js';
 import { compareBasis } from './tournament-facts.js';
 
 /** The kinds of the AI part of P18 and P19. */
@@ -135,17 +135,11 @@ function timeRange(facts) {
   const { snapshots } = facts;
   const startText = facts.startTime ?? snapshots[0].time;
   const endText = facts.endTime ?? snapshots.at(-1).time;
-  const start = minutesOf(startText);
-  let end = minutesOf(endText);
-  if (end <= start) {
-    end = start + 1;
-  }
-  return { start, end, startText, endText };
+  return { startText, endText, minutes: Math.max(minutesFromStart(startText, endText), 1) };
 }
 
 function positionOf(time, range) {
-  const value = (minutesOf(time) - range.start) / (range.end - range.start);
-  return Math.min(Math.max(value, 0), 1);
+  return Math.min(minutesFromStart(range.startText, time) / range.minutes, 1);
 }
 
 function chipsLabel(chips) {

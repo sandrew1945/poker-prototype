@@ -431,11 +431,11 @@ export const PART3 = {
   },
   /**
    * The clock syncs of the samples (M2-02-R12): 15:58 before hand 19 (P12-C), and 21:12 after ITM (P12-E).
-   * "time" is the clock time of the sync.
+   * "time" is the clock time of the sync, and "bigBlind" is the BB of its Level.
    */
   clockSyncs: {
-    beforeHand19: { time: '15:58', playersLeft: 148, entries: 412, placesPaid: 54, averageStack: 31200 },
-    afterItm: { time: '21:12', playersLeft: 52, entries: 412, placesPaid: 54, averageStack: 158500 },
+    beforeHand19: { time: '15:58', playersLeft: 148, entries: 412, placesPaid: 54, averageStack: 31200, bigBlind: 300 },
+    afterItm: { time: '21:12', playersLeft: 52, entries: 412, placesPaid: 54, averageStack: 158500, bigBlind: 6000 },
   },
   /** The player added these Levels after the structure ended at L10. Ante = BB. */
   levelsAfterL10: [
@@ -454,7 +454,7 @@ export const PART3 = {
     durationText: '9 h 20 min',
     breakAfterLevelIds: ['L6', 'L12'],
     result: 'Final table',
-    lastClockSync: { time: '23:02', playersLeft: 9, averageStack: 915556 },
+    lastClockSync: { time: '23:02', playersLeft: 9, averageStack: 915556, bigBlind: 16000 },
     /** The counts of the card POKER-63. The App calculates them; the tests compare. */
     records: {
       all: 87,

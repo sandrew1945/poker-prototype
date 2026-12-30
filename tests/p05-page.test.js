@@ -299,6 +299,11 @@ describe('Hero seat (P05-D, P05-H, P03-E)', () => {
     assert.deepEqual([pageOf(later), tournamentOf(later).table.isSet], ['P06', false]);
   });
 
+  test('after a bust, the back control of the set-up shows the table of P05, the page before P10', () => {
+    const left = taps(reBuyAfterBust(taps(heroMenu(), bustHero)), leaveChips, leaveTablePage);
+    assert.deepEqual([pageOf(left), modelOf(left).kind], ['P05', TABLE_PAGE_KIND.MAIN]);
+  });
+
   test('with no earlier Buy-in, "Re-buy" shows P03-I first, then P10, then the set-up', () => {
     const noBuyIn = { ...heroMenu(), data: { ...heroMenu().data, tournament: { ...tournamentOf(heroMenu()), buyIns: [] } } };
     const amount = reBuyAfterBust(taps(noBuyIn, bustHero));

@@ -179,6 +179,7 @@ Rules of the build:
 | `js/tournament-facts.js` | The facts of a full ended tournament for P18 and P19: the counts, the coverage, the duration, the Levels played, the snapshots with their BB, the milestones, the last clock sync, the notable hands, the unexplained difference, the chip trend, the balance at the end, the important stages, and the basis of an AI result (the records at the time of the result) |
 | `js/post-tournament-ai.js` | The AI summary of P18 and the message of P19 of a tournament ("tournamentSummary", "postMessage"): the request, the saved result, the changed text of the message, the change of the records, and the rating |
 | `js/post-message.js` | The text of the message of P19 from the known facts of the tournament |
+| `js/sample-ended-records.js` | The rule for the AI texts of the drafts of P18 and P19: they apply only while the records of the sample ended tournament do not change |
 | `js/post-tournament-route.js` | The routes of P18 and P19 (for example `#/P18/tournament-2026-11-28` and `#/P18/tournament-2026-11-28__review-1`), the ended tournament of a route, and the page state of P18 and P19 (the scroll of a listed state, the question "Replace your text?", and the result of "Copy") |
 | `js/post-tournament-model.js`, `js/post-tournament-labels.js` | The parts that P18 and P19 share (the chip curve, the notable hands, and the AI part with its request states) and the English texts of P18 and P19 |
 | `js/tournament-review-model.js`, `js/result-card-model.js` | The content of P18 (and of a saved stage review, P18-P) and of P19 |
@@ -438,7 +439,7 @@ A hand starts at its first key. At that moment, the App takes the Level, the bli
 
 - The control "+ Add cards" shows only for a fold with no input. A different hand with no hole cards is not possible in the sample data, because each parsed text of a hand that Hero played has hole cards.
 - Four sample texts have "H" or "V": `AKo r2.5bb V c / K72 b1200 V f`, `AKo r2.5bb BTN c / K72 b1200 V f`, `AKo r1k BTN c BB c / K72 b1200 V f`, and `AQs BTN r2.5bb H c`. A different text with "H" or "V" stays "Pending".
-- After the "Re-buy" of the strip, P10 shows first, and then the set-up of the table (Part 1, M1-01-R11). "Set up later" keeps the table, because the seat of Hero did not change.
+- After the "Re-buy" of the strip, P10 shows first, and then the set-up of the table (Part 1, M1-01-R11). "Set up later" and the back control of the set-up show P06 and keep the table, because the seat of Hero did not change.
 - After the end of a tournament, P06 does not show. Thus "Complete" on P08 is not available then.
 
 ### Records without a parse
@@ -608,7 +609,6 @@ The pages use the revised "Poker PRD Part 2" and its new drafts `P09-hand-list-v
 
 - The prototype has no parse. The missing items of a Draft come from its standard record. Else the row shows "Missing: shows after the parse".
 - A new record and a new snapshot get the clock time of the phone. The reconciliation puts a record in an interval by the order of the records, not by the time.
-- "Re-buy" after a bust of Hero (P05) opens the set-up of the table, not P10. The next time that P10 opens, it has the start chips and the mark "Re-buy". The set-up of the table does not show after P10 (Part 1, M1-01-R11).
 - On a small phone, a long list of parts scrolls in the upper part of P10. The input is always visible.
 - A save that failed applies only to the saves of P06 ("Save + next", "Fold", "Save", and the back control with a text) and to "Save snapshot" on P10. The other saves do not fail.
 
@@ -643,7 +643,7 @@ The pages use the revised "Poker PRD Part 1" and its new drafts `P01-account-v2-
 - P03 of the tournament in progress shows the status bar. P03-A, the edit, and an ended tournament do not show it.
 - A tournament in progress has the row of the current hand at the top: "Hand 28", the mark "Draft" and the text of the current Draft, and "Continue" (P03-J, P03-K; M1-01-R17). "Continue" opens P06, the same as "Continue" of P02.
 - The section "Review" (M1-01-R18) has three rows in progress. "Stage review" shows the default stage, for example "L4 to now", and opens P12. "Tournament review" and "Result card" show "after the end", and a tap does nothing. After the end, the section has "Tournament review" (P18) and "Result card" (P19).
-- "History" shows the number of the hands, for example "27 hands", and opens P09. A past sample tournament that is not the tournament of the session has no records, so its row has no tap.
+- "History" shows the number of the hands, for example "27 hands", and opens P09. The row of an ended tournament that is not the tournament of the session has no tap (see "Limits of P01, P02, and P03").
 - "Basic record" shows the date and the game, the status, the start time, the entries, the starting chips, the type of the Ante, and the total of the Buy-ins. "Entries" shows only when the tournament has a value.
 - "Edit", "Starting chips", and "Ante type" open the edit (P03-N): the name, the date, the starting chips, the currency, and the type of the Ante. The list of the currencies has USD, EUR, and CNY (P03-H). A change of the currency does not convert the amounts.
 - The type of the Ante is "BB Ante" (the default) or "Each player" (M1-01-R20). A change applies to the hands that start after it. The earlier hands and their net do not change.
@@ -669,6 +669,7 @@ The pages use the revised "Poker PRD Part 1" and its new drafts `P01-account-v2-
 
 - A new tournament has no "Entries" until a scan of the clock gives them (P04).
 - The date fields use the date control of the browser. The browser shows the date in its own format.
+- P08, P09, and P10 show only the records of the tournament of the session. After a new tournament starts, the App keeps the records of the tournament that ended, but the row "History" of that tournament has no tap. "Open again" makes it the tournament of the session again, if no other tournament is in progress.
 
 ## Page P04
 
@@ -984,15 +985,16 @@ The route has the ID of the ended tournament, for example `#/P18/tournament-2026
 ### P19 Result card and message
 
 - Entries: the card opens after the end of a tournament ("End tournament" or "Skip" on P03-M; M6-05-R1). Then "Result card" on P03, and "Result card" in the header of P18.
-- The card shows the name and the date, the result, the entries, the duration, the Levels, the recorded hands, all hands, the coverage, the chip trend (the curve, "Start", "Highest", and "End"), the important stages, and the notable hands (M6-05-R2). "End" is the settled balance at the end. A value that the tournament does not have shows "Unknown" or "—" (P19-C, P19-H, P19-P).
+- The card shows the name and the date, the result, the entries, the duration, the Levels, the recorded hands, all hands, the coverage, the chip trend (the curve, "Start", "Highest", and "End"), the important stages, and the notable hands (M6-05-R2). "End" is the settled balance at the end, with the BB of the Level of the clock at the end. It is the same BB as in the status bar and on P10. "Levels" goes from the first Level to that Level. Before the first clock sync, the Level is not known: "Levels" shows "Unknown", and the BB depth shows "—". A value that the tournament does not have shows "Unknown" or "—" (P19-C, P19-H, P19-P).
 - The card has no place, no Buy-in, no prize, and no share control (M6-05-R3, R5, R7).
-- The important stages are the known milestones with the balance before each of them. A row of a notable hand opens P08.
+- The important stages are the known milestones with the balance before each of them. The BB is the BB of the status bar when the App saved the milestone. After a change of the time of a milestone ("Edit"), the known BB before and after the new time give the BB. If they are different, the row shows "—".
+- A row of a notable hand opens P08.
 - "Generate message" makes the message (M6-07-R1). The message has its time, the conditions ("Based on 32 recorded hands, 12 chip snapshots, and the balance at the end, 0 (0BB)."), the line "Hands with no record are not in this message.", and "Was this useful?" (M6-07-R7, R10).
 - The message is a draft in a text box (P19-K). The player can change it (P19-M; M6-07-R11). The App saves each change at once, also with no network. The change does not change the card or the records.
 - "Copy" copies only the text of the box (P19-N; M6-07-R12). "Copied" shows until the next change. "Copy" is not available when the box is empty. The App does not send the message: it has no share control and no chat control for it.
 - "Generate again" makes a new message (M6-07-R13). If the player changed the text, the App asks "Replace your text?" one time (P19-O). The old text stays until the new message is complete. During the wait, the player cannot change the text.
 - If a new message fails, the page shows "New message not made", "Your text did not change.", and "Retry" (P19-Q). If the first message fails, it shows "Message not made" and "Retry" (P19-L). "Timed out" and "Needs network" are the same as on P18.
-- After a change of the records, "Record changed" shows above the text (P19-R). "Generate again" makes the message from the new records.
+- After a change of the records, "Record changed" shows above the text (P19-R). "Generate again" makes the message only from the records of now. After a change of the records of the sample tournament, the sentences of the draft P19-K do not apply. The new message has short sentences from the facts of the tournament (`js/post-message.js`).
 - The message names the result only if the player recorded it (M6-07-R14). It has no rank, no Buy-in, and no prize.
 - A tournament with no recorded hand and no chip snapshot shows "No data for a message" and has no "Generate message" (M6-07-R8).
 - "Tournament review" below the message opens P18.
@@ -1012,10 +1014,12 @@ The route has the ID of the ended tournament, for example `#/P18/tournament-2026
 ### Limits of P18 and P19
 
 - The prototype has no AI service. A result is a sample text after the wait of 3 seconds. "Regenerate" and "Generate again" give the same text with a new time, if the records did not change.
+- The sample summary names the records of the draft P18-M. After a change of the records or of the chip snapshots, "Regenerate" shows "The prototype has no sample review for this tournament."
 - The line "Record changed" names the records that changed, but not the time of the change: the prototype keeps no time of a change. The old draft P18-I shows "#71 changed at 23:52."
 - The hand numbers in a message of the App move with an inserted hand. The numbers in a text that the player changed do not move (O12).
 - The copy uses the clipboard of the browser. If the browser does not copy the text, the page shows "Not copied. Select the text to copy it." This text is not in a draft.
-- The notable hands of a past sample tournament do not open P08: P08 shows only the records of the tournament of the session. The past sample tournaments have no records.
+- The notable hands of a past sample tournament do not open P08: P08 shows only the records of the tournament of the session. The past sample tournaments have no records. The same limit applies to a tournament that the player ended, after a new tournament starts.
+- A record that the player adds in a sample situation has the time of the phone. The sample records have the times of the drafts. Thus the balance of an important stage can leave out a new record.
 - P18-L (the lower part of the page) opens from the tool "State list" at the lower part. P18-K and P18-L are the same page.
 - The prototype makes no ICM calculation and no luck score (M6-04-R6, R8).
 

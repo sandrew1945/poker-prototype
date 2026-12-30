@@ -18,12 +18,12 @@ import {
 import { buildCurveModel, buildKeyHandRows, buildPostAiPart, POST_AI_KIND } from './post-tournament-model.js';
 import { withHandNumbersOfNow } from './hand-numbers.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
-import { stageLevels } from './stage-data.js';
+import { hasSampleTexts } from './sample-ended-records.js';
 import { savedReviewsOf } from './stage-review.js';
 import { buildSavedReviewModel } from './stage-review-model.js';
 import { recordedCountsText } from './stage-review-labels.js';
 import { signedChipsText } from './hand-status-labels.js';
-import { buildTournamentFacts, isSampleEndedTournament } from './tournament-facts.js';
+import { buildTournamentFacts } from './tournament-facts.js';
 
 /**
  * The part of P18 that a scroll shows at the top when the page opens: the clock sync and the notable hands while a
@@ -114,7 +114,7 @@ export function buildSavedStageReviewModel({ tournament, reviewId }) {
     title: POST_TEXT.STAGE_REVIEW,
     readOnlyBar: {
       title: savedStageReviewTitle(index + 1, reviews.length, review.generatedAt),
-      line: savedStageLineText(review.stage, reviewLevelsText(tournament, review)),
+      line: savedStageLineText(review.stage, review.levelsText),
       tag: POST_TEXT.READ_ONLY,
     },
     rows: saved.rows,
@@ -161,7 +161,10 @@ function buildClockSync(sync) {
   };
 }
 
-/** The stage reviews that the player made during the tournament, the newest first (M6-04-R11, M6-02-R15). */
+/**
+ * The stage reviews that the player made during the tournament, the newest first (M6-04-R11, M6-02-R15). A row has the
+ * Levels that the App saved with the review: after a clock sync, the clock times do not give them.
+ */
 function buildStageReviews(tournament) {
   const reviews = savedReviewsOf(tournament);
   return {
@@ -171,18 +174,10 @@ function buildStageReviews(tournament) {
       .map((review, index) => ({
         reviewId: review.id,
         title: stageReviewRowText(index + 1, review.generatedAt),
-        range: stageRangeText(review.stage, reviewLevelsText(tournament, review)),
+        range: stageRangeText(review.stage, review.levelsText),
       }))
       .reverse(),
   };
-}
-
-function reviewLevelsText(tournament, review) {
-  const levels = stageLevels(tournament, review.stage);
-  if (levels.length === 0) {
-    return review.levelsText ?? POST_TEXT.UNKNOWN;
-  }
-  return levelsPlayedText({ first: levels[0].id, last: levels.at(-1).id });
 }
 
 // ---- AI part ---------------------------------------------------------------
@@ -193,7 +188,8 @@ function buildSummaryPart(tournament, facts, isNetworkOn) {
   if (part.kind !== POST_AI_KIND.RESULT) {
     return part;
   }
-  const sample = isSampleEndedTournament(tournament) ? SAMPLE_DATA.part3.postTournament.summary : null;
+  const { basis } = postResultOf(tournament, POST_RESULT_KIND.SUMMARY).result;
+  const sample = hasSampleTexts(tournament, basis) ? SAMPLE_DATA.part3.postTournament.summary : null;
   const textOfNow = (text) => withHandNumbersOfNow(text, tournament);
   return {
     ...part,
