@@ -18,7 +18,7 @@ import {
 } from './app-state.js';
 import { applyCardKey, isCompleteHoleCards } from './card-keys.js';
 import { zeroBalanceHandOf } from './chip-balance.js';
-import { handListViewOf } from './hand-list-model.js';
+import { enterHandList, HAND_LIST_SEGMENT } from './hand-list-view.js';
 import { findStandardRecord, missingItemsOf } from './hand-record.js';
 import { findKey, pressKey, removeSelection, replaceEntryText, textForSave } from './keyboard.js';
 import { clockTimeText } from './labels.js';
@@ -31,7 +31,7 @@ import {
 import { activeTournament } from './situations.js';
 import { toggleTag } from './tags.js';
 import {
-  findRecord, foldDraft, foldRecordText, isPlainFold, needsHoleCards, pastHandContext, RECORD_KIND, recordFold,
+  findRecord, foldDraft, foldRecordText, isPlainFold, needsHoleCards, RECORD_KIND, recordFold,
   saveNewHand, savePastHand, setFoldCards, updateHand, withCardKeysOf,
 } from './tournament.js';
 import { openEndOfTournament } from './tournament-info-state.js';
@@ -350,50 +350,23 @@ export function openRecordInput(state, recordId) {
 }
 
 /**
- * Opens the page for a missed hand ("Add a past hand" on P09, M4-10-R15). The hand goes after the newest record. The
- * player can select a different record.
+ * Opens the page for a missed hand ("Insert and write" on P09, M4-10-R15). The Level and the blinds come from the record
+ * before the hand (M4-10-R16). The numbers of the hands move at "Save".
  * @param {object} state - the state
+ * @param {number} afterRecordId - the internal number of the record before the missed hand
  * @param {number} nowMs - the time of the tap
- * @returns {object} the new state; the same state if the tournament has no record
+ * @returns {object} the new state; the same state if P06 cannot show or the record does not exist
  */
-export function openPastHandInput(state, nowMs) {
-  const lastRecord = state.data.tournament.records.at(-1);
-  return lastRecord ? openOtherInput(state, pastHandInput(lastRecord, clockTimeText(nowMs))) : state;
-}
-
-/**
- * Opens or closes the record list of a missed hand: a tap on its context line.
- * @param {object} state - the state
- * @returns {object} the new state; the same state if the input is not a missed hand
- */
-export function togglePastHandPicker(state) {
-  const input = state.otherInput;
-  if (!input || !input.pastHand) {
-    return state;
-  }
-  return { ...state, otherInput: { ...input, pastHand: { ...input.pastHand, isPickerOpen: !input.pastHand.isPickerOpen } } };
-}
-
-/**
- * Puts the missed hand after a different record (M4-10-R15). One tap completes the selection. The Level and the blinds
- * come from that record (M4-10-R16).
- * @param {object} state - the state
- * @param {number} recordId - the internal number of the selected record
- * @returns {object} the new state; the same state if the input is not a missed hand
- */
-export function selectPastHandAnchor(state, recordId) {
-  const input = state.otherInput;
-  const record = input && input.pastHand ? findRecord(state.data.tournament, recordId) : null;
-  if (!record) {
-    return state;
-  }
-  const pastHand = { afterRecordId: recordId, isPickerOpen: false };
-  return { ...state, otherInput: { ...input, pastHand, context: pastHandContext(record, input.context.time) } };
+export function openPastHandInput(state, afterRecordId, nowMs) {
+  const tournament = activeTournament(state.data);
+  const recordBefore = tournament ? findRecord(tournament, afterRecordId) : null;
+  return recordBefore ? openOtherInput(state, pastHandInput(recordBefore, clockTimeText(nowMs))) : state;
 }
 
 /**
  * "Save" of a different hand (P06-C25): saves only that hand. The Button does not move, and the current hand does not
- * change. The page before shows, for example P08. After a missed hand, P09 shows (M4-10-R20).
+ * change. The page before shows, for example P08. After a hand of the list "Not recorded" of P09, P08 shows. After a
+ * missed hand, P09 shows (M4-10-R20).
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state; the same state if the box is empty
@@ -409,7 +382,7 @@ export function saveOtherHand(state, nowMs) {
   const { tournament } = state.data;
   const recordId = inputRecordId(tournament, input);
   const saved = withTournament({ ...state, otherInput: null }, withOtherHandSaved(tournament, input));
-  const shown = input.pastHand ? showHandListAfterPastHand(saved, recordId) : goBack(saved);
+  const shown = input.pastHand ? showHandListAfterPastHand(saved, recordId) : showAfterCompletion(saved, recordId);
   const details = { recordId, text: textForSave(input.text), endKey: HAND_END_KEY.SAVE };
   return reportEvent(shown, createAppEvent(APP_EVENT.HAND_SAVED, details), nowMs);
 }
@@ -449,12 +422,18 @@ function pastHandMarks(text) {
   return { isDraft: missingItemsOf(standard, { text }).length > 0, isToParse: false };
 }
 
+/** The page before shows. The player who came from a list of P09 sees the completed hand on P08 (M4-10-R20). */
+function showAfterCompletion(state, recordId) {
+  const shown = goBack(state);
+  return currentRoute(shown.trail).page === PAGE_ID.HAND_LIST ? navigateTo(shown, createRoute(PAGE_ID.HAND_DETAIL, recordId)) : shown;
+}
+
 /**
  * After the save of a missed hand, the App shows P09 in the place of P06 (M4-10-R15).
- * The list shows the new row (draft P09-D).
+ * The segment "All" shows the new row with no filter (draft P09-L).
  */
 function showHandListAfterPastHand(state, recordId) {
-  const handList = { ...handListViewOf(state.handList), focusRecordId: recordId };
+  const handList = { ...enterHandList(null), segment: HAND_LIST_SEGMENT.ALL, focusRecordId: recordId };
   return { ...state, handList, trail: pushRoute(popRoute(state.trail), HAND_LIST_ROUTE) };
 }
 

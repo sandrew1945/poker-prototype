@@ -17,8 +17,8 @@ import { currentDraftOf, currentInputOf, lastHandOf } from '../js/quick-input.js
 import { buildQuickInputModel } from '../js/quick-input-model.js';
 import {
   closeCardKeys, closeZeroBalance, continueHand, endTournamentFromStrip, leaveQuickInput, openCardKeys, openPastHandInput,
-  openRecordInput, pressCardKey, pressInputKey, saveAndNext, saveOtherHand, selectPastHandAnchor, syncInputText, tapFold,
-  toggleInputTag, togglePastHandPicker, toggleSystemKeyboard, toggleTagPanel, undoFold,
+  openRecordInput, pressCardKey, pressInputKey, saveAndNext, saveOtherHand, syncInputText, tapFold,
+  toggleInputTag, toggleSystemKeyboard, toggleTagPanel, undoFold,
 } from '../js/quick-input-state.js';
 import { missingItemTextsOf } from '../js/record-facts.js';
 import { activeTournament, SITUATION_ID, TOURNAMENT_ID } from '../js/situations.js';
@@ -593,18 +593,15 @@ describe('a hand of the history and a missed hand (M4-10-R20, A19, M4-09-R16)', 
   });
 
   test('a missed hand gets the number after the selected record; "Save" shows P09, and the Button does not move', () => {
-    const typed = press(start(), ['K', 'Q', 's']);
-    const opened = openPastHandInput(openHandList(typed, null), NOW);
+    const typed = openHandList(press(start(), ['K', 'Q', 's']), null);
+    assert.equal(modelOf(openPastHandInput(typed, 27, NOW)).hand.title, 'New hand 28');
+    const opened = openPastHandInput(typed, 12, NOW);
     assert.equal(pageOf(opened), 'P06/past-hand');
-    assert.equal(modelOf(opened).hand.title, 'New hand 28');
-    const picking = togglePastHandPicker(opened);
-    assert.equal(modelOf(picking).picker[0].recordId, 27);
-    const placed = selectPastHandAnchor(picking, 12);
-    const { hand, picker, keyboard } = modelOf(placed);
-    assert.deepEqual([hand.title, hand.mark, hand.context, hand.unsureText, picker, keyboard.heroKey], [
-      'New hand 13', 'Added later', 'Past hand, after #12 -', 'L3 - 100/200/200', null, null,
+    const { hand, keyboard } = modelOf(opened);
+    assert.deepEqual([hand.title, hand.mark, hand.context, hand.unsureText, keyboard.heroKey], [
+      'New hand 13', 'Added later', 'Past hand, after #12 -', 'L3 - 100/200/200', null,
     ]);
-    const saved = saveOtherHand(press(placed, ['Q', 'Q', 'r', '1', 'k', 'BTN', 'c']), NOW);
+    const saved = saveOtherHand(press(opened, ['Q', 'Q', 'r', '1', 'k', 'BTN', 'c']), NOW);
     assert.deepEqual(saved.trail.map((route) => route.page), ['P02', 'P03', 'P06', 'P09']);
     const record = findRecord(tournamentOf(saved), 29);
     assert.deepEqual([record.handNumber, record.isPastHand, record.context.level, saved.handList.focusRecordId], [13, true, 'L3', 29]);
@@ -612,13 +609,13 @@ describe('a hand of the history and a missed hand (M4-10-R20, A19, M4-09-R16)', 
   });
 
   test('M4-10-R15: with no text, a missed hand makes no record; with a text, it is a Draft', () => {
-    const opened = openPastHandInput(start(), NOW);
+    const opened = openPastHandInput(start(), 27, NOW);
     assert.equal(tournamentOf(leaveQuickInput(opened, NOW)).records.length, 27);
     const left = tournamentOf(leaveQuickInput(press(opened, ['Q', 'Q']), NOW));
     const record = findRecord(left, 29);
     assert.deepEqual([record.isDraft, record.isPastHand, currentDraftOf(left)], [true, true, null]);
     const before = start(SITUATION_ID.BEFORE_START);
-    assert.equal(openPastHandInput(before, NOW), before);
+    assert.equal(openPastHandInput(before, 27, NOW), before);
   });
 
   test('"End tournament" after a snapshot of 0 keeps the text of the different hand and of the current hand', () => {
@@ -632,10 +629,10 @@ describe('a hand of the history and a missed hand (M4-10-R20, A19, M4-09-R16)', 
     const textOf = (recordId) => records.find((record) => record.id === recordId).text;
     assert.deepEqual([textOf(22), textOf(28), records.length], ['QQ ai win', 'KQs', 28]);
 
-    const inserting = tournamentOf(endFrom(press(openPastHandInput(typed, NOW), ['Q', 'Q'])));
+    const inserting = tournamentOf(endFrom(press(openPastHandInput(typed, 27, NOW), ['Q', 'Q'])));
     const marksOf = ({ handNumber, text, isDraft, isPastHand = false }) => [handNumber, text, isDraft, isPastHand];
     assert.deepEqual(inserting.records.slice(-2).map(marksOf), [[28, 'QQ', true, true], [29, 'KQs', true, false]]);
-    assert.equal(tournamentOf(endFrom(openPastHandInput(typed, NOW))).records.length, 28);
+    assert.equal(tournamentOf(endFrom(openPastHandInput(typed, 27, NOW))).records.length, 28);
   });
 
   test('"Save" of a different hand fails with a full storage, and the text stays', () => {

@@ -93,7 +93,6 @@
           <span id="hand-context-text"></span>
           <span id="hand-context-unsure" class="is-unsure" hidden></span>
           <span id="hand-context-pending" class="tag" hidden>Pending</span>
-          <button type="button" id="change-place-button" class="link-button hand-context-change" data-control="change-anchor" hidden>Change</button>
         </div>
         <div class="input-upper">
           <textarea id="shorthand-input" class="shorthand-input" inputmode="none" autocomplete="off" autocorrect="off"
@@ -111,16 +110,6 @@
           <!-- "Poker keys" shows only above the system keyboard (P06-U, P2-Q32). -->
           <button type="button" id="poker-keys-button" class="action-key is-switch" data-control="poker-keys" hidden>Poker keys</button>
           <div id="end-keys" class="end-keys"></div>
-        </div>
-        <!-- The record list of a missed hand. The card POKER-68 moves the selection to P09. -->
-        <div id="past-hand-picker" class="picker" hidden>
-          <div class="picker-sheet" role="dialog" aria-labelledby="picker-title">
-            <div class="picker-header">
-              <h2 id="picker-title" class="picker-title">Put this hand after</h2>
-              <button type="button" class="picker-close" data-control="close-picker" aria-label="Close">×</button>
-            </div>
-            <ul id="picker-records" class="picker-records"></ul>
-          </div>
         </div>
         <div id="tag-panel" class="detail-layer" data-layer="tags-close" hidden></div>
       </section>

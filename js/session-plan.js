@@ -35,14 +35,14 @@
  * by nickname and a text message; Part 3, M7-01-A1 and M7-02-A1), the card
  * POKER-35 (T14 and T15; Part 3, section 5.2, M7-04-A1 and M7-05-A1), and the
  * card POKER-66 (T10 from "Continue", and the new entries of the quick input
- * page). The time
- * of the simulated wait of an AI result, and of the progress of a share link,
- * is a part of the task time.
+ * page), and the card POKER-68 (T10 for a hand that is not recorded, and "Insert
+ * and write" for a missed hand). The time of the simulated wait of an AI
+ * result, and of the progress of a share link, is a part of the task time.
  * All functions are pure.
  */
 import { APP_EVENT } from './app-events.js';
 import { deepFreeze } from './data-utils.js';
-import { HAND_LIST_SEGMENT } from './hand-list-model.js';
+import { HAND_LIST_SEGMENT } from './hand-list-view.js';
 import { TIMER_START, TIME_LIMIT_SECONDS } from './measurement.js';
 import { createRoute } from './navigation.js';
 import { CLOCK_STATUS, SITUATION_ID, TOURNAMENT_ID } from './situations.js';
@@ -62,6 +62,7 @@ const CHAT_EXAMPLE_TEXT = 'I was afraid of a better king.';
 /** The chips of the example of T11: "21.3k" (M5-01-A2). */
 const T11_CHIPS = 21300;
 const PAST_HAND_TEXT = 'QQ r1k BTN c';
+const NOT_RECORDED_HAND_TEXT = '72o f';
 const RECORD_EVENTS = [APP_EVENT.ONE_TAP_RECORDED, APP_EVENT.HAND_SAVED];
 const T09_NAME = 'Quick record of a hand and save';
 const T09_INSTRUCTION_END = 'Type the reference input with the poker keyboard. Then tap "Save + next".';
@@ -254,10 +255,11 @@ export const TEST_TASKS = deepFreeze([
     id: 'T10-past-hand',
     taskId: 'T10',
     name: T10_NAME,
-    variant: 'Add a past hand',
+    variant: 'Insert a hand that you missed',
     instruction:
-      'You did not record a hand: you raised to 1,000 with QQ, and BTN called. ' +
-      'Tap "History 27", then "Add a past hand". Type the reference input with the poker keyboard, then tap "Save".',
+      'The App does not know a hand: you raised to 1,000 with QQ, and BTN called. It was after hand 27. ' +
+      'Tap "History 27", then "Add a past hand", then "Insert and write". ' +
+      'Type the reference input with the poker keyboard, then tap "Save".',
     reference: PAST_HAND_TEXT,
     keySequence: ['Q', 'Q', 'r', '1', 'k', 'BTN', 'c'],
     situationId: SITUATION_ID.IN_PROGRESS,
@@ -270,6 +272,28 @@ export const TEST_TASKS = deepFreeze([
     timeLimitSeconds: null,
     // The current hand has the internal number 28, so the past hand gets the next one.
     expected: { type: APP_EVENT.HAND_SAVED, recordId: 29, text: PAST_HAND_TEXT },
+    isInPaths: false,
+  },
+  {
+    id: 'T10-not-recorded',
+    taskId: 'T10',
+    name: T10_NAME,
+    variant: 'A hand that is not recorded',
+    instruction:
+      'Hand 25 is not recorded. You had 72o, and you folded. ' +
+      'Tap "History 27", then "Add a past hand", then "Complete a hand that is not recorded", then hand 25. ' +
+      'Type the reference input with the poker keyboard, then tap "Save".',
+    reference: NOT_RECORDED_HAND_TEXT,
+    keySequence: ['7', '2', 'o', 'f'],
+    situationId: SITUATION_ID.IN_PROGRESS,
+    startRoute: P06,
+    conditions: {},
+    timerStart: TIMER_START.FIRST_ACTION,
+    startEvents: [],
+    endEvents: [APP_EVENT.HAND_SAVED],
+    stopEvents: [APP_EVENT.HAND_INPUT_LEFT],
+    timeLimitSeconds: null,
+    expected: { type: APP_EVENT.HAND_SAVED, recordId: 25, text: NOT_RECORDED_HAND_TEXT },
     isInPaths: false,
   },
   {

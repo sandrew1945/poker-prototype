@@ -10,7 +10,7 @@
  * - trail: the routes from which the player came, the current route last.
  * - otherInput: the input of a hand of the history, or of a missed hand, on the page P06, or null (quick-input.js).
  * - handDetail: the panel and the dialog of the page P08, or null (hand-detail-view.js).
- * - handList: the segment of the page P09, or null (hand-list-model.js).
+ * - handList: the page state of P09, or null (hand-list-view.js).
  * - chipsInput: the input of the page P10, or null (chips-view.js).
  * - chipNotice: the result strip and the question after "Save snapshot", or null (chips-view.js).
  * - accountView, tournamentListView, tournamentInfoView: the page states of P01, P02, and P03, or null (part1-views.js).
@@ -39,6 +39,7 @@
 import { isAiRequestPending } from './ai-request.js';
 import { APP_EVENT, createAppEvent } from './app-events.js';
 import { deliverQueuedMessages, findFriend, findMessage, hasDeliverableMessages, withParsedCards } from './chat.js';
+import { reBuyPresetText } from './chips.js';
 import { createChipsInput, enterChipsInput, isValidChipNotice, isValidChipsInput } from './chips-view.js';
 import { keepClockCurrent } from './clock.js';
 import { advanceClockView, clockViewOf, isValidClockView, withClockViewClosed } from './clock-view.js';
@@ -56,7 +57,9 @@ import {
   createRoute, currentRoute, HOME_ROUTE, isValidTrail, popRoute, pushRoute, RESULTS_ROUTE, routesEqual, TASK_ROUTE,
 } from './navigation.js';
 import { createDetailView, isValidDetailView } from './hand-detail-view.js';
-import { HAND_LIST_SEGMENT, handListViewOf, isValidHandListView } from './hand-list-model.js';
+import {
+  enterHandList, HAND_LIST_SEGMENT, handListViewOf, isValidHandListView, withHandListPanelClosed,
+} from './hand-list-view.js';
 import { handNumberOf } from './hand-numbers.js';
 import { advanceHandReviews, handReviewOf, isValidHandReviews } from './hand-review.js';
 import { findAppPage, isAppPageId, isToolPageId, PAGE_ID, TOOL_PAGE_ID } from './page-map.js';
@@ -86,6 +89,8 @@ import { tagsOf } from './tags.js';
 import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
 
 /**
+ * Version 17 (card POKER-68): the page state of P09 has the filter, the list "Not recorded", and the panels. A snapshot
+ * can have "isReBuy", and the tournament can have "isReBuySnapshotDue". The input of a missed hand has no record list.
  * Version 16 (card POKER-67): a record can have "startChips", and its edits can have "opponents". The page state of P08 has
  * the panels "result", "missing", and "tags", and no question about the end of a hand.
  * Version 15 (card POKER-66): the input of the current hand is in the tournament ("currentInput"), "otherInput" takes
@@ -97,11 +102,11 @@ import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
  * Version 12 (card POKER-36): the facts of the ended tournament and the AI results of P18 and P19, the page state
  * "postView" of P18, and the sample references of the key hands (sample-data/sample-refs.js).
  */
-export const STATE_VERSION = 16;
+export const STATE_VERSION = 17;
 
 export const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
-/** The IDs of the typed fields of P10: "Chips now" and the box of the edit panel (P10-D). */
+/** The IDs of the typed fields of P10: "Correct the balance" and the box of the edit panel (P10-D). */
 export const CHIPS_FIELD_ID = Object.freeze({ CHIPS_NOW: 'chipsNow', SNAPSHOT_EDIT: 'snapshotEdit' });
 
 const HAND_LIST_ROUTE = createRoute(PAGE_ID.HAND_LIST);
@@ -153,8 +158,8 @@ export function currentPageRoute(state) {
  * tag panel of P06 close, because the player tapped a different control
  * (M4-04-R13). The input of P06 stays (M4-09-R12). A panel of P08 closes. The
  * result strip of a snapshot goes. P06 opens with the poker keyboard (M4-01-R2).
- * P10 opens with the input (drafts P10-F and P10-I, note). The panels and the
- * dialogs of P01 to P03 close.
+ * P10 opens with the input (drafts P10-F and P10-I, note). P09 opens with all
+ * the hands. The panels and the dialogs of P01 to P03 and of P09 close.
  * @param {object} state - the state
  * @param {object} route - the route of the page
  * @returns {object} the new state
@@ -165,6 +170,7 @@ export function navigateTo(state, route) {
   const opened = {
     ...closed,
     handDetail: null,
+    handList: withHandListPanelClosed(state.handList),
     chipNotice: null,
     clockView: withClockViewClosed(state.clockView),
     tableView: null,
@@ -181,10 +187,10 @@ export function navigateTo(state, route) {
     return withQuickInputOpened(opened);
   }
   if (route.page === PAGE_ID.CHIPS) {
-    return { ...opened, chipsInput: enterChipsInput(opened.chipsInput) };
+    return { ...opened, chipsInput: enterChipsInput(opened.chipsInput, reBuyPresetText(opened.data?.tournament ?? null)) };
   }
   if (route.page === PAGE_ID.HAND_LIST) {
-    return { ...opened, handList: { ...handListViewOf(opened.handList), focusRecordId: null } };
+    return { ...opened, handList: enterHandList(opened.handList) };
   }
   return opened;
 }
@@ -203,7 +209,7 @@ export function openHandList(state, segment) {
 }
 
 /**
- * Shows a segment of P09 ("All" or "To complete").
+ * Shows a segment of P09 ("All" or "To complete"). The queue "To complete" has no filter (M4-10-R21).
  * @param {object} state - the state
  * @param {string} segment - a HAND_LIST_SEGMENT value
  * @returns {object} the new state; the same state if the segment is not known
@@ -212,7 +218,8 @@ export function selectHandListSegment(state, segment) {
   if (!Object.values(HAND_LIST_SEGMENT).includes(segment)) {
     return state;
   }
-  return { ...state, handList: { segment, focusRecordId: null } };
+  const view = { ...handListViewOf(state.handList), segment, focusRecordId: null };
+  return { ...state, handList: segment === HAND_LIST_SEGMENT.TO_COMPLETE ? { ...view, tagFilter: [] } : view };
 }
 
 /**

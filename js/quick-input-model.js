@@ -9,13 +9,13 @@
  * and the drafts P06-quick-input-v2-1 to -6. All functions are pure.
  */
 import { conversionText } from './amount.js';
-import { balanceBefore, balanceOf, settlementOf, settleTournament } from './chip-balance.js';
+import { balanceBefore, balanceOf, settlementOf } from './chip-balance.js';
 import { handNumberOf } from './hand-numbers.js';
 import { standardRecordOf } from './hand-record.js';
 import { heroKeyId } from './keyboard.js';
 import {
   cardKeysTitleText, contextParts, currentContextText, handTitleText, historyText, lastHandTexts, newHandTitleText,
-  pastHandContextTexts, pickerRecordText, QUICK_INPUT_TEXT, recordContextText, tagPanelTitleText, tagsButtonText,
+  pastHandContextTexts, QUICK_INPUT_TEXT, recordContextText, tagPanelTitleText, tagsButtonText,
 } from './labels.js';
 import {
   canUndoFold, currentDraftOf, currentInputOf, hasInputText, inputContextOf, inputPlayerCount, inputRecordId, lastHandOf,
@@ -31,7 +31,7 @@ export const ACTION_KEY = Object.freeze({ FOLD: 'fold', SAVE_NEXT: 'save-next', 
  * @param {object} tournament - the tournament in progress
  * @param {object | null} [otherInput] - the input of a different hand, or null for the current hand
  * @returns {object} the model: { lastHand, cardKeys, hand, text, conversion, usesSystemKeyboard, keyboard, actionKeys,
- *   tagPanel, picker }
+ *   tagPanel }
  */
 export function buildQuickInputModel(tournament, otherInput = null) {
   const input = otherInput ?? currentInputOf(tournament);
@@ -50,7 +50,6 @@ export function buildQuickInputModel(tournament, otherInput = null) {
     keyboard: { playerCount, heroKey: heroKeyId(context.heroPosition, playerCount) },
     actionKeys: otherInput ? [saveKey(input)] : [foldKey(input), saveNextKey(input)],
     tagPanel: input.isTagPanelOpen ? buildTagPanel(input, handNumber) : null,
-    picker: input.pastHand && input.pastHand.isPickerOpen ? buildPicker(tournament, input.pastHand.afterRecordId) : null,
   };
 }
 
@@ -95,10 +94,10 @@ function shownHandNumber(tournament, input) {
 function buildHandLines(tournament, input, handNumber, isOtherHand) {
   if (input.pastHand) {
     const { text, unsureText } = pastHandContextTexts(input.context, handNumber - 1);
-    return { title: newHandTitleText(handNumber), mark: QUICK_INPUT_TEXT.ADDED_LATER, context: text, unsureText, isPending: false, canChangePlace: true };
+    return { title: newHandTitleText(handNumber), mark: QUICK_INPUT_TEXT.ADDED_LATER, context: text, unsureText, isPending: false };
   }
   const record = input.continuesRecordId === null ? null : findRecord(tournament, input.continuesRecordId);
-  const lines = { title: handTitleText(handNumber), mark: record && record.isDraft ? QUICK_INPUT_TEXT.DRAFT : null, unsureText: '', canChangePlace: false };
+  const lines = { title: handTitleText(handNumber), mark: record && record.isDraft ? QUICK_INPUT_TEXT.DRAFT : null, unsureText: '' };
   if (isOtherHand) {
     return { ...lines, context: recordContextText(input.context), isPending: false };
   }
@@ -118,7 +117,7 @@ function isLevelOfNow(tournament, context) {
   return levelTextOf(context) === levelTextOf(upcomingLevel(tournament));
 }
 
-// ---- Keys, tags, and the record list ------------------------------------------------------------
+// ---- Keys and tags ------------------------------------------------------------
 
 function foldKey(input) {
   const hint = hasInputText(input) ? QUICK_INPUT_TEXT.FOLD_WITH_TEXT : QUICK_INPUT_TEXT.FOLD_NOT_RECORDED;
@@ -148,12 +147,4 @@ function buildTagPanel(input, handNumber) {
     rows: TAGS.map((tag) => ({ ...tag, isSelected: input.tags.includes(tag.id) })),
     note: QUICK_INPUT_TEXT.TAGS_NOTE,
   };
-}
-
-/** The record list "Put this hand after": all records, the newest first. */
-function buildPicker(tournament, selectedRecordId) {
-  const { entries } = settleTournament(tournament);
-  return entries
-    .map(({ record, settlement }) => ({ recordId: record.id, isSelected: record.id === selectedRecordId, ...pickerRecordText(record, settlement) }))
-    .reverse();
 }

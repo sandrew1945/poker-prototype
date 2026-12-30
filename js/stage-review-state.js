@@ -12,7 +12,7 @@
 import { isAiRequestPending } from './ai-request.js';
 import { APP_EVENT, createAppEvent } from './app-events.js';
 import { aiRequestInput, goBack, navigateTo, openHandList, openLiveMain, reportEvent } from './app-state.js';
-import { HAND_LIST_SEGMENT } from './hand-list-model.js';
+import { HAND_LIST_SEGMENT } from './hand-list-view.js';
 import { createRoute, currentRoute } from './navigation.js';
 import { PAGE_ID } from './page-map.js';
 import { STAGE_KIND } from './stage-data.js';

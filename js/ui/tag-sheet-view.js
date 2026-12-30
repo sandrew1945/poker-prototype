@@ -1,5 +1,6 @@
 /**
- * Shows the stars of the tags and the tag panel (draft P06-K). P06 and P08 use the same panel.
+ * Shows the stars of the tags and the tag panel (draft P06-K). P06 and P08 use the same panel. The filter of P09 uses
+ * the same rows (draft P09-I).
  * The color of a star is not sufficient, thus its text always shows with it (M4-09-R17).
  */
 import { buildButton, buildElement } from './dom.js';
@@ -47,7 +48,12 @@ export function buildTagSheetContent({ title, rows, note }, doneControl) {
   ];
 }
 
-function buildTagRow({ id, color, label, isSelected }) {
+/**
+ * Makes the row of one tag: the box, the star, and the text.
+ * @param {{ id: string, color: string, label: string, isSelected: boolean }} tag - the tag of the page model
+ * @returns {HTMLElement} the row, with the attribute data-tag
+ */
+export function buildTagRow({ id, color, label, isSelected }) {
   return buildElement(
     'button',
     { className: 'tag-row', attributes: { type: 'button', role: 'checkbox', 'aria-checked': String(isSelected) }, data: { tag: id } },

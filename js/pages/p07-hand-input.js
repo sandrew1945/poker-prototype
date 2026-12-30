@@ -12,8 +12,7 @@
 import { registerTap } from '../app-state.js';
 import { buildQuickInputModel } from '../quick-input-model.js';
 import {
-  countSystemKeyPress, leaveQuickInput, pressInputKey, saveOtherHand, selectPastHandAnchor, syncInputText,
-  toggleInputTag, togglePastHandPicker, toggleSystemKeyboard,
+  countSystemKeyPress, leaveQuickInput, pressInputKey, saveOtherHand, syncInputText, toggleInputTag, toggleSystemKeyboard,
 } from '../quick-input-state.js';
 import { activeTournament } from '../situations.js';
 import { TAG_ID } from '../tags.js';
@@ -28,8 +27,6 @@ const DRAFT_CONTROLS = Object.freeze({
   'key-hand': (state) => toggleInputTag(state, TAG_ID.KEY_HAND),
   abc: toggleSystemKeyboard,
   'poker-keys': toggleSystemKeyboard,
-  'change-anchor': togglePastHandPicker,
-  'close-picker': togglePastHandPicker,
 });
 
 export const P07_PAGE = Object.freeze({
@@ -39,7 +36,6 @@ export const P07_PAGE = Object.freeze({
   bind(context) {
     const section = getElement('screen-input');
     onDataClick(section, 'control', context.safely((control) => handleControl(context, control)));
-    onDataClick(section, 'anchor', context.safely((recordId) => handleAnchorTap(context, Number(recordId))));
     bindKeyboard(context);
   },
 
@@ -80,23 +76,10 @@ function handleControl(context, control) {
   }
 }
 
-/** A tap on a record of the list of a past hand selects it and closes the list (P07-J). */
-function handleAnchorTap(context, recordId) {
-  const nowMs = context.now();
-  context.commit(selectPastHandAnchor(registerTap(context.getState(), nowMs), recordId));
-  focusInput(context.getState().otherInput);
-}
-
-/** While the record list of a past hand shows, the shorthand box has no focus. */
 function focusInput(draft) {
-  if (!draft) {
-    return;
+  if (draft) {
+    focusShorthandBox(draft.usesSystemKeyboard);
   }
-  if (draft.pastHand && draft.pastHand.isPickerOpen) {
-    getShorthandBox().blur();
-    return;
-  }
-  focusShorthandBox(draft.usesSystemKeyboard);
 }
 
 function bindKeyboard(context) {

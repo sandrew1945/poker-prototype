@@ -4,7 +4,7 @@
  *
  * Entries: "Continue" on P02 and P03, "Start tournament", and "Back to quick input" on P11 and P12. The route
  * "#/P06/22" shows a hand of the history ("Complete" or "Edit text" on P08), and "#/P06/past-hand" shows a missed hand
- * ("Add a past hand" on P09).
+ * ("Insert and write" on P09).
  *
  * "History" opens P09, "Check" opens P08, and the status bar opens P04, P05, and P10 (shell). These pages do not end the
  * hand (M4-09-R12). The back control of the page and of the browser opens P03 and ends a hand with a text (M4-09-R8).
@@ -18,8 +18,8 @@ import { lastHandOf } from '../quick-input.js';
 import { ACTION_KEY, buildQuickInputModel } from '../quick-input-model.js';
 import {
   closeCardKeys, countSystemKeyPress, isOtherHandShown, leaveQuickInput, openCardKeys, pressCardKey, pressInputKey,
-  saveAndNext, saveOtherHand, selectPastHandAnchor, shownInputOf, syncInputText, tapFold, toggleInputTag,
-  togglePastHandPicker, toggleSystemKeyboard, toggleTagPanel, undoFold,
+  saveAndNext, saveOtherHand, shownInputOf, syncInputText, tapFold, toggleInputTag, toggleSystemKeyboard,
+  toggleTagPanel, undoFold,
 } from '../quick-input-state.js';
 import { quickInputStrip } from '../quick-strip.js';
 import { activeTournament } from '../situations.js';
@@ -43,8 +43,6 @@ const CONTROLS = Object.freeze({
   tags: toggleTagPanel,
   abc: toggleSystemKeyboard,
   'poker-keys': toggleSystemKeyboard,
-  'change-anchor': togglePastHandPicker,
-  'close-picker': togglePastHandPicker,
 });
 
 /** True while a panel or a dialog covers the box. The input focus comes back when it closes. */
@@ -60,8 +58,6 @@ export const P06_PAGE = Object.freeze({
     buildRoleKeys();
     onDataClick(section, 'control', context.safely((control) => handleControl(context, control)));
     onDataClick(section, 'tag', context.safely((tagId) => tap(context, (state) => toggleInputTag(state, tagId))));
-    onDataClick(section, 'anchor', context.safely((recordId) =>
-      tap(context, (state) => selectPastHandAnchor(state, Number(recordId)))));
     getElement('tag-panel').addEventListener('click', context.safely((event) => closeOnDarkPage(context, event)));
     // A card key is a key press in the typed field of the card keys, not a tap (M4-04-A9).
     onKeyPress(getElement('card-keys'), 'cardKey', context.safely((keyId) =>
@@ -154,8 +150,7 @@ function pressKeyButton(context, keyId) {
 function updateFocus(state, input, isEntering) {
   const box = getShorthandBox();
   const wasCovered = isBoxCovered;
-  isBoxCovered = input.isTagPanelOpen || Boolean(input.pastHand && input.pastHand.isPickerOpen)
-    || Boolean(state.chipNotice && state.chipNotice.isDialogOpen);
+  isBoxCovered = input.isTagPanelOpen || Boolean(state.chipNotice && state.chipNotice.isDialogOpen);
   if (isBoxCovered) {
     box.blur();
     return;

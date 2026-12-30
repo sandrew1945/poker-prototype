@@ -16,7 +16,7 @@
  * - context: the context of the hand (tournament.js). It is null for the current hand before its first key (M4-08-R2).
  * - continuesRecordId: the record that the input changes, or null for a hand with no record.
  * - recordText: the text of the current Draft when the input and the record were the same the last time.
- * - pastHand: { afterRecordId, isPickerOpen } for a hand that the player inserts, or null.
+ * - pastHand: { afterRecordId } for a hand that the player inserts, or null.
  * - usesSystemKeyboard, isTagPanelOpen, hasSaveFailed: what the page shows.
  *
  * Sources: "Poker PRD Part 2", M4-01, M4-04, M4-08-R2, M4-09, M4-10-R15, R20, and the answers O2 to O7 of POKER-54.
@@ -247,13 +247,12 @@ export function withQuickInputClosed(tournament) {
 }
 
 /**
- * Closes the tag panel, the record list, and the notice of a failed save of an input.
+ * Closes the tag panel and the notice of a failed save of an input.
  * @param {object} input - the input
  * @returns {object} the new input
  */
 export function withPanelsClosed(input) {
-  const pastHand = input.pastHand ? { ...input.pastHand, isPickerOpen: false } : null;
-  return { ...input, isTagPanelOpen: false, hasSaveFailed: false, pastHand };
+  return { ...input, isTagPanelOpen: false, hasSaveFailed: false };
 }
 
 // ---- Text, context, and number ------------------------------------------------------------
@@ -318,13 +317,10 @@ export function inputRecordId(tournament, input) {
  * Makes the input of a missed hand that the player inserts (M4-10-R15).
  * @param {object} recordBefore - the record that the new hand goes after
  * @param {string} time - the time of the input
- * @param {boolean} [isPickerOpen] - true to show the record list
  * @returns {object} the input
  */
-export function pastHandInput(recordBefore, time, isPickerOpen = false) {
-  return createInput({
-    context: pastHandContext(recordBefore, time), pastHand: { afterRecordId: recordBefore.id, isPickerOpen },
-  });
+export function pastHandInput(recordBefore, time) {
+  return createInput({ context: pastHandContext(recordBefore, time), pastHand: { afterRecordId: recordBefore.id } });
 }
 
 /**

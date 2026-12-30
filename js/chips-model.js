@@ -1,21 +1,30 @@
 /**
  * The content of the page P10 (Chips): the model that ui/chips-page-view.js
- * shows. P10 has two parts: the input of a snapshot (drafts P10-A, P10-E,
- * P10-H, and SF-2), and the part below it with the curve, the reconciliation,
- * and the snapshots (drafts P10-B, P10-D, P10-F, and P10-I). All functions are pure.
+ * shows. P10 has two parts: the balance of now with the input of a snapshot
+ * (drafts P10-J, P10-K, P10-N, P10-E, P10-H, and SF-2), and the part below it
+ * with the curve, the reconciliation, and the snapshots (drafts P10-M, P10-D,
+ * P10-F, and P10-I). All functions are pure.
  *
- * Sources: "Poker PRD Part 2", M5-01 to M5-03, and "Poker PRD Part 3", M8-01-R7.
+ * Sources: "Poker PRD Part 2", M5-01 to M5-03, M5-05-R6 to R12, the layout L13,
+ * and "Poker PRD Part 3", M8-01-R7.
  */
 import { formatChips } from './amount.js';
-import { buildCurve, currentBigBlind, readChipsText, reBuyAmount, reconcile, snapshotBigBlind } from './chips.js';
+import { balanceBaseOf, balancePartsOf } from './balance-parts.js';
+import { balanceOf } from './chip-balance.js';
 import {
-  CHIPS_TEXT, changeFromLastText, editTitleText, intervalTexts, lastSnapshotText, reBuyText, resultStripLines,
-  snapshotRowText, typedChipsText, typedDepthText,
+  buildCurve, currentBigBlind, isReBuySnapshotDue, readChipsText, reBuyAmount, reBuyPresetText, reconcile, snapshotBigBlind,
+} from './chips.js';
+import {
+  balancePartLabel, balancePartValue, CHIPS_TEXT, changeFromBalanceText, changeFromLastText, chipsWithDepthText, depthText,
+  editTitleText, intervalTexts, lastConfirmedLabel, lastSnapshotLabel, reBuyText, resultStripLines, snapshotRowText,
+  typedBaseLine, typedChipsText, typedDepthText, waitsForText,
 } from './chips-labels.js';
 import { CHIP_NOTICE_REASON, chipsInputOf } from './chips-view.js';
+import { handNumberOf } from './hand-numbers.js';
 import { INFO_TEXT, withCurrencyText } from './part1-labels.js';
+import { MISSING_DATA } from './settlement.js';
 
-/** The kinds of a notice below "Chips now". */
+/** The kinds of a notice below "Correct the balance". */
 export const CHIPS_NOTICE = Object.freeze({ ERROR: 'error', INFO: 'info' });
 
 const DIGITS_ONLY = /^\d+$/;
@@ -24,13 +33,14 @@ const DIGITS_ONLY = /^\d+$/;
  * Builds the content of P10.
  * @param {object} tournament - the tournament
  * @param {object | null} chipsInput - the page state (chips-view.js)
- * @returns {object} the model: { title, isReviewShown, input, review, edit }
+ * @returns {object} the model: { title, isReviewShown, balance, input, review, edit }
  */
 export function buildChipsModel(tournament, chipsInput) {
   const input = chipsInputOf(chipsInput);
   return {
     title: CHIPS_TEXT.TITLE,
     isReviewShown: input.isReviewShown,
+    balance: buildBalance(tournament),
     input: buildInput(tournament, input),
     review: buildReview(tournament),
     edit: buildEdit(tournament, input.edit),
@@ -38,32 +48,104 @@ export function buildChipsModel(tournament, chipsInput) {
 }
 
 /**
- * The input of a snapshot: the last snapshot, the typed value, its chips, its
- * BB depth, and its change from the last snapshot (M5-01-R7), or the notices.
+ * The balance of now and its parts (M5-05-R9). A settled balance has the last snapshot and each later hand. With no
+ * snapshot, it has the start chips that the player typed on P08 and each hand from there (M4-08-R12). A pending balance
+ * has the last confirmed balance, the blinds that Hero paid after it, and the hands that wait (M5-05-R6).
+ * @param {object} tournament - the tournament
+ * @returns {{ label: string, value: string, isPending: boolean, isUnsure: boolean,
+ *   lines: { label: string, value: string, isUnsure: boolean }[], waits: { recordId: number, text: string }[],
+ *   openText: string, note: string | null }} the model of the balance
+ */
+export function buildBalance(tournament) {
+  const balance = balanceOf(tournament);
+  const model = {
+    label: CHIPS_TEXT.BALANCE_NOW, isPending: balance.isPending, isUnsure: false, waits: [], openText: CHIPS_TEXT.OPEN, note: null,
+  };
+  if (balance.chips === null) {
+    return { ...model, value: CHIPS_TEXT.NO_BALANCE, lines: [], note: CHIPS_TEXT.NO_SNAPSHOT };
+  }
+  const parts = balancePartsOf(balance);
+  const lines = [baseLine(tournament, balance), ...parts.map(partLine)];
+  if (!balance.isPending) {
+    const value = chipsWithDepthText(balance.chips, currentBigBlind(tournament));
+    return { ...model, value, lines, isUnsure: parts.some((part) => part.isUnsure) };
+  }
+  const isBelowZero = balance.waitsFor.some(({ missing }) => missing.includes(MISSING_DATA.SNAPSHOT));
+  return {
+    ...model,
+    value: CHIPS_TEXT.PENDING,
+    lines,
+    waits: balance.waitsFor.map(({ recordId, missing }) => ({ recordId, text: waitsForText(handNumberOf(tournament, recordId), missing) })),
+    note: isBelowZero ? CHIPS_TEXT.BALANCE_BELOW_0 : null,
+  };
+}
+
+function baseLine(tournament, balance) {
+  if (!balance.isPending) {
+    return settledBaseLine(balanceBaseOf(balance));
+  }
+  const { chips, confirmedAfterId } = balance;
+  const handNumber = confirmedAfterId === null ? null : handNumberOf(tournament, confirmedAfterId);
+  return { label: lastConfirmedLabel(handNumber), value: chipsWithDepthText(chips, currentBigBlind(tournament)), isUnsure: false };
+}
+
+function settledBaseLine({ chips, snapshot, record }) {
+  const texts = snapshot ? { label: lastSnapshotLabel(snapshot), value: formatChips(chips) } : typedBaseLine(record, chips);
+  return { ...texts, isUnsure: false };
+}
+
+function partLine(part) {
+  return { label: balancePartLabel(part), value: balancePartValue(part), isUnsure: part.isUnsure };
+}
+
+/**
+ * The input of a snapshot: the typed value, its chips, its BB depth, and its
+ * change from the balance and from the last snapshot (M5-01-R7), or the notices.
+ * After a Re-buy, the box has the start chips (M5-01-R16, draft P10-N).
  * @param {object} tournament - the tournament
  * @param {object} input - the page state
  * @returns {object} the model of the input
  */
 export function buildInput(tournament, input) {
-  const snapshots = tournament.chipSnapshots ?? [];
-  const last = snapshots.at(-1) ?? null;
   const typed = readChipsText(input.text);
-  const bigBlind = currentBigBlind(tournament);
-  const notices = buildNotices(input, typed);
-  const showsValues = typed.isValid && !input.hasSaveFailed;
+  const isReBuy = isReBuySnapshotDue(tournament);
+  const showsChanges = typed.isValid && !input.hasSaveFailed && !isReBuy;
   return {
-    lastSnapshotLabel: CHIPS_TEXT.LAST_SNAPSHOT,
-    lastSnapshot: last ? lastSnapshotText(last, snapshotBigBlind(last, tournament.structure)) : CHIPS_TEXT.NONE,
-    label: CHIPS_TEXT.CHIPS_NOW,
-    text: input.text,
-    typedChips: typed.isValid ? typedChipsText(typed.chips) : null,
-    notices,
-    depth: showsValues ? typedDepthText(typed.chips, bigBlind) : null,
-    change: showsValues && last ? changeFromLastText(typed.chips - last.chips, bigBlind) : null,
+    label: CHIPS_TEXT.CORRECT_BALANCE,
+    ...buildTypedValue(input.text, typed, currentBigBlind(tournament), isReBuy),
+    notices: buildNotices(input, typed),
+    changes: showsChanges ? changeTexts(tournament, typed.chips) : [],
+    reBuy: isReBuy ? buildReBuyNote(input.text, reBuyPresetText(tournament)) : null,
     reviewLink: CHIPS_TEXT.REVIEW_LINK,
     saveText: CHIPS_TEXT.SAVE_SNAPSHOT,
     isSaveEnabled: typed.isValid,
   };
+}
+
+/** After a Re-buy, the box shows the chips with a separator, as the start chips. Then only the BB depth is next to them. */
+function buildTypedValue(text, typed, bigBlind, isReBuy) {
+  if (!typed.isValid) {
+    return { text, typedChips: null };
+  }
+  return isReBuy && DIGITS_ONLY.test(text)
+    ? { text: formatChips(typed.chips), typedChips: depthText(typed.chips, bigBlind) }
+    : { text, typedChips: typedChipsText(typed.chips, bigBlind) };
+}
+
+/** With no snapshot, typed start chips can give a balance (M4-08-R12): then only the first line shows. */
+function changeTexts(tournament, chips) {
+  const bigBlind = currentBigBlind(tournament);
+  const balance = balanceOf(tournament);
+  const last = (tournament.chipSnapshots ?? []).at(-1);
+  return [
+    ...(balance.chips === null ? [] : [changeFromBalanceText(chips - balance.chips, bigBlind, balance.isPending)]),
+    ...(last ? [changeFromLastText(chips - last.chips, bigBlind)] : []),
+  ];
+}
+
+function buildReBuyNote(text, presetText) {
+  const isPresetShown = presetText !== '' && text === presetText;
+  return { tag: CHIPS_TEXT.RE_BUY, title: CHIPS_TEXT.RE_BUY_NEW_CHIPS, note: isPresetShown ? CHIPS_TEXT.RE_BUY_PRESET : null };
 }
 
 /**
@@ -83,19 +165,26 @@ export function buildReview(tournament) {
     headers: [CHIPS_TEXT.INTERVAL, CHIPS_TEXT.MEASURED, CHIPS_TEXT.LEDGER, CHIPS_TEXT.UNEXPLAINED],
     intervals: intervals.map((interval) => ({ ...intervalTexts(interval), isLedgerUnsure: interval.isLedgerUnsure })),
     needsTwoText: intervals.length === 0 ? CHIPS_TEXT.NEEDS_TWO : null,
-    notes: intervals.length > 0 ? [CHIPS_TEXT.UNEXPLAINED_NOTE, CHIPS_TEXT.NO_ERROR_NOTE] : [],
+    note: intervals.length > 0 ? CHIPS_TEXT.UNEXPLAINED_NOTE : null,
     snapshotsTitle: CHIPS_TEXT.SNAPSHOTS,
     snapshots: snapshots
       .map((snapshot, index) => ({
         index,
         text: snapshotRowText(snapshot, snapshotBigBlind(snapshot, tournament.structure)),
-        tag: snapshot.isStartingChips ? CHIPS_TEXT.STARTING_CHIPS : null,
+        tag: snapshotTag(snapshot),
         editText: CHIPS_TEXT.EDIT,
       }))
       .reverse(),
     noSnapshotsText: CHIPS_TEXT.NONE,
     recordChipsText: CHIPS_TEXT.RECORD_CHIPS,
   };
+}
+
+function snapshotTag(snapshot) {
+  if (snapshot.isStartingChips) {
+    return CHIPS_TEXT.STARTING_CHIPS;
+  }
+  return snapshot.isReBuy ? CHIPS_TEXT.RE_BUY : null;
 }
 
 /**
@@ -125,7 +214,7 @@ export function buildEdit(tournament, edit) {
 
 /**
  * The notice after "Save snapshot" on the page before P10: the result strip of
- * the last snapshot (draft P10-C, M5-01-R6) and, after a snapshot of 0, the
+ * the last snapshot (draft P10-L, M5-01-R6) and, after a snapshot of 0, the
  * question "Re-buy" or "End tournament" (draft P10-G, M5-01-R15). The same
  * question shows after a bust of Hero, with no result strip (Part 1, P03-E).
  * When the tournament has no Buy-in, "Re-buy" shows the box of the amount (P03-I).
@@ -181,7 +270,7 @@ function buildReBuyAmountDialog(tournament, chipNotice) {
   };
 }
 
-/** The notices below "Chips now": the error (P10-E), the kept value (P10-H), or the failed save (SF-2). */
+/** The notices below "Correct the balance": the error (P10-E), the kept value (P10-H), or the failed save (SF-2). */
 function buildNotices(input, typed) {
   const notices = [];
   if (!typed.isValid && !typed.isEmpty) {

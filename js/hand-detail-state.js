@@ -583,16 +583,21 @@ function isCalculatedCall(state, recordId, fieldId, { type, chips }) {
 
 /**
  * Sets the mark "Draft" after a change in place: a hand with a missing item is a Draft, and a hand with none is not
- * (M4-09-R10, M4-10-R1, R8). A usual fold and a hand with "Stop completing" are never a Draft. The current Draft stays a
- * Draft until the player ends it with "Save + next" or "Fold".
+ * (M4-09-R10, M4-10-R1, R8). A usual fold and a hand with "Stop completing" are never a Draft. When such a hand has no
+ * missing item, the mark of "Stop completing" goes, so the completeness counts the hand (M5-04-R4). The current Draft
+ * stays a Draft until the player ends it with "Save + next" or "Fold".
  */
 function withDraftMark(record, tournament) {
   const standard = standardRecordOf(record);
   const isCurrentDraft = currentDraftOf(tournament)?.id === record.id;
-  if (!standard || record.kind !== RECORD_KIND.HAND || record.isCompletionStopped || isCurrentDraft) {
+  if (!standard || record.kind !== RECORD_KIND.HAND || isCurrentDraft) {
     return record;
   }
-  return { ...record, isDraft: missingItemsOf(standard, record).length > 0 };
+  const hasMissingItem = missingItemsOf(standard, record).length > 0;
+  if (record.isCompletionStopped) {
+    return hasMissingItem ? record : { ...record, isCompletionStopped: false };
+  }
+  return { ...record, isDraft: hasMissingItem };
 }
 
 /** Gives the amount in chips; null for an empty box ("Unknown"); undefined for a text that is not valid. */

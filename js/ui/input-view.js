@@ -1,10 +1,10 @@
 /**
- * Shows the input parts of the quick input page (P06): the shorthand box, the conversion bar, the poker keyboard, and
- * the record list of a missed hand. live-view.js shows the other parts of the page. Layout: the drafts
- * P06-quick-input-v2-1 to -6 of "Poker PRD Part 2", section 4.4. Typed text goes into the page only as text.
+ * Shows the input parts of the quick input page (P06): the shorthand box, the conversion bar, and the poker keyboard.
+ * live-view.js shows the other parts of the page. Layout: the drafts P06-quick-input-v2-1 to -6 of "Poker PRD Part 2",
+ * section 4.4. Typed text goes into the page only as text.
  */
 import { keyboardRows, ROLE_KEYS, SPACE_KEY } from '../keyboard.js';
-import { buildElement, createElement, getElement, setText, setVisible } from './dom.js';
+import { createElement, getElement, setText, setVisible } from './dom.js';
 
 const SMALL_LABEL_LENGTH = 3;
 const HERO_HINT = 'Hero';
@@ -109,27 +109,4 @@ function createKeyButton(key, isPositionKey, isHeroPosition) {
     button.append(createElement('span', { className: 'key-hint', text: hint }));
   }
   return button;
-}
-
-/**
- * Makes the record list of a missed hand: all records, the newest first. One tap selects a record.
- * @param {{ recordId: number, isSelected: boolean, head: string, main: string }[]} records - the rows
- * @returns {HTMLElement[]} the rows of the list
- */
-export function buildPicker(records) {
-  return records.map(({ recordId, isSelected, head, main }) =>
-    buildElement('li', {}, [
-      buildElement(
-        'button',
-        { className: 'picker-row', attributes: { type: 'button', 'aria-pressed': String(isSelected) }, data: { anchor: String(recordId) } },
-        [
-          buildElement('span', { className: 'picker-radio', attributes: { 'aria-hidden': 'true' } }),
-          buildElement('span', { className: 'picker-row-text' }, [
-            buildElement('span', { className: 'picker-row-head', text: head }),
-            buildElement('span', { className: 'picker-row-main', text: main }),
-          ]),
-        ],
-      ),
-    ]),
-  );
 }

@@ -1,12 +1,14 @@
 /**
- * Shows the page P10 (Chips) from its model (chips-model.js): the input of a
- * snapshot with the number pad, the part with the curve, the reconciliation,
- * and the snapshots, and the edit panel. Layout: the drafts P10-chips-v2-1 to
- * -3 of "Poker PRD Part 2" and M8-01-save-failed-v2-1 of Part 3 (SF-2).
+ * Shows the page P10 (Chips) from its model (chips-model.js): the balance with
+ * its parts, the input of a snapshot with the number pad, the part with the
+ * curve, the reconciliation, and the snapshots, and the edit panel. Layout: the
+ * drafts P10-chips-v2-1 to -5 of "Poker PRD Part 2" and M8-01-save-failed-v2-1
+ * of Part 3 (SF-2).
  *
  * Typed text goes into the page only as text. Each control has a data
  * attribute that pages/p10-chips.js reads: data-control for a tap,
- * data-chips-key for a key of the number pad, data-snapshot-edit for "Edit".
+ * data-chips-key for a key of the number pad, data-snapshot-edit for "Edit",
+ * and data-pending-hand for "Open".
  */
 import { CHIPS_KEY } from '../chips.js';
 import { CHIPS_TEXT, depthText } from '../chips-labels.js';
@@ -20,6 +22,8 @@ const CURVE = Object.freeze({ width: 320, height: 186, left: 30, right: 30, top:
 const POINT_SIZE = 9;
 const LABEL_GAP = 9;
 const LABEL_BELOW_GAP = 20;
+/** The labels of two points need this distance, in SVG units. */
+const LABEL_WIDTH = 38;
 
 /** The keys of the number pad of the input (draft P10-A): grid area, key ID, label, and hint. */
 const INPUT_PAD_KEYS = Object.freeze([
@@ -56,8 +60,16 @@ export function buildChipsFrame(section) {
       buildElement('h1', { className: 'title-text', text: CHIPS_TEXT.TITLE }),
       buildElement('span', { className: 'title-side' }),
     ]),
-    buildElement('div', { className: 'chips-input-part', attributes: { id: 'chips-input-part' } }),
+    buildElement('div', { className: 'chips-input-part', attributes: { id: 'chips-input-part' } }, [
+      buildElement('div', { className: 'chips-balance', attributes: { id: 'chips-balance' } }),
+      buildElement('div', { className: 'chips-correct', attributes: { id: 'chips-correct' } }),
+    ]),
     buildInputPad(),
+    buildElement('button', {
+      className: 'chips-review-link',
+      attributes: { type: 'button', id: 'chips-review-link' },
+      data: { control: 'show-review' },
+    }),
     buildElement('div', { className: 'chips-review-part', attributes: { id: 'chips-review-part', hidden: '' } }),
     buildElement('div', { className: 'chips-footer', attributes: { id: 'chips-footer', hidden: '' } }, [
       buildElement('button', {
@@ -80,37 +92,71 @@ export function renderChipsPage(section, model) {
   const isReview = model.isReviewShown;
   section.querySelector('#chips-input-part').hidden = isReview;
   section.querySelector('#chips-pad').hidden = isReview;
+  section.querySelector('#chips-review-link').hidden = isReview;
   section.querySelector('#chips-review-part').hidden = !isReview;
   section.querySelector('#chips-footer').hidden = !isReview;
-  section.querySelector('#chips-input-part').replaceChildren(...buildInputPart(model.input));
+  section.querySelector('#chips-balance').replaceChildren(...buildBalance(model.balance));
+  section.querySelector('#chips-correct').replaceChildren(...buildInputPart(model.input));
+  section.querySelector('#chips-review-link').replaceChildren(
+    buildElement('span', { text: model.input.reviewLink }),
+    buildElement('span', { className: 'arrow-down', text: '›', attributes: { 'aria-hidden': 'true' } }),
+  );
   section.querySelector('[data-control="save-snapshot"]').disabled = !model.input.isSaveEnabled;
   section.querySelector('#chips-review-part').replaceChildren(...(isReview ? buildReviewPart(model.review) : []));
   renderEditPanel(section.querySelector('#chips-layer'), model.edit);
+}
+
+// ---- The balance and its parts (drafts P10-J and P10-K) -----------------------
+
+function buildBalance(balance) {
+  const valueClass = ['chips-balance-value', balance.isPending ? 'is-pending' : '', balance.isUnsure ? 'is-unsure' : ''].filter(Boolean).join(' ');
+  return [
+    buildElement('div', { className: 'chips-balance-head' }, [
+      buildElement('h2', { className: 'chips-balance-label', text: balance.label }),
+      buildElement('span', { className: valueClass, text: balance.value }),
+    ]),
+    ...balance.lines.map(buildBalanceLine),
+    ...balance.waits.map((wait) => buildWaitingHand(wait, balance.openText)),
+    balance.note ? buildElement('p', { className: 'chips-balance-note', text: balance.note }) : null,
+  ].filter((element) => element !== null);
+}
+
+function buildBalanceLine({ label, value, isUnsure }) {
+  return buildElement('div', { className: 'chips-balance-line' }, [
+    buildElement('span', { className: 'chips-balance-line-label', text: label }),
+    buildElement('span', { className: isUnsure ? 'chips-balance-line-value is-unsure' : 'chips-balance-line-value', text: value }),
+  ]);
+}
+
+function buildWaitingHand({ recordId, text }, openText) {
+  return buildElement('div', { className: 'chips-balance-wait' }, [
+    buildElement('span', { text }),
+    buildElement('button', {
+      className: 'button chips-balance-open',
+      text: openText,
+      attributes: { type: 'button', 'aria-label': `${openText}: ${text}` },
+      data: { pendingHand: String(recordId) },
+    }),
+  ]);
 }
 
 // ---- Input of a snapshot ---------------------------------------------------
 
 function buildInputPart(input) {
   return [
-    buildElement('div', { className: 'chips-last' }, [
-      buildElement('span', { className: 'chips-last-label', text: input.lastSnapshotLabel }),
-      buildElement('span', { className: 'chips-last-value', text: input.lastSnapshot }),
+    buildElement('div', { className: 'chips-correct-head' }, [
+      buildElement('h2', { className: 'chips-field-label', text: input.label }),
+      input.reBuy ? buildElement('span', { className: 'tag', text: input.reBuy.tag }) : null,
     ]),
-    buildElement('div', { className: 'field-label chips-field-label', text: input.label }),
     buildElement('div', { className: 'chips-field', attributes: { role: 'textbox', 'aria-label': input.label } }, [
       buildElement('span', { className: 'chips-field-text', text: input.text }),
       buildElement('span', { className: 'chips-caret', attributes: { 'aria-hidden': 'true' } }),
       input.typedChips ? buildElement('span', { className: 'chips-field-value', text: input.typedChips }) : null,
     ]),
     ...input.notices.map(buildNoticeBox),
-    input.depth ? buildElement('div', { className: 'chips-depth', text: input.depth }) : null,
-    input.change ? buildElement('div', { className: 'chips-change', text: input.change }) : null,
-    buildElement('button', {
-      className: 'link-button chips-review-link',
-      text: `${input.reviewLink} ⌄`,
-      attributes: { type: 'button' },
-      data: { control: 'show-review' },
-    }),
+    ...(input.reBuy ? [input.reBuy.title, input.reBuy.note] : input.changes)
+      .filter((line) => line !== null)
+      .map((line) => buildElement('div', { className: 'chips-change', text: line })),
   ].filter((element) => element !== null);
 }
 
@@ -151,7 +197,7 @@ function buildReviewPart(review) {
     review.needsTwoText
       ? buildElement('p', { className: 'chips-note', text: review.needsTwoText })
       : buildReconciliationTable(review),
-    ...review.notes.map((note) => buildElement('p', { className: 'chips-note', text: note })),
+    ...(review.note ? [buildElement('p', { className: 'chips-note', text: review.note })] : []),
     buildElement('h2', { className: 'chips-heading', text: review.snapshotsTitle }),
     review.snapshots.length > 0
       ? buildElement('ul', { className: 'chips-snapshots' }, review.snapshots.map(buildSnapshotRow))
@@ -188,7 +234,7 @@ function buildSnapshotRow(row) {
     row.tag ? buildElement('span', { className: 'tag', text: row.tag }) : null,
     buildElement('button', {
       className: 'link-button',
-      text: row.editText,
+      text: `${row.editText} ›`,
       attributes: { type: 'button' },
       data: { snapshotEdit: String(row.index) },
     }),
@@ -232,12 +278,22 @@ export function buildCurveSvg(curve, geometry = CURVE) {
   }
   curve.points.forEach((point, index) => {
     const [x, y] = coordinates[index];
+    const spaceBefore = index > 0 ? x - coordinates[index - 1][0] : LABEL_WIDTH;
+    const spaceAfter = index < coordinates.length - 1 ? coordinates[index + 1][0] - x : LABEL_WIDTH;
+    // Two points at almost the same time: the first label goes below its point, and the BB depths move apart (P10-M).
+    const isLabelBelow = point.isLabelBelow || spaceAfter < LABEL_WIDTH;
+    const depthX = x + (missingSpace(spaceBefore) - missingSpace(spaceAfter)) / 2;
     svg.append(svgElement('rect', { class: 'curve-point', x: x - POINT_SIZE / 2, y: y - POINT_SIZE / 2, width: POINT_SIZE, height: POINT_SIZE }));
-    const labelY = point.isLabelBelow ? y + LABEL_BELOW_GAP : y - LABEL_GAP;
+    const labelY = isLabelBelow ? y + LABEL_BELOW_GAP : y - LABEL_GAP;
     svg.append(svgText(formatChips(point.chips), { class: 'curve-chips', x, y: labelY }));
-    svg.append(svgText(depthText(point.chips, point.bigBlind), { class: 'curve-depth', x, y: geometry.depthLabelY }));
+    svg.append(svgText(depthText(point.chips, point.bigBlind), { class: 'curve-depth', x: depthX, y: geometry.depthLabelY }));
   });
   return svg;
+}
+
+/** The space that two adjacent labels do not have. */
+function missingSpace(space) {
+  return Math.max(LABEL_WIDTH - space, 0);
 }
 
 function svgElement(name, attributes) {

@@ -406,7 +406,8 @@ function handAfterUpdate(before, { text, tags, isSave }) {
   const wasFold = before.kind === RECORD_KIND.FOLD;
   const changed = { ...before, kind: RECORD_KIND.HAND, text, tags: [...tags] };
   if (isSave) {
-    return { ...changed, isDraft: false, isToParse: true };
+    // The parse of the new text decides again if the hand has a missing item, also after "Stop completing".
+    return { ...changed, isDraft: false, isToParse: true, isCompletionStopped: false };
   }
   return wasFold ? { ...changed, isDraft: true } : changed;
 }

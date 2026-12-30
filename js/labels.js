@@ -67,7 +67,7 @@ export function recordDescription(record, settlement) {
 }
 
 /**
- * The texts of one row of the record list of a missed hand ("Change" on P06-Y).
+ * The texts of one row of the list of the hands for a missed hand ("After hand" on P09-J).
  * @param {object} record - the record
  * @param {object} settlement - the settlement of the hand
  * @returns {{ head: string, main: string }} for example "#12 · 15:20 · L3" and "Fold - not recorded"

@@ -8,7 +8,8 @@ import { APP_EVENT } from '../js/app-events.js';
 import {
   createInitialAppState, isRouteAvailable, isValidAppState, navigateTo, openListedState, STATE_VERSION, startFreeSession,
 } from '../js/app-state.js';
-import { HAND_LIST_TEXT, buildHandListModel } from '../js/hand-list-model.js';
+import { HAND_LIST_TEXT } from '../js/hand-list-labels.js';
+import { buildHandListModel } from '../js/hand-list-model.js';
 import { createRoute, parseRoute } from '../js/navigation.js';
 import { APP_PAGES, availableLinks, isAppPageId } from '../js/page-map.js';
 import { allAppPages } from '../js/pages/index.js';
@@ -130,10 +131,10 @@ describe('P03 and P09 have no control "Export" (POKER-47, O2)', () => {
 });
 
 describe('the test sets have no export task (POKER-47)', () => {
-  test('no test task is the export, and "All tasks" has 32 test tasks', () => {
+  test('no test task is the export, and "All tasks" has 33 test tasks', () => {
     assert.equal(TEST_TASKS.some((task) => task.id === 'M8-02-export'), false);
     const allTasks = testTasksOfSet(findTestSet('all'));
-    assert.equal(allTasks.length, 32);
+    assert.equal(allTasks.length, 33);
     assert.equal(allTasks.some((task) => task.taskId.startsWith('M8-')), false);
   });
 

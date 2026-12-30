@@ -3,7 +3,7 @@
  * for the start of some test tasks. The changes use the functions of the App (tournament.js, chips.js), so the numbers,
  * the places of the snapshots, and the balance are correct.
  */
-import { addSnapshot } from './chips.js';
+import { addSnapshot, reBuyAmount, withReBuySnapshotDue } from './chips.js';
 import { createEntry } from './keyboard.js';
 import { createInput, withInputAsDraft } from './quick-input.js';
 import { parsedRecord } from './record-facts.js';
@@ -14,6 +14,7 @@ import { advanceHand, calibrateTable, withTablePositions } from './table-rules.j
 import {
   buildHandContext, findRecord, RECORD_KIND, recordFold, replaceRecord, saveNewHand, savePastHand,
 } from './tournament.js';
+import { addBuyIn } from './tournaments.js';
 
 /** The time "now" of the sample tournament in progress. */
 export const SAMPLE_TIME_NOW = '16:17';
@@ -158,7 +159,7 @@ export function tournamentWithLostAllIn() {
 }
 
 /**
- * Inserts the past hand of the drafts P08-I and P09-D after hand 12. It gets the display number 13 (M4-10-A12).
+ * Inserts the past hand of the drafts P08-I and P09-L after hand 12. It gets the display number 13 (M4-10-A12).
  * @returns {{ tournament: object, recordId: number }} the tournament, and the internal number of the past hand
  */
 export function tournamentWithPastHand() {
@@ -198,10 +199,21 @@ export function tournamentWithShowdownHand({ recordId, time, level, position, ch
 }
 
 /**
- * Saves a chip snapshot at 16:17, after hand 27.
+ * Saves a chip snapshot after hand 27.
  * @param {number} chips - the chips
+ * @param {string} [time] - the time of the snapshot
  * @returns {object} the tournament
  */
-export function tournamentWithSnapshot(chips) {
-  return addSnapshot(sampleTournament(), { chips, time: SAMPLE_TIME_NOW });
+export function tournamentWithSnapshot(chips, time = SAMPLE_TIME_NOW) {
+  return addSnapshot(sampleTournament(), { chips, time });
+}
+
+/**
+ * Hero lost all the chips in hand 28 and bought in again: the App waits for the new chips (draft P10-N, M5-01-A13).
+ * @returns {object} the tournament
+ */
+export function tournamentAfterReBuy() {
+  const tournament = tournamentWithLostAllIn();
+  const { amount } = reBuyAmount(tournament);
+  return withReBuySnapshotDue(addBuyIn(tournament, { amount, time: SAMPLE_TIME_NOW }));
 }

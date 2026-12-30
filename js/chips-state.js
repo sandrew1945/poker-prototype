@@ -5,14 +5,16 @@
  * and returns a new state. The page code counts each tap as a user action
  * before it calls them. A key of the number pad is a key press.
  *
- * Sources: "Poker PRD Part 2", M5-01-R3 to R10, R15, M5-02-R7, section 4.3
- * (T11 and its interruption), the drafts P10-chips-v2-1 to -3, and
+ * Sources: "Poker PRD Part 2", M5-01-R3 to R10, R15, R16, M5-02-R7, M5-05-R6,
+ * section 4.3 (T11 and its interruption), the drafts P10-chips-v2-1 to -5, and
  * "Poker PRD Part 3", M8-01-R7 (SF-2).
  */
 import { formatChips } from './amount.js';
 import { APP_EVENT, createAppEvent } from './app-events.js';
 import { CHIPS_FIELD_ID, goBack, isStorageFull, navigateTo, registerKeyPress, reportEvent } from './app-state.js';
-import { addSnapshot, applyChipsKey, changeSnapshot, readChipsText, reBuyAmount, removeSnapshot } from './chips.js';
+import {
+  addSnapshot, applyChipsKey, changeSnapshot, readChipsText, reBuyAmount, reBuyPresetText, removeSnapshot, withReBuySnapshotDue,
+} from './chips.js';
 import { CHIP_NOTICE_REASON, chipsInputOf, leaveChipsInput } from './chips-view.js';
 import { clockTimeText } from './labels.js';
 import { createRoute } from './navigation.js';
@@ -24,7 +26,7 @@ import { addBuyIn } from './tournaments.js';
 // ---- Input of a snapshot (P10-A, P10-E, P10-H, SF-2) -----------------------
 
 /**
- * Applies one key of the number pad: to "Chips now", or to the box of the
+ * Applies one key of the number pad: to "Correct the balance", or to the box of the
  * edit panel when it shows (P10-D). The note "Not saved last time" goes at the
  * first key press.
  * @param {object} state - the state
@@ -76,18 +78,29 @@ export function saveSnapshot(state, nowMs) {
  */
 export function leaveChips(state, nowMs) {
   const { text } = chipsInputOf(state.chipsInput);
-  const left = { ...goBack(state), chipsInput: leaveChipsInput(state.chipsInput) };
+  const presetText = reBuyPresetText(state.data ? state.data.tournament : null);
+  const left = { ...goBack(state), chipsInput: leaveChipsInput(state.chipsInput, presetText) };
   return reportEvent(left, createAppEvent(APP_EVENT.CHIPS_INPUT_LEFT, { text }), nowMs);
 }
 
 /**
  * Shows the part below the input: the curve, the reconciliation, and the
- * snapshots ("Curve, BB depth, and reconciliation", draft P10-B).
+ * snapshots ("Curve, reconciliation, snapshots", draft P10-M).
  * @param {object} state - the state
  * @returns {object} the new state
  */
 export function showChipsReview(state) {
   return { ...state, chipsInput: { ...chipsInputOf(state.chipsInput), isReviewShown: true, edit: null } };
+}
+
+/**
+ * "Open" next to a hand that waits: P08 shows the hand (M5-05-R6). The typed value stays for the back control.
+ * @param {object} state - the state
+ * @param {number} recordId - the internal number of the hand
+ * @returns {object} the new state
+ */
+export function openPendingHand(state, recordId) {
+  return navigateTo(state, createRoute(PAGE_ID.HAND_DETAIL, recordId));
 }
 
 /**
@@ -144,7 +157,8 @@ export function saveSnapshotEdit(state, nowMs) {
 
 /**
  * Deletes the snapshot of the edit panel ("Delete snapshot"). The delete has no
- * confirmation (draft P10-D, note).
+ * confirmation (draft P10-D, note). When the App then asks for the chips of a
+ * Re-buy again, an empty input gets the preset value (M5-01-R16).
  * @param {object} state - the state
  * @returns {object} the new state
  */
@@ -154,7 +168,8 @@ export function deleteSnapshotInEdit(state) {
     return state;
   }
   const tournament = removeSnapshot(state.data.tournament, input.edit.index);
-  return { ...withTournament(state, tournament), chipsInput: { ...input, edit: null } };
+  const text = input.text || reBuyPresetText(tournament);
+  return { ...withTournament(state, tournament), chipsInput: { ...input, text, edit: null } };
 }
 
 // ---- The question after a snapshot of 0 (P10-G) ----------------------------
@@ -206,7 +221,8 @@ export function reBuyFromStrip(state, nowMs) {
 }
 
 /**
- * Opens P10 after a Re-buy of the strip "Chips 0": the App does not know the new chips (M5-01-R16).
+ * Opens P10 after a Re-buy with a balance of 0 (the strip "Chips 0" of P06, or a snapshot of 0): the App does not know
+ * the new chips (M5-01-R16). The box has the start chips of the tournament (draft P10-N).
  * @param {object} state - the state after an answer of the box of the amount
  * @returns {object} the new state; the same state while the box shows, for example after a wrong amount
  */
@@ -226,7 +242,7 @@ export function endTournamentFromQuestion(state) {
 
 function withBuyIn(state, amount, nowMs) {
   const { tournament } = state.data;
-  return withTournament(state, addBuyIn(tournament, { amount, time: clockTimeText(nowMs) }));
+  return withTournament(state, withReBuySnapshotDue(addBuyIn(tournament, { amount, time: clockTimeText(nowMs) })));
 }
 
 function snapshotAt(state, index) {
