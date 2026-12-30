@@ -2,8 +2,8 @@
  * The content of the page P11 (AI hand review) for one hand: the model that
  * ui/hand-review-view.js shows. All functions are pure.
  *
- * The page has a summary of the hand (P11-A), one part for the state of the
- * request (P11-A, P11-D to P11-G), or the result (P11-B, P11-H, P11-I), and
+ * The page has a summary of the hand (P11-M), one part for the state of the
+ * request (P11-M, P11-D to P11-G), or the result (P11-N, P11-H), and
  * the two keys "Back to quick input" and "Back to hand" in the lower half of
  * the page (M6-01-R17). A result has no fixed statement (P3-C2): it has
  * "Conditions" and "Limits", the time, and the one-tap rating. A hand with
@@ -161,7 +161,7 @@ function notice(title, lines, action) {
   return { kind: REVIEW_STATUS_KIND.NOTICE, title, lines, action };
 }
 
-/** "The review will use" during the wait (M6-01-R2, P11-A). */
+/** "The review will use" during the wait (M6-01-R2, P11-M). */
 function buildUsedData() {
   return { title: HAND_REVIEW_TEXT.WILL_USE, items: [...HAND_REVIEW_TEXT.USED_DATA], note: HAND_REVIEW_TEXT.NOT_USED };
 }

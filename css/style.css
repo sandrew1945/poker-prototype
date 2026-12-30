@@ -976,15 +976,15 @@ button.detail-context-part {
 
 .detail-states {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px 12px;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 10px;
   margin: 6px 0 0;
   font-size: 14px;
 }
 
 .detail-state {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -1422,6 +1422,11 @@ button.card:active {
   padding: 6px 0;
 }
 
+/* The title of the pop-up has the number and the text of the hand: a smaller size keeps it in one line. */
+.detail-dialog.is-missing .dialog-title {
+  font-size: 16px;
+}
+
 .missing-row + .missing-row {
   border-top: 1px solid var(--color-line);
 }
@@ -1757,10 +1762,6 @@ button.card:active {
 }
 
 .detail-dialog .missing-note {
-  text-align: left;
-}
-
-.detail-dialog .missing-row {
   text-align: left;
 }
 

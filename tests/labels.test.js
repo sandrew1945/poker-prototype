@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { settlementOf, startChipsOf } from '../js/chip-balance.js';
+import { settlementOf } from '../js/chip-balance.js';
 import {
   cardKeysTitleText, contextParts, currentContextText, lastHandTexts, pastHandContextTexts,
   pickerRecordText, recordContextParts, recordContextText, recordDescription, tagPanelTitleText, tagsButtonText,

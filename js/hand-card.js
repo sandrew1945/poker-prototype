@@ -90,7 +90,8 @@ export function handCardFromRecord(record, tournament, { isTournamentNameShown =
       level: context.level ?? null,
       blinds: context.blinds ? { ...context.blinds } : null,
       heroPosition: context.heroPosition ?? null,
-      playerCount: Number.isInteger(tournament.playerCount) ? tournament.playerCount : null,
+      // The player can change the number of players of one hand on P08 (M4-08-R7).
+      playerCount: context.playerCount ?? tournament.playerCount ?? null,
       chips: startChips,
     },
     stage: handCardStage(record, tournament),

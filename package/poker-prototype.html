@@ -989,15 +989,15 @@ button.detail-context-part {
 
 .detail-states {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px 12px;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 10px;
   margin: 6px 0 0;
   font-size: 14px;
 }
 
 .detail-state {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -1435,6 +1435,11 @@ button.card:active {
   padding: 6px 0;
 }
 
+/* The title of the pop-up has the number and the text of the hand: a smaller size keeps it in one line. */
+.detail-dialog.is-missing .dialog-title {
+  font-size: 16px;
+}
+
 .missing-row + .missing-row {
   border-top: 1px solid var(--color-line);
 }
@@ -1770,10 +1775,6 @@ button.card:active {
 }
 
 .detail-dialog .missing-note {
-  text-align: left;
-}
-
-.detail-dialog .missing-row {
   text-align: left;
 }
 
@@ -7864,7 +7865,7 @@ const CONDITIONS = deepFreeze([
     name: 'AI result',
     description:
       'Simulates the result of an AI request on P11, P12, P18, and P19 after the short wait: the sample result ' +
-      '(P11-B, P12-B, P18-B, P19-B), not sufficient data (P11-E, P12-F, P18-H, P19-H), a failure (P11-G, P12-I, ' +
+      '(P11-N, P12-B, P18-B, P19-B), not sufficient data (P11-E, P12-F, P18-H, P19-H), a failure (P11-G, P12-I, ' +
       'P18-F, P19-F), or the limit of the wait (P11-F, P12-H, P18-E, P19-E).',
     values: [
       { id: AI_RESULT.RESULT, label: 'Result' },
@@ -9762,7 +9763,7 @@ const { SAMPLE_REF } = __builtModules.get("js/sample-data/sample-refs.js");
  * hand evaluator. The net results and the BB numbers are calculations.
  *
  * Sources of the hands:
- * - Example hand 3 of section 4.3 (hand #19, P08-A), example hand 1 (the earlier hand #26, P08-B),
+ * - Example hand 3 of section 4.3 (hand #19, P08-A), example hand 1 (the earlier hand #26),
  *   and example hand 2.
  * - The hands #7, #13, #20 to #24, and #26 of the sample data of POKER-61, hand #22 after its completion (P06-X), hand
  *   28 with a lost all-in (P06-Q), and hand 29 of POKER-63: a hand that Hero did not play.
@@ -14005,7 +14006,7 @@ function readTypedAmount(text) {
 }
 
 /**
- * Reads a whole number that the player typed, for example a blind of P08-O.
+ * Reads a whole number that the player typed, for example a blind of P08-X.
  * @param {string} text - the typed text, for example "400"
  * @returns {number | null} the number, or null for an empty or a wrong text
  */
@@ -15506,7 +15507,6 @@ const DETAIL_TEXT = Object.freeze({
   EDIT_CONTEXT: 'Edit context',
   START_CHIPS: 'Start chips',
   NOT_KNOWN: '—',
-  TAGS: 'Tags',
   /** Prototype: P06-K says "Nothing is saved yet". P08 saves each tag at once (M4-10-R3). */
   TAGS_NOTE: 'The App saves each change at once.',
   YOUR_TEXT: 'Your text',
@@ -15873,7 +15873,7 @@ function amountConversionText(amount, unit, type, bigBlind) {
 }
 
 /**
- * The title of the panel of the context (P08-O).
+ * The title of the panel of the context (P08-X).
  * @param {number} handNumber - the number of the hand
  * @returns {string} for example "Hand 19: context"
  */
@@ -16573,7 +16573,8 @@ function handCardFromRecord(record, tournament, { isTournamentNameShown = true, 
       level: context.level ?? null,
       blinds: context.blinds ? { ...context.blinds } : null,
       heroPosition: context.heroPosition ?? null,
-      playerCount: Number.isInteger(tournament.playerCount) ? tournament.playerCount : null,
+      // The player can change the number of players of one hand on P08 (M4-08-R7).
+      playerCount: context.playerCount ?? tournament.playerCount ?? null,
       chips: startChips,
     },
     stage: handCardStage(record, tournament),
@@ -18211,7 +18212,7 @@ const APP_PAGES = deepFreeze([
   page('P08', 'Hand detail', {
     parentId: 'P09',
     hasStatusBar: true,
-    links: [link('P11', 'AI review'), link('P15', 'Share')],
+    links: [link('P11', 'AI review'), link('P15', 'Send to friend'), link('P15', 'Share outside')],
   }),
   page('P09', 'Hand list and queue', {
     parentId: 'P06',
@@ -25146,7 +25147,7 @@ return Object.freeze({ stageViewOf, withSheetClosed, isValidStageView });
 
 // ---- js/state-list-ai.js
 __builtModules.set("js/state-list-ai.js", (() => {
-const { AI_REQUEST_STATUS, RATING } = __builtModules.get("js/ai-request.js");
+const { AI_REQUEST_STATUS } = __builtModules.get("js/ai-request.js");
 const { addSnapshot } = __builtModules.get("js/chips.js");
 const { notSyncedClock, sampleClock } = __builtModules.get("js/clock.js");
 const { CONDITION_ID, NETWORK } = __builtModules.get("js/conditions.js");
@@ -27578,10 +27579,11 @@ function buildParseBox(record, isNetworkOn) {
 
 function notRecordedPreflop(record) {
   const unknownCards = [unknownCard(), unknownCard()];
+  const positionText = heroKeyId(record.context.heroPosition ?? null, record.context.playerCount ?? DEFAULT_PLAYER_COUNT);
   return {
     street: STREET.PREFLOP,
     label: streetLabel(STREET.PREFLOP),
-    hero: { label: heroLabel(heroKeyId(record.context.heroPosition ?? null, record.context.playerCount ?? DEFAULT_PLAYER_COUNT)), cards: unknownCards, kind: null },
+    hero: { label: heroLabel(positionText), cards: unknownCards, kind: null },
     board: [],
     isKnown: true,
     pot: null,
@@ -39485,7 +39487,7 @@ const { openRecordInput } = __builtModules.get("js/quick-input-state.js");
 
 /**
  * Opens P11 for a hand that is over: "AI review" on P08, or the last missing item in the pop-up (M6-01-R1, R23).
- * A hand with no review gets a new request (M6-01-R9): the wait shows (P11-A). A saved review shows at once,
+ * A hand with no review gets a new request (M6-01-R9): the wait shows (P11-M). A saved review shows at once,
  * with no new request; a review that waits shows the wait.
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
@@ -40553,8 +40555,15 @@ function renderDetailPanel(layer, panel, { bigBlind }) {
   const content = SHEET_BUILDERS[panel.kind](panel, bigBlind);
   layer.className = isDialog ? 'detail-layer is-dialog' : 'detail-layer';
   layer.replaceChildren(
-    buildElement('div', { className: isDialog ? 'detail-dialog' : 'detail-sheet', attributes: sheetAttributes(panel) }, content),
+    buildElement('div', { className: containerClass(panel, isDialog), attributes: sheetAttributes(panel) }, content),
   );
+}
+
+function containerClass(panel, isDialog) {
+  if (!isDialog) {
+    return 'detail-sheet';
+  }
+  return panel.kind === PANEL_KIND.MISSING ? 'detail-dialog is-missing' : 'detail-dialog';
 }
 
 /**
@@ -40715,7 +40724,11 @@ function buildContextSheet(panel) {
     buildElement('div', { className: 'sheet-label', text: DETAIL_TEXT.POSITION }),
     buildElement('div', { className: 'position-keys', attributes: { id: PANEL_INPUT_ID.POSITIONS } }, panel.positions.map(buildPositionKey)),
     ...buildStartChipsPart(panel.startChips),
-    buildElement('div', { className: 'context-scopes', attributes: { role: 'radiogroup', 'aria-label': 'Change' } }, panel.scopes.map(buildScopeOption)),
+    buildElement(
+      'div',
+      { className: 'context-scopes', attributes: { role: 'radiogroup', 'aria-label': 'Change' } },
+      panel.scopes.map(buildScopeOption),
+    ),
     panel.errorText ? buildElement('p', { className: 'input-error', text: panel.errorText }) : null,
     buildCancelSaveKeys('context-save'),
   ].filter((element) => element !== null);
@@ -40760,11 +40773,16 @@ function buildStartChipsPart(startChips) {
     buildElement('div', { className: 'sheet-label', text: DETAIL_TEXT.START_CHIPS }),
     buildElement('div', { className: 'input-row' }, [
       buildContextInput('startChipsText', DETAIL_TEXT.START_CHIPS, startChips.text, 'numeric', DETAIL_TEXT.EMPTY),
-      buildElement('span', { className: 'input-side', text: startChips.bigBlindsText, attributes: { id: PANEL_INPUT_ID.START_CHIPS_BB, 'aria-live': 'polite' } }),
+      buildInputSide(PANEL_INPUT_ID.START_CHIPS_BB, startChips.bigBlindsText),
     ]),
     buildElement('p', { className: 'sheet-note', text: startChips.sourceText }),
     buildElement('p', { className: 'sheet-note', text: DETAIL_TEXT.CAN_BE_EMPTY }),
   ];
+}
+
+/** The number of BB next to a box. The page changes it while the player types. */
+function buildInputSide(id, text) {
+  return buildElement('span', { className: 'input-side', text, attributes: { id, 'aria-live': 'polite' } });
 }
 
 /** "This hand only" or "This hand and the start chips of later hands" (M4-08-R12). */
@@ -40773,7 +40791,7 @@ function buildScopeOption(scope) {
     'button',
     {
       className: 'context-scope',
-      attributes: { type: 'button', role: 'radio', 'aria-checked': String(scope.isSelected), 'aria-pressed': String(scope.isSelected) },
+      attributes: { type: 'button', role: 'radio', 'aria-checked': String(scope.isSelected) },
       data: { scope: scope.appliesToLater ? 'later' : 'this' },
     },
     [
@@ -40808,7 +40826,7 @@ function buildResultSheet(panel) {
     buildElement('div', { className: 'sheet-label', text: DETAIL_TEXT.NET_RESULT }),
     buildElement('div', { className: 'input-row' }, [
       input,
-      buildElement('span', { className: 'input-side', text: panel.conversionText, attributes: { id: PANEL_INPUT_ID.NET_CONVERSION, 'aria-live': 'polite' } }),
+      buildInputSide(PANEL_INPUT_ID.NET_CONVERSION, panel.conversionText),
     ]),
     panel.calculatedText ? buildElement('p', { className: 'sheet-note', text: panel.calculatedText }) : null,
     panel.errorText ? buildElement('p', { className: 'input-error', text: panel.errorText }) : null,
@@ -41311,7 +41329,11 @@ function buildMissing(missing) {
  */
 function buildActions(buttons, notice) {
   const noticeLine = notice
-    ? buildElement('p', { className: notice.isStrong ? 'detail-notice is-strong' : 'detail-notice', text: notice.text, attributes: { id: NOTICE_ID } })
+    ? buildElement('p', {
+        className: notice.isStrong ? 'detail-notice is-strong' : 'detail-notice',
+        text: notice.text,
+        attributes: { id: NOTICE_ID },
+      })
     : null;
   const reviewKey = buildReviewKey(buttons.aiReview);
   const shareKeys = [
@@ -42395,8 +42417,8 @@ const { settledRecordOf } = __builtModules.get("js/settled-record.js");
  * The content of the page P11 (AI hand review) for one hand: the model that
  * ui/hand-review-view.js shows. All functions are pure.
  *
- * The page has a summary of the hand (P11-A), one part for the state of the
- * request (P11-A, P11-D to P11-G), or the result (P11-B, P11-H, P11-I), and
+ * The page has a summary of the hand (P11-M), one part for the state of the
+ * request (P11-M, P11-D to P11-G), or the result (P11-N, P11-H), and
  * the two keys "Back to quick input" and "Back to hand" in the lower half of
  * the page (M6-01-R17). A result has no fixed statement (P3-C2): it has
  * "Conditions" and "Limits", the time, and the one-tap rating. A hand with
@@ -42540,7 +42562,7 @@ function notice(title, lines, action) {
   return { kind: REVIEW_STATUS_KIND.NOTICE, title, lines, action };
 }
 
-/** "The review will use" during the wait (M6-01-R2, P11-A). */
+/** "The review will use" during the wait (M6-01-R2, P11-M). */
 function buildUsedData() {
   return { title: HAND_REVIEW_TEXT.WILL_USE, items: [...HAND_REVIEW_TEXT.USED_DATA], note: HAND_REVIEW_TEXT.NOT_USED };
 }
@@ -42609,7 +42631,7 @@ const { buildElement } = __builtModules.get("js/ui/dom.js");
 const STATUS_BOX_KIND = Object.freeze({ PROGRESS: 'progress', NOTICE: 'notice' });
 
 /**
- * Makes the box of the state of a request: the wait with a spinner (P11-A, P12-A), or a notice with the mark
+ * Makes the box of the state of a request: the wait with a spinner (P11-M, P12-A), or a notice with the mark
  * "!" (P11-D to P11-G, P12-F to P12-I). An action is the main control of the state, for example "Retry".
  * @param {{ kind: string, title: string, lines: string[], action?: { control: string, text: string } | null }} box
  *   the box

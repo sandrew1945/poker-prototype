@@ -20,7 +20,7 @@ import { openRecordInput } from './quick-input-state.js';
 
 /**
  * Opens P11 for a hand that is over: "AI review" on P08, or the last missing item in the pop-up (M6-01-R1, R23).
- * A hand with no review gets a new request (M6-01-R9): the wait shows (P11-A). A saved review shows at once,
+ * A hand with no review gets a new request (M6-01-R9): the wait shows (P11-M). A saved review shows at once,
  * with no new request; a review that waits shows the wait.
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand

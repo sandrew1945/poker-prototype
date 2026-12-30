@@ -255,10 +255,11 @@ function buildParseBox(record, isNetworkOn) {
 
 function notRecordedPreflop(record) {
   const unknownCards = [unknownCard(), unknownCard()];
+  const positionText = heroKeyId(record.context.heroPosition ?? null, record.context.playerCount ?? DEFAULT_PLAYER_COUNT);
   return {
     street: STREET.PREFLOP,
     label: streetLabel(STREET.PREFLOP),
-    hero: { label: heroLabel(heroKeyId(record.context.heroPosition ?? null, record.context.playerCount ?? DEFAULT_PLAYER_COUNT)), cards: unknownCards, kind: null },
+    hero: { label: heroLabel(positionText), cards: unknownCards, kind: null },
     board: [],
     isKnown: true,
     pot: null,

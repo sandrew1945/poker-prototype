@@ -20,7 +20,6 @@ export const DETAIL_TEXT = Object.freeze({
   EDIT_CONTEXT: 'Edit context',
   START_CHIPS: 'Start chips',
   NOT_KNOWN: '—',
-  TAGS: 'Tags',
   /** Prototype: P06-K says "Nothing is saved yet". P08 saves each tag at once (M4-10-R3). */
   TAGS_NOTE: 'The App saves each change at once.',
   YOUR_TEXT: 'Your text',
@@ -387,7 +386,7 @@ export function amountConversionText(amount, unit, type, bigBlind) {
 }
 
 /**
- * The title of the panel of the context (P08-O).
+ * The title of the panel of the context (P08-X).
  * @param {number} handNumber - the number of the hand
  * @returns {string} for example "Hand 19: context"
  */

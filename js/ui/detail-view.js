@@ -371,7 +371,11 @@ function buildMissing(missing) {
  */
 function buildActions(buttons, notice) {
   const noticeLine = notice
-    ? buildElement('p', { className: notice.isStrong ? 'detail-notice is-strong' : 'detail-notice', text: notice.text, attributes: { id: NOTICE_ID } })
+    ? buildElement('p', {
+        className: notice.isStrong ? 'detail-notice is-strong' : 'detail-notice',
+        text: notice.text,
+        attributes: { id: NOTICE_ID },
+      })
     : null;
   const reviewKey = buildReviewKey(buttons.aiReview);
   const shareKeys = [

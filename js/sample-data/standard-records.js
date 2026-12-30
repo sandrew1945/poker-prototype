@@ -39,7 +39,7 @@
  * hand evaluator. The net results and the BB numbers are calculations.
  *
  * Sources of the hands:
- * - Example hand 3 of section 4.3 (hand #19, P08-A), example hand 1 (the earlier hand #26, P08-B),
+ * - Example hand 3 of section 4.3 (hand #19, P08-A), example hand 1 (the earlier hand #26),
  *   and example hand 2.
  * - The hands #7, #13, #20 to #24, and #26 of the sample data of POKER-61, hand #22 after its completion (P06-X), hand
  *   28 with a lost all-in (P06-Q), and hand 29 of POKER-63: a hand that Hero did not play.

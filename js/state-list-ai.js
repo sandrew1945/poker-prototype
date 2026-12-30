@@ -16,7 +16,7 @@
  * the sample tournament. They use the records and the chip snapshots of the
  * situation "Ended" until that time (POKER-22, F10).
  */
-import { AI_REQUEST_STATUS, RATING } from './ai-request.js';
+import { AI_REQUEST_STATUS } from './ai-request.js';
 import { addSnapshot } from './chips.js';
 import { notSyncedClock, sampleClock } from './clock.js';
 import { CONDITION_ID, NETWORK } from './conditions.js';

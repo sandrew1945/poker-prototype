@@ -101,7 +101,7 @@ export const APP_PAGES = deepFreeze([
   page('P08', 'Hand detail', {
     parentId: 'P09',
     hasStatusBar: true,
-    links: [link('P11', 'AI review'), link('P15', 'Share')],
+    links: [link('P11', 'AI review'), link('P15', 'Send to friend'), link('P15', 'Share outside')],
   }),
   page('P09', 'Hand list and queue', {
     parentId: 'P06',

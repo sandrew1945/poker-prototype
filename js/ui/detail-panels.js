@@ -55,8 +55,15 @@ export function renderDetailPanel(layer, panel, { bigBlind }) {
   const content = SHEET_BUILDERS[panel.kind](panel, bigBlind);
   layer.className = isDialog ? 'detail-layer is-dialog' : 'detail-layer';
   layer.replaceChildren(
-    buildElement('div', { className: isDialog ? 'detail-dialog' : 'detail-sheet', attributes: sheetAttributes(panel) }, content),
+    buildElement('div', { className: containerClass(panel, isDialog), attributes: sheetAttributes(panel) }, content),
   );
+}
+
+function containerClass(panel, isDialog) {
+  if (!isDialog) {
+    return 'detail-sheet';
+  }
+  return panel.kind === PANEL_KIND.MISSING ? 'detail-dialog is-missing' : 'detail-dialog';
 }
 
 /**
@@ -217,7 +224,11 @@ function buildContextSheet(panel) {
     buildElement('div', { className: 'sheet-label', text: DETAIL_TEXT.POSITION }),
     buildElement('div', { className: 'position-keys', attributes: { id: PANEL_INPUT_ID.POSITIONS } }, panel.positions.map(buildPositionKey)),
     ...buildStartChipsPart(panel.startChips),
-    buildElement('div', { className: 'context-scopes', attributes: { role: 'radiogroup', 'aria-label': 'Change' } }, panel.scopes.map(buildScopeOption)),
+    buildElement(
+      'div',
+      { className: 'context-scopes', attributes: { role: 'radiogroup', 'aria-label': 'Change' } },
+      panel.scopes.map(buildScopeOption),
+    ),
     panel.errorText ? buildElement('p', { className: 'input-error', text: panel.errorText }) : null,
     buildCancelSaveKeys('context-save'),
   ].filter((element) => element !== null);
@@ -262,11 +273,16 @@ function buildStartChipsPart(startChips) {
     buildElement('div', { className: 'sheet-label', text: DETAIL_TEXT.START_CHIPS }),
     buildElement('div', { className: 'input-row' }, [
       buildContextInput('startChipsText', DETAIL_TEXT.START_CHIPS, startChips.text, 'numeric', DETAIL_TEXT.EMPTY),
-      buildElement('span', { className: 'input-side', text: startChips.bigBlindsText, attributes: { id: PANEL_INPUT_ID.START_CHIPS_BB, 'aria-live': 'polite' } }),
+      buildInputSide(PANEL_INPUT_ID.START_CHIPS_BB, startChips.bigBlindsText),
     ]),
     buildElement('p', { className: 'sheet-note', text: startChips.sourceText }),
     buildElement('p', { className: 'sheet-note', text: DETAIL_TEXT.CAN_BE_EMPTY }),
   ];
+}
+
+/** The number of BB next to a box. The page changes it while the player types. */
+function buildInputSide(id, text) {
+  return buildElement('span', { className: 'input-side', text, attributes: { id, 'aria-live': 'polite' } });
 }
 
 /** "This hand only" or "This hand and the start chips of later hands" (M4-08-R12). */
@@ -275,7 +291,7 @@ function buildScopeOption(scope) {
     'button',
     {
       className: 'context-scope',
-      attributes: { type: 'button', role: 'radio', 'aria-checked': String(scope.isSelected), 'aria-pressed': String(scope.isSelected) },
+      attributes: { type: 'button', role: 'radio', 'aria-checked': String(scope.isSelected) },
       data: { scope: scope.appliesToLater ? 'later' : 'this' },
     },
     [
@@ -310,7 +326,7 @@ function buildResultSheet(panel) {
     buildElement('div', { className: 'sheet-label', text: DETAIL_TEXT.NET_RESULT }),
     buildElement('div', { className: 'input-row' }, [
       input,
-      buildElement('span', { className: 'input-side', text: panel.conversionText, attributes: { id: PANEL_INPUT_ID.NET_CONVERSION, 'aria-live': 'polite' } }),
+      buildInputSide(PANEL_INPUT_ID.NET_CONVERSION, panel.conversionText),
     ]),
     panel.calculatedText ? buildElement('p', { className: 'sheet-note', text: panel.calculatedText }) : null,
     panel.errorText ? buildElement('p', { className: 'input-error', text: panel.errorText }) : null,

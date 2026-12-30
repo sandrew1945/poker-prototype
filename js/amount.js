@@ -134,7 +134,7 @@ export function readTypedAmount(text) {
 }
 
 /**
- * Reads a whole number that the player typed, for example a blind of P08-O.
+ * Reads a whole number that the player typed, for example a blind of P08-X.
  * @param {string} text - the typed text, for example "400"
  * @returns {number | null} the number, or null for an empty or a wrong text
  */
