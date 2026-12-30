@@ -48,13 +48,13 @@ describe('the tool "State list"', () => {
     assert.deepEqual(groups[5].states.map((state) => state.stateId), ['SF-1', 'SF-2']);
   });
 
-  test('has the 25 states of the new drafts of P11 and P12 (Part 3, section 5.3)', () => {
+  test('has the 26 states of the new drafts of P11 and P12 (Part 3, section 5.3)', () => {
     const [p11, p12] = groupStates().slice(11);
     assert.deepEqual(p11.states.map((state) => state.stateId), [
       'P11-L', 'P11-M', 'P11-N', 'P11-O', 'P11-P', 'P11-Q', 'P11-D', 'P11-E', 'P11-F', 'P11-G', 'P11-H', 'P11-J', 'P11-K',
     ]);
     assert.deepEqual(p12.states.map((state) => state.stateId), [
-      'P12-C', 'P12-A', 'P12-B', 'P12-D', 'P12-E', 'P12-F', 'P12-G', 'P12-H', 'P12-I', 'P12-J', 'P12-K', 'P12-L',
+      'P12-M', 'P12-N', 'P12-O', 'P12-D', 'P12-E', 'P12-P', 'P12-Q', 'P12-R', 'P12-G', 'P12-H', 'P12-I', 'P12-K', 'P12-L',
     ]);
   });
 

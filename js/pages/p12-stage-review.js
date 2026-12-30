@@ -1,13 +1,13 @@
 /**
- * The page P12 (Stage review): the drafts P12-stage-review-v2-1 to -4 of
+ * The page P12 (Stage review): the drafts P12-stage-review-v2-1 to -6 of
  * "Poker PRD Part 3", section 5.3. The route "#/P12" shows the stage that the
  * player selected. The route "#/P12/review-1" shows an earlier review as a
  * page that the player cannot change (P12-K).
  *
  * Entry: "Stage review" on P03 of a tournament in progress
  * (M6-02-R1). The data show at once. The AI part shows "Not made yet" with
- * "Generate review" until the player asks (M6-02-R12). A key hand opens P08,
- * "Record chips" opens P10, "Complete · 3" opens the segment "To complete" of
+ * "Generate review" until the player asks (M6-02-R12). A notable hand opens P08,
+ * "Record chips" opens P10, "To complete 2" opens the segment "To complete" of
  * P09, and "Back to quick input" opens P06.
  *
  * Each tap on a control is a user action.

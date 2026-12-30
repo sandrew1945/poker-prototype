@@ -23,6 +23,17 @@ export function buildStar(color) {
 }
 
 /**
+ * Makes a mark of a hand: the star of a tag with its text, or a text with no star, for example "Draft".
+ * @param {{ text: string, color: string | null }} mark - the mark (notable-hands.js)
+ * @returns {HTMLElement} the mark
+ */
+export function buildHandMark({ text, color }) {
+  return color
+    ? buildElement('span', { className: 'hand-row-tag' }, [buildStar(color), buildElement('span', { text })])
+    : buildElement('span', { className: 'tag', text });
+}
+
+/**
  * Makes the stars of the control "Tags": one star for each selected tag, or one empty star.
  * @param {string[]} colors - the colors of the selected tags
  * @returns {HTMLElement[]} the stars

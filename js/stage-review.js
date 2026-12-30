@@ -6,23 +6,26 @@
  * The tournament keeps:
  * - stageReviews: the saved reviews, the oldest first (M6-02-R15). A saved
  *   review keeps its stage (closed at the time of the generation), the time,
- *   the Levels, the key of the clock item, the "basis" (the newest hand
- *   number and the number of snapshots, for "New data"), the next Level and
- *   the chips (M6-03-R3, R4), the last snapshot (M6-03-R9), the conditions
- *   (M6-02-R8), the AI content, and the rating (M6-02-R16).
+ *   the Levels, the key of the clock item, the "basis" (the hands, the pending
+ *   hands, and the number of snapshots, for "New data"), the balance (M6-02-R3),
+ *   the next Level (M6-03-R3, R4), the last snapshot (M6-03-R9), the conditions
+ *   (M6-02-R8), the AI content, and the rating (M6-02-R16). A saved text names a
+ *   hand by its internal number.
  * - stageRequest: the request of the player, or null: { stage, request }.
  *   Only one request waits at a time.
  *
  * Rules: the App makes the AI summary and the advice only at a tap of the
  * player (M6-02-R12, P3-C11). A stage with no hand with content gets no AI
  * part (M6-02-R11, M6-03-R11). A saved review shows again with no new
- * request. After new records or snapshots, P12 shows "New data" with
- * "Regenerate" (M6-02-R12). The AI content is the sample text of the drafts
+ * request. After a new hand, a new snapshot, or the settlement of a pending
+ * hand, P12 shows "New data" with "Regenerate" (M6-02-R12). A new hand number
+ * alone is not new data (O12). The AI content is the sample text of the drafts
  * (sample-data/part3.js); a stage with no sample gets a line of the prototype.
  */
 import {
   advanceAiRequest, AI_REQUEST_STATUS, createAiRequest, isAiRequestPending, isOptionalRating, isRating, isValidAiRequest,
 } from './ai-request.js';
+import { settleTournament } from './chip-balance.js';
 import { snapshotBigBlind } from './chips.js';
 import { AI_RESULT } from './conditions.js';
 import { deepCopy, isObject } from './data-utils.js';
@@ -81,18 +84,22 @@ export function stageFocus(tournament, selection) {
 }
 
 /**
- * Counts the data that are new after a saved review (M6-02-R12): records that the review did not use, and more
- * snapshots.
+ * Counts the data that are new after a saved review (M6-02-R12): the hands that were pending and settled after it, the
+ * hands that the review did not use, and more snapshots.
  * @param {object} tournament - the tournament
  * @param {object} review - the saved review
- * @returns {{ records: number, snapshots: number, hasNewData: boolean }} the counts
+ * @returns {{ settled: number, records: number, snapshots: number, hasNewData: boolean }} the counts
  */
 export function newDataOf(tournament, review) {
   const usedIds = new Set(review.basis.recordIds);
+  const pendingIds = new Set(review.basis.pendingIds);
+  const settled = settleTournament(tournament).entries.filter(
+    ({ record, settlement }) => pendingIds.has(record.id) && settlement.net !== null,
+  ).length;
   const records = tournament.records.filter((record) => !usedIds.has(record.id)).length;
   const snapshotCount = Array.isArray(tournament.chipSnapshots) ? tournament.chipSnapshots.length : 0;
   const snapshots = Math.max(0, snapshotCount - review.basis.snapshotCount);
-  return { records, snapshots, hasNewData: records + snapshots > 0 };
+  return { settled, records, snapshots, hasNewData: settled + records + snapshots > 0 };
 }
 
 /**
@@ -231,17 +238,17 @@ function makeSavedReview(tournament, stage, completedAtMs) {
     basis: {
       recordIds: tournament.records.map((record) => record.id),
       lastRecordId: lastRecord ? lastRecord.id : null,
+      pendingIds: data.balance.pendingIds,
       snapshotCount: allSnapshots.length,
     },
-    nextLevel: data.nextLevel
-      ? { levelId: data.nextLevel.level.id, blinds: blindsOfLevel(data.nextLevel.level), chips: data.nextLevel.chips }
-      : null,
+    balance: data.balance,
+    nextLevel: data.nextLevel ? { levelId: data.nextLevel.id, blinds: blindsOfLevel(data.nextLevel) } : null,
     lastSnapshot: lastSnapshot
       ? { time: lastSnapshot.time, chips: lastSnapshot.chips, bigBlind: snapshotBigBlind(lastSnapshot, tournament.structure) }
       : null,
     stageSnapshotCount: data.snapshots.length,
-    conditions: conditionLines(data.counts, data.snapshots.length, players),
-    content: sampleContentOf(`${stage.from}|${levels}`),
+    conditions: conditionLines({ counts: data.counts, snapshotCount: data.snapshots.length, balance: data.balance, players }),
+    content: sampleContentOf(`${stage.from}|${levels}`, data.balance.isPending),
     rating: null,
   };
 }
@@ -262,9 +269,14 @@ function blindsOfLevel(level) {
   return { smallBlind: level.smallBlind, bigBlind: level.bigBlind, ante: level.ante };
 }
 
-/** The AI content of the drafts for a stage with the same start and the same Levels, or null. */
-function sampleContentOf(key) {
-  const sample = SAMPLE_DATA.part3.aiReviews.stageTexts.find((candidate) => candidate.key === key);
+/**
+ * The AI content of the drafts for a stage with the same start and the same Levels, or null. A pending balance has its
+ * own content if the drafts give one (P12-Q).
+ */
+function sampleContentOf(key, isPending) {
+  const { stageTexts } = SAMPLE_DATA.part3.aiReviews;
+  const pendingSample = isPending ? stageTexts.find((candidate) => candidate.key === `${key}|pending`) : null;
+  const sample = pendingSample ?? stageTexts.find((candidate) => candidate.key === key);
   return sample ? deepCopy({ summary: sample.summary, advice: sample.advice, limits: sample.limits }) : null;
 }
 
@@ -277,6 +289,10 @@ function isValidStage(stage) {
   return isObject(stage) && Object.values(STAGE_KIND).includes(stage.kind) && typeof stage.from === 'string';
 }
 
+function isValidBalance(balance) {
+  return isObject(balance) && (balance.chips === null || Number.isFinite(balance.chips)) && Array.isArray(balance.pendingIds);
+}
+
 function isValidSavedReview(review) {
   return (
     isObject(review) &&
@@ -286,8 +302,10 @@ function isValidSavedReview(review) {
     typeof review.levelsText === 'string' &&
     isObject(review.basis) &&
     Array.isArray(review.basis.recordIds) &&
+    Array.isArray(review.basis.pendingIds) &&
     Number.isFinite(review.basis.snapshotCount) &&
     Array.isArray(review.conditions) &&
+    isValidBalance(review.balance) &&
     isOptionalRating(review.rating)
   );
 }

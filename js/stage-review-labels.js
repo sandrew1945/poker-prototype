@@ -1,17 +1,20 @@
 /**
  * The English texts of the page P12 (Stage review). The texts come from the
- * tables of the texts below the drafts P12-stage-review-v2-1 to -4 ("Poker PRD
+ * tables of the texts below the drafts P12-stage-review-v2-1 to -6 ("Poker PRD
  * Part 3", section 5.3). A text of the prototype that is not in a draft has
  * the mark "prototype". All functions are pure.
+ *
+ * A text that names a hand uses the internal number of the hand ("#25"). The model writes the display number of now
+ * (withHandNumbersOfNow in hand-numbers.js).
  */
 import { formatChips } from './amount.js';
-import { depthText, signedBigBlindsText, signedChipsText } from './chips-labels.js';
+import { chipsWithDepthText, depthText } from './chips-labels.js';
+import { chipChangeParts, signedChipsText } from './hand-status-labels.js';
 import { STAGE_KIND } from './stage-data.js';
 import { formatBlinds } from './status-bar.js';
-import { KEY_HAND_LABEL } from './tags.js';
 
-const SEPARATOR = ' · ';
-const ARROW = ' → ';
+const SEPARATOR = ' - ';
+const RANGE = ' to ';
 const NO_VALUE = '—';
 
 export const STAGE_REVIEW_TEXT = Object.freeze({
@@ -26,22 +29,26 @@ export const STAGE_REVIEW_TEXT = Object.freeze({
   AFTER_REGISTRATION: 'After registration closed',
   BEFORE_ITM: 'Before ITM',
   AFTER_ITM: 'After ITM',
+  BALANCE_NOW: 'Balance now',
+  PENDING: 'Pending',
   BLINDS: 'Blinds',
   NEXT_LEVEL: 'Next level',
-  RECORDS: 'Records',
+  HANDS: 'Hands',
+  COVERAGE: 'Coverage',
+  BALANCE_THEN: 'Balance then',
   COMPLETENESS: 'Completeness',
   UNEXPLAINED: 'Unexplained',
   PLAYERS: 'Players',
   AVG_STACK: 'Avg stack',
   CHIPS: 'Chips',
-  KEY_HANDS: 'Key hands',
-  NO_KEY_HANDS: 'No key hands in this stage',
+  NOTABLE_HANDS: 'Notable hands',
+  NO_NOTABLE_HANDS: 'No notable hands in this stage',
   AI_SUMMARY_AND_ADVICE: 'AI summary and advice',
   NOT_MADE_YET: 'Not made yet. The App makes them when you ask.',
   GENERATE_REVIEW: 'Generate review',
   GENERATING: 'Generating summary and advice…',
   DATA_NO_NETWORK: 'The data above do not need the network.',
-  CAN_RECORD_NOW: 'You can record chips or complete hands now.',
+  CAN_RECORD_NOW: 'You can record hands and chips now.',
   KEEPS_REQUEST: 'The App keeps your request. It makes the summary and the advice when the network is back.',
   DATA_STAY: 'The data stay on the page.',
   COULD_NOT_MAKE: 'The App could not make the summary and the advice.',
@@ -57,6 +64,9 @@ export const STAGE_REVIEW_TEXT = Object.freeze({
   NEXT_LEVEL_UNKNOWN: 'Next level: unknown',
   STRUCTURE_ENDED: 'The structure in the App has ended.',
   NO_SNAPSHOT_IN_STAGE: 'No chip snapshot in this stage',
+  /** Prototype: the prompt of a tournament with no chip snapshot (M6-03-R9). */
+  NO_SNAPSHOT: 'No chip snapshot',
+  BALANCE_IS_PENDING: 'The balance is pending.',
   RECORD_CHIPS_FIRST: 'You can record chips first.',
   NEW_DATA: 'New data',
   REGENERATE: 'Regenerate',
@@ -68,7 +78,6 @@ export const STAGE_REVIEW_TEXT = Object.freeze({
   NO_RECORD_LIMIT: 'Hands with no record are not in the analysis.',
   /** The label of the column of a break in the chip curve (draft P12-C). */
   BREAK_COLUMN: 'Break',
-  ALL_IN: 'All-in',
   /** Prototype: the label of the dark page behind the sheet, for a screen reader. */
   CLOSE_SHEET_LABEL: 'Close the sheet',
 });
@@ -93,16 +102,16 @@ export function stageNameText(stage) {
 }
 
 /**
- * The times of a stage, for example "15:30 to now" or "14:00–16:00".
+ * The times of a stage, for example "15:30 to now" or "14:00 to 16:00".
  * @param {{ from: string, to: string | null }} stage - the stage
  * @returns {string} the text
  */
 export function stageTimeText(stage) {
-  return stage.to ? `${stage.from}–${stage.to}` : `${stage.from} to now`;
+  return `${stage.from}${RANGE}${stage.to ?? 'now'}`;
 }
 
 /**
- * The Levels of a stage, for example "L4–L6" or "L4".
+ * The Levels of a stage, for example "L4 to L6" or "L4".
  * @param {object[]} levels - the Levels of the stage
  * @returns {string} the text; "—" with no Level
  */
@@ -112,12 +121,12 @@ export function levelsText(levels) {
   }
   const first = levels[0].id;
   const last = levels.at(-1).id;
-  return first === last ? first : `${first}–${last}`;
+  return first === last ? first : `${first}${RANGE}${last}`;
 }
 
 /**
- * The line below the stage control, for example "15:30 to now · L4–L6 · after the review of 15:30" (P12-C) or
- * "15:30–16:00 · L4" (P12-F).
+ * The line below the stage control, for example "15:30 to now - L4 to L5 - after the review of 15:30" (P12-M)
+ * or "14:00 to 14:30 - L1" (P12-R).
  * @param {object} stage - the stage
  * @param {string} levels - the text of the Levels
  * @param {string | null} reviewTime - the time of the review at the start of the stage, or null
@@ -132,8 +141,8 @@ export function stageLineText(stage, levels, reviewTime) {
 }
 
 /**
- * The line above the AI summary, for example "Since last review · 15:30 to now · L4–L6" (P12-B) or
- * "L10 · 18:45–19:15" (P12-L).
+ * The line above the AI summary, for example "Since last review - 15:30 to now - L4 to L5" (P12-O) or
+ * "L10 - 18:45 to 19:15" (P12-L).
  * @param {object} stage - the stage
  * @param {string} levels - the text of the Levels
  * @returns {string} the text
@@ -156,7 +165,7 @@ export function levelBlindsText(level) {
 }
 
 /**
- * The row "Blinds", for example "L4 150/300/300 → L6 300/600/600".
+ * The row "Blinds", for example "L4 150/300/300 to L5 200/400/400".
  * @param {object[]} levels - the Levels of the stage
  * @returns {string} the text
  */
@@ -165,75 +174,112 @@ export function blindsRowText(levels) {
     return NO_VALUE;
   }
   const first = levelBlindsText(levels[0]);
-  return levels.length === 1 ? first : `${first}${ARROW}${levelBlindsText(levels.at(-1))}`;
+  return levels.length === 1 ? first : `${first}${RANGE}${levelBlindsText(levels.at(-1))}`;
 }
 
 /**
- * The chips with the BB depth of the next Level, for example "24,000 = 30BB" (M6-03-R3).
- * @param {number} chips - the chips
+ * The balance with the BB depth of the next Level (M6-03-R3). A pending balance names the last hand in it.
+ * @param {{ chips: number, isPending: boolean, confirmedAfterId: number | null }} balance - the balance (stage-data.js)
  * @param {number} bigBlind - the BB of the next Level
- * @returns {string} the text
+ * @returns {string} for example "24,400 = 41BB", or "23,200 = 39BB, after #25" for a pending balance
  */
-export function nextDepthText(chips, bigBlind) {
-  return `${formatChips(chips)} = ${depthText(chips, bigBlind)}`;
+export function nextDepthText(balance, bigBlind) {
+  const depth = `${formatChips(balance.chips)} = ${depthText(balance.chips, bigBlind)}`;
+  return balance.isPending ? `${depth}, ${confirmedAfterText(balance.confirmedAfterId)}` : depth;
 }
 
 /**
- * The row "Next level", for example "L7 400/800/800 · 24,000 = 30BB". Without chips, only the Level.
- * @param {{ level: object, chips: number | null } | null} next - the next Level, or null if it is not known
+ * The row "Balance now" (M6-02-R3).
+ * @param {object} balance - the balance (stage-data.js)
+ * @returns {{ value: string, detail: string | null }} for example "24,400 (61BB)"; or "Pending" and
+ *   "Last confirmed, after #25: 23,200 (58BB)"; or "—" with no snapshot
+ */
+export function balanceNowTexts(balance) {
+  if (balance.chips === null) {
+    return { value: NO_VALUE, detail: null };
+  }
+  const chips = chipsWithDepthText(balance.chips, balance.bigBlind);
+  return balance.isPending
+    ? { value: STAGE_REVIEW_TEXT.PENDING, detail: `Last confirmed, ${confirmedAfterText(balance.confirmedAfterId)}: ${chips}` }
+    : { value: chips, detail: null };
+}
+
+/**
+ * The balance in the conditions of a stage review (M6-02-R8), and in "Balance then" of a saved review.
+ * @param {object} balance - the balance (stage-data.js)
+ * @returns {string} for example "24,400 (61BB)", or "Last confirmed 23,200 (58BB), after #25 - 1 hand pending"
+ */
+export function savedBalanceText(balance) {
+  if (balance.chips === null) {
+    return NO_VALUE;
+  }
+  const chips = chipsWithDepthText(balance.chips, balance.bigBlind);
+  return balance.isPending
+    ? `Last confirmed ${chips}, ${confirmedAfterText(balance.confirmedAfterId)}${SEPARATOR}${countText(balance.pendingIds.length, 'hand')} pending`
+    : chips;
+}
+
+/**
+ * The row "Next level", for example "L6 300/600/600 - 24,400 = 41BB". With no balance, only the Level.
+ * @param {object | null} level - the next Level, or null if it is not known
+ * @param {object} balance - the balance (stage-data.js)
  * @returns {string} the text
  */
-export function nextLevelRowText(next) {
-  if (!next) {
+export function nextLevelRowText(level, balance) {
+  if (!level) {
     return 'unknown';
   }
-  const level = levelBlindsText(next.level);
-  return Number.isFinite(next.chips) ? `${level}${SEPARATOR}${nextDepthText(next.chips, next.level.bigBlind)}` : level;
+  const text = levelBlindsText(level);
+  return balance.chips === null ? text : `${text}${SEPARATOR}${nextDepthText(balance, level.bigBlind)}`;
 }
 
 /**
- * The row "Records", for example "Recorded 7 · Not recorded 2 · Coverage 78%".
+ * The numbers of hands, for example "Recorded 7 - Not recorded 2".
+ * @param {{ recorded: number, notRecorded: number }} counts - the counts of the stage
+ * @returns {string} the text
+ */
+export function recordedCountsText(counts) {
+  return `Recorded ${counts.recorded}${SEPARATOR}Not recorded ${counts.notRecorded}`;
+}
+
+/**
+ * The row "Hands", for example "Recorded 7 - Not recorded 2 - Coverage 78%".
  * @param {object} counts - the counts of the stage
  * @param {number | null} coverage - the record coverage in percent
  * @returns {string} the text
  */
-export function recordsRowText(counts, coverage) {
-  return `Recorded ${counts.recorded}${SEPARATOR}Not recorded ${counts.notRecorded}${SEPARATOR}Coverage ${percentText(coverage)}`;
+export function handsRowText(counts, coverage) {
+  return `${recordedCountsText(counts)}${SEPARATOR}Coverage ${percentText(coverage)}`;
 }
 
 /**
- * The row "Completeness", for example "71% · No missing items 5 of 7 · Drafts 2" or "— · No recorded hands ·
- * Drafts 0" (P12-F).
+ * The row "Completeness", for example "71% - To complete 2".
  * @param {object} counts - the counts of the stage
  * @param {number | null} completeness - the information completeness in percent
  * @returns {string} the text
  */
 export function completenessRowText(counts, completeness) {
-  const middle = counts.recorded > 0 ? `No missing items ${counts.complete} of ${counts.recorded}` : 'No recorded hands';
-  return [percentText(completeness), middle, `Drafts ${counts.toComplete}`].join(SEPARATOR);
+  return `${percentText(completeness)}${SEPARATOR}${toCompleteText(counts.toComplete)}`;
 }
 
 /**
  * The row "Unexplained" (M5-03): the sum of the intervals of the stage. One interval has its BB (P2-Q26); the sum
  * of more intervals has only chips, because the intervals have different BB (P3-Q40).
  * @param {object[]} intervals - the intervals of the stage
- * @returns {string} for example "−600 (−1.5BB) · 15:31 → 16:02", or "— · needs two chip snapshots"
+ * @returns {string} for example "+1,600 (+4BB) - 15:31 to 16:08", or "— - needs two chip snapshots"
  */
 export function unexplainedRowText(intervals) {
   if (intervals.length === 0) {
     return `${NO_VALUE}${SEPARATOR}needs two chip snapshots`;
   }
   const total = intervals.reduce((sum, interval) => sum + interval.unexplained, 0);
-  const range = `${intervals[0].from.time}${ARROW}${intervals.at(-1).to.time}`;
-  const value =
-    intervals.length === 1
-      ? `${signedChipsText(total)} (${signedBigBlindsText(total, intervals[0].bigBlind)})`
-      : signedChipsText(total);
+  const range = `${intervals[0].from.time}${RANGE}${intervals.at(-1).to.time}`;
+  const value = intervals.length === 1 ? chipChangeText(total, intervals[0].bigBlind) : signedChipsText(total);
   return `${value}${SEPARATOR}${range}`;
 }
 
 /**
- * The row "Players" (M6-02-R4), for example "148 / 412 left · 54 paid · 94 to the money", or "· in the money" after ITM.
+ * The row "Players" (M6-02-R4), for example "148 / 412 left - 54 paid - 94 to the money", or "- in the money" after ITM.
  * @param {object | null} stats - the values of the last clock sync
  * @returns {string} the text
  */
@@ -251,7 +297,7 @@ export function playersRowText(stats) {
 }
 
 /**
- * The row "Avg stack" (M6-02-R4), for example "31,200 · synced 15:58".
+ * The row "Avg stack" (M6-02-R4), for example "31,200 - synced 15:58".
  * @param {object | null} stats - the values of the last clock sync
  * @param {string | null} syncTime - the clock time of the sync
  * @returns {string} the text
@@ -264,91 +310,81 @@ export function averageStackRowText(stats, syncTime) {
 }
 
 /**
- * The row "Chips" of a saved review (P12-K), for example "20,000 (200BB) → 21,500 (143BB)".
- * @param {{ chips: number, bigBlind: number | null }[]} snapshots - the snapshots of the stage
- * @returns {string} the text
+ * The row "Chips" of a saved review (P12-K, P18-P), and of a stage with one snapshot (P12-R).
+ * @param {{ chips: number, bigBlind: number | null, time: string, isStartingChips?: boolean }[]} snapshots - the
+ *   snapshots of the stage
+ * @returns {string} for example "20,000 (200BB) to 21,500 (143BB)" or "20,000 (200BB) at 14:00, start chips"
  */
 export function chipsRowText(snapshots) {
   if (snapshots.length === 0) {
     return NO_VALUE;
   }
-  const text = (snapshot) => `${formatChips(snapshot.chips)} (${depthText(snapshot.chips, snapshot.bigBlind)})`;
-  return snapshots.length === 1 ? text(snapshots[0]) : `${text(snapshots[0])}${ARROW}${text(snapshots.at(-1))}`;
+  const text = (snapshot) => chipsWithDepthText(snapshot.chips, snapshot.bigBlind);
+  const [first] = snapshots;
+  if (snapshots.length > 1) {
+    return `${text(first)}${RANGE}${text(snapshots.at(-1))}`;
+  }
+  return `${text(first)} at ${first.time}${first.isStartingChips ? ', start chips' : ''}`;
 }
 
 /**
- * The conditions of a stage review (M6-02-R8): the hands, the recorded hands, the Drafts, the chip
- * snapshots, and the players left of the last clock sync.
- * @param {object} counts - the counts of the stage
- * @param {number} snapshotCount - the snapshots of the stage
- * @param {{ playersLeft: number, time: string } | null} players - the players left and the time of the sync
- * @returns {string[]} for example ["9 hands · 7 recorded · 2 Drafts",
- *   "2 chip snapshots · 148 players left (synced 15:58)"]
+ * The conditions of a stage review (M6-02-R8): the hands, the recorded hands, the Drafts, and the chip snapshots; then
+ * the balance and the players left of the last clock sync. A pending balance has the number of the pending hands and no
+ * players (draft P12-Q).
+ * @param {{ counts: object, snapshotCount: number, balance: object,
+ *   players: { playersLeft: number, time: string } | null }} facts - the counts of the stage, the snapshots of the
+ *   stage, the balance (stage-data.js), and the players left with the time of the sync
+ * @returns {string[]} for example ["9 hands - 7 recorded - 2 Drafts - 2 chip snapshots",
+ *   "Balance 24,400 (61BB) - 148 players left (synced 15:58)"]
  */
-export function conditionLines(counts, snapshotCount, players) {
-  const first = `${counts.all} hands${SEPARATOR}${counts.recorded} recorded${SEPARATOR}${counts.toComplete} Drafts`;
-  const snapshots = snapshotCount === 0 ? '0 chip snapshots in this stage' : `${snapshotCount} chip snapshots`;
-  const second = players ? `${snapshots}${SEPARATOR}${players.playersLeft} players left (synced ${players.time})` : snapshots;
-  return [first, second];
+export function conditionLines({ counts, snapshotCount, balance, players }) {
+  const snapshots = snapshotCount === 0 ? '0 chip snapshots in this stage' : countText(snapshotCount, 'chip snapshot');
+  const first = [countText(counts.all, 'hand'), `${counts.recorded} recorded`, countText(counts.toComplete, 'Draft'), snapshots];
+  const second = balance.isPending
+    ? [savedBalanceText(balance)]
+    : [
+        ...(balance.chips === null ? [] : [`Balance ${savedBalanceText(balance)}`]),
+        ...(players ? [`${players.playersLeft} players left (synced ${players.time})`] : []),
+      ];
+  return [first, second].filter((parts) => parts.length > 0).map((parts) => parts.join(SEPARATOR));
 }
 
 /**
- * The line of the new data after a saved review (P12-J), for example "1 new record · 1 new chip snapshot".
- * @param {{ records: number, snapshots: number }} newData - the counts
+ * The line of the new data after a saved review (P12-Q).
+ * @param {{ settled: number, records: number, snapshots: number }} newData - the counts
+ * @returns {string} for example "1 hand settled - 1 new hand" or "1 new chip snapshot"
+ */
+export function newDataText({ settled, records, snapshots }) {
+  return [
+    settled > 0 ? `${countText(settled, 'hand')} settled` : null,
+    records > 0 ? countText(records, 'new hand') : null,
+    snapshots > 0 ? countText(snapshots, 'new chip snapshot') : null,
+  ]
+    .filter((part) => part !== null)
+    .join(SEPARATOR);
+}
+
+/**
+ * The number of Drafts, also as the key that opens them on P09, for example "To complete 2".
+ * @param {number} count - the Drafts
  * @returns {string} the text
  */
-export function newDataText(newData) {
-  const parts = [];
-  if (newData.records > 0) {
-    parts.push(`${newData.records} new ${newData.records === 1 ? 'record' : 'records'}`);
-  }
-  if (newData.snapshots > 0) {
-    parts.push(`${newData.snapshots} new ${newData.snapshots === 1 ? 'chip snapshot' : 'chip snapshots'}`);
-  }
-  return parts.join(SEPARATOR);
+export function toCompleteText(count) {
+  return `To complete ${count}`;
 }
 
 /**
- * The key "Complete" with the number of Drafts, for example "Complete · 3".
- * @param {number} count - the Drafts of the tournament
- * @returns {string} the text
- */
-export function completeKeyText(count) {
-  return `Complete${SEPARATOR}${count}`;
-}
-
-/**
- * The line of a key hand, for example "QQ · L5 · MP2".
+ * The line of a notable hand, for example "QQ - MP2".
  * @param {string | null} cards - the hole cards at the start of the text
  * @param {object} context - the context of the record
  * @returns {string} the text
  */
-export function keyHandLineText(cards, context) {
-  return [cards ?? NO_VALUE, context.level ?? NO_VALUE, context.heroPosition ?? NO_VALUE].join(SEPARATOR);
+export function notableHandLineText(cards, context) {
+  return [cards ?? NO_VALUE, context.heroPosition ?? NO_VALUE].join(SEPARATOR);
 }
 
 /**
- * The reason of a key hand: the marks, or the net result, for example "Key hand · All-in" or "+6,200 (+15.5BB)".
- * @param {{ hasGoldStar: boolean, isAllIn: boolean, net: number | null }} hand - the key hand
- * @param {number | null} bigBlind - the BB of the hand
- * @returns {string} the text
- */
-export function keyHandReasonText(hand, bigBlind) {
-  const marks = [];
-  if (hand.hasGoldStar) {
-    marks.push(KEY_HAND_LABEL);
-  }
-  if (hand.isAllIn) {
-    marks.push(STAGE_REVIEW_TEXT.ALL_IN);
-  }
-  if (marks.length > 0) {
-    return marks.join(SEPARATOR);
-  }
-  return hand.net === null ? NO_VALUE : `${signedChipsText(hand.net)} (${signedBigBlindsText(hand.net, bigBlind)})`;
-}
-
-/**
- * The row of an earlier review, for example "15:30 · L1–L3".
+ * The row of an earlier review, for example "15:30 - L1 to L3".
  * @param {object} review - the saved review
  * @returns {string} the text
  */
@@ -357,7 +393,7 @@ export function earlierReviewText(review) {
 }
 
 /**
- * The title strip of an opened earlier review (P12-K), for example "Saved review · 15:30 · L1–L3".
+ * The title strip of an opened earlier review (P12-K), for example "Saved review - 15:30 - L1 to L3".
  * @param {object} review - the saved review
  * @returns {string} the text
  */
@@ -366,14 +402,33 @@ export function savedReviewTitleText(review) {
 }
 
 /**
- * The last snapshot before a stage with no snapshot (P12-L), for example "Last: 18:20 · 41,000 (26BB)".
+ * The last snapshot before a stage with no snapshot (P12-L), for example "Last: 18:20 - 41,000 (26BB)".
  * @param {{ time: string, chips: number, bigBlind: number | null }} snapshot - the last snapshot
  * @returns {string} the text
  */
 export function lastSnapshotLineText(snapshot) {
-  return `Last: ${snapshot.time}${SEPARATOR}${formatChips(snapshot.chips)} (${depthText(snapshot.chips, snapshot.bigBlind)})`;
+  return `Last: ${snapshot.time}${SEPARATOR}${chipsWithDepthText(snapshot.chips, snapshot.bigBlind)}`;
 }
 
-function percentText(value) {
+/**
+ * A whole percent, for example "78%", or "—" with no value.
+ * @param {number | null} value - the percent
+ * @returns {string} the text
+ */
+export function percentText(value) {
   return value === null ? NO_VALUE : `${value}%`;
+}
+
+/** The last hand of a pending balance. "#25" is the internal number of the hand (see the top of this module). */
+function confirmedAfterText(recordId) {
+  return recordId === null ? 'before the first hand' : `after #${recordId}`;
+}
+
+function chipChangeText(chips, bigBlind) {
+  const { chipsText, bigBlindsText } = chipChangeParts(chips, bigBlind);
+  return `${chipsText} ${bigBlindsText}`;
+}
+
+function countText(count, noun) {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
