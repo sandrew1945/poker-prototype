@@ -159,7 +159,7 @@ export function tournamentWithLostAllIn() {
 }
 
 /**
- * Inserts the past hand of the drafts P08-I and P09-D after hand 12. It gets the display number 13 (M4-10-A12).
+ * Inserts the past hand of the drafts P08-I and P09-L after hand 12. It gets the display number 13 (M4-10-A12).
  * @returns {{ tournament: object, recordId: number }} the tournament, and the internal number of the past hand
  */
 export function tournamentWithPastHand() {

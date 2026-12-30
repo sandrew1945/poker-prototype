@@ -29,7 +29,7 @@
  * Sources: the drafts P01-account-v2-1 and -2, P02-tournament-list-v2-1 and
  * -2, P03-tournament-info-v2-1 to -3, SB-status-bar-v2-1 to -3 (Part 1), the drafts
  * P06-quick-input-v2-1 to -6, P08-hand-detail-v2-1
- * to -6, P09-hand-list-v2-1 and -2, and P10-chips-v2-1 to -3 (Part 2,
+ * to -6, P09-hand-list-v2-2 to -5, and P10-chips-v2-2 to -5 (Part 2,
  * section 4.4), the draft M8-01-save-failed-v2-1, and the drafts
  * P11-ai-hand-review-v2-1 to -4, P12-stage-review-v2-1 to -4, P13-friends-v2-1 to -6, P14-chat-v2-1 to -3,
  * P15-card-share-v2-1 to -5, P17-share-page-v2-1 and -2, P18-tournament-review-v2-1 to -4,

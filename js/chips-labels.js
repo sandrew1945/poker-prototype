@@ -72,7 +72,7 @@ const ARROW = ' → ';
 
 /**
  * Formats a BB depth (M5-02-R4): a whole number, and one decimal below 1BB
- * (drafts P10-A "53BB" and P10-H "0.1BB").
+ * (drafts P10-J "61BB" and P10-H "0.1BB").
  * @param {number} chips - the chips
  * @param {number | null} bigBlind - the BB
  * @returns {string} for example "53BB", or "—" if the BB is not known

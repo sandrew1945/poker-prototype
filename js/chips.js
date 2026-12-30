@@ -14,7 +14,7 @@
  * Sources: "Poker PRD Part 2", M5-01 (snapshot, "k" key, edit, delete),
  * M5-02 (curve, BB depth), M5-03 (reconciliation), P2-Q26 (the BB of an
  * interval is the BB of the later snapshot), and the drafts P10-chips-v2-1
- * to -3. All functions are pure.
+ * to -5. All functions are pure.
  */
 import { settleTournament } from './chip-balance.js';
 import { findLevel, levelMinutesOf, levelStartMinutes, minutesOf } from './structure.js';

@@ -17,7 +17,7 @@ import { saveReBuyAmount, skipReBuyAmount } from './tournament-info-state.js';
 import { buildChipNoticeModel } from './chips-model.js';
 import { CHIP_NOTICE_REASON } from './chips-view.js';
 import { friendsBadgeCount } from './friends.js';
-import { HAND_LIST_SEGMENT } from './hand-list-model.js';
+import { HAND_LIST_SEGMENT } from './hand-list-view.js';
 import {
   createRoute, formatRoute, HOME_ROUTE, parseRoute, planHistorySync, previousRoute, routesEqual,
 } from './navigation.js';

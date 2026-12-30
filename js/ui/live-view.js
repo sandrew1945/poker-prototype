@@ -7,7 +7,7 @@
  */
 import { CARD_KEYS } from '../card-keys.js';
 import { buildElement, getElement, setText, setVisible } from './dom.js';
-import { buildPicker, renderInput } from './input-view.js';
+import { renderInput } from './input-view.js';
 import { buildStars, buildTagSheetContent } from './tag-sheet-view.js';
 
 /**
@@ -21,7 +21,6 @@ export function renderQuickInputPage(model) {
   renderInput(model);
   renderEndKeys(model.actionKeys);
   renderTagPanel(model.tagPanel);
-  renderPicker(model.picker);
 }
 
 /** Builds the card keys one time: two rows of eight keys (draft P06-O). */
@@ -71,7 +70,6 @@ function renderHandHead(hand) {
   setVisible(getElement('hand-context-unsure'), hand.unsureText !== '');
   setText(getElement('hand-context-unsure'), hand.unsureText);
   setVisible(getElement('hand-context-pending'), hand.isPending);
-  setVisible(getElement('change-place-button'), hand.canChangePlace);
   getElement('tags-button').replaceChildren(...buildStars(hand.tags.colors), buildElement('span', { text: hand.tags.text }));
 }
 
@@ -112,11 +110,4 @@ function renderTagPanel(tagPanel) {
   layer.replaceChildren(...(tagPanel
     ? [buildElement('div', { className: 'detail-sheet tag-sheet', attributes }, buildTagSheetContent(tagPanel, 'tags'))]
     : []));
-}
-
-function renderPicker(picker) {
-  setVisible(getElement('past-hand-picker'), picker !== null);
-  if (picker) {
-    getElement('picker-records').replaceChildren(...buildPicker(picker));
-  }
 }
