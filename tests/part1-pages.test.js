@@ -7,7 +7,7 @@ import { closeNicknameEdit, openNicknameEdit, saveNickname, selectAccountSegment
 import { APP_EVENT } from '../js/app-events.js';
 import {
   currentPageRoute, goBack, isRouteAvailable, isValidAppState, navigateTo, openListedState, registerTap, setCondition,
-  startFreeSession,
+  startFreeSession, tickAppState,
 } from '../js/app-state.js';
 import { buildChipNoticeModel } from '../js/chips-model.js';
 import { endTournamentFromQuestion, reBuy } from '../js/chips-state.js';
@@ -431,6 +431,10 @@ describe('P03: a tournament in progress and an ended tournament', () => {
   test('"Open again": the tournament is in progress, unless a different tournament is in progress (M1-01-R5, R6)', () => {
     const reopened = openAgain(onSample(SITUATION_ID.ENDED));
     assert.equal(activeTournament(reopened.data).id, SAMPLE_ID);
+    // The sample has records but no table: the on-site pages must open (card POKER-71).
+    assert.equal(reopened.data.tournament.table.isSet, false);
+    assert.equal(reopened.data.tournament.records.length, 87);
+    assert.ok(isValidAppState(tickAppState(navigateTo(reopened, createRoute('P06')), Date.now())));
     const busy = navigateTo(startFreeSession(SITUATION_ID.IN_PROGRESS), createRoute('P03', 'past-2026-11-16-3'));
     assert.equal(openAgain(busy), busy);
     const sample = navigateTo(startFreeSession(SITUATION_ID.ENDED), createRoute('P03', 'past-2026-11-16-3'));

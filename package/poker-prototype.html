@@ -19325,7 +19325,6 @@ const MAX_NAME_LENGTH = 60;
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MAX_AMOUNT = 999_999_999;
 const DEFAULT_SEAT_COUNT = 9;
-/** The first entry of the change log of a new tournament (M2-04-R1: the default structure). */
 
 // ---- The list of the tournaments --------------------------------------------
 
@@ -19725,10 +19724,13 @@ function notStartedFields(structure) {
   };
 }
 
-/** An ended sample tournament has no records. It gets the fields of a tournament before the start. */
+/**
+ * An ended sample tournament gets the fields of a tournament before the start that it does not have: one sample has records
+ * but no table, and the other samples have no records.
+ */
 function withOnSiteFields(tournament) {
   if (Array.isArray(tournament.records)) {
-    return tournament;
+    return { ...notStartedFields(tournament.structure), ...tournament };
   }
   const { handCount, ...values } = tournament;
   return withStartChips({ ...notStartedFields(deepCopy(SAMPLE_DATA.part1.structure)), ...values }, values.startChips ?? null);
