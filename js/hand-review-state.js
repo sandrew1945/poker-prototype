@@ -4,20 +4,22 @@
  * prototype and returns a new state. The page code counts each tap as a user
  * action before it calls them.
  *
- * Sources: "Poker PRD Part 3", M6-01-R1, R8 to R17, R22, the drafts
- * P11-ai-hand-review-v2-1 to -4, and the interruption table of section 5.2
+ * Sources: "Poker PRD Part 3", M6-01-R1, R8 to R17, R22, R23, the drafts
+ * P11-ai-hand-review-v2-1 to -6, and the interruption table of section 5.2
  * (T12): a player who leaves P11 before the review shows stops the test task.
  */
 import { isAiRequestPending } from './ai-request.js';
 import { APP_EVENT, createAppEvent } from './app-events.js';
 import { aiRequestInput, goBack, navigateTo, openLiveMain, reportEvent } from './app-state.js';
-import { handReviewOf, needsNewRequest, rateHandReview, startHandReview } from './hand-review.js';
+import {
+  cancelMissingItemsRequest, handReviewOf, isWaitingForItems, needsNewRequest, rateHandReview, startHandReview,
+} from './hand-review.js';
 import { createRoute, currentRoute, popRoute, previousRoute, pushRoute, routesEqual } from './navigation.js';
 import { PAGE_ID } from './page-map.js';
 import { openRecordInput } from './quick-input-state.js';
 
 /**
- * Opens P11 for a hand that is over: "AI review" on P08, or "Hand is over" in the question (M6-01-R1, R21).
+ * Opens P11 for a hand that is over: "AI review" on P08, or the last missing item in the pop-up (M6-01-R1, R23).
  * A hand with no review gets a new request (M6-01-R9): the wait shows (P11-A). A saved review shows at once,
  * with no new request; a review that waits shows the wait.
  * @param {object} state - the state
@@ -69,6 +71,18 @@ export function completeFromReview(state, recordId) {
 }
 
 /**
+ * "Cancel" of the missing items on P11 (P11-O): the App makes no review, and P08 of the hand shows.
+ * @param {object} state - the state
+ * @param {number} recordId - the internal number of the hand
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+export function cancelReviewItems(state, recordId, nowMs) {
+  const left = backToHand(state, recordId, nowMs);
+  return { ...left, data: { ...left.data, tournament: cancelMissingItemsRequest(left.data.tournament, recordId) } };
+}
+
+/**
  * "Back to hand" (M6-01-R17): P08 of the hand. If P11 came from P08, the trail goes back.
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
@@ -105,10 +119,10 @@ export function leaveHandReview(state, nowMs) {
   return reportLeft(state, goBack(state), recordId, nowMs);
 }
 
-/** A player who leaves P11 while the review waits gives the event AI_REVIEW_LEFT (T12, abandon). */
+/** A player who leaves P11 while the review waits, for its result or for missing items, gives the event AI_REVIEW_LEFT (T12, abandon). */
 function reportLeft(before, after, recordId, nowMs) {
   const entry = handReviewOf(before.data.tournament, recordId);
-  if (after === before || !entry || !isAiRequestPending(entry.request)) {
+  if (after === before || !entry || !(isAiRequestPending(entry.request) || isWaitingForItems(entry))) {
     return after;
   }
   return reportEvent(after, createAppEvent(APP_EVENT.AI_REVIEW_LEFT, { recordId, text: '' }), nowMs);

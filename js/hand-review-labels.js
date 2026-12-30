@@ -1,12 +1,13 @@
 /**
  * The English texts of the page P11 (AI hand review) and of the states of the
  * key "AI review" of P08. The texts come from the tables of the texts below
- * the drafts P11-ai-hand-review-v2-1 to -4 ("Poker PRD Part 3", section 5.3).
+ * the drafts P11-ai-hand-review-v2-1 to -6 ("Poker PRD Part 3", section 5.3).
  * A text of the prototype that is not in a draft has the mark "prototype".
  * All functions are pure.
  */
 
-const SEPARATOR = ' · ';
+/** The new drafts of P11 have a hyphen between the parts of a line (POKER-63). */
+const PART_SEPARATOR = ' - ';
 
 export const HAND_REVIEW_TEXT = Object.freeze({
   GENERATING: 'Generating review…',
@@ -32,9 +33,9 @@ export const HAND_REVIEW_TEXT = Object.freeze({
   PROBLEMS: 'Problems and directions',
   BACK_TO_HAND: 'Back to hand',
   BOARD: 'Board',
-  BOARD_AND_RESULT_UNKNOWN: 'Board and result: unknown',
-  /** Prototype: the board is not known, but the net result is. */
   BOARD_UNKNOWN: 'Board: unknown',
+  ALL_IN_UNKNOWN: 'Hero: all-in, amount unknown',
+  MISSING_INFORMATION: 'Missing information',
   DRAFT: 'Draft',
   /** Prototype: the result area of a hand with no sample review (card POKER-33). */
   NO_SAMPLE: 'The prototype has no sample review for this hand.',
@@ -50,32 +51,41 @@ export const HAND_REVIEW_TEXT = Object.freeze({
 });
 
 /**
- * The title of P11, for example "AI review · Hand 19".
+ * The title of P11, for example "AI review - Hand 19".
  * @param {number} handNumber - the number of the hand
  * @returns {string} the title
  */
 export function handReviewTitleText(handNumber) {
-  return `AI review${SEPARATOR}Hand ${handNumber}`;
+  return `AI review${PART_SEPARATOR}Hand ${handNumber}`;
 }
 
 /**
- * The first line of the summary of the hand, for example "Hand 19 · 16:01".
+ * The first line of the summary of the hand, for example "Hand 19 - 16:01".
  * @param {number} handNumber - the number of the hand
  * @param {string} time - the time of the record
  * @returns {string} the text
  */
 export function handSummaryTitleText(handNumber, time) {
-  return `Hand ${handNumber}${SEPARATOR}${time}`;
+  return `Hand ${handNumber}${PART_SEPARATOR}${time}`;
 }
 
 /**
- * The context condition of a review (M6-01-R4), for example "L5 · 200/400/400 · CO · 9 players · Hero 18,400 (46BB)".
- * @param {string[]} contextParts - the Level, the blinds, the position, and the chips (labels.js, contextParts)
- * @param {number | null} playerCount - the number of players at the table
+ * The context condition of a review (M6-01-R4), for example "L5 - 200/400/400 - CO - 9 players - Hero 18,400 (46BB)".
+ * @param {{ level: string, blinds: string, position: string, players: string }} parts - the context (labels.js)
+ * @param {string | null} chipsText - the start chips, for example "18,400 (46BB)", or null if they are not known
  * @returns {string} the text
  */
-export function reviewContextText(contextParts, playerCount) {
-  const [level, blinds, position, chips] = contextParts;
-  const players = Number.isInteger(playerCount) ? [`${playerCount} players`] : [];
-  return [level, blinds, position, ...players, `Hero ${chips}`].join(SEPARATOR);
+export function reviewContextText({ level, blinds, position, players }, chipsText) {
+  return [level, blinds, position, players, ...(chipsText === null ? [] : [`Hero ${chipsText}`])].join(PART_SEPARATOR);
+}
+
+/**
+ * The context line of the summary (P11-M, P11-O): with the start chips, or with the number of players when the start chips
+ * are not known.
+ * @param {{ level: string, blinds: string, position: string, players: string }} parts - the context (labels.js)
+ * @param {string | null} chipsText - the start chips, for example "23,200 (58BB)", or null
+ * @returns {string} for example "L5 - 200/400/400 - SB - 23,200 (58BB)"
+ */
+export function summaryContextText({ level, blinds, position, players }, chipsText) {
+  return [level, blinds, position, chipsText ?? players].join(PART_SEPARATOR);
 }

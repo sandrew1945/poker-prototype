@@ -8,25 +8,41 @@
  * changes later does not change the balance after that snapshot. A pending hand stops the balance: the App then shows
  * the last confirmed balance, which does not include the pending hand and the hands after it.
  *
- * Sources: "Poker PRD Part 2", M4-08-R1, R6, M5-05-R1, R4 to R8, R12, R14, and the answer O16 of POKER-54.
- * All functions are pure.
+ * The player can type the start chips of a hand on P08 (M4-08-R11, R12). The record then has "startChips":
+ * { chips, appliesToLater }. "chips" is null for an empty value. The typed value does not change when an earlier hand
+ * changes. With "appliesToLater", the chips are also the new base of the later hands and of the balance, until the next
+ * snapshot. Without it, only the start chips of this hand change.
+ *
+ * Sources: "Poker PRD Part 2", M4-08-R1, R6, R11, R12, M5-05-R1, R4 to R8, R12, R14, and the answers O15 and O16 of
+ * POKER-54. All functions are pure.
  */
+import { isObject } from './data-utils.js';
 import { MISSING_DATA, settleRecord } from './settlement.js';
+
+/** The source of the start chips of a hand (M4-08-R11). */
+export const START_CHIPS_SOURCE = Object.freeze({
+  TYPED: 'typed',
+  BALANCE: 'balance',
+  SNAPSHOT: 'snapshot',
+  PENDING: 'pending',
+  NONE: 'none',
+});
 
 /**
  * Settles all the hands of a tournament, in their order.
  * @param {object} tournament - the tournament
- * @returns {{ entries: { record: object, startChips: number | null, settlement: object }[], balance: object }}
- *   one entry for each record, with the chips of Hero before the hand (null if they are not known), and the balance (balanceOf)
+ * @returns {{ entries: { record: object, startChips: number | null, startChipsSource: object, settlement: object }[],
+ *   balance: object }} one entry for each record, with the chips of Hero before the hand (null if they are not known) and
+ *   their source (startChipsFactsOf), and the balance (balanceOf)
  */
 export function settleTournament(tournament) {
   const records = tournament.records ?? [];
   const snapshotsAfter = snapshotsByPlace(tournament);
   let balance = withSnapshots(emptyBalance(), snapshotsAfter.get(null));
   const entries = records.map((record) => {
-    const startChips = balance.isPending ? null : balance.chips;
-    const entry = { record, startChips, settlement: settleRecord(record, { startChips }) };
-    balance = withSnapshots(withEntry(balance, entry), snapshotsAfter.get(record.id));
+    const { startChips, startChipsSource } = startChipsBefore(record, balance);
+    const entry = { record, startChips, startChipsSource, settlement: settleRecord(record, { startChips }) };
+    balance = withSnapshots(withEntry(withTypedBase(balance, record), entry), snapshotsAfter.get(record.id));
     return entry;
   });
   return { entries, balance };
@@ -65,6 +81,34 @@ export function startChipsOf(tournament, recordId) {
 }
 
 /**
+ * Gives the start chips of a hand with their source ("Edit context", M4-08-R11).
+ * @param {object} tournament - the tournament
+ * @param {number} recordId - the internal number of the record
+ * @returns {{ startChips: number | null, source: { kind: string, recordId?: number, recordIds?: number[],
+ *   snapshot?: object } }} "source.kind" is a START_CHIPS_SOURCE value: "balance" has the last hand of the balance,
+ *   "snapshot" has the snapshot directly before the hand, and "pending" has the hands that wait
+ */
+export function startChipsFactsOf(tournament, recordId) {
+  const entry = entryOf(tournament, recordId);
+  return entry
+    ? { startChips: entry.startChips, source: entry.startChipsSource }
+    : { startChips: null, source: { kind: START_CHIPS_SOURCE.NONE } };
+}
+
+/**
+ * Gives the start chips that the player typed for a hand.
+ * @param {object} record - the record
+ * @returns {{ chips: number | null, appliesToLater: boolean } | null} the typed value, or null if the App calculates it
+ */
+export function typedStartChipsOf(record) {
+  const typed = record.startChips;
+  if (!isObject(typed) || !(typed.chips === null || Number.isInteger(typed.chips))) {
+    return null;
+  }
+  return { chips: typed.chips, appliesToLater: Boolean(typed.appliesToLater) };
+}
+
+/**
  * Gives the balance before a hand, as the App shows it for that hand: the last confirmed chips and the mark "Pending".
  * @param {object} tournament - the tournament
  * @param {number} recordId - the internal number of the record
@@ -87,6 +131,34 @@ export function zeroBalanceHandOf(tournament) {
     return null;
   }
   return entries.findLast((entry) => entry.settlement.net !== 0)?.record.id ?? null;
+}
+
+function startChipsBefore(record, balance) {
+  const typed = typedStartChipsOf(record);
+  if (typed) {
+    return { startChips: typed.chips, startChipsSource: { kind: START_CHIPS_SOURCE.TYPED } };
+  }
+  return { startChips: balance.isPending ? null : balance.chips, startChipsSource: sourceOf(balance) };
+}
+
+function sourceOf({ chips, isPending, waitsFor, entries, confirmedAfterId, snapshot }) {
+  if (chips === null) {
+    return { kind: START_CHIPS_SOURCE.NONE };
+  }
+  if (isPending) {
+    return { kind: START_CHIPS_SOURCE.PENDING, recordIds: waitsFor.map((waiting) => waiting.recordId) };
+  }
+  return entries.length === 0 && snapshot
+    ? { kind: START_CHIPS_SOURCE.SNAPSHOT, snapshot }
+    : { kind: START_CHIPS_SOURCE.BALANCE, recordId: confirmedAfterId };
+}
+
+/** The typed start chips that apply to the later hands replace the balance before the hand. Nothing is pending after them. */
+function withTypedBase(balance, record) {
+  const typed = typedStartChipsOf(record);
+  return typed && typed.appliesToLater && typed.chips !== null
+    ? { ...balance, chips: typed.chips, isPending: false, waitsFor: [] }
+    : balance;
 }
 
 function entryOf(tournament, recordId) {

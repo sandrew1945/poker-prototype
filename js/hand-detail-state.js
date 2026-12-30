@@ -8,30 +8,33 @@
  * (hand-record.js, settlement.js). The prototype does not calculate the pot or
  * the Showdown decision again after a change (card POKER-28).
  *
- * Sources: "Poker PRD Part 2", M4-03-R16, M4-07-R10, M4-08-R7, M4-10-R5 to R10,
- * R17, R18, M4-12-R7 to R10, P2-Q34, the drafts P08-hand-detail-v2-1 to -6, and
- * "Poker PRD Part 3", M6-01-R20, R21.
+ * The missing items and the three requests "AI review", "Send to friend", and "Share outside" are in
+ * hand-request-state.js.
+ *
+ * Sources: "Poker PRD Part 2", M4-03-R16, R18, M4-07-R10, M4-08-R7, R11, R12, M4-10-R3, R5 to R10, R17, R18, M4-12-R7
+ * to R10, R17, P2-Q34, and the drafts P08-hand-detail-v2-1 to -10.
  */
 import { readTypedAmount, readTypedNet, readTypedWholeNumber } from './amount.js';
-import { APP_EVENT, createAppEvent } from './app-events.js';
-import { navigateTo, reportEvent } from './app-state.js';
 import { formatCard } from './cards.js';
-import { outcomeChoiceText } from './hand-detail-labels.js';
+import { settlementOf, startChipsFactsOf, typedStartChipsOf } from './chip-balance.js';
+import { calculatedNetOf } from './hand-detail-header.js';
+import { contextPositionNames, readPlayerCount, signedNetOf } from './hand-detail-panels.js';
 import {
-  AMOUNT_INPUT_UNIT, canSaveCard, createActionPanel, createCardPanel, createContextPanel, detailViewFor, OPEN_ITEM,
-  PANEL_KIND, REVIEW_TARGET,
+  AMOUNT_INPUT_UNIT, canSaveCard, CONTEXT_TEXT_FIELDS, createActionPanel, createCardPanel, createContextPanel, detailViewFor,
+  PANEL_KIND,
 } from './hand-detail-view.js';
 import {
-  actionHasAmount, findField, isHandOver, MISSING_ITEM, missingItemsOf, OUTCOME, resolveStandardRecord,
-  standardRecordOf, withActionEdit, withCardEdit, withContextEdit, withNet, withReading, withResult,
+  actionHasAmount, editsOf, findField, MISSING_ITEM, missingItemsOf, OUTCOME, standardRecordOf, withActionEdit,
+  withCardEdit, withContextEdit, withNet, withReading, withResult,
 } from './hand-record.js';
-import { handNumberOf } from './hand-numbers.js';
-import { openHandReview } from './hand-review-state.js';
+import { signedChipsText } from './hand-status-labels.js';
+import { heroKeyId } from './keyboard.js';
 import { createRoute, popRoute, pushRoute } from './navigation.js';
 import { PAGE_ID } from './page-map.js';
-import { displayPositionNames, positionsFor } from './positions.js';
-import { openRecordInput } from './quick-input-state.js';
-import { TAG_ID, tagsOf, toggleTag } from './tags.js';
+import { currentDraftOf } from './quick-input.js';
+import { settledRecordOf } from './settled-record.js';
+import { HAND_STATUS, outcomeOf } from './settlement.js';
+import { tagsOf, toggleTag } from './tags.js';
 import { deleteRecord, findRecord, RECORD_KIND, replaceRecord } from './tournament.js';
 
 const LEVEL_PATTERN = /^L([1-9]\d?)$/i;
@@ -40,13 +43,24 @@ const HAND_LIST_ROUTE = createRoute(PAGE_ID.HAND_LIST);
 // ---- Marks and simple controls ---------------------------------------------
 
 /**
- * Sets or removes the gold star "Key hand" of the hand (M4-10-R3).
+ * A tap on the tags of the title: the tag panel (M4-10-R3).
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
  * @returns {object} the new state
  */
-export function toggleRecordKeyHand(state, recordId) {
-  return changeRecord(state, recordId, (record) => ({ ...record, tags: toggleTag(tagsOf(record), TAG_ID.KEY_HAND) }));
+export function openTagPanel(state, recordId) {
+  return openPanel(state, recordId, { kind: PANEL_KIND.TAGS });
+}
+
+/**
+ * Selects or removes a tag of the hand. The App saves at once, and the panel stays open.
+ * @param {object} state - the state
+ * @param {number} recordId - the internal number of the hand
+ * @param {string} tagId - a TAG_ID value
+ * @returns {object} the new state
+ */
+export function toggleRecordTag(state, recordId, tagId) {
+  return changeRecord(state, recordId, (record) => ({ ...record, tags: toggleTag(tagsOf(record), tagId) }));
 }
 
 /**
@@ -80,81 +94,99 @@ export function closePanel(state, recordId) {
   return withView(state, { ...viewOf(state, recordId), panel: null });
 }
 
-// ---- Missing items and the results -----------------------------------------
+// ---- The result (P08-Z) ----------------------------------------------------
 
 /**
- * A tap on a missing item (M4-10-R6). "+ Result" shows its values in place
- * (P08-C), and a second tap hides them. "+ Hole cards" opens the card panel
- * for the first card that Hero does not know. "+ Actions after pre-flop" opens
- * the quick input page with the text, as "Complete" does.
- * @param {object} state - the state
- * @param {number} recordId - the internal number of the hand
- * @param {string} item - a MISSING_ITEM value
- * @returns {object} the new state
- */
-export function openMissingItem(state, recordId, item) {
-  return item === MISSING_ITEM.RESULT
-    ? toggleOpenItem(state, recordId, OPEN_ITEM.RESULT)
-    : openRecordInput(state, recordId);
-}
-
-/**
- * "Edit" of "Your result": shows the values in place (M4-12-R10).
+ * "Edit" of the result: the panel with the kind of the result and the net result. They have the values that show now.
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
  * @returns {object} the new state
  */
-export function openPlayerResult(state, recordId) {
-  return toggleOpenItem(state, recordId, OPEN_ITEM.PLAYER_RESULT);
+export function openResultPanel(state, recordId) {
+  const located = locate(state, recordId);
+  if (!located) {
+    return state;
+  }
+  const { net } = settlementOf(located.tournament, recordId);
+  return openPanel(state, recordId, {
+    kind: PANEL_KIND.RESULT,
+    outcome: shownOutcomeOf(located),
+    netText: net === null ? '' : signedChipsText(net),
+    hasError: false,
+  });
 }
 
 /**
- * A tap on a value of "Result of Hero" (P08-C, M4-10-A4). The App saves at
- * once. A Draft with no more missing items is no longer a Draft (M4-10-R8).
+ * Selects "Win", "Lose", or "Split pot" in the panel of the result. The sign of the typed net follows the selection.
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
  * @param {string} outcome - an OUTCOME value
+ * @param {string} netText - the text of the box "Net result"
  * @returns {object} the new state
  */
-export function selectOutcome(state, recordId, outcome) {
-  if (!Object.values(OUTCOME).includes(outcome)) {
+export function setPanelOutcome(state, recordId, outcome, netText) {
+  const { panel } = viewOf(state, recordId);
+  if (!panel || panel.kind !== PANEL_KIND.RESULT || !Object.values(OUTCOME).includes(outcome)) {
     return state;
   }
-  const changed = changeRecord(state, recordId, (record) => withDraftMark(withResult(record, outcome)));
-  return withView(changed, { ...viewOf(changed, recordId), openItem: null });
+  const chips = signedNetOf(netText, outcome);
+  const text = chips === null ? String(netText ?? '') : signedChipsText(chips);
+  return openPanel(state, recordId, { ...panel, outcome, netText: text, hasError: false });
 }
 
 /**
- * Saves a value of "+ Result" or of "Your result" in place (P08-C), and reports
- * the event RESULT_ADDED. The event ends the test task "T10 in place" (M4-10-A4).
+ * "Save" of the panel of the result (M4-12-R7). An empty net, or the net that the App calculates, removes the net of the
+ * player: the App then calculates the net again after each change. A text that is not a whole number keeps the panel open.
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
- * @param {string} outcome - an OUTCOME value
- * @param {number} nowMs - the time of the tap
- * @returns {object} the new state; the same state if the value is not known
- */
-export function addResult(state, recordId, outcome, nowMs) {
-  const changed = selectOutcome(state, recordId, outcome);
-  if (changed === state) {
-    return state;
-  }
-  const text = `Hand ${handNumberOf(changed.data.tournament, recordId)}: ${outcomeChoiceText(outcome)}`;
-  return reportEvent(changed, createAppEvent(APP_EVENT.RESULT_ADDED, { recordId, outcome, text }), nowMs);
-}
-
-/**
- * "Edit" of the actual result: shows the box "Type your net result".
- * @param {object} state - the state
- * @param {number} recordId - the internal number of the hand
+ * @param {string} netText - the text of the box "Net result"
  * @returns {object} the new state
  */
-export function openNetInput(state, recordId) {
-  return withView(state, { ...viewOf(state, recordId), openItem: OPEN_ITEM.NET, netText: '', hasNetError: false });
+export function saveResultPanel(state, recordId, netText) {
+  const { panel } = viewOf(state, recordId);
+  const located = locate(state, recordId);
+  if (!panel || panel.kind !== PANEL_KIND.RESULT || !located) {
+    return state;
+  }
+  const chips = signedNetOf(netText, panel.outcome);
+  if (chips === null && String(netText ?? '').trim() !== '') {
+    return openPanel(state, recordId, { ...panel, netText: String(netText), hasError: true });
+  }
+  const { startChips } = startChipsFactsOf(located.tournament, recordId);
+  const outcome = panel.outcome ?? outcomeOfNet(located.record, chips);
+  const isNewOutcome = outcome !== null && outcome !== shownOutcomeOf(located);
+  const record = isNewOutcome ? withResult(located.record, outcome) : located.record;
+  const net = chips === calculatedNetOf(record, startChips) ? null : chips;
+  return closePanel(changeRecordInPlace(state, recordId, () => withNet(record, net)), recordId);
+}
+
+/** The result that shows now: the result of the player or of the App, else the sign of the net. No chip change has none. */
+function shownOutcomeOf({ record, tournament }) {
+  const { status, net } = settlementOf(tournament, record.id);
+  if (status === HAND_STATUS.FOLD) {
+    return null;
+  }
+  const standard = settledStandardOf(tournament, record);
+  const outcome = standard ? outcomeOf(standard) : editsOf(record).result;
+  return outcome ?? outcomeOfSign(net);
+}
+
+/** For a hand whose result is missing, a net result also gives the result. */
+function outcomeOfNet(record, chips) {
+  const isResultMissing = missingItemsOf(standardRecordOf(record), record).includes(MISSING_ITEM.RESULT);
+  return isResultMissing ? outcomeOfSign(chips) : null;
+}
+
+function outcomeOfSign(chips) {
+  if (!chips) {
+    return null;
+  }
+  return chips > 0 ? OUTCOME.WON : OUTCOME.LOST;
 }
 
 /**
- * "Save" of the net result that the player typed (M4-12-R7, R8). A text that is
- * not a whole number stays in the box with a message.
+ * "Save" of the box "Type your net result" of a hand that the App does not settle (P08-J, M4-12-R8). A text that is not a
+ * whole number stays in the box with a message.
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
  * @param {string} netText - the typed text, for example "-1000"
@@ -167,14 +199,14 @@ export function saveNet(state, recordId, netText) {
     return withView(state, { ...view, netText: String(netText ?? ''), hasNetError: true });
   }
   const changed = changeRecord(state, recordId, (record) => withNet(record, chips));
-  return withView(changed, { ...view, openItem: null, netText: '', hasNetError: false });
+  return withView(changed, { ...view, netText: '', hasNetError: false });
 }
 
 // ---- Fields of the standard record -----------------------------------------
 
 /**
  * A tap on a field of the standard record (M4-03-R16). A field that is not sure
- * shows its readings (P08-E). A different action opens the edit panel (P08-F).
+ * shows its readings (P08-E), or its possible players (P08-AC). A different action opens the edit panel (P08-F).
  * A card opens the card panel (P2-Q34).
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
@@ -190,7 +222,7 @@ export function openField(state, recordId, fieldId) {
   if (found.kind === 'card') {
     return openPanel(state, recordId, createCardPanel(fieldId, found.field.card));
   }
-  if (found.field.isUnsure && found.field.readings) {
+  if (found.field.isActorUnsure || (found.field.isUnsure && found.field.readings)) {
     return openPanel(state, recordId, { kind: PANEL_KIND.READINGS, fieldId });
   }
   return openPanel(state, recordId, createActionPanel(fieldId, found.field));
@@ -208,7 +240,7 @@ export function selectReading(state, recordId, index) {
   if (!panel || panel.kind !== PANEL_KIND.READINGS || !Number.isInteger(index)) {
     return state;
   }
-  const changed = changeRecord(state, recordId, (record) => withReading(record, panel.fieldId, index));
+  const changed = changeRecordInPlace(state, recordId, (record) => withReading(record, panel.fieldId, index));
   return closePanel(changed, recordId);
 }
 
@@ -279,7 +311,9 @@ export function saveActionPanel(state, recordId, amountText) {
   if (isCalculatedCall(state, recordId, panel.fieldId, value)) {
     return closePanel(state, recordId);
   }
-  const changed = changeRecord(state, recordId, (record) => withDraftMark(withActionEdit(record, panel.fieldId, value)));
+  // The player of an action with "V" is a reading: it stays (M4-03-R18).
+  const keepsReading = Boolean(findField(resolvedOf(state, recordId), panel.fieldId)?.field.actorReadings);
+  const changed = changeRecordInPlace(state, recordId, (record) => withActionEdit(record, panel.fieldId, value, { keepsReading }));
   return closePanel(changed, recordId);
 }
 
@@ -324,14 +358,15 @@ export function saveCardPanel(state, recordId) {
     return state;
   }
   const card = formatCard(panel.rank, panel.suit);
-  const changed = changeRecord(state, recordId, (record) => withDraftMark(withCardEdit(record, panel.fieldId, card)));
+  const changed = changeRecordInPlace(state, recordId, (record) => withCardEdit(record, panel.fieldId, card));
   return closePanel(changed, recordId);
 }
 
-// ---- Context (P08-O) -------------------------------------------------------
+// ---- Context (P08-X, P08-Y) ------------------------------------------------
 
 /**
- * "Edit" of the context, or a tap on a highlighted Level (P08-I): the panel of P08-O.
+ * "Edit context", or a tap on a highlighted Level (P08-I): the panel of P08-X. The box "Start chips" is empty when the App
+ * has no basis for them (M4-08-R11).
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
  * @returns {object} the new state
@@ -342,8 +377,12 @@ export function openContextPanel(state, recordId) {
     return state;
   }
   const { record, tournament } = located;
-  const position = listPositionName(record.context.heroPosition, tournament.playerCount);
-  return openPanel(state, recordId, createContextPanel(record.context, position));
+  const context = { ...record.context, playerCount: record.context.playerCount ?? tournament.playerCount };
+  return openPanel(state, recordId, createContextPanel(context, {
+    position: heroKeyId(context.heroPosition ?? null, context.playerCount),
+    startChips: startChipsFactsOf(tournament, recordId).startChips,
+    appliesToLater: typedStartChipsOf(record)?.appliesToLater ?? false,
+  }));
 }
 
 /**
@@ -351,46 +390,85 @@ export function openContextPanel(state, recordId) {
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
  * @param {string} position - a position name of the list, for example "CO"
- * @param {object} texts - the texts of the boxes: levelText, smallBlindText, bigBlindText, anteText
+ * @param {object} texts - the texts of the boxes (CONTEXT_TEXT_FIELDS)
  * @returns {object} the new state
  */
 export function setContextPosition(state, recordId, position, texts) {
-  const view = viewOf(state, recordId);
-  const located = locate(state, recordId);
-  if (!view.panel || view.panel.kind !== PANEL_KIND.CONTEXT || !located) {
-    return state;
-  }
-  if (!displayPositionNames(located.tournament.playerCount).includes(position)) {
-    return state;
-  }
-  return withView(state, { ...view, panel: { ...view.panel, ...contextTexts(texts), position, hasError: false } });
+  return changeContextPanel(state, recordId, texts, { position });
 }
 
 /**
- * "Save" of the panel of the context (M4-08-R7). The change applies to this
- * hand only, and the values are facts: no highlight. Values that are not valid
- * keep the panel open with a message.
+ * Selects "This hand only" or "This hand and the start chips of later hands" (M4-08-R12). The typed values stay.
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
- * @param {object} texts - the texts of the boxes: levelText, smallBlindText, bigBlindText, anteText
+ * @param {boolean} appliesToLater - true for the second option
+ * @param {object} texts - the texts of the boxes (CONTEXT_TEXT_FIELDS)
+ * @returns {object} the new state
+ */
+export function setContextScope(state, recordId, appliesToLater, texts) {
+  return changeContextPanel(state, recordId, texts, { appliesToLater });
+}
+
+/**
+ * Keeps the typed values of the panel of the context. After a new number of players, the panel shows the positions of a
+ * table of that size. A selected position that this table does not have goes away.
+ * @param {object} state - the state
+ * @param {number} recordId - the internal number of the hand
+ * @param {object} texts - the texts of the boxes (CONTEXT_TEXT_FIELDS)
+ * @returns {object} the new state
+ */
+export function keepContextTexts(state, recordId, texts) {
+  return changeContextPanel(state, recordId, texts, {});
+}
+
+function changeContextPanel(state, recordId, texts, change) {
+  const { panel } = viewOf(state, recordId);
+  const located = locate(state, recordId);
+  if (!panel || panel.kind !== PANEL_KIND.CONTEXT || !located) {
+    return state;
+  }
+  const next = { ...panel, ...contextTexts(texts), ...change, hasError: false };
+  const names = contextPositionNames(next, located.record, located.tournament);
+  return openPanel(state, recordId, { ...next, position: names.includes(next.position) ? next.position : null });
+}
+
+/**
+ * "Save" of the panel of the context (M4-08-R7, R11, R12). The values are facts: no highlight. Only this hand changes. With
+ * the second option, the start chips of the later hands and the balance also change. Values that are not valid keep the
+ * panel open with a message.
+ * @param {object} state - the state
+ * @param {number} recordId - the internal number of the hand
+ * @param {object} texts - the texts of the boxes (CONTEXT_TEXT_FIELDS)
  * @returns {object} the new state
  */
 export function saveContextPanel(state, recordId, texts) {
-  const view = viewOf(state, recordId);
-  if (!view.panel || view.panel.kind !== PANEL_KIND.CONTEXT) {
+  const changedState = keepContextTexts(state, recordId, texts);
+  const { panel } = viewOf(changedState, recordId);
+  const located = locate(state, recordId);
+  if (!panel || panel.kind !== PANEL_KIND.CONTEXT || !located) {
     return state;
   }
-  const typed = contextTexts(texts);
-  const values = readContext(typed);
+  const values = readContext(panel);
   if (!values) {
-    return withView(state, { ...view, panel: { ...view.panel, ...typed, hasError: true } });
+    return openPanel(state, recordId, { ...panel, hasError: true });
   }
-  const context = { ...values, heroPosition: view.panel.position };
-  const changed = changeRecord(state, recordId, (record) => withContextEdit(record, context));
+  const { startChips, ...context } = values;
+  const typed = typedStartChipsAfter(located, startChips, panel.appliesToLater);
+  const changed = changeRecord(state, recordId, (record) =>
+    ({ ...withContextEdit(record, { ...context, heroPosition: panel.position }), startChips: typed }));
   return closePanel(changed, recordId);
 }
 
-// ---- Delete, AI review, and share ------------------------------------------
+/**
+ * The start chips of the player after "Save". A value that did not change stays a value that the App calculates. An empty
+ * value applies to this hand only: the App has no value for the later hands.
+ */
+function typedStartChipsAfter({ record, tournament }, chips, appliesToLater) {
+  const isChanged = chips !== startChipsFactsOf(tournament, record.id).startChips;
+  return isChanged || typedStartChipsOf(record) ? { chips, appliesToLater: appliesToLater && chips !== null } : null;
+}
+
+// ---- Delete ----------------------------------------------------------------
 
 /**
  * "Delete": the confirmation of P08-P (M4-10-R17).
@@ -418,48 +496,6 @@ export function confirmDelete(state, recordId) {
   return { ...state, data: { ...state.data, tournament }, handDetail: null, trail };
 }
 
-/**
- * "AI review" or "Share" (Part 3, M6-01-R20, R21). A hand that is over opens
- * P11 or P15 at once. Else the App asks one time: "Is this hand over?" (P08-Q).
- * "AI review" starts the review of a hand that has none (hand-review-state.js).
- * @param {object} state - the state
- * @param {number} recordId - the internal number of the hand
- * @param {string} target - a REVIEW_TARGET value
- * @param {number} nowMs - the time of the tap
- * @returns {object} the new state
- */
-export function requestReview(state, recordId, target, nowMs) {
-  const located = locate(state, recordId);
-  if (!located || !Object.values(REVIEW_TARGET).includes(target)) {
-    return state;
-  }
-  if (isHandOver(located.record, located.tournament)) {
-    return openTarget(state, recordId, target, nowMs);
-  }
-  return openPanel(state, recordId, { kind: PANEL_KIND.HAND_OVER, target });
-}
-
-/**
- * "Hand is over": the App saves the answer and continues to P11 or P15. It does not ask again for this hand.
- * @param {object} state - the state
- * @param {number} recordId - the internal number of the hand
- * @param {number} nowMs - the time of the tap
- * @returns {object} the new state
- */
-export function confirmHandOver(state, recordId, nowMs) {
-  const panel = viewOf(state, recordId).panel;
-  if (!panel || panel.kind !== PANEL_KIND.HAND_OVER) {
-    return state;
-  }
-  const changed = changeRecord(state, recordId, (record) => ({ ...record, isHandOverConfirmed: true }));
-  return openTarget(changed, recordId, panel.target, nowMs);
-}
-
-/** P11 starts the review of the hand (M6-01-R9). P15 is a page of a later card. */
-function openTarget(state, recordId, target, nowMs) {
-  return target === REVIEW_TARGET.AI_REVIEW ? openHandReview(state, recordId, nowMs) : navigateTo(state, createRoute(target, recordId));
-}
-
 // ---- Helpers ---------------------------------------------------------------
 
 function locate(state, recordId) {
@@ -468,10 +504,14 @@ function locate(state, recordId) {
   return record ? { tournament, record } : null;
 }
 
+/** The standard record as P08 shows it: with the amount of an all-in that the start chips give. */
 function resolvedOf(state, recordId) {
   const located = locate(state, recordId);
-  const standard = located ? standardRecordOf(located.record) : null;
-  return standard ? resolveStandardRecord(standard, located.record) : null;
+  return located ? settledStandardOf(located.tournament, located.record) : null;
+}
+
+function settledStandardOf(tournament, record) {
+  return settledRecordOf(record, settlementOf(tournament, record.id), startChipsFactsOf(tournament, record.id).startChips);
 }
 
 function viewOf(state, recordId) {
@@ -486,17 +526,23 @@ function openPanel(state, recordId, panel) {
   return withView(state, { ...viewOf(state, recordId), panel, openItem: null });
 }
 
-function toggleOpenItem(state, recordId, item) {
-  const view = viewOf(state, recordId);
-  return withView(state, { ...view, openItem: view.openItem === item ? null : item });
-}
-
 function changeActionPanel(state, recordId, change) {
   const view = viewOf(state, recordId);
   if (!view.panel || view.panel.kind !== PANEL_KIND.ACTION) {
     return state;
   }
   return withView(state, { ...view, panel: { ...view.panel, ...change } });
+}
+
+/**
+ * Changes the standard record in place, and then sets the mark "Draft" (withDraftMark).
+ * @param {object} state - the state
+ * @param {number} recordId - the internal number of the hand
+ * @param {(record: object) => object} change - gives the changed record
+ * @returns {object} the new state
+ */
+export function changeRecordInPlace(state, recordId, change) {
+  return changeRecord(state, recordId, (record) => withDraftMark(change(record), state.data.tournament));
 }
 
 function changeRecord(state, recordId, change) {
@@ -520,11 +566,13 @@ function isCalculatedCall(state, recordId, fieldId, { type, chips }) {
 
 /**
  * Sets the mark "Draft" after a change in place: a hand with a missing item is a Draft, and a hand with none is not
- * (M4-09-R10, M4-10-R1, R8). A usual fold and a hand with "Stop completing" are never a Draft.
+ * (M4-09-R10, M4-10-R1, R8). A usual fold and a hand with "Stop completing" are never a Draft. The current Draft stays a
+ * Draft until the player ends it with "Save + next" or "Fold".
  */
-function withDraftMark(record) {
+function withDraftMark(record, tournament) {
   const standard = standardRecordOf(record);
-  if (!standard || record.kind !== RECORD_KIND.HAND || record.isCompletionStopped) {
+  const isCurrentDraft = currentDraftOf(tournament)?.id === record.id;
+  if (!standard || record.kind !== RECORD_KIND.HAND || record.isCompletionStopped || isCurrentDraft) {
     return record;
   }
   return { ...record, isDraft: missingItemsOf(standard, record).length > 0 };
@@ -546,35 +594,20 @@ function chipsOf(amountText, unit, bigBlind) {
 }
 
 function contextTexts(texts = {}) {
-  return {
-    levelText: String(texts.levelText ?? ''),
-    smallBlindText: String(texts.smallBlindText ?? ''),
-    bigBlindText: String(texts.bigBlindText ?? ''),
-    anteText: String(texts.anteText ?? ''),
-  };
+  return Object.fromEntries(CONTEXT_TEXT_FIELDS.map((field) => [field, String(texts[field] ?? '')]));
 }
 
-/** Reads the Level and the blinds of P08-O. Returns null if a value is not valid. */
+/** Reads the values of P08-X. Returns null if a value is not valid. The start chips can be empty. */
 function readContext(typed) {
   const levelMatch = LEVEL_PATTERN.exec(typed.levelText.trim());
   const smallBlind = readTypedWholeNumber(typed.smallBlindText);
   const bigBlind = readTypedWholeNumber(typed.bigBlindText);
   const ante = readTypedWholeNumber(typed.anteText);
-  if (!levelMatch || !smallBlind || !bigBlind || ante === null) {
+  const playerCount = readPlayerCount(typed.playersText);
+  const startChips = readTypedWholeNumber(typed.startChipsText);
+  const isStartChipsValid = startChips !== null || typed.startChipsText.trim() === '';
+  if (!levelMatch || !smallBlind || !bigBlind || ante === null || playerCount === null || !isStartChipsValid) {
     return null;
   }
-  return { level: `L${levelMatch[1]}`, blinds: { smallBlind, bigBlind, ante } };
-}
-
-/** The name of a position in the list of P08-O: MP1 for UTG+1 at a table of 9 players. */
-function listPositionName(position, playerCount) {
-  if (!position) {
-    return null;
-  }
-  const names = displayPositionNames(playerCount);
-  if (names.includes(position)) {
-    return position;
-  }
-  const index = positionsFor(playerCount).indexOf(position);
-  return index === -1 ? null : names[index];
+  return { level: `L${levelMatch[1]}`, blinds: { smallBlind, bigBlind, ante }, playerCount, startChips };
 }

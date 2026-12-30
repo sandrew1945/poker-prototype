@@ -5,38 +5,52 @@
  * of the state of the prototype (app-state.js), or null.
  *
  * Shape: { recordId, panel, openItem, scrollTo, netText, hasNetError }
- * - panel: null, or one of these (drafts P08-hand-detail-v2-2, -5, and -6):
- *   - { kind: "readings", fieldId }                            P08-E
+ * - panel: null, or one of these (drafts P08-hand-detail-v2-2, -6, -8, and -9):
+ *   - { kind: "readings", fieldId }                            P08-E, and the players of P08-AC
  *   - { kind: "action", fieldId, actionType, amountText, unit, hasError }   P08-F
  *   - { kind: "card", fieldId, rank, suit }                    P2-Q34
- *   - { kind: "context", levelText, smallBlindText, bigBlindText, anteText, position, hasError }   P08-O
+ *   - { kind: "context", levelText, smallBlindText, bigBlindText, anteText, playersText, startChipsText, position,
+ *     appliesToLater, hasError }                              P08-X, P08-Y
+ *   - { kind: "result", outcome, netText, hasError }           P08-Z
+ *   - { kind: "missing", target }                              P08-U, P08-V, P08-W; target is a REVIEW_TARGET value
+ *   - { kind: "tags" }                                         the tag panel of P06-K
  *   - { kind: "delete" }                                       P08-P
- *   - { kind: "handOver", target }                             P08-Q; target is "P11" or "P15"
- * - openItem: null, "result" (P08-C), "playerResult", or "net" (the box "Type your net result").
+ * - openItem: null, "opponents", or "result": the missing item that shows its values in place, on the page, in the
+ *   pop-up, or on P11 (P11-O).
  * - scrollTo: null, or "river": the page shows the river and the showdown first (P08-J to P08-N).
- * - netText and hasNetError: the text of the box "Type your net result" after a value that is not valid.
+ * - netText and hasNetError: the text of the box "Type your net result" (P08-J) after a value that is not valid.
  *
  * Typed text stays in the box until the player taps a control. All functions are pure.
  */
+import { formatChips } from './amount.js';
 import { parseCard, RANKS, SUITS } from './cards.js';
 import { isObject } from './data-utils.js';
-import { ACTION_TYPES } from './hand-record.js';
+import { ACTION_TYPES, MISSING_ITEM, OUTCOME } from './hand-record.js';
 
 export const PANEL_KIND = Object.freeze({
   READINGS: 'readings',
   ACTION: 'action',
   CARD: 'card',
   CONTEXT: 'context',
+  RESULT: 'result',
+  MISSING: 'missing',
+  TAGS: 'tags',
   DELETE: 'delete',
-  HAND_OVER: 'handOver',
 });
 
-export const OPEN_ITEM = Object.freeze({ RESULT: 'result', PLAYER_RESULT: 'playerResult', NET: 'net' });
+/** The texts of the boxes of the context panel, in their order. */
+export const CONTEXT_TEXT_FIELDS = Object.freeze([
+  'levelText', 'smallBlindText', 'bigBlindText', 'anteText', 'playersText', 'startChipsText',
+]);
 
 export const AMOUNT_INPUT_UNIT = Object.freeze({ CHIPS: 'chips', BIG_BLINDS: 'bigBlinds' });
 
-/** The pages that "AI review" and "Share" open (Part 3). */
-export const REVIEW_TARGET = Object.freeze({ AI_REVIEW: 'P11', SHARE: 'P15' });
+/** The three requests of P08 that need a hand that is over (Part 3, M6-01-R20, R23, M7-03-R16). */
+export const REVIEW_TARGET = Object.freeze({
+  AI_REVIEW: 'aiReview',
+  SEND_TO_FRIEND: 'sendToFriend',
+  SHARE_OUTSIDE: 'shareOutside',
+});
 
 export const SCROLL_TARGET = Object.freeze({ RIVER: 'river' });
 
@@ -90,12 +104,13 @@ export function createCardPanel(fieldId, card) {
 }
 
 /**
- * Makes the panel of the context (P08-O) with the context of the hand.
+ * Makes the panel of the context (P08-X) with the context of the hand.
  * @param {object} context - the context of the hand
- * @param {string | null} position - the position name of the list, or null
+ * @param {{ position: string | null, startChips: number | null, appliesToLater: boolean }} values - the position name of
+ *   the list, the start chips (null if they are not known: the App does not use the balance of now), and the option
  * @returns {object} the panel
  */
-export function createContextPanel(context, position) {
+export function createContextPanel(context, { position, startChips, appliesToLater }) {
   const blinds = context.blinds ?? {};
   return {
     kind: PANEL_KIND.CONTEXT,
@@ -103,7 +118,10 @@ export function createContextPanel(context, position) {
     smallBlindText: textOf(blinds.smallBlind),
     bigBlindText: textOf(blinds.bigBlind),
     anteText: textOf(blinds.ante),
+    playersText: textOf(context.playerCount),
+    startChipsText: startChips === null ? '' : formatChips(startChips),
     position,
+    appliesToLater,
     hasError: false,
   };
 }
@@ -117,7 +135,7 @@ export function isValidDetailView(value) {
   if (!isObject(value) || !Number.isInteger(value.recordId)) {
     return false;
   }
-  if (![null, ...Object.values(OPEN_ITEM)].includes(value.openItem ?? null)) {
+  if (![null, ...Object.values(MISSING_ITEM)].includes(value.openItem ?? null)) {
     return false;
   }
   if (![null, ...Object.values(SCROLL_TARGET)].includes(value.scrollTo ?? null)) {
@@ -146,10 +164,13 @@ function isValidPanel(panel) {
     case PANEL_KIND.CARD:
       return typeof panel.fieldId === 'string' && isPart(panel.rank, RANKS) && isPart(panel.suit, SUITS);
     case PANEL_KIND.CONTEXT:
-      return ['levelText', 'smallBlindText', 'bigBlindText', 'anteText'].every((key) => typeof panel[key] === 'string');
+      return CONTEXT_TEXT_FIELDS.every((key) => typeof panel[key] === 'string') && typeof panel.appliesToLater === 'boolean';
+    case PANEL_KIND.RESULT:
+      return typeof panel.netText === 'string' && [null, ...Object.values(OUTCOME)].includes(panel.outcome);
+    case PANEL_KIND.TAGS:
     case PANEL_KIND.DELETE:
       return true;
-    case PANEL_KIND.HAND_OVER:
+    case PANEL_KIND.MISSING:
       return Object.values(REVIEW_TARGET).includes(panel.target);
     default:
       return false;

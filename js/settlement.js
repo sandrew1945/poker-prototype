@@ -48,7 +48,9 @@ export function settleRecord(record, { startChips = null, standard = standardRec
     return typedNet === null ? settleForcedBets(record, forced, startChips) : settled(typedNet, { forced });
   }
   if (!standard || isWaitingForParse(record)) {
-    return typedNet === null ? pending([MISSING_DATA.PARSE], forced) : settled(typedNet, { forced });
+    return typedNet === null
+      ? pending([MISSING_DATA.PARSE], forced)
+      : settled(typedNet, { forced, isSplit: editsOf(record).result === OUTCOME.SPLIT });
   }
   const resolved = resolveStandardRecord(standard, record);
   const outcome = outcomeOf(resolved);
@@ -84,6 +86,36 @@ export function outcomeOf(resolved) {
   return resolved.showdown ? resolved.showdown.decision.outcome ?? null : null;
 }
 
+/**
+ * Gives the amount of an all-in of Hero for which the text gives no amount: the start chips minus the Ante and the chips
+ * of the earlier streets (M4-07-R6).
+ * @param {object} record - the record
+ * @param {object} resolved - the standard record with the changes of the player (resolveStandardRecord)
+ * @param {number | null} startChips - the chips of Hero before the hand, or null if they are not known
+ * @returns {number | null} the total bet of Hero on the street of the all-in, or null if it is not known or not necessary
+ */
+export function heroAllInChips(record, resolved, startChips) {
+  const forced = forcedBetsOf(record.context);
+  if (!Number.isFinite(startChips) || !record.context.blinds || forced.missing) {
+    return null;
+  }
+  const streetIndex = resolved.streets.findIndex((street) => street.actions.some(isHeroAllInWithNoAmount));
+  if (streetIndex === -1) {
+    return null;
+  }
+  const chips = paidByStreet(resolved, record.context, { forced, startChips })[streetIndex].get(HERO);
+  return Number.isFinite(chips) && chips > 0 ? chips : null;
+}
+
+/**
+ * Tells if an action is an all-in of Hero with no amount.
+ * @param {object} action - the action of the record
+ * @returns {boolean} true if the App must calculate the amount
+ */
+export function isHeroAllInWithNoAmount(action) {
+  return action.actor === HERO && action.type === ACTION_TYPE.ALL_IN && !Number.isFinite(action.chips);
+}
+
 /** A hand with no other bet: Hero pays the blind and the ante, but not more than the chips that Hero has (M5-05-R12). */
 function settleForcedBets(record, forced, startChips) {
   if (forced.missing) {
@@ -114,6 +146,10 @@ function settleActions(record, resolved, { forced, outcome, startChips }) {
   }
   if (outcome === null) {
     return pending([MISSING_DATA.RESULT], forced);
+  }
+  if (resolved.opponents.length > 0) {
+    // The text has no action of these opponents, thus the App does not know what they paid.
+    return pending([MISSING_DATA.AMOUNT], forced);
   }
   if (!streets.every((paid) => [...paid.values()].every(Number.isFinite))) {
     return pending([MISSING_DATA.AMOUNT], forced);
@@ -211,7 +247,7 @@ function canHaveSidePot(resolved) {
 
 function hasUnsureAction(resolved, actor = null) {
   const actions = resolved.streets.flatMap((street) => street.actions);
-  return actions.some((action) => action.isUnsure && (actor === null || action.actor === actor));
+  return actions.some((action) => (action.isUnsure || action.isActorUnsure) && (actor === null || action.actor === actor));
 }
 
 /** The decision of the showdown gives the net only when the player did not give a result. */

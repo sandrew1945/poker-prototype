@@ -14,17 +14,22 @@
  * the hands 19 and 26. A different hand gets a line of the prototype.
  *
  * Rules: the App makes a review only at a tap of the player (M6-01-R9, P3-C11).
- * A record with no hole cards and no actions gets no review (M6-01-R8). The
+ * A record with no hole cards and no actions gets no review (M6-01-R8). A hand
+ * with missing items waits for the player (M6-01-R12, R23): the request then has
+ * the status "missingItems", and P11 lists the items. The
  * App saves the review and its time in the hand; P11 shows it again with no
  * new request (M6-01-R9). After a change of the record, P11 shows "Record
  * changed", and the App does not make a new review by itself (M6-01-R14).
  */
 import {
-  advanceAiRequest, AI_REQUEST_STATUS, createAiRequest, isAiRequestPending, isOptionalRating, isRating, isValidAiRequest,
+  advanceAiRequest, AI_REQUEST_STATUS, createAiRequest, createMissingItemsRequest, isAiRequestPending, isOptionalRating,
+  isRating, isValidAiRequest,
 } from './ai-request.js';
+import { typedStartChipsOf } from './chip-balance.js';
 import { AI_RESULT } from './conditions.js';
 import { isObject } from './data-utils.js';
 import { editsOf } from './hand-record.js';
+import { knownMissingItemsOf } from './missing-information.js';
 import { hasContent } from './record-facts.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { clockTimeText } from './structure.js';
@@ -46,7 +51,7 @@ export function handReviewOf(tournament, recordId) {
 
 /**
  * Tells if the App can review a record: it has hole cards or actions (M6-01-R8). A hand that is
- * not recorded has neither. A Draft can have a review.
+ * not recorded has neither.
  * @param {object} record - the record
  * @returns {boolean} true if the record has content
  */
@@ -71,12 +76,15 @@ export function recordSignature(record) {
     blinds.bigBlind ?? null,
     blinds.ante ?? null,
     context.heroPosition ?? null,
+    context.playerCount ?? null,
+    typedStartChipsOf(record)?.chips ?? null,
   ]);
 }
 
 /**
  * Starts a review of a hand after a tap of the player: "AI review" on P08, "Retry", or "Review again". The
- * entry loses its earlier review: the App keeps only the newest one (M6-01-R14).
+ * entry loses its earlier review: the App keeps only the newest one (M6-01-R14). With a missing item, the App starts no
+ * review, and an earlier review stays (M6-01-R23).
  * @param {object} tournament - the tournament
  * @param {number} recordId - the internal number of the hand
  * @param {{ nowMs: number, isNetworkOn: boolean, outcome: string, waitMs?: number }} input - the time of the
@@ -88,9 +96,35 @@ export function startHandReview(tournament, recordId, { nowMs, isNetworkOn, outc
   if (!record) {
     return tournament;
   }
+  if (knownMissingItemsOf(record).length > 0) {
+    return withEntry(tournament, recordId, {
+      request: createMissingItemsRequest(nowMs),
+      review: handReviewOf(tournament, recordId)?.review ?? null,
+    });
+  }
   const hasEnoughData = canReviewRecord(record) && outcome !== AI_RESULT.NOT_ENOUGH_DATA;
   const request = createAiRequest({ nowMs, isNetworkOn, hasEnoughData, waitMs });
   return withEntry(tournament, recordId, { request, review: null });
+}
+
+/**
+ * Removes the request of a hand with missing items ("Cancel" on P11-O). An earlier review stays.
+ * @param {object} tournament - the tournament
+ * @param {number} recordId - the internal number of the hand
+ * @returns {object} the new tournament; the same tournament if the request does not wait for missing items
+ */
+export function cancelMissingItemsRequest(tournament, recordId) {
+  const entry = handReviewOf(tournament, recordId);
+  return isWaitingForItems(entry) ? withEntry(tournament, recordId, { ...entry, request: null }) : tournament;
+}
+
+/**
+ * Tells if a request waits for the missing items of its hand.
+ * @param {object | null} entry - the entry of the hand
+ * @returns {boolean} true for the state P11-O
+ */
+export function isWaitingForItems(entry) {
+  return Boolean(entry && entry.request) && entry.request.status === AI_REQUEST_STATUS.MISSING_ITEMS;
 }
 
 /**
@@ -104,7 +138,8 @@ export function needsNewRequest(entry) {
 
 /**
  * Keeps the requests of the hand reviews current (ai-request.js). A request that ends with a result saves the
- * review and the time in the hand (M6-01-R9).
+ * review and the time in the hand (M6-01-R9). If the parse of a hand shows a missing item, the App makes no review
+ * (M6-01-R12).
  * @param {object} tournament - the tournament
  * @param {{ nowMs: number, isNetworkOn: boolean, outcome: string }} input - the present time and the conditions
  * @returns {object} the new tournament; the same tournament if nothing changed
@@ -116,12 +151,14 @@ export function advanceHandReviews(tournament, input) {
     if (!isAiRequestPending(entry.request)) {
       continue;
     }
-    const request = advanceAiRequest(entry.request, input);
+    const record = findRecord(tournament, Number(key));
+    const hasMissingItem = record !== null && knownMissingItemsOf(record).length > 0;
+    const request = hasMissingItem ? createMissingItemsRequest(input.nowMs) : advanceAiRequest(entry.request, input);
     if (request === entry.request) {
       continue;
     }
     changed = changed ?? { ...reviews };
-    changed[key] = { request, review: reviewAfter(request, findRecord(tournament, Number(key))) };
+    changed[key] = { request, review: reviewAfter(request, record) };
   }
   return changed ? { ...tournament, handReviews: changed } : tournament;
 }
