@@ -112,7 +112,7 @@ export function handCardFromRecord(record, tournament, { isTournamentNameShown =
     stage: handCardStage(record, tournament),
     isDraft: Boolean(record.isDraft),
     isParsing: settled === null,
-    record: settled ? withResultOfPlayer({ ...settled, status: isHeroIn ? settlement.status : null }) : null,
+    record: settled ? withStatusOfDecision({ ...settled, status: isHeroIn ? settlement.status : null }) : null,
     notes: typeof record.notes === 'string' && record.notes.trim() !== '' ? record.notes : null,
   };
 }
@@ -252,13 +252,13 @@ export function isValidHandCard(value) {
 }
 
 /**
- * When the player gave a result that is not the system decision, the status and the chip change follow the player
- * (M4-12-R10). The result of the card is then the result of the player, so that its two parts agree.
+ * The card shows the system decision of a showdown (P15-D, P17-C). When the player gave a different result (M4-12-R10), the
+ * status and the chip change of that result do not agree with the decision, so the card has none of them.
  */
-function withResultOfPlayer(settled) {
+function withStatusOfDecision(settled) {
   const decisionOutcome = settled.showdown ? settled.showdown.decision.outcome : null;
   const differs = Boolean(decisionOutcome && settled.playerResult && settled.playerResult !== decisionOutcome);
-  return differs ? { ...settled, outcome: settled.playerResult } : settled;
+  return differs ? { ...settled, actual: null, status: null } : settled;
 }
 
 /** The item of a milestone: before it, after it, or null when its time is not known ("isBefore" is null). */

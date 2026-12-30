@@ -229,7 +229,8 @@ function shareShowdownOf(record) {
 /**
  * The result row (P15-Q, P15-R, P15-AA): the result, for example "Hero wins", and below it the status with the chip
  * change, for example "Win +1,200 (+3BB)" (M7-03-R2). A decision that is not sure has the highlight and its note, for
- * example "Ranks only · Flush possible" (M7-03-R15). A hand that Hero did not play has no status (M7-03-R17).
+ * example "Ranks only · Flush possible" (M7-03-R15). A hand that Hero did not play has no status (M7-03-R17), and a decision that
+ * differs from the result of the player has no status (M4-12-R10).
  */
 function shareResultOf(record, bigBlind) {
   const text = resultTextOf(record);
@@ -245,19 +246,20 @@ function shareResultOf(record, bigBlind) {
   };
 }
 
-/** The result of the player, or else the system decision of the showdown, or else the result of the record. */
+/** The system decision of the showdown, or else the result that the player selected, or else the result of the record. */
 function resultTextOf(record) {
+  if (isResultOfDecision(record)) {
+    return record.showdown.decision.text;
+  }
   if (record.outcome) {
     return outcomeText(record.outcome) ?? null;
-  }
-  if (record.showdown) {
-    return record.showdown.decision.text;
   }
   return record.result ? cardResultText(record.result) : null;
 }
 
+/** A showdown with no decision (for example, with a hidden hand) does not replace the result that the player selected. */
 function isResultOfDecision(record) {
-  return Boolean(record.showdown) && !record.outcome;
+  return Boolean(record.showdown) && (Boolean(record.showdown.decision.outcome) || !record.outcome);
 }
 
 /** "Win +1,200 (+3BB)"; null for a hand that Hero did not play. */

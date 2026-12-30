@@ -9,12 +9,12 @@ import {
 import { MESSAGE_STATUS } from '../js/chat.js';
 import { buildCardRecordPageModel } from '../js/chat-model.js';
 import { cancelMessage, selectRecentHand } from '../js/chat-state.js';
-import { CONDITION_ID, NETWORK } from '../js/conditions.js';
+import { CONDITION_ID, NETWORK, OUTSIDE_SHARE } from '../js/conditions.js';
 import { confirmDelete, retryParse } from '../js/hand-detail-state.js';
-import { requestReview } from '../js/hand-request-state.js';
+import { requestReview, shareAnyway } from '../js/hand-request-state.js';
 import { actionFieldId, STREET, withActionEdit } from '../js/hand-record.js';
 import { buildHandDetailModel } from '../js/hand-detail-model.js';
-import { detailViewFor, REVIEW_TARGET } from '../js/hand-detail-view.js';
+import { detailViewFor, PANEL_KIND, REVIEW_TARGET } from '../js/hand-detail-view.js';
 import { createRoute } from '../js/navigation.js';
 import { activeLinkOf, sharedCardOf } from '../js/share-data.js';
 import {
@@ -22,15 +22,17 @@ import {
 } from '../js/share-fields.js';
 import { hiddenFieldsText } from '../js/share-labels.js';
 import { buildSharePageModel, buildShareStripModel } from '../js/share-model.js';
+import { SHARE_PROGRESS_MS } from '../js/share-outside.js';
 import {
-  closeSystemShare, confirmStopSharing, goToChatFromStrip, leaveSharePage, openAllFriends, openFieldsSheet,
-  openStopConfirm, selectFriend, sendHandCard, shareToTarget, startSystemShare, toggleField, typeNote,
+  closeShareSheet, confirmStopSharing, goToChatFromStrip, leaveSharePage, openAllFriends, openFieldsSheet, openSharePage,
+  openStopConfirm, selectFriend, pageNoteOf, sendHandCard, shareOutside, shareToTarget, toggleField, typeNote,
 } from '../js/share-state.js';
-import { SHARE_PROGRESS_MS, SHARE_SHEET, shareViewOf } from '../js/share-view.js';
+import { SHARE_METHOD, SHARE_RESULT, SHARE_SHEET, shareViewOf } from '../js/share-view.js';
 import { buildSharedHandModel, SHARED_PAGE_KIND } from '../js/shared-hand-model.js';
+import { findTestTask } from '../js/session-plan.js';
 import { SITUATION_ID } from '../js/situations.js';
 import { findListedState } from '../js/state-list.js';
-import { handCardFromRecord } from '../js/hand-card.js';
+import { handCardFromRecord, handCardStage } from '../js/hand-card.js';
 import { buildHandCardModel } from '../js/hand-card-model.js';
 import { findRecord, replaceRecord } from '../js/tournament.js';
 
@@ -42,10 +44,28 @@ function listed(stateId) {
   return openListedState(findListedState(stateId));
 }
 
-/** A free session on P15 of hand 19, from P08 ("Share"). */
-function onShare(recordId = 19) {
+/** A free session on a page of P15 of hand 19, from P08 ("Send to friend" or "Share outside"). */
+function onShare(recordId = 19, target = REVIEW_TARGET.SEND_TO_FRIEND) {
   const detail = navigateTo(startFreeSession(SITUATION_ID.IN_PROGRESS), createRoute('P08', recordId));
-  return requestReview(detail, recordId, REVIEW_TARGET.SEND_TO_FRIEND, NOW);
+  return requestReview(detail, recordId, target, NOW);
+}
+
+function onOutside(recordId = 19) {
+  return onShare(recordId, REVIEW_TARGET.SHARE_OUTSIDE);
+}
+
+/** A tap on a method, and the end of the progress. */
+function shareBy(state, method, linkId = LINK_ID) {
+  const started = shareOutside(state, { method, linkId }, NOW);
+  return tickAppState(tickAppState(started, NOW), NOW + SHARE_PROGRESS_MS);
+}
+
+function outsideOf(state) {
+  return buildSharePageModel(state).outside;
+}
+
+function withSharesFailing(state) {
+  return setCondition(state, CONDITION_ID.OUTSIDE_SHARE, OUTSIDE_SHARE.FAILS);
 }
 
 /** A change of the raise of Hero on P08 after the send. */
@@ -100,8 +120,7 @@ function sentCardTexts(state, message) {
 
 /** The system share up to the example of the share sheet (P15-J, P15-K). */
 function withShareSheet(state) {
-  const started = startSystemShare(state, LINK_ID, NOW);
-  return tickAppState(tickAppState(started, NOW), NOW + SHARE_PROGRESS_MS);
+  return shareBy(state, SHARE_METHOD.SYSTEM_SHARE);
 }
 
 describe('the shown fields of a share (M7-07)', () => {
@@ -147,15 +166,16 @@ describe('the shown fields of a share (M7-07)', () => {
   });
 });
 
-describe('P15 default: card, friend, and send (P15-A, M7-03, M7-04-R2)', () => {
+describe('P15 "Send to friend": card, friend, and send (P15-Q, M7-03, M7-04-R2)', () => {
   const model = buildSharePageModel(onShare());
 
-  test('"Share" on P08 of hand 19 opens P15 with the card of the hand', () => {
-    assert.equal(model.title, 'Share hand 19');
+  test('"Send to friend" on P08 of hand 19 opens P15 with the card of the hand', () => {
+    assert.equal(model.title, 'Send hand 19 to a friend');
+    assert.equal(model.outside, null);
     assert.equal(model.card.tournamentName, '2026-11-28 MTT NLH');
-    assert.equal(model.card.contextText, 'L5 · 200/400/400 · CO · 9 players');
+    assert.equal(model.card.contextText, 'L5 - 200/400/400 - CO - 9 players');
     assert.equal(model.card.stackText, '18,400 (46BB)');
-    assert.deepEqual(model.card.stage, { countsText: '148 / 412 left · Avg 31,200 · synced 15:58', milestoneTexts: ['After registration closed'] });
+    assert.deepEqual(model.card.stage, { countsText: '148 / 412 left - Avg 31,200 - synced 15:58', milestoneTexts: ['After registration closed'] });
     assert.deepEqual(model.card.streets.map((street) => [street.label, street.cards.map((card) => card.card).join(' ')]), [
       ['Pre-flop', 'A♠ K♦'], ['Flop', 'K♥ 7♠ 2♦'], ['Turn', '5♣'], ['River', '9♥'],
     ]);
@@ -163,15 +183,14 @@ describe('P15 default: card, friend, and send (P15-A, M7-03, M7-04-R2)', () => {
       ['Hero', 'Raise to 1,000 (2.5BB)', 'total bet'], ['BTN', 'Call 1,000 (2.5BB)', 'total bet'],
     ]);
     assert.deepEqual(model.card.showdown.players.map((player) => [player.actor, player.handName]), [['BTN', 'Pair of Kings, Queen kicker']]);
-    assert.deepEqual([model.card.result.text, model.card.result.sideText], ['Hero wins', 'Net +6,200 (+15.5BB)']);
+    assert.deepEqual([model.card.result.text, model.card.result.statusText], ['Hero wins', 'Win +6,200 (+15.5BB)']);
   });
 
   test('the selection line, the friend that got the last card, and the send controls', () => {
-    assert.deepEqual(model.selection, { shownText: 'Shown: 8 of 10 fields', hiddenText: 'Hidden: Notes, My nickname' });
-    assert.deepEqual(model.friends.chips.map((chip) => [chip.nickname, chip.isSelected]), [[MIKA, true], ['Leo88', false], ['Ana_R', false]]);
-    assert.deepEqual(model.send, { text: 'Send to Mika', isEnabled: true, isMain: true });
-    assert.deepEqual(model.systemShare, { isEnabled: true, isMain: false });
-    assert.equal(model.link, null);
+    assert.equal(model.selectionText, 'Shown: 8 of 10 fields');
+    assert.deepEqual(model.friend.chips.map((chip) => [chip.nickname, chip.isSelected]), [[MIKA, true], ['Leo88', false], ['Ana_R', false]]);
+    assert.deepEqual(model.friend.send, { text: 'Send to Mika', isEnabled: true });
+    assert.equal(model.note.line, null);
     assert.equal(model.networkNotice, null);
   });
 
@@ -212,14 +231,15 @@ describe('P15 shown fields (P15-B, M7-07-R3 to R5)', () => {
     assert.equal(again.data.share.notes[0].text, 'Was the turn bet OK?');
   });
 
-  test('with no hand content, "Send to Mika" and "System share" are not available (P15-H)', () => {
+  test('with no hand content, "Send to Mika" and the methods of "Share outside" are not available (P15-H)', () => {
     const model = buildSharePageModel(listed('P15-H'));
     assert.equal(model.hasHandContent, false);
-    assert.equal(model.send.isEnabled, false);
-    assert.equal(model.systemShare.isEnabled, false);
-    assert.equal(model.card.contextText, 'L5 · 200/400/400');
+    assert.equal(model.friend.send.isEnabled, false);
+    const outside = [SHARE_FIELD.HOLE_CARDS, SHARE_FIELD.BOARD, SHARE_FIELD.ACTIONS].reduce(toggleField, openFieldsSheet(onOutside()));
+    assert.deepEqual(outsideOf(outside).methods.map((method) => method.isEnabled), [false, false, false]);
+    assert.equal(model.card.contextText, 'L5 - 200/400/400');
     assert.deepEqual(model.card.streets, []);
-    assert.deepEqual(model.card.showdown.players.map((player) => [player.actor, player.handName]), [['BTN', null]]);
+    assert.equal(model.card.showdown, null);
     assert.equal(sendHandCard(listed('P15-H'), '', NOW).trail.at(-1).page, 'P15');
   });
 });
@@ -273,7 +293,7 @@ describe('P15 send to a friend (T14, M7-04)', () => {
     assert.deepEqual([sent.status, sent.card.isParsing, 'textToParse' in sent, note.status], [
       MESSAGE_STATUS.SENT, false, false, MESSAGE_STATUS.SENT,
     ]);
-    assert.equal(buildHandCardModel(sent.card).result.text, 'Hero wins, no showdown · +1,200 (+3BB)');
+    assert.equal(buildHandCardModel(sent.card).result.text, 'Win +1,200 (+3BB)');
     assert.ok(isValidAppState(JSON.parse(JSON.stringify(later))));
   });
 
@@ -310,9 +330,9 @@ describe('P15 send to a friend (T14, M7-04)', () => {
     assert.deepEqual([note.text, note.status], ['Was the turn bet OK?', MESSAGE_STATUS.SENT]);
   });
 
-  test('the App goes back to P08 with "Sent to Mika" and "Go to chat" (P15-N)', () => {
+  test('the App goes back to P08 with "Sent to Mika" and "Go to chat" (P15-AD)', () => {
     assert.equal(currentPageRoute(sent).page, 'P08');
-    assert.deepEqual(buildShareStripModel(sent.shareView, 19), { text: 'Sent to Mika', hasChatControl: true });
+    assert.deepEqual(buildShareStripModel(sent.shareView, 19), { text: 'Sent to Mika', simulationText: 'Simulated: no message goes to a person.' });
     assert.equal(buildShareStripModel(sent.shareView, 20), null);
     assert.equal(currentPageRoute(goToChatFromStrip(sent)).param, MIKA);
     assert.equal(buildShareStripModel(goBack(sent).shareView, 19), null);
@@ -328,7 +348,7 @@ describe('P15 send to a friend (T14, M7-04)', () => {
   test('the next share selects the friend of the last card and keeps the last selection (M7-04-R2, M7-07-R3)', () => {
     const toLeo = sendHandCard(toggleField(openFieldsSheet(selectFriend(onShare(), 'Leo88')), SHARE_FIELD.STACK), '', NOW);
     const next = buildSharePageModel(requestReview(toLeo, 21, REVIEW_TARGET.SEND_TO_FRIEND, NOW));
-    assert.equal(next.friends.selected, 'Leo88');
+    assert.equal(next.friend.send.text, 'Send to Leo88');
     assert.equal(next.card.stackText, null);
   });
 
@@ -336,17 +356,15 @@ describe('P15 send to a friend (T14, M7-04)', () => {
     const model = buildSharePageModel(openAllFriends(onShare()));
     assert.deepEqual(model.sheet.rows.map((row) => row.nickname), [MIKA, 'Leo88', 'Ana_R', 'TomK']);
     const tom = buildSharePageModel(selectFriend(onShare(), 'TomK'));
-    assert.deepEqual(tom.friends.chips.map((chip) => chip.nickname), [MIKA, 'Leo88', 'TomK']);
-    assert.equal(tom.send.text, 'Send to TomK');
+    assert.deepEqual(tom.friend.chips.map((chip) => chip.nickname), [MIKA, 'Leo88', 'TomK']);
+    assert.equal(tom.friend.send.text, 'Send to TomK');
   });
 
-  test('without a network the card waits, and the system share is not available (P15-I, M7-04-R9, M7-05-R5)', () => {
+  test('without a network the card waits and goes when the network is back (P15-AC, M7-04-R9)', () => {
     const state = offline(onShare());
-    const model = buildSharePageModel(state);
-    assert.equal(model.systemShare.isEnabled, false);
-    assert.deepEqual(model.networkNotice.lines, ['System share needs network.', 'A card to a friend waits in the queue.']);
+    assert.equal(buildSharePageModel(state).networkNotice.line, 'The card waits and goes when the network is back.');
+    assert.equal(buildSharePageModel(state).friend.send.isEnabled, true);
     assert.equal(mikaMessages(sendHandCard(state, '', NOW)).at(-1).status, MESSAGE_STATUS.QUEUED);
-    assert.equal(startSystemShare(state, LINK_ID, NOW), state);
   });
 
   test('a hand that waits for the parse shows "Parsing…" and its card waits (P15-E, M7-03-R11)', () => {
@@ -355,22 +373,63 @@ describe('P15 send to a friend (T14, M7-04)', () => {
     assert.equal(model.card.isParsing, true);
     assert.equal(model.card.isDraft, false);
     assert.equal(model.card.parsingLine, 'The hand shows after the parse.');
-    assert.equal(model.send.isEnabled, true);
+    assert.equal(model.friend.send.isEnabled, true);
     assert.equal(mikaMessages(sendHandCard(state, '', NOW)).at(-1).status, MESSAGE_STATUS.QUEUED);
   });
 
-  test('with no friends, "Send" is not available and the page shows "Add friend" (P15-G, M7-04-R11)', () => {
-    const model = buildSharePageModel(listed('P15-G'));
-    assert.equal(model.friends, null);
-    assert.deepEqual(model.send, { text: 'Send', isEnabled: false, isMain: false });
-    assert.deepEqual(model.systemShare, { isEnabled: true, isMain: true });
+  test('with no friends, "Send" is not available and the page shows "Add friend" (P15-AB, M7-04-R11)', () => {
+    const { friend } = buildSharePageModel(listed('P15-AB'));
+    assert.equal(friend.hasFriends, false);
+    assert.deepEqual(friend.send, { text: 'Send', isEnabled: false });
   });
 
-  test('"+ Hand" of P14 opens P15 with the friend of the chat (M7-04-R10, A9)', () => {
+  test('"+ Hand" of P14 opens "Send to friend" with the friend of the chat (M7-04-R10, A9)', () => {
     const chat = navigateTo(startFreeSession(SITUATION_ID.IN_PROGRESS), createRoute('P14', 'Ana_R'));
-    const model = buildSharePageModel(selectRecentHand(chat, 19));
-    assert.equal(model.friends.selected, 'Ana_R');
-    assert.equal(currentPageRoute(sendHandCard(selectRecentHand(chat, 19), '', NOW)).param, 'Ana_R');
+    const page = selectRecentHand(chat, 19, NOW);
+    assert.equal(buildSharePageModel(page).friend.send.text, 'Send to Ana_R');
+    assert.equal(currentPageRoute(sendHandCard(page, '', NOW)).param, 'Ana_R');
+  });
+
+  test('"+ Hand" of P14 with a missing item shows the pop-up; "Share anyway" opens "Send to friend" (M7-03-R16)', () => {
+    const chat = navigateTo(startFreeSession(SITUATION_ID.IN_PROGRESS), createRoute('P14', 'Ana_R'));
+    const asked = selectRecentHand(chat, 22, NOW);
+    assert.equal(currentPageRoute(asked).page, 'P14');
+    assert.equal(asked.handDetail.panel.kind, PANEL_KIND.MISSING);
+    const page = shareAnyway(asked, 22, NOW);
+    assert.deepEqual(currentPageRoute(page), createRoute('P15', '22'));
+    assert.equal(buildSharePageModel(page).friend.send.text, 'Send to Ana_R');
+  });
+});
+
+describe('the hand card of a share (M7-03-R4, R16, R17)', () => {
+  test('a hand with missing items shows each one as "Unknown" (P15-R)', () => {
+    const { card } = buildSharePageModel(listed('P15-R'));
+    assert.equal(card.isDraft, true);
+    assert.equal(card.stackText, 'Stack unknown');
+    assert.equal(card.streets[0].actions[0].text, 'All-in, amount unknown');
+    assert.deepEqual(card.streets[0].opponents, { label: 'Opponents', text: 'Unknown', isUnknown: true });
+    assert.deepEqual([card.result.text, card.result.isUnknown, card.result.statusText], ['Unknown', true, null]);
+  });
+
+  test('a hand that Hero did not play has its winner, and no Win or Lose, position, or stack (P15-AA)', () => {
+    const model = buildSharePageModel(listed('P15-AA'));
+    assert.equal(model.card.contextText, 'L5 - 200/400/400 - 9 players');
+    assert.equal(model.card.heroNote, 'Hero: not in this hand');
+    assert.equal(model.card.stackText, null);
+    assert.deepEqual([model.card.result.text, model.card.result.statusText], ['BTN wins', null]);
+    assert.equal(model.selectionText, 'Shown: 6 of 8 fields');
+  });
+
+  test('the stage of a hand after midnight comes after the times before midnight', () => {
+    const tournament = {
+      ...startFreeSession(SITUATION_ID.IN_PROGRESS).data.tournament,
+      startTime: '19:00',
+      clockStats: { playersLeft: 40, playersTotal: 412, averageChips: 90000, time: '23:40' },
+    };
+    const record = { ...findRecord(tournament, 19), context: { ...findRecord(tournament, 19).context, time: '00:20' } };
+    assert.equal(handCardStage(record, tournament).counts.playersLeft, 40);
+    const before = { ...record, context: { ...record.context, time: '23:10' } };
+    assert.equal(handCardStage(before, tournament)?.counts ?? null, null);
   });
 });
 
@@ -380,7 +439,7 @@ describe('a sent card shows no part of a hidden field (M7-07-R6, R7, M7-04-R6, R
     const deleted = confirmDelete(sent, 19);
     const model = buildCardRecordPageModel(deleted.data.social, message.id);
     assert.equal(model.tag, 'Record deleted');
-    assert.deepEqual([model.body.resultRow, model.body.showdown, model.actualText], [null, null, null]);
+    assert.deepEqual([model.body.resultRow, model.body.showdown, model.statusText], [null, null, null]);
     assert.equal(buildHandCardModel(message.card).result, null);
   });
 
@@ -394,12 +453,12 @@ describe('a sent card shows no part of a hidden field (M7-07-R6, R7, M7-04-R6, R
 
   test('with "Level and SB/BB/Ante" hidden, the amounts show in chips only', () => {
     const { sent, message } = sendWithHidden(SHARE_FIELD.LEVEL);
-    assert.equal(buildHandCardModel(message.card).result.text, 'Hero wins · +6,200');
+    assert.equal(buildHandCardModel(message.card).result.text, 'Win +6,200');
     const model = buildCardRecordPageModel(sent.data.social, message.id);
     assert.deepEqual(model.body.streets[0].actions.map((action) => action.segments.map((segment) => segment.text).join('')), [
       'Raise to 1,000', 'Call 1,000',
     ]);
-    assert.equal(model.actualText, 'Net +6,200');
+    assert.equal(model.statusText, 'Win +6,200');
   });
 
   test('with "Hole cards" and "Actions and amounts" hidden, the full record has no empty pre-flop row', () => {
@@ -420,47 +479,150 @@ describe('a sent card shows no part of a hidden field (M7-07-R6, R7, M7-04-R6, R
   }
 });
 
-describe('P15 system share and the share link (T15, M7-05, M7-06)', () => {
-  const sheet = withShareSheet(onShare());
+describe('P15 "Share outside" (T15, M7-05)', () => {
+  const statusOf = (state) => outsideOf(state).status;
 
-  test('"System share" shows the progress, then the example of the share sheet with the image and the link (P15-J, P15-K)', () => {
-    const started = startSystemShare(onShare(), LINK_ID, NOW);
+  test('"Share outside" of P08 opens its own page: the link, the hidden fields, the note, and three methods (P15-S, L15 b)', () => {
+    const model = buildSharePageModel(onOutside());
+    assert.equal(model.title, 'Share hand 19 outside');
+    assert.equal(model.friend, null);
+    assert.equal(model.selectionText, 'Hidden: Notes, My nickname');
+    assert.equal(model.note.line, 'The note goes with the system share only.');
+    assert.deepEqual([model.outside.linkText, model.outside.hasLink, model.outside.status], ['Link: made when you share', false, null]);
+    assert.deepEqual(model.outside.methods.map((method) => [method.text, method.isMain]), [
+      ['Copy link', false], ['Save image', false], ['Open the system share', true],
+    ]);
+  });
+
+  test('"Copy link" shows the progress and then "Link copied"; the App stays on the page (P15-J, P15-T, R7)', () => {
+    const started = shareOutside(onOutside(), { method: SHARE_METHOD.COPY_LINK, linkId: LINK_ID }, NOW);
     assert.equal(buildSharePageModel(started).sheet.title, 'Making the image and the link…');
+    const copied = shareBy(onOutside(), SHARE_METHOD.COPY_LINK);
+    assert.equal(currentPageRoute(copied).page, 'P15');
+    assert.equal(statusOf(copied).text, 'Status: ✓ Link copied');
+    assert.deepEqual([outsideOf(copied).linkText, outsideOf(copied).hasLink], ['Link: share.example/h/Test01', true]);
+    assert.equal(copied.data.share.links[0].card.handNumber, 19);
+    assert.ok(isValidAppState(copied));
+  });
+
+  test('"Save image" makes no link and needs no network (P15-U, P15-Y, R5)', () => {
+    const page = offline(onOutside());
+    assert.deepEqual(outsideOf(page).methods.map((method) => [method.isEnabled, method.isMain]), [[false, false], [true, true], [false, false]]);
+    assert.equal(buildSharePageModel(page).networkNotice.line, 'Copy link and the system share need the network.');
+    const saved = shareOutside(page, { method: SHARE_METHOD.SAVE_IMAGE, linkId: LINK_ID }, NOW);
+    assert.equal(statusOf(saved).text, 'Status: ✓ Image saved');
+    assert.deepEqual(saved.data.share.links, []);
+    assert.equal(shareOutside(page, { method: SHARE_METHOD.COPY_LINK, linkId: LINK_ID }, NOW), page);
+  });
+
+  test('"Open the system share": a target gives "Handed to the system", and does not say that a person got it (P15-V, R13)', () => {
+    const sheet = withShareSheet(onOutside());
     const model = buildSharePageModel(sheet);
-    assert.equal(model.sheet.kind, SHARE_SHEET.SYSTEM_SHARE);
-    assert.equal(model.sheet.title, 'Hand 19 · 1 image and 1 link');
-    assert.equal(model.sheet.linkText, 'share.example/h/Test01');
-    assert.equal(sheet.data.share.links[0].card.handNumber, 19);
-    assert.ok(isValidAppState(sheet));
+    assert.deepEqual([model.sheet.kind, model.sheet.title, model.sheet.linkText], [
+      SHARE_SHEET.SYSTEM_SHARE, 'Hand 19 · 1 image and 1 link', 'share.example/h/Test01',
+    ]);
+    const handed = shareToTarget(sheet, NOW);
+    assert.equal(currentPageRoute(handed).page, 'P15');
+    assert.equal(statusOf(handed).text, 'Status: ✓ Handed to the system');
+    assert.doesNotMatch(JSON.stringify(buildSharePageModel(handed)), /[Dd]elivered|received/);
+    assert.equal(buildShareStripModel(goBack(handed).shareView, 19), null);
   });
 
-  test('the close control stays on P15; the link stays active with "Stop sharing" (P15-L, M7-05-R7, R8)', () => {
-    const closed = closeSystemShare(sheet, NOW);
-    assert.equal(currentPageRoute(closed).page, 'P15');
-    assert.deepEqual(buildSharePageModel(closed).link, { madeAtText: `Made at ${sheet.data.share.links[0].madeAt}` });
+  test('the close of the share sheet, and "Cancel" of the progress, give "Canceled" (P15-W)', () => {
+    const closed = closeShareSheet(withShareSheet(onOutside()), NOW);
+    assert.equal(statusOf(closed).text, 'Status: Canceled');
+    assert.equal(outsideOf(closed).hasLink, true, 'the link stays active until "Stop sharing" (P3-Q9)');
+    const progress = shareOutside(onOutside(), { method: SHARE_METHOD.SYSTEM_SHARE, linkId: LINK_ID }, NOW);
+    const canceled = closeShareSheet(progress, NOW);
+    assert.equal(statusOf(canceled).text, 'Status: Canceled');
+    assert.equal(outsideOf(canceled).hasLink, false);
   });
 
-  test('a target goes back to P08 with "Shared" (P15-O)', () => {
-    const shared = shareToTarget(sheet, NOW);
-    assert.equal(currentPageRoute(shared).page, 'P08');
-    assert.deepEqual(buildShareStripModel(shared.shareView, 19), { text: 'Shared', hasChatControl: false });
+  test('a failure shows "Failed" with "Retry"; "Retry" does the same method again (P15-X, M7-05-A12)', () => {
+    const failed = shareBy(withSharesFailing(onOutside()), SHARE_METHOD.COPY_LINK);
+    assert.equal(statusOf(failed).text, 'Status: ! Failed: no link was made');
+    assert.deepEqual([statusOf(failed).isFailed, statusOf(failed).retryMethod], [true, SHARE_METHOD.COPY_LINK]);
+    assert.deepEqual([outsideOf(failed).hasLink, failed.data.share.links.length], [false, 0]);
+    const works = setCondition(failed, CONDITION_ID.OUTSIDE_SHARE, OUTSIDE_SHARE.SUCCEEDS);
+    assert.equal(statusOf(shareBy(works, statusOf(failed).retryMethod)).text, 'Status: ✓ Link copied');
+    const image = shareOutside(withSharesFailing(onOutside()), { method: SHARE_METHOD.SAVE_IMAGE, linkId: LINK_ID }, NOW);
+    assert.deepEqual([statusOf(image).isFailed, statusOf(image).retryMethod], [true, SHARE_METHOD.SAVE_IMAGE]);
+  });
+
+  test('the status shows one result at a time, and each simulated result has a mark', () => {
+    const copied = shareBy(onOutside(), SHARE_METHOD.COPY_LINK);
+    const saved = shareOutside(copied, { method: SHARE_METHOD.SAVE_IMAGE, linkId: 'Test02' }, NOW);
+    assert.equal(statusOf(saved).text, 'Status: ✓ Image saved');
+    assert.equal(statusOf(saved).simulationText, 'Simulated: no real link, image, or share.');
+    assert.equal(shareViewOf(saved.shareView).result.kind, SHARE_RESULT.IMAGE_SAVED);
+  });
+
+  test('in one preview, a second share uses the same link; a change of the card makes a new link (M7-05-R9)', () => {
+    const copied = shareBy(onOutside(), SHARE_METHOD.COPY_LINK);
+    const again = shareOutside(copied, { method: SHARE_METHOD.SYSTEM_SHARE, linkId: 'Test02' }, NOW);
+    assert.equal(buildSharePageModel(again).sheet.linkText, 'share.example/h/Test01');
+    assert.equal(again.data.share.links.length, 1);
+    const hidden = closeShareSheet(toggleField(openFieldsSheet(copied), SHARE_FIELD.STACK), NOW);
+    const changed = shareBy(hidden, SHARE_METHOD.COPY_LINK, 'Test02');
+    assert.deepEqual(changed.data.share.links.map((link) => link.id).sort(), ['Test01', 'Test02']);
+  });
+
+  test('a message to a friend has no "Share outside" result, and "Send to friend" has no method (O18)', () => {
+    const page = onShare();
+    assert.equal(shareOutside(page, { method: SHARE_METHOD.COPY_LINK, linkId: LINK_ID }, NOW), page);
+    const outside = onOutside();
+    assert.equal(sendHandCard(outside, '', NOW), outside);
   });
 
   test('the share page shows the card; "Stop sharing" with the confirmation stops it (P17-A, P17-B, M7-05-A6)', () => {
-    assert.equal(buildSharedHandModel(sheet.data, LINK_ID).kind, SHARED_PAGE_KIND.HAND);
-    const confirm = openStopConfirm(closeSystemShare(sheet, NOW));
+    const copied = shareBy(onOutside(), SHARE_METHOD.COPY_LINK);
+    assert.equal(currentPageRoute(openSharePage(copied)).page, 'P17');
+    assert.equal(buildSharedHandModel(copied.data, LINK_ID).kind, SHARED_PAGE_KIND.HAND);
+    const confirm = openStopConfirm(copied);
     assert.equal(buildSharePageModel(confirm).sheet.title, 'Stop sharing hand 19?');
     const stopped = confirmStopSharing(confirm);
     assert.equal(activeLinkOf(stopped.data.share, stopped.data.tournament.id, 19), null);
     assert.equal(stopped.data.share.links[0].card, null);
+    assert.equal(outsideOf(stopped).linkText, 'Link: made when you share');
     assert.equal(buildSharedHandModel(stopped.data, LINK_ID).kind, SHARED_PAGE_KIND.STOPPED);
   });
 
   test('after the delete of the hand, the share page shows "Sharing has stopped" (M7-03-R14)', () => {
-    const shared = shareToTarget(sheet, NOW);
-    const deleted = confirmDelete(shared, 19);
+    const copied = goBack(shareBy(onOutside(), SHARE_METHOD.COPY_LINK));
+    const deleted = confirmDelete(copied, 19);
     assert.equal(sharedCardOf(deleted.data, LINK_ID), null);
     assert.equal(buildSharedHandModel(deleted.data, 'Wrong1').kind, SHARED_PAGE_KIND.STOPPED);
+  });
+});
+
+describe('each channel has its own selection and note (KP21, M7-07-R3)', () => {
+  test('a selection of "Share outside" does not change "Send to friend", and the App keeps it at a complete share', () => {
+    const changed = closeShareSheet(toggleField(openFieldsSheet(onOutside()), SHARE_FIELD.NICKNAME), NOW);
+    const shared = goBack(shareBy(changed, SHARE_METHOD.COPY_LINK));
+    const outside = requestReview(shared, 19, REVIEW_TARGET.SHARE_OUTSIDE, NOW);
+    assert.equal(buildSharePageModel(outside).selectionText, 'Hidden: Notes');
+    const friend = requestReview(shared, 19, REVIEW_TARGET.SEND_TO_FRIEND, NOW);
+    assert.equal(buildSharePageModel(friend).selectionText, 'Shown: 8 of 10 fields');
+  });
+
+  test('a canceled share does not keep the selection', () => {
+    const changed = closeShareSheet(toggleField(openFieldsSheet(onOutside()), SHARE_FIELD.STACK), NOW);
+    const canceled = goBack(closeShareSheet(withShareSheet(changed), NOW));
+    const again = requestReview(canceled, 19, REVIEW_TARGET.SHARE_OUTSIDE, NOW);
+    assert.equal(buildSharePageModel(again).selectionText, 'Hidden: Notes, My nickname');
+  });
+
+  test('"My nickname" is not available for a friend: the friend knows the sender (P15-Z)', () => {
+    const opened = openFieldsSheet(onShare());
+    assert.equal(toggleField(opened, SHARE_FIELD.NICKNAME), opened);
+    assert.equal(buildSharePageModel(opened).sheet.title, 'Shown fields - Send to friend');
+  });
+
+  test('a note of "Send to friend" is not on "Share outside"', () => {
+    const typed = goBack(typeNote(onShare(), 'Only for Mika', NOW));
+    const outside = requestReview(typed, 19, REVIEW_TARGET.SHARE_OUTSIDE, NOW);
+    assert.equal(pageNoteOf(outside), '');
+    assert.equal(pageNoteOf(requestReview(typed, 19, REVIEW_TARGET.SEND_TO_FRIEND, NOW)), 'Only for Mika');
   });
 });
 
@@ -472,7 +634,9 @@ describe('P17 share page (M7-06)', () => {
     assert.equal(text.includes('MTT NLH'), false);
     assert.equal(text.includes('21,500'), false);
     assert.equal(model.card.sharedByText, 'Shared by Jay');
-    assert.deepEqual([model.card.result.text, model.card.result.isUnsure, model.card.result.sideText], ['Hero wins', true, 'Ranks only · Flush possible']);
+    const { text: resultText, isUnsure, statusText, noteText } = model.card.result;
+    // The player gave "lose": the card shows the decision, and no status that does not agree with it (M4-12-R10).
+    assert.deepEqual([resultText, isUnsure, statusText, noteText], ['Hero wins', true, null, 'Ranks only · Flush possible']);
     assert.equal(model.legend, 'Highlight = a value that is not sure');
     assert.equal(model.introduction.linkText, 'Get the app');
   });
@@ -481,7 +645,7 @@ describe('P17 share page (M7-06)', () => {
     const state = listed('P17-D');
     const model = buildSharedHandModel(state.data, currentPageRoute(state).param);
     assert.equal(model.kind, SHARED_PAGE_KIND.LINK_PREVIEW);
-    assert.deepEqual(model.preview.lines, ['2026-11-28 MTT NLH', 'L5 · 200/400/400 · CO · 9 players']);
+    assert.deepEqual(model.preview.lines, ['2026-11-28 MTT NLH', 'L5 - 200/400/400 - CO - 9 players']);
   });
 
   test('P17 has no status bar and no tab bar (page map)', () => {
@@ -492,16 +656,41 @@ describe('P17 share page (M7-06)', () => {
 });
 
 describe('the test tasks T14 and T15 (Part 3, section 5.2)', () => {
+  const beginTask = (testTaskId) => {
+    const session = startTestSession({ sessionId: 's1', label: 'Test', setId: 'all', nowMs: NOW });
+    const taskIndex = session.test.taskIds.indexOf(testTaskId);
+    const task = findTestTask(testTaskId);
+    const atTask = { ...session, test: { ...session.test, taskIndex } };
+    return { task, state: beginCurrentTask(atTask, NOW) };
+  };
+
   test('leaving P15 before a send stops T14', () => {
-    const session = startTestSession({ sessionId: 's1', label: 'Test', setId: 'path-4', nowMs: NOW });
-    const started = beginCurrentTask(session, NOW);
-    const shared = requestReview(started, 19, REVIEW_TARGET.SEND_TO_FRIEND, NOW + 1000);
-    const left = leaveSharePage(shared, NOW + 2000);
+    const { state } = beginTask('T14-send');
+    const left = leaveSharePage(requestReview(state, 19, REVIEW_TARGET.SEND_TO_FRIEND, NOW + 1000), NOW + 2000);
     assert.equal(left.test.rows[0].result, 'stopped');
   });
 
+  test('T14 ends at the send to Mika', () => {
+    const { state } = beginTask('T14-send');
+    const sent = sendHandCard(requestReview(state, 19, REVIEW_TARGET.SEND_TO_FRIEND, NOW + 1000), '', NOW + 2000);
+    assert.deepEqual([sent.test.rows[0].result, sent.test.rows[0].matchesExpected], ['completed', true]);
+  });
+
+  for (const [testTaskId, method] of [['T15-copy-link', SHARE_METHOD.COPY_LINK], ['T15-system-share', SHARE_METHOD.SYSTEM_SHARE]]) {
+    test(`${testTaskId} ends at the first complete result, and "Canceled" does not end it (Part 3, section 5.2)`, () => {
+      const { state } = beginTask(testTaskId);
+      const page = requestReview(state, 19, REVIEW_TARGET.SHARE_OUTSIDE, NOW);
+      const started = shareOutside(page, { method, linkId: LINK_ID }, NOW);
+      const canceled = closeShareSheet(started, NOW);
+      assert.equal(canceled.test.rows.length, 0);
+      const ready = shareBy(canceled, method);
+      const ended = method === SHARE_METHOD.SYSTEM_SHARE ? shareToTarget(ready, NOW + 3000) : ready;
+      assert.deepEqual([ended.test.rows[0].result, ended.test.rows[0].matchesExpected], ['completed', true]);
+    });
+  }
+
   test('the events of P15 are App events', () => {
-    for (const type of ['HAND_CARD_SENT', 'HAND_CARD_SHARED', 'SYSTEM_SHARE_CLOSED', 'SHARE_PAGE_LEFT']) {
+    for (const type of ['HAND_CARD_SENT', 'HAND_CARD_SHARED', 'SHARE_CANCELED', 'SHARE_PAGE_LEFT']) {
       assert.ok(APP_EVENT[type], type);
     }
   });

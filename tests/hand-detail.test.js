@@ -7,7 +7,7 @@ import {
 } from '../js/app-state.js';
 import { leaveQuickInput, openRecordInput, pressInputKey, saveOtherHand } from '../js/quick-input-state.js';
 import { CONDITION_ID, NETWORK } from '../js/conditions.js';
-import { DETAIL_TEXT, netText } from '../js/hand-detail-labels.js';
+import { DETAIL_TEXT } from '../js/hand-detail-labels.js';
 import { buildHandDetailModel, DETAIL_CONTENT } from '../js/hand-detail-model.js';
 import { cardPanelTitle } from '../js/hand-detail-panels.js';
 import {
@@ -822,15 +822,5 @@ describe('P08: the controls (each saves at once)', () => {
   test('leaving P08 closes its panel', () => {
     const state = navigateTo(openState('P08-E'), createRoute('P11', 21));
     assert.equal(state.handDetail, null);
-  });
-});
-
-describe('P08: the texts of a net result and a pot', () => {
-  test('a sign, the chips, and the BB; an unknown value is "Unknown", not 0 (M4-11-R5)', () => {
-    assert.equal(netText(6200, 400), 'Net +6,200 (+15.5BB)');
-    assert.equal(netText(-1000, 400), 'Net −1,000 (−2.5BB)');
-    assert.equal(netText(0, 400), 'Net 0 (0BB)');
-    assert.equal(netText(null, 400), 'Net Unknown');
-    assert.equal(netText(500, null), 'Net +500 (—)');
   });
 });

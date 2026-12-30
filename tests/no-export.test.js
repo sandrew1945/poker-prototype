@@ -131,10 +131,10 @@ describe('P03 and P09 have no control "Export" (POKER-47, O2)', () => {
 });
 
 describe('the test sets have no export task (POKER-47)', () => {
-  test('no test task is the export, and "All tasks" has 33 test tasks', () => {
+  test('no test task is the export, and "All tasks" has 35 test tasks', () => {
     assert.equal(TEST_TASKS.some((task) => task.id === 'M8-02-export'), false);
     const allTasks = testTasksOfSet(findTestSet('all'));
-    assert.equal(allTasks.length, 33);
+    assert.equal(allTasks.length, 35);
     assert.equal(allTasks.some((task) => task.taskId.startsWith('M8-')), false);
   });
 

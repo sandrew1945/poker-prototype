@@ -61,7 +61,7 @@ describe('the pop-up "Missing information" (L6, M6-01-R23, M7-03-R16)', () => {
   test('a hand with no missing item opens P11 and P15 at once', () => {
     assert.equal(pageOf(requestReview(onDetail(26), 26, AI_REVIEW, NOW)), 'P11/26');
     assert.equal(pageOf(requestReview(onDetail(26), 26, SEND_TO_FRIEND, NOW)), 'P15/26');
-    assert.equal(pageOf(requestReview(onDetail(26), 26, SHARE_OUTSIDE, NOW)), 'P15/26');
+    assert.equal(pageOf(requestReview(onDetail(26), 26, SHARE_OUTSIDE, NOW)), 'P15/26-outside');
   });
 
   test('the AI review: only the missing items, "Cancel", and "Add now"', () => {
@@ -81,7 +81,7 @@ describe('the pop-up "Missing information" (L6, M6-01-R23, M7-03-R16)', () => {
       assert.equal(panel.note, 'The card shows these items as "Unknown".');
       assert.deepEqual(panel.buttons.map((button) => button.text), ['Add now', 'Share anyway']);
       const shared = shareAnyway(asked, 22, NOW);
-      assert.equal(pageOf(shared), 'P15/22');
+      assert.equal(pageOf(shared), target === SHARE_OUTSIDE ? 'P15/22-outside' : 'P15/22');
       assert.match(JSON.stringify(buildSharePageModel(shared).card), /Unknown/);
       assert.equal(findRecord(shared.data.tournament, 22).isDraft, true, 'the hand does not change');
     }
@@ -102,7 +102,7 @@ describe('the pop-up "Missing information" (L6, M6-01-R23, M7-03-R16)', () => {
     const two = addOpponent(toggleMissingItem(withOpponent, 22, 'opponents'), 22, 'BTN', NOW);
     assert.equal(modelOf(two, 22).panel.rows[0].value, 'BB, BTN');
     const complete = addResult(two, 22, 'won', NOW);
-    assert.equal(pageOf(complete), 'P15/22');
+    assert.equal(pageOf(complete), 'P15/22-outside');
     assert.equal(complete.handDetail, null);
     // The hand has no missing item, but the App does not know the amount of the all-in (M4-10-R1, P2-Q53).
     const after = modelOf(navigateTo(complete, createRoute('P08', 22)), 22);
@@ -189,7 +189,7 @@ describe('the hands that have no request (M6-01-R20, R24, R25, M7-03-R10)', () =
     assert.deepEqual(model.header.states.map((item) => item.value), ['Saved', 'Done', 'Not in', 'Settled']);
     assert.deepEqual([model.header.title, model.header.changeText, model.streets[0].hero, model.chipsBlock], ['FOLD', '0 (0BB)', null, null]);
     assert.equal(requestReview(state, 29, AI_REVIEW, NOW), state);
-    assert.equal(pageOf(requestReview(state, 29, SHARE_OUTSIDE, NOW)), 'P15/29');
+    assert.equal(pageOf(requestReview(state, 29, SHARE_OUTSIDE, NOW)), 'P15/29-outside');
   });
 
   test('a hand that is not recorded: no share; the AI review opens "Not enough data"', () => {
@@ -201,7 +201,7 @@ describe('the hands that have no request (M6-01-R20, R24, R25, M7-03-R10)', () =
 
   test('no network: the shares open P15 (P08-AA)', () => {
     const offline = setCondition(onDetail(26), CONDITION_ID.NETWORK, NETWORK.OFF);
-    assert.equal(pageOf(requestReview(offline, 26, SHARE_OUTSIDE, NOW)), 'P15/26');
+    assert.equal(pageOf(requestReview(offline, 26, SHARE_OUTSIDE, NOW)), 'P15/26-outside');
     assert.equal(closePanel(offline, 26).handDetail.panel, null);
   });
 });
