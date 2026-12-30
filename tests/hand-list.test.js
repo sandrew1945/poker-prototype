@@ -16,6 +16,7 @@ import {
 } from '../js/hand-list-view.js';
 import { OUTCOME } from '../js/hand-record.js';
 import { addResult } from '../js/hand-request-state.js';
+import { handReviewOf } from '../js/hand-review.js';
 import { createRoute } from '../js/navigation.js';
 import { leaveQuickInput, pressInputKey, saveOtherHand, tapFold } from '../js/quick-input-state.js';
 import { hasContent, missingItemTextsOf } from '../js/record-facts.js';
@@ -278,8 +279,14 @@ describe('P09: "Add a past hand", the insert (M4-10-R15, R19, A12, A16, A17, lay
     assert.equal(isValidAppState(JSON.parse(JSON.stringify(saved))), true);
   });
 
-  test('the tags stay with their hand after an insert (A17)', () => {
-    const saved = saveOtherHand(typeKeys(insertAfter(openHistory(), 12), PAST_HAND_KEYS), START + 100);
+  test('the tags, the AI reviews, the shares, and the sent cards stay with their hand after an insert (A17)', () => {
+    const history = openHistory();
+    const saved = saveOtherHand(typeKeys(insertAfter(history, 12), PAST_HAND_KEYS), START + 100);
+    const review = { request: null, review: { text: 'a review' } };
+    const reviewed = { ...history, data: { ...history.data, tournament: { ...history.data.tournament, handReviews: { 20: review } } } };
+    const savedReview = saveOtherHand(typeKeys(insertAfter(reviewed, 12), PAST_HAND_KEYS), START + 100);
+    assert.deepEqual(handReviewOf(savedReview.data.tournament, 20), review);
+    assert.deepEqual([saved.data.share, saved.data.social], [history.data.share, history.data.social]);
     const tagsById = (state) => state.data.tournament.records.filter((record) => record.id !== 29).map((record) => [record.id, record.tags]);
     assert.deepEqual(tagsById(saved), tagsById(openHistory()));
     assert.deepEqual(modelOf(saved).rows.find((row) => row.recordId === 20).number, '#21');
