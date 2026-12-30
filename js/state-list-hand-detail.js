@@ -119,7 +119,7 @@ export const HAND_DETAIL_STATES = deepFreeze([
     detail: { panel: contextPanel(27, { position: 'BTN', startChips: null }) },
   }),
   p08State('P08-Z', 'Edit the result', 26, {
-    detail: { panel: { kind: PANEL_KIND.RESULT, outcome: OUTCOME.WON, netText: '+1,000', hasError: false } },
+    detail: { panel: { kind: PANEL_KIND.RESULT, outcome: OUTCOME.WON, netText: '+1,000', isNetTyped: true, hasError: false } },
   }),
   p08State('P08-AA', 'Hand that waits for the parse, no network', 26, {
     conditions: { [CONDITION_ID.NETWORK]: NETWORK.OFF },

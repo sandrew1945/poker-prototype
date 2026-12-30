@@ -10,7 +10,7 @@ import { MESSAGE_STATUS } from '../js/chat.js';
 import { buildCardRecordPageModel } from '../js/chat-model.js';
 import { cancelMessage, selectRecentHand } from '../js/chat-state.js';
 import { CONDITION_ID, NETWORK } from '../js/conditions.js';
-import { confirmDelete } from '../js/hand-detail-state.js';
+import { confirmDelete, retryParse } from '../js/hand-detail-state.js';
 import { requestReview } from '../js/hand-request-state.js';
 import { actionFieldId, STREET, withActionEdit } from '../js/hand-record.js';
 import { buildHandDetailModel } from '../js/hand-detail-model.js';
@@ -32,7 +32,7 @@ import { SITUATION_ID } from '../js/situations.js';
 import { findListedState } from '../js/state-list.js';
 import { handCardFromRecord } from '../js/hand-card.js';
 import { buildHandCardModel } from '../js/hand-card-model.js';
-import { findRecord } from '../js/tournament.js';
+import { findRecord, replaceRecord } from '../js/tournament.js';
 
 const NOW = new Date(2026, 10, 28, 16, 30, 0).getTime();
 const MIKA = 'Mika';
@@ -56,6 +56,19 @@ function withActionEditOf(tournament, recordId) {
 
 function offline(state) {
   return setCondition(state, CONDITION_ID.NETWORK, NETWORK.OFF);
+}
+
+/** The network is back, and the clock of the App ticks. */
+function online(state) {
+  return tickAppState(setCondition(state, CONDITION_ID.NETWORK, NETWORK.ON), NOW + 1000);
+}
+
+/** P15 of a hand that the player saved with no network. */
+function onShareBeforeParse(recordId) {
+  const state = offline(onShare(26));
+  const record = { ...findRecord(state.data.tournament, recordId), isToParse: true, isDraft: false };
+  const waiting = { ...state, data: { ...state.data, tournament: replaceRecord(state.data.tournament, record) } };
+  return requestReview(navigateTo(waiting, createRoute('P08', recordId)), recordId, REVIEW_TARGET.SEND_TO_FRIEND, NOW);
 }
 
 function mikaMessages(state) {
@@ -242,6 +255,51 @@ describe('P15 send to a friend (T14, M7-04)', () => {
     assert.deepEqual([card.card.isParsing, card.status], [true, MESSAGE_STATUS.QUEUED]);
     assert.deepEqual([note.text, note.status], ['Was the turn bet OK?', MESSAGE_STATUS.QUEUED]);
     assert.ok(isValidAppState(later));
+  });
+
+  test('a card that the player sends before the parse gets its content after the parse, and then goes (M7-03-R11, A14)', () => {
+    const page = onShareBeforeParse(26);
+    const { card } = buildSharePageModel(page);
+    assert.deepEqual([card.isParsing, card.parsingLine, card.streets, card.result], [true, 'The hand shows after the parse.', [], null]);
+    const queued = sendHandCard(page, 'Is the bet OK?', NOW);
+    const waiting = mikaMessages(queued).at(-2);
+    assert.deepEqual([waiting.card.isParsing, waiting.card.record, waiting.status], [true, null, MESSAGE_STATUS.QUEUED]);
+    assert.doesNotMatch(JSON.stringify(waiting.card), /AKo/, 'the card has no text of the hand');
+    assert.ok(isValidAppState(JSON.parse(JSON.stringify(queued))));
+    assert.equal(mikaMessages(tickAppState(queued, NOW + 1000)).at(-2), waiting, 'with no network, the card waits');
+
+    const later = online(queued);
+    const [sent, note] = mikaMessages(later).slice(-2);
+    assert.deepEqual([sent.status, sent.card.isParsing, 'textToParse' in sent, note.status], [
+      MESSAGE_STATUS.SENT, false, false, MESSAGE_STATUS.SENT,
+    ]);
+    assert.equal(buildHandCardModel(sent.card).result.text, 'Hero wins, no showdown · +1,200 (+3BB)');
+    assert.ok(isValidAppState(JSON.parse(JSON.stringify(later))));
+  });
+
+  test('the card keeps the text, the context, and the shown fields of the send (M7-03-R9, M7-07-R6)', () => {
+    const page = onShareBeforeParse(26);
+    const queued = sendHandCard(toggleField(openFieldsSheet(page), SHARE_FIELD.HOLE_CARDS), '', NOW);
+    const { tournament } = queued.data;
+    const changed = replaceRecord(tournament, { ...findRecord(tournament, 26), text: '72o f' });
+    const card = mikaMessages(online({ ...queued, data: { ...queued.data, tournament: changed } })).at(-1).card;
+    assert.deepEqual([card.isParsing, card.record.heroCards, card.context.chips], [false, [], 23200]);
+    assert.deepEqual(card.record.streets[1].board.map((field) => field.card), ['K', '7', '2']);
+  });
+
+  test('a hand with a missing item becomes a Draft: its card shows "Unknown" after the parse (M7-03-A14)', () => {
+    const later = online(sendHandCard(onShareBeforeParse(22), '', NOW));
+    const { card, status } = mikaMessages(later).at(-1);
+    assert.deepEqual([card.isDraft, status], [true, MESSAGE_STATUS.SENT]);
+    assert.match(JSON.stringify(buildHandCardModel(card)), /Unknown/);
+  });
+
+  test('after a failed parse, the card waits until "Retry" (M4-03-R9)', () => {
+    const state = onShare(26);
+    const failed = replaceRecord(state.data.tournament, { ...findRecord(state.data.tournament, 26), isParseFailed: true });
+    const queued = tickAppState(sendHandCard({ ...state, data: { ...state.data, tournament: failed } }, '', NOW), NOW);
+    assert.equal(mikaMessages(queued).at(-1).status, MESSAGE_STATUS.QUEUED);
+    assert.equal(mikaMessages(tickAppState(retryParse(queued, 26), NOW)).at(-1).status, MESSAGE_STATUS.SENT);
   });
 
   test('after "Cancel" of the waiting card, its note waits only for the network (M7-04-R9)', () => {

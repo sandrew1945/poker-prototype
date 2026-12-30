@@ -90,6 +90,13 @@ function missingOf(model) {
   return model.missing.rows.map((row) => `${row.text}: ${row.value ?? '+ Add'}`);
 }
 
+/** "Edit" of the result, a tap on a result, and "Save". The player types nothing. */
+function saveNewResult(state, recordId, outcome) {
+  const opened = openResultPanel(state, recordId);
+  const selected = setPanelOutcome(opened, recordId, outcome, opened.handDetail.panel.netText);
+  return saveResultPanel(selected, recordId, selected.handDetail.panel.netText);
+}
+
 const CONTEXT_TEXTS = {
   levelText: 'L5', smallBlindText: '200', bigBlindText: '400', anteText: '400', playersText: '9', startChipsText: '23,200',
 };
@@ -555,7 +562,7 @@ describe('P08: the controls (each saves at once)', () => {
       (current, keyId) => pressInputKey(current, keyId, null, NOW),
       opened,
     );
-    const saved = saveOtherHand(typed, NOW);
+    const saved = tickAppState(saveOtherHand(typed, NOW), NOW);
     assert.deepEqual(currentPageRoute(saved), createRoute('P08', 26));
     const record = recordOf(saved, 26);
     assert.equal(record.text, 'AKo r2.5bb BB c / K72 x BB b1200 f');
@@ -571,7 +578,7 @@ describe('P08: the controls (each saves at once)', () => {
     const opened = openRecordInput(openDetail(27), 27);
     assert.equal(opened.otherInput.text, '');
     const typed = ['7', '2', 'o', 'f'].reduce((current, keyId) => pressInputKey(current, keyId, null, NOW), opened);
-    const saved = saveOtherHand(typed, NOW);
+    const saved = tickAppState(saveOtherHand(typed, NOW), NOW);
     const record = recordOf(saved, 27);
     assert.deepEqual([record.kind, record.text, record.context.time], [RECORD_KIND.HAND, '72o f', '16:15']);
     assert.deepEqual(countHands(saved.data.tournament.records), { all: 27, recorded: 10, notRecorded: 17, complete: 8, toComplete: 2 });
@@ -665,14 +672,73 @@ describe('P08: the controls (each saves at once)', () => {
     assert.equal(recordOf(same).edits.net, null, 'the calculated net is not a net of the player');
   });
 
-  test('the player can change a win that the App gave: "Lose" changes the sign (M4-12-R15)', () => {
+  test('the player can change a win that the App gave: the App calculates the net of the new result (M4-12-R7, R10, R15)', () => {
     const lose = setPanelOutcome(openResultPanel(openState('P08-R'), 26), 26, 'lost', '+1,200');
-    assert.deepEqual([lose.handDetail.panel.netText, modelOf(lose).panel.conversionText], ['-1,200', '-3BB (BB 400)']);
+    const { panel } = modelOf(lose);
+    assert.deepEqual([panel.netText, panel.conversionText, panel.calculatedText], ['-800', '-2BB (BB 400)', 'Calculated: -800 (-2BB)']);
+    const calculated = saveResultPanel(lose, 26, '-800');
+    assert.deepEqual([modelOf(calculated).header.title, modelOf(calculated).header.changeText], ['LOSE', '-800 (-2BB)']);
+    assert.deepEqual([recordOf(calculated).edits.net, balanceOf(calculated.data.tournament).chips], [null, 22400]);
     const saved = saveResultPanel(lose, 26, '1,000');
     assert.deepEqual([modelOf(saved).header.title, modelOf(saved).header.changeText, modelOf(saved).resultRow.text], ['LOSE', '-1,000 (-2.5BB)', 'Hero lost']);
     // A split pot can have the two signs, and its status stays "Win" (M4-12-R17).
     const split = saveResultPanel(setPanelOutcome(lose, 26, 'split', ''), 26, '-100');
     assert.deepEqual([modelOf(split).header.title, modelOf(split).header.changeText], ['WIN', '-100 (-0.3BB)']);
+  });
+
+  test('a new result with no typed net gives the calculation of the App for each result (M4-12-R7, R10, R17)', () => {
+    const cases = [
+      ['P08-R', 26, 'split', 'WIN', '+200 (+0.5BB)'],
+      ['P08-A', 19, 'split', 'WIN', '+500 (+1.3BB)'],
+      ['P08-A', 19, 'lost', 'LOSE', '-5,200 (-13BB)'],
+      ['P08-M', 10, 'won', 'WIN', '+4,900 (+24.5BB)'],
+      ['P08-AB', 23, 'split', 'WIN', '+300 (+0.8BB)'],
+      ['P08-AB', 23, 'won', 'WIN', '+1,800 (+4.5BB)'],
+    ];
+    for (const [stateId, recordId, outcome, title, changeText] of cases) {
+      const saved = saveNewResult(openState(stateId), recordId, outcome);
+      const { header, chipsBlock } = modelOf(saved);
+      assert.deepEqual([header.title, header.changeText, chipsBlock.note], [title, changeText, null], `hand ${recordId}: ${outcome}`);
+      assert.equal(recordOf(saved).edits.net, null, `hand ${recordId}: no net of the player`);
+    }
+  });
+
+  test('a net that the player typed stays: "Win" and "Lose" give its sign (P08-Z)', () => {
+    const opened = openResultPanel(openState('P08-R'), 26);
+    const typed = setPanelOutcome(opened, 26, 'lost', '1200');
+    assert.equal(typed.handDetail.panel.netText, '-1,200', 'also with the number that the App calculated before');
+    const back = setPanelOutcome(setPanelOutcome(typed, 26, 'won', '-1,200'), 26, 'lost', '+1,200');
+    assert.equal(back.handDetail.panel.netText, '-1,200');
+    const kept = saveResultPanel(back, 26, '-1,200');
+    assert.equal(recordOf(kept).edits.net, -1200);
+    const again = setPanelOutcome(openResultPanel(kept, 26), 26, 'won', '-1,200');
+    assert.equal(again.handDetail.panel.netText, '+1,200', 'a net of an earlier "Save" is also a net of the player');
+    const emptied = setPanelOutcome(openResultPanel(kept, 26), 26, 'split', '');
+    assert.equal(emptied.handDetail.panel.netText, '+200', 'an empty box gives the calculation back to the App');
+    const wrong = setPanelOutcome(saveResultPanel(opened, 26, 'six'), 26, 'lost', 'six');
+    assert.equal(wrong.handDetail.panel.netText, 'six');
+  });
+
+  test('if the App cannot calculate the net of the new result, the box is empty and the hand is pending (M4-12-R8, R10)', () => {
+    const fold = openState('P08-T');
+    const won = setPanelOutcome(openResultPanel(fold, 25), 25, 'won', '-800');
+    assert.deepEqual([modelOf(won).panel.netText, modelOf(won).panel.calculatedText], ['', null]);
+    const saved = saveResultPanel(won, 25, '');
+    assert.deepEqual([modelOf(saved).header.title, modelOf(saved).header.states.at(-1).value], ['PENDING', 'Pending: amount']);
+    const typed = saveResultPanel(openResultPanel(saved, 25), 25, '1600');
+    assert.deepEqual([modelOf(typed).header.title, modelOf(typed).header.changeText], ['WIN', '+1,600 (+4BB)']);
+    assert.equal(modelOf(saveNewResult(saved, 25, 'lost')).header.changeText, '-800 (-2BB)');
+    // Hand 81 of the ended tournament has a net and no amounts.
+    const ended = navigateTo(startFreeSession('ended'), createRoute('P08', 81));
+    assert.equal(setPanelOutcome(openResultPanel(ended, 81), 81, 'lost', '+298,000').handDetail.panel.netText, '');
+    assert.equal(modelOf(saveNewResult(ended, 81, 'lost')).header.title, 'PENDING');
+    assert.equal(modelOf(saveNewResult(ended, 81, 'won')).header.changeText, modelOf(ended).header.changeText);
+  });
+
+  test('before the parse, the panel does not show the result and the net of the hand (P08-AA)', () => {
+    const opened = openResultPanel(openState('P08-AA'), 26);
+    assert.deepEqual([opened.handDetail.panel.outcome, opened.handDetail.panel.netText], [null, '']);
+    assert.equal(setPanelOutcome(opened, 26, 'won', '').handDetail.panel.netText, '');
   });
 
   test('the net of a pending hand also gives its missing result', () => {
@@ -747,6 +813,9 @@ describe('P08: the controls (each saves at once)', () => {
     assert.equal(isValidAppState(state), true);
     assert.equal(isValidAppState({ ...state, handDetail: { ...state.handDetail, panel: { kind: 'action', fieldId: 'flop-0' } } }), false);
     assert.equal(isValidAppState({ ...state, handDetail: { recordId: 'x' } }), false);
+    const result = { kind: 'result', outcome: 'won', netText: '+1,000', hasError: false };
+    assert.equal(isValidAppState({ ...state, handDetail: { ...state.handDetail, panel: result } }), false);
+    assert.equal(isValidAppState({ ...state, handDetail: { ...state.handDetail, panel: { ...result, isNetTyped: true } } }), true);
     assert.equal(isValidAppState({ ...state, version: 3 }), false);
   });
 

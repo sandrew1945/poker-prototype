@@ -35,6 +35,9 @@ import { SAMPLE_DATA } from './sample-data/index.js';
 import { clockTimeText } from './structure.js';
 import { findRecord } from './tournament.js';
 
+/** The start chips that the player left empty, in the signature of a record. No typed value gives null. */
+const EMPTY_START_CHIPS = 'empty';
+
 /** The three states of the key "AI review" of P08 (M6-01-R11; drafts P08-A, P11-J, P11-K). */
 export const REVIEW_KEY_STATE = Object.freeze({ NONE: 'none', IN_PROGRESS: 'inProgress', READY: 'ready' });
 
@@ -77,8 +80,14 @@ export function recordSignature(record) {
     blinds.ante ?? null,
     context.heroPosition ?? null,
     context.playerCount ?? null,
-    typedStartChipsOf(record)?.chips ?? null,
+    startChipsSignature(record),
   ]);
+}
+
+/** An empty value of the player is a change: the App then has no start chips for the hand (M4-08-R11). */
+function startChipsSignature(record) {
+  const typed = typedStartChipsOf(record);
+  return typed ? typed.chips ?? EMPTY_START_CHIPS : null;
 }
 
 /**

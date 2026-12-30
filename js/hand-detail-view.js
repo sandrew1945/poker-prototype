@@ -11,7 +11,8 @@
  *   - { kind: "card", fieldId, rank, suit }                    P2-Q34
  *   - { kind: "context", levelText, smallBlindText, bigBlindText, anteText, playersText, startChipsText, position,
  *     appliesToLater, hasError }                              P08-X, P08-Y
- *   - { kind: "result", outcome, netText, hasError }           P08-Z
+ *   - { kind: "result", outcome, netText, isNetTyped, hasError }   P08-Z; isNetTyped is false while the box has the net
+ *     that the App calculates for the selected result
  *   - { kind: "missing", target }                              P08-U, P08-V, P08-W; target is a REVIEW_TARGET value
  *   - { kind: "tags" }                                         the tag panel of P06-K
  *   - { kind: "delete" }                                       P08-P
@@ -166,7 +167,11 @@ function isValidPanel(panel) {
     case PANEL_KIND.CONTEXT:
       return CONTEXT_TEXT_FIELDS.every((key) => typeof panel[key] === 'string') && typeof panel.appliesToLater === 'boolean';
     case PANEL_KIND.RESULT:
-      return typeof panel.netText === 'string' && [null, ...Object.values(OUTCOME)].includes(panel.outcome);
+      return (
+        typeof panel.netText === 'string' &&
+        typeof panel.isNetTyped === 'boolean' &&
+        [null, ...Object.values(OUTCOME)].includes(panel.outcome)
+      );
     case PANEL_KIND.TAGS:
     case PANEL_KIND.DELETE:
       return true;

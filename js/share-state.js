@@ -129,7 +129,8 @@ export function sendHandCard(state, noteText, nowMs) {
   }
   const { tournament, record } = located;
   const send = { time: clockTimeText(nowMs), isNetworkOn: isSocialNetworkOn(state) };
-  const sent = sendCardMessage(state.data.social, nickname, shareCardFromRecord(record, tournament, fields), send);
+  const card = shareCardFromRecord(record, tournament, fields);
+  const sent = sendCardMessage(state.data.social, nickname, card, { ...send, textToParse: record.text });
   const note = noteTextOf(noteText);
   // The note goes directly after the card: while the card waits, the note waits (M7-04-R5, M7-04-A5).
   const noteSend = { ...send, keepsUnsentText: true, followsMessageId: sent.message.id };

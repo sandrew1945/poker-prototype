@@ -468,7 +468,7 @@ describe('the sample values of the key hands apply only to their sample records 
 
   function assertNoSampleValues(record) {
     assert.equal(standardRecordOf(record), null, record.text);
-    assert.equal(detailContentOf(record, true), DETAIL_CONTENT.WAITING, `P08 of "${record.text}": no parse`);
+    assert.equal(detailContentOf(record), DETAIL_CONTENT.WAITING, `P08 of "${record.text}": no parse`);
     assert.deepEqual(settleRecord(record).missing, ['parse'], `"${record.text}": pending, so not in the ledger of P10`);
     assert.equal(missingItemTextsOf(record), null, `"${record.text}": the missing items are not known on P09`);
   }
@@ -498,7 +498,7 @@ describe('the sample values of the key hands apply only to their sample records 
       assert.equal(record.sampleRef, SAMPLE_REF[`ENDED_HAND_${recordId}`]);
       assert.deepEqual(standardRecordOf(record).heroCards, heroCards, `#${recordId}`);
       assert.equal(settlementOf(tournament, recordId).net, net, `#${recordId}`);
-      assert.equal(detailContentOf(record, true), DETAIL_CONTENT.RECORD, `#${recordId}`);
+      assert.equal(detailContentOf(record), DETAIL_CONTENT.RECORD, `#${recordId}`);
     }
     assert.equal('sampleRef' in findRecord(tournament, 86), false, 'a different record has no sample reference');
   });

@@ -93,7 +93,7 @@ function buildTagPanel(record) {
   };
 }
 
-/** P08-Z: the kind of the result, the net result, and the net that the App calculates. */
+/** P08-Z: the kind of the result, the net result, and the net that the App calculates for the selected result. */
 function buildResultPanel(panel, record, { tournament, bigBlind }) {
   const { startChips } = startChipsFactsOf(tournament, record.id);
   return {
@@ -103,7 +103,7 @@ function buildResultPanel(panel, record, { tournament, bigBlind }) {
     outcome: panel.outcome,
     netText: panel.netText,
     conversionText: netConversionText(panel.netText, panel.outcome, bigBlind),
-    calculatedText: calculatedText(calculatedNetOf(record, startChips), bigBlind),
+    calculatedText: calculatedText(calculatedNetOf(record, startChips, panel.outcome), bigBlind),
     errorText: panel.hasError ? DETAIL_TEXT.NET_ERROR : null,
   };
 }

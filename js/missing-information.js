@@ -9,6 +9,7 @@ import { missingItemText, outcomeChoiceText } from './hand-detail-labels.js';
 import { MISSING_ITEM, missingItemsOf, OUTCOME, standardRecordOf } from './hand-record.js';
 import { heroKeyId } from './keyboard.js';
 import { displayPositionNames } from './positions.js';
+import { isWaitingForParse } from './settlement.js';
 
 const OUTCOME_ORDER = Object.freeze([OUTCOME.WON, OUTCOME.LOST, OUTCOME.SPLIT]);
 const VALUE_SEPARATOR = ', ';
@@ -19,7 +20,7 @@ const VALUE_SEPARATOR = ', ';
  * @returns {string[]} MISSING_ITEM values; empty for a hand that waits for the parse
  */
 export function knownMissingItemsOf(record) {
-  return record.isToParse || record.isParseFailed ? [] : missingItemsOf(standardRecordOf(record), record);
+  return isWaitingForParse(record) ? [] : missingItemsOf(standardRecordOf(record), record);
 }
 
 /**

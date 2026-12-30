@@ -7,6 +7,7 @@
 import { foldedActorsOf } from './hand-actions.js';
 import { resolveStandardRecord, standardRecordOf } from './hand-record.js';
 import { currentDraftOf } from './quick-input.js';
+import { isWaitingForParse } from './settlement.js';
 import { TOURNAMENT_STATUS } from './tournament-status.js';
 
 const HERO = 'Hero';
@@ -28,7 +29,7 @@ export function isHandEnded(record, tournament) {
 
 function hasEndingInRecord(record) {
   const standard = standardRecordOf(record);
-  if (!standard || record.isToParse || record.isParseFailed) {
+  if (!standard || isWaitingForParse(record)) {
     return false;
   }
   const { streets, showdown, result, playerResult } = resolveStandardRecord(standard, record);

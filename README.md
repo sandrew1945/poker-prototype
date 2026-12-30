@@ -351,6 +351,7 @@ The rules come from "Poker PRD Part 2" (M4-04, M4-10 to M4-12, M5-01 to M5-05) a
 - The balance is the last snapshot and the chip changes of the later hands. The App calculates it again each time. It does not keep a stored value, thus a second settlement of the same hand changes nothing.
 - A pending hand stops the balance. The status bar then shows the last confirmed balance with "Pending". A new snapshot removes "Pending".
 - A net that the player types replaces the calculated net. The result of the player has priority over the system decision.
+- After a new result of the player, the App calculates the net for that result. Example: "Lose" in hand 26 gives -800 (-2BB) and the balance 22,400. If the App cannot calculate the net, the hand is "Pending: amount" until the player types it. Examples: a win for a "Fold" with no input, and a different result for a named hand of P18.
 - An all-in of Hero with no amount uses the start chips of the hand. An all-in with three or more players waits for the player, because a side pot is possible.
 - After a change of an action to "Fold" on P08, the App ignores the later actions of the same player. They show again when the player changes the fold back. Example: in hand 19, "Fold" of Hero on the flop gives "LOSE -1,000 (-2.5BB)".
 - The start chips of a hand are the balance before the hand. If an earlier hand is pending, they are empty. A value that the player types on P08 does not change when an earlier hand settles later.
@@ -461,7 +462,8 @@ Each control saves at once. Each tap is one user action.
 |---|---|
 | The tags of the title | The tag panel. A tap on a star saves it. "Done" closes the panel. |
 | "Edit context", or a tap on a highlighted Level | The panel of P08-X: Level, SB, BB, Ante, players, position, and start chips. It shows the source of the start chips, for example "From: balance after hand 25". The box is empty if the App has no basis for them ("Hand 26 is pending."). "This hand only" is the preset option. "This hand and the start chips of later hands" also changes the later hands and the balance. |
-| "Edit" of the result | The panel of P08-Z: "Win", "Lose", or "Split pot", and the net result. "Win" and "Lose" give the sign. "Save" with an empty box, or with the calculated value, gives the calculation back to the App. |
+| "Edit" of the result | The panel of P08-Z: "Win", "Lose", or "Split pot", and the net result. While the player types no net, the box and the line "Calculated" show the net that the App calculates for the selected result. The box is empty if the App cannot calculate it. A net that the player typed stays, and "Win" and "Lose" give its sign. "Save" with an empty box, or with the calculated value, gives the calculation back to the App. |
+| The back control of the page or of the phone | An open pop-up, dialog, or panel closes, and P08 stays. With nothing open, the page before P08 shows. |
 | A tap on a highlighted field | The readings (P08-E). A tap on a reading saves it and removes the highlight. "Enter a different value" opens the edit panel. For an action of "V" with two possible opponents, the panel lists the opponents (P08-AC). |
 | A tap on an action | The edit panel (P08-F): the kind of the action, the amount in chips or in BB, and "Done". An empty amount is "Unknown". For a call, an empty amount means that the App calculates it. "Done" with no change of a calculated value saves nothing. |
 | A tap on a card | The card panel: rank keys, suit keys, and "Done" (P2-Q34). A second tap on the selected suit removes it. |
@@ -479,7 +481,7 @@ Each control saves at once. Each tap is one user action.
 - If the hand has a missing item, "AI review", "Send to friend", and "Share outside" open the pop-up "Missing information" first (P08-U, P08-V). It lists only the missing items of this hand. The App never opens it at a save.
 - For the AI review, the keys are "Cancel" and "Add now". The review waits for the items. For a share, the keys are "Add now" and "Share anyway". "Share anyway" opens P15, and the card shows the items as "Unknown".
 - "+ Add" adds an item in place. After the last item, the App closes the pop-up and continues with the request of the player. "Add now" opens P06 with the text of the hand. After "Save", the App shows P08.
-- A tap outside the pop-up closes it. The items that the player added stay.
+- A tap outside the pop-up or the back control of the phone closes it, and P08 stays. The items that the player added stay.
 - Before the parse, the App does not know which items are missing. Thus no pop-up shows. P11 lists the items after the parse (P11-O).
 - A review that waits or is ready opens at once, with no pop-up.
 
@@ -741,10 +743,10 @@ The pages use the revised "Poker PRD Part 3" and its new drafts `P11-ai-hand-rev
 - Entry: "AI review" on P08. A hand with no missing item opens P11 at once. A hand with a missing item shows the pop-up "Missing information" on P08 first (P11-L, M6-01-R23).
 - P11 shows the summary of the hand: the hole cards, the number and the time, the context with the start chips, the board, and the status with the chip change ("Win +1,200 (+3BB)").
 - The wait (P11-M) shows "Generating review…" and the data that the review will use.
-- The player can ask for a review before the parse, with no network. If the parse then shows a missing item, P11 lists the items with "Cancel" and "Add now" (P11-O). The App makes no review. After the player adds the last item in place, the review starts. "Cancel" shows P08.
+- The player can ask for a review before the parse, with no network. The summary then shows unknown cards and the text of the hand, with no board and no status. If the parse then shows a missing item, P11 lists the items with "Cancel" and "Add now" (P11-O). The App makes no review. After the player adds the last item in place, the review starts. "Cancel" shows P08.
 - The sample data have the reviews of hand 19, of hand 26 (P11-N), and of hand 28 "AKo r2.5bb BB c" after the player added the result. For a different hand, the result area shows "The prototype has no sample review for this hand.". The conditions of that hand come from its record, and the limits name a Draft, a position to calibrate, or a past hand.
 - A record with no hole cards and no actions, for example a hand that is not recorded, shows "Not enough data" with "Complete" (P11-E). "Complete" opens P06 with the text of the hand.
-- After a change of the record on P08 or P06, P11 shows "Record changed" with "Review again" (P11-H). The earlier review stays on the page until the tap. The App keeps only the newest review. A change of the number of players or of the typed start chips is also a change of the record. If a missing item stops "Review again", P11 lists the items, and the earlier review stays.
+- After a change of the record on P08 or P06, P11 shows "Record changed" with "Review again" (P11-H). The earlier review stays on the page until the tap. The App keeps only the newest review. A change of the number of players or of the typed start chips is also a change of the record, also when the player leaves the start chips empty. If a missing item stops "Review again", P11 lists the items, and the earlier review stays.
 - "Back to quick input" opens P06, and "Back to hand" opens P08. The two keys stay at the bottom of the page. After the end of the tournament, "Back to quick input" is not available.
 
 ### P12 Stage review
@@ -833,7 +835,7 @@ The prototype has no chat server and no second user. The friends, the friend req
 
 - The prototype has no second user: no new message, no new request, and no answer arrive. The unread counts and the time of a message of a friend are sample data.
 - The texts of the drafts show "MP2" on the cards of P14. The prototype shows "MP" for UTG+1 to UTG+3, as P08 and the status bar do (decisions.md, POKER-16, P1-C17).
-- A hand card that waits for the parse stays "Queued": the prototype has no parse.
+- The hand card of P14-A stays "Queued": the sample data have no parse of its text.
 - The sample cards of the chats show all fields; the card of hand 19 in P14-C hides "Tournament name and date". A card that the player sends from P15 shows only the shown fields (see "Pages P15 and P17").
 - The situation "New player" has no friends. A new account and the sample sign-in "Jay" start with an empty friend list.
 - The hand cards of the sample chats are copies of the records of the situation "In progress". In the situation "Before the start", the tournament has no records, so "View full record" of an own card shows "Record deleted".
@@ -860,7 +862,7 @@ The prototype has no server. It makes no real share link, saves no file, and put
 - With no friends, "Send" is not available, and the page shows "Add friend" (P15-G). "Add friend" opens "+ Add friend" of P13.
 - With no hole cards, no board, and no actions, the page shows "Nothing to send" with "Edit the shown fields" (P15-H).
 - With the condition "Network: Off", "System share" is not available, and a card to a friend waits in the queue (P15-I).
-- A hand that waits for the parse shows "Parsing…" (P15-E). Its card waits in the chat.
+- A hand that waits for the parse, or whose parse failed, shows only the context and "Parsing…" (P15-E). Its card waits in the chat. After the parse, the card gets the content of the hand and goes, with no action of the player (M7-03-R11, A14). It keeps the text, the context, and the shown fields of the send.
 
 ### P17 Read-only share page
 
@@ -883,7 +885,7 @@ The prototype has no server. It makes no real share link, saves no file, and put
 
 - The prototype has no server and no second user. A card goes to no one, a link is not on the Internet, and nobody opens it.
 - The sample records have no notes. The switch "Notes" changes nothing on the card.
-- A card that waits for the parse stays in the queue, because the prototype has no parse. Its note also stays in the queue. If the player cancels the card, the note waits only for the network.
+- A card of a hand whose text is not in the sample data stays in the queue, because the prototype has no parse for it. Its note also stays in the queue. If the player cancels the card, the note waits only for the network.
 - P17 is not a web page on a host, so it does not ask the search engines to leave it out (M7-06-R7).
 - The examples of the system screens are not the real screens of iOS or Android.
 
@@ -1097,7 +1099,7 @@ Do one practice session before the measured session:
 - The time of T12 and T13 starts at the first user action. It stops when the review shows on P11 (T12), or when the AI summary shows on P12 (T13), after the simulated wait.
 - The time of T16 and T17 starts at the first user action ("Tournament review" or "Result card" on P03). It stops when the AI summary shows on P18 (T16), or when the message shows on P19 (T17), after the simulated wait.
 - If the player leaves P18 or P19 with the back control while the AI part waits, T16 or T17 gets the result "stopped" (Part 3, section 5.2, G1). A key hand, "Result card", and "Tournament review" do not stop the task: the request continues.
-- If the player leaves P11 before the review shows (the back control, "Back to hand", or "Back to quick input"), the task T12 gets the result "stopped". "Cancel" in the pop-up "Missing information" has the same result. If the player leaves P12 with the back control or "Back to quick input" while the AI part waits, the task T13 gets the result "stopped". "Record chips", "Complete", and a key hand do not stop T13 (M6-02-A9).
+- If the player leaves P11 before the review shows (the back control, "Back to hand", or "Back to quick input"), the task T12 gets the result "stopped". "Cancel" in the pop-up "Missing information", a tap outside it, and the back control while it shows have the same result. If the player leaves P12 with the back control or "Back to quick input" while the AI part waits, the task T13 gets the result "stopped". "Record chips", "Complete", and a key hand do not stop T13 (M6-02-A9).
 - One user action is one tap, or one typed field (Part 1, section 1.2).
 - One key press is one press of a key in a typed field. This includes the shortcut keys and the delete key.
 - If the player goes from P06 to P03 with a text in the box, a task that records a hand gets the result "stopped". An exit with an empty box and a visit to a tool page do not stop the task. If the player leaves a hand of the history before "Save", the task gets the result "stopped". The prototype keeps the input as Part 2 says.

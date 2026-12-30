@@ -2,11 +2,12 @@
  * The standard record of a hand with its settlement: the content of P08, of the hand cards, and of the AI review.
  * The settlement gives the net result of Hero (settlement.js).
  *
- * Sources: "Poker PRD Part 2", M4-07-R6, M4-12-R6 to R8, R12, R18. All functions are pure.
+ * Sources: "Poker PRD Part 2", M4-07-R6, M4-12-R6 to R8, R12, R18, and "Poker PRD Part 3", M7-03-R11, P3-Q50. All functions
+ * are pure.
  */
 import { withCalculatedAmounts } from './hand-actions.js';
 import { resolveStandardRecord, standardRecordOf, STREET } from './hand-record.js';
-import { heroAllInChips, isHeroAllInWithNoAmount, MISSING_DATA } from './settlement.js';
+import { heroAllInChips, isHeroAllInWithNoAmount, isWaitingForParse, MISSING_DATA } from './settlement.js';
 
 const NEEDS_CHECK_TEXT = 'The App does not settle this hand.';
 
@@ -16,11 +17,12 @@ const NEEDS_CHECK_TEXT = 'The App does not settle this hand.';
  * @param {object} settlement - the settlement of the hand (settlement.js)
  * @param {number | null} [startChips] - the start chips of the hand, or null if they are not known. They give the amount
  *   of an all-in of Hero with no amount.
- * @returns {object | null} the record of resolveStandardRecord(), or null if the sample data have none for the text;
+ * @returns {object | null} the record of resolveStandardRecord(), or null while the hand waits for the parse and if the
+ *   sample data have none for the text;
  *   "actual" is { net, note, needsCheck }, or null while the hand has a missing item
  */
 export function settledRecordOf(record, settlement, startChips = null) {
-  const standard = standardRecordOf(record);
+  const standard = isWaitingForParse(record) ? null : standardRecordOf(record);
   if (!standard) {
     return null;
   }

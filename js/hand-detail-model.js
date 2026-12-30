@@ -33,6 +33,7 @@ import { heroKeyId } from './keyboard.js';
 import { recordContextParts, tagsButtonText } from './labels.js';
 import { buildMissingRows } from './missing-information.js';
 import { settledRecordOf } from './settled-record.js';
+import { isWaitingForParse } from './settlement.js';
 import { shortPositionName } from './positions.js';
 import { TAGS, tagsOf } from './tags.js';
 import { isNotRecorded } from './tournament.js';
@@ -45,18 +46,15 @@ const DEFAULT_PLAYER_COUNT = 9;
 const PART_SEPARATOR = ' - ';
 
 /**
- * Tells which content P08 shows for a record.
+ * Tells which content P08 shows for a record. With a network, the parse is complete before the page shows (app-state.js).
  * @param {object} record - the record
- * @param {boolean} isNetworkOn - false when the phone has no network
  * @returns {string} a DETAIL_CONTENT value
  */
-export function detailContentOf(record, isNetworkOn) {
+export function detailContentOf(record) {
   if (isNotRecorded(record)) {
     return DETAIL_CONTENT.NOT_RECORDED;
   }
-  const standard = standardRecordOf(record);
-  const isWaitingForNetwork = Boolean(record.isToParse) && !isNetworkOn;
-  return standard && !record.isParseFailed && !isWaitingForNetwork ? DETAIL_CONTENT.RECORD : DETAIL_CONTENT.WAITING;
+  return standardRecordOf(record) && !isWaitingForParse(record) ? DETAIL_CONTENT.RECORD : DETAIL_CONTENT.WAITING;
 }
 
 /**
@@ -66,7 +64,7 @@ export function detailContentOf(record, isNetworkOn) {
  * @returns {object} the model of the page
  */
 export function buildHandDetailModel({ record, tournament, isNetworkOn, view }) {
-  const content = detailContentOf(record, isNetworkOn);
+  const content = detailContentOf(record);
   const settlement = settlementOf(tournament, record.id);
   const startChips = startChipsOf(tournament, record.id);
   const resolved = content === DETAIL_CONTENT.RECORD ? settledRecordOf(record, settlement, startChips) : null;

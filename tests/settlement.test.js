@@ -288,6 +288,21 @@ describe('a pending hand (M4-12-R8, R16, M5-05-R6)', () => {
     assert.deepEqual(settleRecord(savedHand('AQs r BB c / Q72 BB x b1200 BB f', 'CO')).missing, ['amount']);
   });
 
+  test('a win or a split pot of a fold with no input waits for the net of the player (M4-12-R8, R10)', () => {
+    const fold = emptyFold('BB');
+    assert.deepEqual(['won', 'split'].map((result) => settleRecord(withResult(fold, result)).missing), [['amount'], ['amount']]);
+    assert.equal(settleRecord(withResult(fold, 'lost')).net, -800);
+    assert.equal(statusOf(settleRecord(withNet(withResult(fold, 'won'), 1600))), 'Win +4BB');
+    assert.equal(settleRecord(withNet(withResult(fold, 'split'), -100)).status, HAND_STATUS.WIN, 'a split pot is a win (M4-12-R17)');
+  });
+
+  test('a net of the sample data belongs to its result only (M4-12-R10)', () => {
+    const standard = standardOf([preflop()], { actual: { net: -38000 } });
+    const settle = (result) => settleRecord(withResult(savedHand('test', 'CO'), result), { standard });
+    assert.deepEqual([settle(null).net, settle('lost').net], [-38000, -38000]);
+    assert.deepEqual([settle('won').missing, settle('split').missing], [['amount'], ['amount']]);
+  });
+
   test('a side pot waits for the player, and the net that the player types settles it (M4-12-A8)', () => {
     const record = savedHand(SAMPLE_DATA.handDetailStateRecords.hand15.text, 'UTG');
     assert.deepEqual(settleRecord(record).missing, ['your check']);

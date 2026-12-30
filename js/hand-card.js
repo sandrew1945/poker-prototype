@@ -15,7 +15,8 @@
  *   counts: the values of the last clock sync before the hand, or null.
  *   milestones: STAGE_MILESTONE values.
  * - isDraft: the hand was a Draft (M7-03-R5).
- * - isParsing: the hand waits for the parse; the card has only the context (M7-03-R11).
+ * - isParsing: the hand waits for the parse; the card has only the context (M7-03-R11). After the parse, a card that waits
+ *   in a chat gets the content of the hand (parsedHandCard).
  * - record: the standard record with the changes of the player (hand-record.js,
  *   resolveStandardRecord), or null while the hand waits for the parse.
  * - notes: the notes of the player for the hand, or null (M7-03-R12).
@@ -31,6 +32,7 @@ import { STAGE_MILESTONE } from './hand-card-labels.js';
 import { isValidShownFields, withShownFields } from './share-fields.js';
 import { resolveStandardRecord } from './hand-record.js';
 import { milestonesOf } from './milestones.js';
+import { parsedRecord } from './record-facts.js';
 import { settledRecordOf } from './settled-record.js';
 import { settleRecord } from './settlement.js';
 import { clockTimeText, minutesOf } from './structure.js';
@@ -113,6 +115,30 @@ export function handCardFromRecord(record, tournament, { isTournamentNameShown =
  */
 export function shareCardFromRecord(record, tournament, fields, options = {}) {
   return withShownFields(handCardFromRecord(record, tournament), fields, options);
+}
+
+/**
+ * Gives a card that the player sent before the parse the content of its hand after the parse (M7-03-R11, A14). The text, the
+ * number, the context, and the shown fields stay those of the send (M7-03-R9).
+ * @param {object} card - the card of a share (P15) that waits for the parse
+ * @param {string} text - the text of the hand at the send
+ * @param {object | null} tournament - the tournament of the session
+ * @returns {object} the card with its content; the same card while the hand has no parse, or if it has no record
+ */
+export function parsedHandCard(card, text, tournament) {
+  const record = ownRecordOf(card, tournament);
+  if (!record) {
+    return card;
+  }
+  const parsed = shareCardFromRecord(recordOfSend(record, text), tournament, card.shownFields);
+  return parsed.isParsing ? card : { ...card, isDraft: parsed.isDraft, isParsing: false, record: parsed.record };
+}
+
+/** The record with the text of the send. After a change of the text, the changes of the player are for the new text. */
+function recordOfSend(record, text) {
+  return record.text === text
+    ? record
+    : parsedRecord({ ...record, text, edits: null, isToParse: true, isParseFailed: false });
 }
 
 /**

@@ -8260,6 +8260,8 @@ const { isObject } = __builtModules.get("js/data-utils.js");
  * - from: MESSAGE_FROM. kind: MESSAGE_KIND. card: a hand card (hand-card.js) or null.
  * - status: MESSAGE_STATUS of an own message (M7-02-R4), or null for a message of the friend.
  * - id: unique in all chats: the nickname of the friend and a number, for example "Mika-5".
+ * - textToParse: only on an own card that the player sent before the parse: the text of the hand at the send. The message
+ *   keeps it until the card gets its content; the card itself never has it (M7-07-R6).
  * - followsMessageId: only on the note of a hand card (P15, M7-04-R5): the ID of the card that the note follows.
  *
  * The prototype has no chat server and no second user: the friend does not
@@ -8362,10 +8364,11 @@ function sendTextMessage(social, nickname, text, { time, isNetworkOn, keepsUnsen
  * @param {object} social - the social data
  * @param {string} nickname - the nickname of the friend
  * @param {object} card - the hand card (hand-card.js), a copy of the hand now (M7-03-R9)
- * @param {{ time: string, isNetworkOn: boolean }} context - the clock time of the send and the condition "Network"
+ * @param {{ time: string, isNetworkOn: boolean, textToParse?: string }} context - the clock time of the send, the condition
+ *   "Network", and the text of the hand, for a card that waits for the parse
  * @returns {{ social: object, message: object } | null} the new data and the message; null if the friend does not exist
  */
-function sendCardMessage(social, nickname, card, { time, isNetworkOn }) {
+function sendCardMessage(social, nickname, card, { time, isNetworkOn, textToParse }) {
   const friend = findFriend(social, nickname);
   if (!friend) {
     return null;
@@ -8379,6 +8382,7 @@ function sendCardMessage(social, nickname, card, { time, isNetworkOn }) {
     text: null,
     card,
     status: isNetworkOn && !card.isParsing ? MESSAGE_STATUS.SENT : MESSAGE_STATUS.QUEUED,
+    ...(card.isParsing && textToParse ? { textToParse } : {}),
   };
   const changed = { ...friend, nextMessageNumber: friend.nextMessageNumber + 1, messages: [...friend.messages, message] };
   return { social: { ...social, friends: [changed, ...social.friends.filter((candidate) => candidate !== friend)] }, message };
@@ -8416,23 +8420,36 @@ function cancelQueuedMessage(social, nickname, messageId) {
 }
 
 /**
+ * Gives the queued hand cards their content after the parse of their hands (M7-03-R11, M7-04-R9). Then they can go. A sample
+ * card has no text to parse: it stays in the queue (P14-A).
+ * @param {object} social - the social data
+ * @param {(card: object, text: string) => object} parseCard - gives the card after the parse of the text of the send, or the
+ *   same card while the hand waits
+ * @returns {object} the new data; the same data if no card changed
+ */
+function withParsedCards(social, parseCard) {
+  return withChangedMessages(social, (messages) => {
+    const parsed = messages.map((message) => {
+      if (!isCardInParseQueue(message) || !message.textToParse) {
+        return message;
+      }
+      const { textToParse, ...rest } = message;
+      const card = parseCard(message.card, textToParse);
+      return card === message.card ? message : { ...rest, card };
+    });
+    return parsed.some((message, index) => message !== messages[index]) ? parsed : messages;
+  });
+}
+
+/**
  * Sends the messages that wait for the network, when the network is back (M7-02-R5, M7-02-A3). The player does
- * nothing. A hand card that waits for the parse stays: the prototype has no parse (M7-04-R9). The note of a card
- * that stays also stays: it goes only after its card (M7-04-R5, M7-04-A5).
+ * nothing. A hand card that waits for the parse stays until withParsedCards() gives its content (M7-04-R9). The note of a
+ * card that stays also stays: it goes only after its card (M7-04-R5, M7-04-A5).
  * @param {object} social - the social data
  * @returns {object} the new data; the same data if no message changed
  */
 function deliverQueuedMessages(social) {
-  let isChanged = false;
-  const friends = social.friends.map((friend) => {
-    const messages = deliveredMessages(friend.messages);
-    if (messages === friend.messages) {
-      return friend;
-    }
-    isChanged = true;
-    return { ...friend, messages };
-  });
-  return isChanged ? { ...social, friends } : social;
+  return withChangedMessages(social, deliveredMessages);
 }
 
 /**
@@ -8524,8 +8541,27 @@ function isValidMessage(value, isValidCard) {
   const isOwn = value.from === MESSAGE_FROM.ME;
   const isStatusValid = isOwn ? Object.values(MESSAGE_STATUS).includes(value.status) : value.status === null;
   const isContentValid = value.kind === MESSAGE_KIND.TEXT ? typeof value.text === 'string' : isValidCard(value.card);
-  const isFollowValid = value.followsMessageId === undefined || typeof value.followsMessageId === 'string';
-  return isStatusValid && isContentValid && isFollowValid;
+  const areOptionalTextsValid = [value.followsMessageId, value.textToParse].every((text) => text === undefined || typeof text === 'string');
+  return isStatusValid && isContentValid && areOptionalTextsValid;
+}
+
+/**
+ * Changes the messages of each chat.
+ * @param {object} social - the social data
+ * @param {(messages: object[]) => object[]} change - gives the new messages of one chat, or the same list for no change
+ * @returns {object} the new data; the same data if no chat changed
+ */
+function withChangedMessages(social, change) {
+  const friends = social.friends.map((friend) => {
+    const messages = change(friend.messages);
+    return messages === friend.messages ? friend : { ...friend, messages };
+  });
+  return friends.some((friend, index) => friend !== social.friends[index]) ? { ...social, friends } : social;
+}
+
+/** Tells if a message is a hand card that waits for the parse of its hand. */
+function isCardInParseQueue(message) {
+  return message.status === MESSAGE_STATUS.QUEUED && Boolean(message.card && message.card.isParsing);
 }
 
 /**
@@ -8541,8 +8577,7 @@ function deliveredMessages(messages) {
     if (message.status !== MESSAGE_STATUS.QUEUED) {
       return message;
     }
-    const isParsingCard = Boolean(message.card && message.card.isParsing);
-    if (isParsingCard || stayingIds.has(message.followsMessageId)) {
+    if (isCardInParseQueue(message) || stayingIds.has(message.followsMessageId)) {
       stayingIds.add(message.id);
       return message;
     }
@@ -8569,7 +8604,7 @@ function changeOwnMessage(social, nickname, messageId, expectedStatus, change) {
 function withFriend(social, changed) {
   return { ...social, friends: social.friends.map((friend) => (friend.nickname === changed.nickname ? changed : friend)) };
 }
-return Object.freeze({ MESSAGE_FROM, MESSAGE_KIND, MESSAGE_STATUS, MAX_MESSAGE_LENGTH, messageTextOf, findFriend, findMessage, sendTextMessage, sendCardMessage, sendAgain, cancelQueuedMessage, deliverQueuedMessages, hasDeliverableMessages, markChatRead, setUnsentText, setMuted, lastMessageOf, unreadCount, isValidFriend });
+return Object.freeze({ MESSAGE_FROM, MESSAGE_KIND, MESSAGE_STATUS, MAX_MESSAGE_LENGTH, messageTextOf, findFriend, findMessage, sendTextMessage, sendCardMessage, sendAgain, cancelQueuedMessage, withParsedCards, deliverQueuedMessages, hasDeliverableMessages, markChatRead, setUnsentText, setMuted, lastMessageOf, unreadCount, isValidFriend });
 })());
 
 // ---- js/forced-bets.js
@@ -12978,14 +13013,14 @@ const DEFAULT_WINNER_COUNT = 2;
  */
 function settleRecord(record, { startChips = null, standard = standardRecordOf(record) } = {}) {
   const forced = forcedBetsOf(record.context);
-  const typedNet = editsOf(record).net;
+  const { net: typedNet, result: playerResult } = editsOf(record);
   if (isPlainFold(record)) {
-    return typedNet === null ? settleForcedBets(record, forced, startChips) : settled(typedNet, { forced });
+    return settlePlainFold(record, { forced, typedNet, playerResult, startChips });
   }
   if (!standard || isWaitingForParse(record)) {
     return typedNet === null
       ? pending([MISSING_DATA.PARSE], forced)
-      : settled(typedNet, { forced, isSplit: editsOf(record).result === OUTCOME.SPLIT });
+      : settled(typedNet, { forced, isSplit: playerResult === OUTCOME.SPLIT });
   }
   const resolved = resolveStandardRecord(standard, record);
   const outcome = outcomeOf(resolved);
@@ -12999,9 +13034,19 @@ function settleRecord(record, { startChips = null, standard = standardRecordOf(r
     return settleForcedBets(record, forced, startChips);
   }
   if (resolved.actual && Number.isFinite(resolved.actual.net)) {
-    return settled(resolved.actual.net, { forced });
+    return settleSampleNet(resolved.actual.net, { forced, playerResult });
   }
   return settleActions(record, resolved, { forced, outcome, startChips });
+}
+
+/**
+ * Tells if a hand has no parse at this time: it waits for the parse, or the parse failed. The App then knows only the text
+ * and the context of the hand (M4-03-R9, P3-Q50).
+ * @param {object} record - the record
+ * @returns {boolean} true before the parse
+ */
+function isWaitingForParse(record) {
+  return Boolean(record.isToParse) || Boolean(record.isParseFailed);
 }
 
 /**
@@ -13049,6 +13094,27 @@ function heroAllInChips(record, resolved, startChips) {
  */
 function isHeroAllInWithNoAmount(action) {
   return action.actor === HERO && action.type === ACTION_TYPE.ALL_IN && !Number.isFinite(action.chips);
+}
+
+/**
+ * A fold with no actions. If the player selects a win or a split pot, the App does not know the pot: the hand waits for the
+ * net of the player (M4-12-R8, R10).
+ */
+function settlePlainFold(record, { forced, typedNet, playerResult, startChips }) {
+  if (typedNet !== null) {
+    return settled(typedNet, { forced, isSplit: playerResult === OUTCOME.SPLIT });
+  }
+  const isFold = playerResult === null || playerResult === OUTCOME.LOST;
+  return isFold ? settleForcedBets(record, forced, startChips) : pending([MISSING_DATA.AMOUNT], forced);
+}
+
+/**
+ * The net of the sample data is for a hand that the App cannot calculate from its actions. It belongs to the result of the
+ * text: after the player selects a different result, the hand waits for the net of the player (M4-12-R8, R10).
+ */
+function settleSampleNet(net, { forced, playerResult }) {
+  const isResultOfNet = playerResult === null || playerResult === (net > 0 ? OUTCOME.WON : OUTCOME.LOST);
+  return isResultOfNet ? settled(net, { forced }) : pending([MISSING_DATA.AMOUNT], forced);
 }
 
 /** A hand with no other bet: Hero pays the blind and the ante, but not more than the chips that Hero has (M5-05-R12). */
@@ -13199,10 +13265,6 @@ function isContextUnsure(record) {
   return Boolean(record.context.isPositionToCalibrate) || Boolean(record.isPastHand && !record.isContextConfirmed);
 }
 
-function isWaitingForParse(record) {
-  return Boolean(record.isToParse) || Boolean(record.isParseFailed);
-}
-
 function settled(net, { forced, isSplit = false, isUnsure = false, detail = null }) {
   // "+ 0" changes −0 to 0.
   return { status: statusOf(net, isSplit), net: net + 0, isUnsure, missing: [], forcedBets: forced.total, detail };
@@ -13226,7 +13288,7 @@ function detailOf(potWon, betNotCalled, totalPaidIn) {
 function sumOf(values) {
   return values.reduce((sum, value) => sum + value, 0);
 }
-return Object.freeze({ HAND_STATUS, MISSING_DATA, settleRecord, outcomeOf, heroAllInChips, isHeroAllInWithNoAmount });
+return Object.freeze({ HAND_STATUS, MISSING_DATA, settleRecord, isWaitingForParse, outcomeOf, heroAllInChips, isHeroAllInWithNoAmount });
 })());
 
 // ---- js/chip-balance.js
@@ -16412,16 +16474,68 @@ function showdownWithShownFields(showdown, isShown) {
 return Object.freeze({ SHARE_FIELD, SHARE_FIELD_ORDER, DEFAULT_SHOWN_FIELDS, HAND_CONTENT_FIELDS, isValidShownFields, toggleShownField, hiddenFieldsOf, hasHandContent, withShownFields });
 })());
 
+// ---- js/record-facts.js
+__builtModules.set("js/record-facts.js", (() => {
+const { missingItemsOf, standardRecordOf } = __builtModules.get("js/hand-record.js");
+const { isNotRecorded, RECORD_KIND } = __builtModules.get("js/tournament.js");
+/**
+ * The facts of one record that the pages P09 (Hand list) and P10 (Chips) use: the content and the missing items of a
+ * Draft. The chip change of a hand is in settlement.js.
+ *
+ * The prototype has no AI parse (POKER-24, B6). The "parse" finds the standard record of a text (hand-record.js).
+ * All functions are pure.
+ *
+ * Sources: "Poker PRD Part 2", M4-10-R1, R4 (missing items), and M5-04-R2 (a recorded hand).
+ */
+
+/**
+ * Tells if a record has content: it has a text or hole cards (M5-04-R2). A fold with no input has no content: it is
+ * "not recorded".
+ * @param {object} record - the record
+ * @returns {boolean} true for a recorded hand
+ */
+function hasContent(record) {
+  return !isNotRecorded(record);
+}
+
+/**
+ * Gives the texts of the missing items of a record (M4-10-R4, layout L8), for example ["opponents", "result"].
+ * @param {object} record - the record
+ * @returns {string[] | null} the texts; null when the prototype does not know them (no parse)
+ */
+function missingItemTextsOf(record) {
+  const standard = standardRecordOf(record);
+  return standard ? missingItemsOf(standard, record) : null;
+}
+
+/**
+ * Gives a record after its parse, if the sample data have the standard record of its text. The mark "To parse" goes. A
+ * hand with a missing item becomes a Draft (M4-09-R10); a usual fold never does (M4-04-R17).
+ * @param {object} record - the record
+ * @returns {object} the parsed record; the same record if it does not wait for the parse or has no standard record
+ */
+function parsedRecord(record) {
+  const standard = record.isToParse && !record.isParseFailed ? standardRecordOf(record) : null;
+  if (!standard) {
+    return record;
+  }
+  const isDraft = record.kind === RECORD_KIND.HAND && missingItemsOf(standard, record).length > 0;
+  return { ...record, isToParse: false, isDraft };
+}
+return Object.freeze({ hasContent, missingItemTextsOf, parsedRecord });
+})());
+
 // ---- js/settled-record.js
 __builtModules.set("js/settled-record.js", (() => {
 const { withCalculatedAmounts } = __builtModules.get("js/hand-actions.js");
 const { resolveStandardRecord, standardRecordOf, STREET } = __builtModules.get("js/hand-record.js");
-const { heroAllInChips, isHeroAllInWithNoAmount, MISSING_DATA } = __builtModules.get("js/settlement.js");
+const { heroAllInChips, isHeroAllInWithNoAmount, isWaitingForParse, MISSING_DATA } = __builtModules.get("js/settlement.js");
 /**
  * The standard record of a hand with its settlement: the content of P08, of the hand cards, and of the AI review.
  * The settlement gives the net result of Hero (settlement.js).
  *
- * Sources: "Poker PRD Part 2", M4-07-R6, M4-12-R6 to R8, R12, R18. All functions are pure.
+ * Sources: "Poker PRD Part 2", M4-07-R6, M4-12-R6 to R8, R12, R18, and "Poker PRD Part 3", M7-03-R11, P3-Q50. All functions
+ * are pure.
  */
 
 const NEEDS_CHECK_TEXT = 'The App does not settle this hand.';
@@ -16432,11 +16546,12 @@ const NEEDS_CHECK_TEXT = 'The App does not settle this hand.';
  * @param {object} settlement - the settlement of the hand (settlement.js)
  * @param {number | null} [startChips] - the start chips of the hand, or null if they are not known. They give the amount
  *   of an all-in of Hero with no amount.
- * @returns {object | null} the record of resolveStandardRecord(), or null if the sample data have none for the text;
+ * @returns {object | null} the record of resolveStandardRecord(), or null while the hand waits for the parse and if the
+ *   sample data have none for the text;
  *   "actual" is { net, note, needsCheck }, or null while the hand has a missing item
  */
 function settledRecordOf(record, settlement, startChips = null) {
-  const standard = standardRecordOf(record);
+  const standard = isWaitingForParse(record) ? null : standardRecordOf(record);
   if (!standard) {
     return null;
   }
@@ -16487,6 +16602,7 @@ const { STAGE_MILESTONE } = __builtModules.get("js/hand-card-labels.js");
 const { isValidShownFields, withShownFields } = __builtModules.get("js/share-fields.js");
 const { resolveStandardRecord } = __builtModules.get("js/hand-record.js");
 const { milestonesOf } = __builtModules.get("js/milestones.js");
+const { parsedRecord } = __builtModules.get("js/record-facts.js");
 const { settledRecordOf } = __builtModules.get("js/settled-record.js");
 const { settleRecord } = __builtModules.get("js/settlement.js");
 const { clockTimeText, minutesOf } = __builtModules.get("js/structure.js");
@@ -16508,7 +16624,8 @@ const { findRecord } = __builtModules.get("js/tournament.js");
  *   counts: the values of the last clock sync before the hand, or null.
  *   milestones: STAGE_MILESTONE values.
  * - isDraft: the hand was a Draft (M7-03-R5).
- * - isParsing: the hand waits for the parse; the card has only the context (M7-03-R11).
+ * - isParsing: the hand waits for the parse; the card has only the context (M7-03-R11). After the parse, a card that waits
+ *   in a chat gets the content of the hand (parsedHandCard).
  * - record: the standard record with the changes of the player (hand-record.js,
  *   resolveStandardRecord), or null while the hand waits for the parse.
  * - notes: the notes of the player for the hand, or null (M7-03-R12).
@@ -16596,6 +16713,30 @@ function handCardFromRecord(record, tournament, { isTournamentNameShown = true, 
  */
 function shareCardFromRecord(record, tournament, fields, options = {}) {
   return withShownFields(handCardFromRecord(record, tournament), fields, options);
+}
+
+/**
+ * Gives a card that the player sent before the parse the content of its hand after the parse (M7-03-R11, A14). The text, the
+ * number, the context, and the shown fields stay those of the send (M7-03-R9).
+ * @param {object} card - the card of a share (P15) that waits for the parse
+ * @param {string} text - the text of the hand at the send
+ * @param {object | null} tournament - the tournament of the session
+ * @returns {object} the card with its content; the same card while the hand has no parse, or if it has no record
+ */
+function parsedHandCard(card, text, tournament) {
+  const record = ownRecordOf(card, tournament);
+  if (!record) {
+    return card;
+  }
+  const parsed = shareCardFromRecord(recordOfSend(record, text), tournament, card.shownFields);
+  return parsed.isParsing ? card : { ...card, isDraft: parsed.isDraft, isParsing: false, record: parsed.record };
+}
+
+/** The record with the text of the send. After a change of the text, the changes of the player are for the new text. */
+function recordOfSend(record, text) {
+  return record.text === text
+    ? record
+    : parsedRecord({ ...record, text, edits: null, isToParse: true, isParseFailed: false });
 }
 
 /**
@@ -16723,7 +16864,7 @@ function isOptionalText(value) {
 function isClockTime(value) {
   return typeof value === 'string' && CLOCK_TIME_PATTERN.test(value);
 }
-return Object.freeze({ RECENT_HANDS_COUNT, isShareableRecord, recentShareableRecords, handCardFromRecord, shareCardFromRecord, friendHandCard, handCardStage, ownRecordOf, isValidHandCard });
+return Object.freeze({ RECENT_HANDS_COUNT, isShareableRecord, recentShareableRecords, handCardFromRecord, shareCardFromRecord, parsedHandCard, friendHandCard, handCardStage, ownRecordOf, isValidHandCard });
 })());
 
 // ---- js/keyboard.js
@@ -19066,7 +19207,8 @@ const { ACTION_TYPES, MISSING_ITEM, OUTCOME } = __builtModules.get("js/hand-reco
  *   - { kind: "card", fieldId, rank, suit }                    P2-Q34
  *   - { kind: "context", levelText, smallBlindText, bigBlindText, anteText, playersText, startChipsText, position,
  *     appliesToLater, hasError }                              P08-X, P08-Y
- *   - { kind: "result", outcome, netText, hasError }           P08-Z
+ *   - { kind: "result", outcome, netText, isNetTyped, hasError }   P08-Z; isNetTyped is false while the box has the net
+ *     that the App calculates for the selected result
  *   - { kind: "missing", target }                              P08-U, P08-V, P08-W; target is a REVIEW_TARGET value
  *   - { kind: "tags" }                                         the tag panel of P06-K
  *   - { kind: "delete" }                                       P08-P
@@ -19217,7 +19359,11 @@ function isValidPanel(panel) {
     case PANEL_KIND.CONTEXT:
       return CONTEXT_TEXT_FIELDS.every((key) => typeof panel[key] === 'string') && typeof panel.appliesToLater === 'boolean';
     case PANEL_KIND.RESULT:
-      return typeof panel.netText === 'string' && [null, ...Object.values(OUTCOME)].includes(panel.outcome);
+      return (
+        typeof panel.netText === 'string' &&
+        typeof panel.isNetTyped === 'boolean' &&
+        [null, ...Object.values(OUTCOME)].includes(panel.outcome)
+      );
     case PANEL_KIND.TAGS:
     case PANEL_KIND.DELETE:
       return true;
@@ -20991,57 +21137,6 @@ function chipsText(chips, bigBlind) {
 return Object.freeze({ QUICK_INPUT_TEXT, clockTimeText, contextParts, recordDescription, pickerRecordText, handTitleText, newHandTitleText, currentContextText, recordContextParts, recordContextText, pastHandContextTexts, lastHandTexts, cardKeysTitleText, historyText, tagsButtonText, tagPanelTitleText });
 })());
 
-// ---- js/record-facts.js
-__builtModules.set("js/record-facts.js", (() => {
-const { missingItemsOf, standardRecordOf } = __builtModules.get("js/hand-record.js");
-const { isNotRecorded, RECORD_KIND } = __builtModules.get("js/tournament.js");
-/**
- * The facts of one record that the pages P09 (Hand list) and P10 (Chips) use: the content and the missing items of a
- * Draft. The chip change of a hand is in settlement.js.
- *
- * The prototype has no AI parse (POKER-24, B6). The "parse" finds the standard record of a text (hand-record.js).
- * All functions are pure.
- *
- * Sources: "Poker PRD Part 2", M4-10-R1, R4 (missing items), and M5-04-R2 (a recorded hand).
- */
-
-/**
- * Tells if a record has content: it has a text or hole cards (M5-04-R2). A fold with no input has no content: it is
- * "not recorded".
- * @param {object} record - the record
- * @returns {boolean} true for a recorded hand
- */
-function hasContent(record) {
-  return !isNotRecorded(record);
-}
-
-/**
- * Gives the texts of the missing items of a record (M4-10-R4, layout L8), for example ["opponents", "result"].
- * @param {object} record - the record
- * @returns {string[] | null} the texts; null when the prototype does not know them (no parse)
- */
-function missingItemTextsOf(record) {
-  const standard = standardRecordOf(record);
-  return standard ? missingItemsOf(standard, record) : null;
-}
-
-/**
- * Gives a record after its parse, if the sample data have the standard record of its text. The mark "To parse" goes. A
- * hand with a missing item becomes a Draft (M4-09-R10); a usual fold never does (M4-04-R17).
- * @param {object} record - the record
- * @returns {object} the parsed record; the same record if it does not wait for the parse or has no standard record
- */
-function parsedRecord(record) {
-  const standard = record.isToParse && !record.isParseFailed ? standardRecordOf(record) : null;
-  if (!standard) {
-    return record;
-  }
-  const isDraft = record.kind === RECORD_KIND.HAND && missingItemsOf(standard, record).length > 0;
-  return { ...record, isToParse: false, isDraft };
-}
-return Object.freeze({ hasContent, missingItemTextsOf, parsedRecord });
-})());
-
 // ---- js/hand-list-model.js
 __builtModules.set("js/hand-list-model.js", (() => {
 const { isObject } = __builtModules.get("js/data-utils.js");
@@ -21252,6 +21347,7 @@ const { missingItemText, outcomeChoiceText } = __builtModules.get("js/hand-detai
 const { MISSING_ITEM, missingItemsOf, OUTCOME, standardRecordOf } = __builtModules.get("js/hand-record.js");
 const { heroKeyId } = __builtModules.get("js/keyboard.js");
 const { displayPositionNames } = __builtModules.get("js/positions.js");
+const { isWaitingForParse } = __builtModules.get("js/settlement.js");
 /**
  * The missing information of a hand: the opponents that are still in the hand, and the result. The box "Missing items" of
  * P08 (P08-S), the pop-up before an AI review or a share (P08-U to P08-W), and P11 after the parse (P11-O) show the same
@@ -21269,7 +21365,7 @@ const VALUE_SEPARATOR = ', ';
  * @returns {string[]} MISSING_ITEM values; empty for a hand that waits for the parse
  */
 function knownMissingItemsOf(record) {
-  return record.isToParse || record.isParseFailed ? [] : missingItemsOf(standardRecordOf(record), record);
+  return isWaitingForParse(record) ? [] : missingItemsOf(standardRecordOf(record), record);
 }
 
 /**
@@ -21360,6 +21456,9 @@ const { findRecord } = __builtModules.get("js/tournament.js");
  * changed", and the App does not make a new review by itself (M6-01-R14).
  */
 
+/** The start chips that the player left empty, in the signature of a record. No typed value gives null. */
+const EMPTY_START_CHIPS = 'empty';
+
 /** The three states of the key "AI review" of P08 (M6-01-R11; drafts P08-A, P11-J, P11-K). */
 const REVIEW_KEY_STATE = Object.freeze({ NONE: 'none', IN_PROGRESS: 'inProgress', READY: 'ready' });
 
@@ -21402,8 +21501,14 @@ function recordSignature(record) {
     blinds.ante ?? null,
     context.heroPosition ?? null,
     context.playerCount ?? null,
-    typedStartChipsOf(record)?.chips ?? null,
+    startChipsSignature(record),
   ]);
+}
+
+/** An empty value of the player is a change: the App then has no start chips for the hand (M4-08-R11). */
+function startChipsSignature(record) {
+  const typed = typedStartChipsOf(record);
+  return typed ? typed.chips ?? EMPTY_START_CHIPS : null;
 }
 
 /**
@@ -26162,7 +26267,7 @@ const HAND_DETAIL_STATES = deepFreeze([
     detail: { panel: contextPanel(27, { position: 'BTN', startChips: null }) },
   }),
   p08State('P08-Z', 'Edit the result', 26, {
-    detail: { panel: { kind: PANEL_KIND.RESULT, outcome: OUTCOME.WON, netText: '+1,000', hasError: false } },
+    detail: { panel: { kind: PANEL_KIND.RESULT, outcome: OUTCOME.WON, netText: '+1,000', isNetTyped: true, hasError: false } },
   }),
   p08State('P08-AA', 'Hand that waits for the parse, no network', 26, {
     conditions: { [CONDITION_ID.NETWORK]: NETWORK.OFF },
@@ -26704,7 +26809,7 @@ __builtModules.set("js/hand-detail-header.js", (() => {
 const { forcedBetsOf } = __builtModules.get("js/forced-bets.js");
 const { foldedActorsOf } = __builtModules.get("js/hand-actions.js");
 const { DETAIL_TEXT, HAND_STATE_TEXT, neededDataText, pendingChipsText } = __builtModules.get("js/hand-detail-labels.js");
-const { editsOf, withNet } = __builtModules.get("js/hand-record.js");
+const { editsOf, withNet, withResult } = __builtModules.get("js/hand-record.js");
 const { chipChangeParts, signedChipsText, statusText } = __builtModules.get("js/hand-status-labels.js");
 const { MISSING_DATA, settleRecord } = __builtModules.get("js/settlement.js");
 const { isNotRecorded } = __builtModules.get("js/tournament.js");
@@ -26762,10 +26867,12 @@ function buildChipsBlock({ record, resolved, settlement, bigBlind, startChips })
  * Gives the net that the App calculates, without the net that the player typed (P08-Z).
  * @param {object} record - the record
  * @param {number | null} startChips - the start chips of the hand
+ * @param {string | null} [outcome] - the OUTCOME value that the player selected, or null for the result of the record
  * @returns {number | null} the net, or null if the App cannot calculate it
  */
-function calculatedNetOf(record, startChips) {
-  return settleRecord(withNet(record, null), { startChips }).net;
+function calculatedNetOf(record, startChips, outcome = null) {
+  const withOutcome = outcome === null ? record : withResult(record, outcome);
+  return settleRecord(withNet(withOutcome, null), { startChips }).net;
 }
 
 /**
@@ -26963,7 +27070,7 @@ function buildTagPanel(record) {
   };
 }
 
-/** P08-Z: the kind of the result, the net result, and the net that the App calculates. */
+/** P08-Z: the kind of the result, the net result, and the net that the App calculates for the selected result. */
 function buildResultPanel(panel, record, { tournament, bigBlind }) {
   const { startChips } = startChipsFactsOf(tournament, record.id);
   return {
@@ -26973,7 +27080,7 @@ function buildResultPanel(panel, record, { tournament, bigBlind }) {
     outcome: panel.outcome,
     netText: panel.netText,
     conversionText: netConversionText(panel.netText, panel.outcome, bigBlind),
-    calculatedText: calculatedText(calculatedNetOf(record, startChips), bigBlind),
+    calculatedText: calculatedText(calculatedNetOf(record, startChips, panel.outcome), bigBlind),
     errorText: panel.hasError ? DETAIL_TEXT.NET_ERROR : null,
   };
 }
@@ -27191,6 +27298,7 @@ __builtModules.set("js/hand-ended.js", (() => {
 const { foldedActorsOf } = __builtModules.get("js/hand-actions.js");
 const { resolveStandardRecord, standardRecordOf } = __builtModules.get("js/hand-record.js");
 const { currentDraftOf } = __builtModules.get("js/quick-input.js");
+const { isWaitingForParse } = __builtModules.get("js/settlement.js");
 const { TOURNAMENT_STATUS } = __builtModules.get("js/tournament-status.js");
 /**
  * The hands that are over ("Poker PRD Part 3", M6-01-R20, R24). Only a hand that is over can have an AI review or a share.
@@ -27218,7 +27326,7 @@ function isHandEnded(record, tournament) {
 
 function hasEndingInRecord(record) {
   const standard = standardRecordOf(record);
-  if (!standard || record.isToParse || record.isParseFailed) {
+  if (!standard || isWaitingForParse(record)) {
     return false;
   }
   const { streets, showdown, result, playerResult } = resolveStandardRecord(standard, record);
@@ -27339,6 +27447,7 @@ const { heroKeyId } = __builtModules.get("js/keyboard.js");
 const { recordContextParts, tagsButtonText } = __builtModules.get("js/labels.js");
 const { buildMissingRows } = __builtModules.get("js/missing-information.js");
 const { settledRecordOf } = __builtModules.get("js/settled-record.js");
+const { isWaitingForParse } = __builtModules.get("js/settlement.js");
 const { shortPositionName } = __builtModules.get("js/positions.js");
 const { TAGS, tagsOf } = __builtModules.get("js/tags.js");
 const { isNotRecorded } = __builtModules.get("js/tournament.js");
@@ -27369,18 +27478,15 @@ const DEFAULT_PLAYER_COUNT = 9;
 const PART_SEPARATOR = ' - ';
 
 /**
- * Tells which content P08 shows for a record.
+ * Tells which content P08 shows for a record. With a network, the parse is complete before the page shows (app-state.js).
  * @param {object} record - the record
- * @param {boolean} isNetworkOn - false when the phone has no network
  * @returns {string} a DETAIL_CONTENT value
  */
-function detailContentOf(record, isNetworkOn) {
+function detailContentOf(record) {
   if (isNotRecorded(record)) {
     return DETAIL_CONTENT.NOT_RECORDED;
   }
-  const standard = standardRecordOf(record);
-  const isWaitingForNetwork = Boolean(record.isToParse) && !isNetworkOn;
-  return standard && !record.isParseFailed && !isWaitingForNetwork ? DETAIL_CONTENT.RECORD : DETAIL_CONTENT.WAITING;
+  return standardRecordOf(record) && !isWaitingForParse(record) ? DETAIL_CONTENT.RECORD : DETAIL_CONTENT.WAITING;
 }
 
 /**
@@ -27390,7 +27496,7 @@ function detailContentOf(record, isNetworkOn) {
  * @returns {object} the model of the page
  */
 function buildHandDetailModel({ record, tournament, isNetworkOn, view }) {
-  const content = detailContentOf(record, isNetworkOn);
+  const content = detailContentOf(record);
   const settlement = settlementOf(tournament, record.id);
   const startChips = startChipsOf(tournament, record.id);
   const resolved = content === DETAIL_CONTENT.RECORD ? settledRecordOf(record, settlement, startChips) : null;
@@ -28915,13 +29021,13 @@ return Object.freeze({ STATE_LIST, findListedState, groupStates, applyChanges })
 __builtModules.set("js/app-state.js", (() => {
 const { isAiRequestPending } = __builtModules.get("js/ai-request.js");
 const { APP_EVENT, createAppEvent } = __builtModules.get("js/app-events.js");
-const { deliverQueuedMessages, findFriend, findMessage, hasDeliverableMessages } = __builtModules.get("js/chat.js");
+const { deliverQueuedMessages, findFriend, findMessage, hasDeliverableMessages, withParsedCards } = __builtModules.get("js/chat.js");
 const { createChipsInput, enterChipsInput, isValidChipNotice, isValidChipsInput } = __builtModules.get("js/chips-view.js");
 const { keepClockCurrent } = __builtModules.get("js/clock.js");
 const { advanceClockView, clockViewOf, isValidClockView, withClockViewClosed } = __builtModules.get("js/clock-view.js");
 const { CONDITION_ID, conditionValue, defaultConditions, isNetworkOn, normalizeConditions, STORAGE, withCondition } = __builtModules.get("js/conditions.js");
 const { isObject } = __builtModules.get("js/data-utils.js");
-const { isShareableRecord } = __builtModules.get("js/hand-card.js");
+const { isShareableRecord, parsedHandCard } = __builtModules.get("js/hand-card.js");
 const { isValidShareData } = __builtModules.get("js/share-data.js");
 const { advanceShareProgress, isValidShareView, shareViewOf, withShareSheetClosed } = __builtModules.get("js/share-view.js");
 const { isValidTableView, tableViewOf } = __builtModules.get("js/table-view.js");
@@ -29713,13 +29819,17 @@ function showTournamentInfo(state) {
   return { ...goBack(state), trail };
 }
 
-/** The messages that wait for the network go when the network is back, with no action of the player (M7-02-R5, A3). */
+/**
+ * The messages that wait for the network go when the network is back, with no action of the player (M7-02-R5, A3). A card
+ * that waits for the parse gets its content after the parse, and then it also goes (M7-03-R11, A14).
+ */
 function deliverChatMessages(state) {
-  const social = state.data ? state.data.social : null;
-  if (!social || !isNetworkOn(state.conditions) || !hasDeliverableMessages(social)) {
+  if (!state.data || !state.data.social || !isNetworkOn(state.conditions)) {
     return state;
   }
-  return { ...state, data: { ...state.data, social: deliverQueuedMessages(social) } };
+  const { social, tournament } = state.data;
+  const parsed = withParsedCards(social, (card, text) => parsedHandCard(card, text, tournament));
+  return hasDeliverableMessages(parsed) ? { ...state, data: { ...state.data, social: deliverQueuedMessages(parsed) } } : state;
 }
 
 /** The AI requests of the tournament continue on each page (M6-01-R10, M6-02-R13). */
@@ -38970,13 +39080,16 @@ function openResultPanel(state, recordId) {
   return openPanel(state, recordId, {
     kind: PANEL_KIND.RESULT,
     outcome: shownOutcomeOf(located),
-    netText: net === null ? '' : signedChipsText(net),
+    netText: netTextOf(net),
+    isNetTyped: editsOf(located.record).net !== null,
     hasError: false,
   });
 }
 
 /**
- * Selects "Win", "Lose", or "Split pot" in the panel of the result. The sign of the typed net follows the selection.
+ * Selects "Win", "Lose", or "Split pot" in the panel of the result. A net that the player typed stays, and its sign follows
+ * the selection. Else the box shows the net that the App calculates for the selected result, or it is empty if the App
+ * cannot calculate the net (M4-12-R7, R10).
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
  * @param {string} outcome - an OUTCOME value
@@ -38985,17 +39098,19 @@ function openResultPanel(state, recordId) {
  */
 function setPanelOutcome(state, recordId, outcome, netText) {
   const { panel } = viewOf(state, recordId);
-  if (!panel || panel.kind !== PANEL_KIND.RESULT || !Object.values(OUTCOME).includes(outcome)) {
+  const located = locate(state, recordId);
+  if (!panel || panel.kind !== PANEL_KIND.RESULT || !located || !Object.values(OUTCOME).includes(outcome)) {
     return state;
   }
-  const chips = signedNetOf(netText, outcome);
-  const text = chips === null ? String(netText ?? '') : signedChipsText(chips);
-  return openPanel(state, recordId, { ...panel, outcome, netText: text, hasError: false });
+  const isNetTyped = isNetOfPlayer(panel, netText);
+  const text = isNetTyped ? signedNetTextOf(netText, outcome) : netTextOf(calculatedNetOfPanel(located, outcome));
+  return openPanel(state, recordId, { ...panel, outcome, netText: text, isNetTyped, hasError: false });
 }
 
 /**
- * "Save" of the panel of the result (M4-12-R7). An empty net, or the net that the App calculates, removes the net of the
- * player: the App then calculates the net again after each change. A text that is not a whole number keeps the panel open.
+ * "Save" of the panel of the result (M4-12-R7). With no typed net, or with the net that the App calculates, the record has
+ * no net of the player: the App then calculates the net again after each change. A text that is not a whole number keeps the
+ * panel open.
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
  * @param {string} netText - the text of the box "Net result"
@@ -39009,14 +39124,34 @@ function saveResultPanel(state, recordId, netText) {
   }
   const chips = signedNetOf(netText, panel.outcome);
   if (chips === null && String(netText ?? '').trim() !== '') {
-    return openPanel(state, recordId, { ...panel, netText: String(netText), hasError: true });
+    return openPanel(state, recordId, { ...panel, netText: String(netText), isNetTyped: true, hasError: true });
   }
-  const { startChips } = startChipsFactsOf(located.tournament, recordId);
   const outcome = panel.outcome ?? outcomeOfNet(located.record, chips);
   const isNewOutcome = outcome !== null && outcome !== shownOutcomeOf(located);
   const record = isNewOutcome ? withResult(located.record, outcome) : located.record;
-  const net = chips === calculatedNetOf(record, startChips) ? null : chips;
-  return closePanel(changeRecordInPlace(state, recordId, () => withNet(record, net)), recordId);
+  const isCalculated = !isNetOfPlayer(panel, netText) || chips === calculatedNetOfPanel(located, outcome);
+  return closePanel(changeRecordInPlace(state, recordId, () => withNet(record, isCalculated ? null : chips)), recordId);
+}
+
+/** Tells if the player typed the net in the box. An empty box has no net of the player. */
+function isNetOfPlayer(panel, netText) {
+  const text = String(netText ?? '');
+  return text.trim() !== '' && (panel.isNetTyped || text !== panel.netText);
+}
+
+/** The net that the App calculates for a result of the panel. */
+function calculatedNetOfPanel({ record, tournament }, outcome) {
+  return calculatedNetOf(record, startChipsFactsOf(tournament, record.id).startChips, outcome);
+}
+
+function netTextOf(net) {
+  return net === null ? '' : signedChipsText(net);
+}
+
+/** The typed net with the sign of the result. A text that is not a whole number does not change. */
+function signedNetTextOf(netText, outcome) {
+  const chips = signedNetOf(netText, outcome);
+  return chips === null ? String(netText) : signedChipsText(chips);
 }
 
 /** The result that shows now: the result of the player or of the App, else the sign of the net. No chip change has none. */
@@ -39600,7 +39735,7 @@ return Object.freeze({ openHandReview, requestNewHandReview, rateReviewOfHand, c
 // ---- js/hand-request-state.js
 __builtModules.set("js/hand-request-state.js", (() => {
 const { APP_EVENT, createAppEvent } = __builtModules.get("js/app-events.js");
-const { navigateTo, reportEvent } = __builtModules.get("js/app-state.js");
+const { goBack, navigateTo, reportEvent } = __builtModules.get("js/app-state.js");
 const { outcomeChoiceText } = __builtModules.get("js/hand-detail-labels.js");
 const { changeRecordInPlace, closePanel } = __builtModules.get("js/hand-detail-state.js");
 const { detailViewFor, PANEL_KIND, REVIEW_TARGET } = __builtModules.get("js/hand-detail-view.js");
@@ -39716,8 +39851,8 @@ function shareAnyway(state, recordId, nowMs) {
 }
 
 /**
- * "Cancel" of the pop-up, or a tap outside it: the player stays on P08. For the AI review, the player left the task T12
- * (Part 3, section 5.2, usage data).
+ * "Cancel" of the pop-up, a tap outside it, or the back control: the player stays on P08. For the AI review, the player
+ * left the task T12 (Part 3, section 5.2, usage data).
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
  * @param {number} nowMs - the time of the tap
@@ -39728,6 +39863,18 @@ function cancelRequest(state, recordId, nowMs) {
   return popUpTargetOf(state, recordId) === REVIEW_TARGET.AI_REVIEW
     ? reportEvent(closed, createAppEvent(APP_EVENT.AI_REVIEW_LEFT, { recordId, text: '' }), nowMs)
     : closed;
+}
+
+/**
+ * The back control of P08, also that of the phone. It closes an open pop-up, dialog, or panel first, as "Cancel" does: the
+ * player stays on P08 (M7-03-R16). Else the App goes back to the page before P08.
+ * @param {object} state - the state
+ * @param {number} recordId - the internal number of the hand
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+function leaveHandDetail(state, recordId, nowMs) {
+  return detailViewFor(state.handDetail, recordId).panel ? cancelRequest(state, recordId, nowMs) : goBack(state);
 }
 
 // ---- Helpers ---------------------------------------------------------------
@@ -39780,7 +39927,7 @@ function locate(state, recordId) {
   const record = tournament ? findRecord(tournament, recordId) : null;
   return record ? { tournament, record } : null;
 }
-return Object.freeze({ toggleMissingItem, addOpponent, addResult, requestReview, shareAnyway, cancelRequest });
+return Object.freeze({ toggleMissingItem, addOpponent, addResult, requestReview, shareAnyway, cancelRequest, leaveHandDetail });
 })());
 
 // ---- js/share-model.js
@@ -40265,7 +40412,8 @@ function sendHandCard(state, noteText, nowMs) {
   }
   const { tournament, record } = located;
   const send = { time: clockTimeText(nowMs), isNetworkOn: isSocialNetworkOn(state) };
-  const sent = sendCardMessage(state.data.social, nickname, shareCardFromRecord(record, tournament, fields), send);
+  const card = shareCardFromRecord(record, tournament, fields);
+  const sent = sendCardMessage(state.data.social, nickname, card, { ...send, textToParse: record.text });
   const note = noteTextOf(noteText);
   // The note goes directly after the card: while the card waits, the note waits (M7-04-R5, M7-04-A5).
   const noteSend = { ...send, keepsUnsentText: true, followsMessageId: sent.message.id };
@@ -41433,7 +41581,7 @@ const { buildHandDetailModel } = __builtModules.get("js/hand-detail-model.js");
 const { buildContextPositions, netConversionText, startChipsBigBlindsText } = __builtModules.get("js/hand-detail-panels.js");
 const { closePanel, confirmDelete, enterDifferentValue, openContextPanel, openDeleteDialog, openField, openResultPanel, openTagPanel, retryParse, saveActionPanel, saveCardPanel, saveContextPanel, saveNet, saveResultPanel, selectReading, setContextPosition, setContextScope, setPanelActionType, setPanelAmountUnit, setPanelCardPart, setPanelOutcome, stopCompleting, toggleRecordTag } = __builtModules.get("js/hand-detail-state.js");
 const { CONTEXT_TEXT_FIELDS, detailViewFor, PANEL_KIND, REVIEW_TARGET, SCROLL_TARGET } = __builtModules.get("js/hand-detail-view.js");
-const { addOpponent, addResult, cancelRequest, requestReview, shareAnyway, toggleMissingItem } = __builtModules.get("js/hand-request-state.js");
+const { addOpponent, addResult, cancelRequest, leaveHandDetail, requestReview, shareAnyway, toggleMissingItem } = __builtModules.get("js/hand-request-state.js");
 const { currentRoute } = __builtModules.get("js/navigation.js");
 const { PAGE_ID } = __builtModules.get("js/page-map.js");
 const { openRecordInput } = __builtModules.get("js/quick-input-state.js");
@@ -41555,6 +41703,11 @@ const P08_PAGE = Object.freeze({
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
+  },
+
+  /** The back control of the phone closes the open pop-up, dialog, or panel before it leaves the page (M7-03-R16). */
+  back(state, nowMs) {
+    return leaveHandDetail(state, routeRecordId(state), nowMs);
   },
 });
 

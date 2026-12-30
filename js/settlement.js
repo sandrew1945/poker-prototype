@@ -46,14 +46,14 @@ const DEFAULT_WINNER_COUNT = 2;
  */
 export function settleRecord(record, { startChips = null, standard = standardRecordOf(record) } = {}) {
   const forced = forcedBetsOf(record.context);
-  const typedNet = editsOf(record).net;
+  const { net: typedNet, result: playerResult } = editsOf(record);
   if (isPlainFold(record)) {
-    return typedNet === null ? settleForcedBets(record, forced, startChips) : settled(typedNet, { forced });
+    return settlePlainFold(record, { forced, typedNet, playerResult, startChips });
   }
   if (!standard || isWaitingForParse(record)) {
     return typedNet === null
       ? pending([MISSING_DATA.PARSE], forced)
-      : settled(typedNet, { forced, isSplit: editsOf(record).result === OUTCOME.SPLIT });
+      : settled(typedNet, { forced, isSplit: playerResult === OUTCOME.SPLIT });
   }
   const resolved = resolveStandardRecord(standard, record);
   const outcome = outcomeOf(resolved);
@@ -67,9 +67,19 @@ export function settleRecord(record, { startChips = null, standard = standardRec
     return settleForcedBets(record, forced, startChips);
   }
   if (resolved.actual && Number.isFinite(resolved.actual.net)) {
-    return settled(resolved.actual.net, { forced });
+    return settleSampleNet(resolved.actual.net, { forced, playerResult });
   }
   return settleActions(record, resolved, { forced, outcome, startChips });
+}
+
+/**
+ * Tells if a hand has no parse at this time: it waits for the parse, or the parse failed. The App then knows only the text
+ * and the context of the hand (M4-03-R9, P3-Q50).
+ * @param {object} record - the record
+ * @returns {boolean} true before the parse
+ */
+export function isWaitingForParse(record) {
+  return Boolean(record.isToParse) || Boolean(record.isParseFailed);
 }
 
 /**
@@ -117,6 +127,27 @@ export function heroAllInChips(record, resolved, startChips) {
  */
 export function isHeroAllInWithNoAmount(action) {
   return action.actor === HERO && action.type === ACTION_TYPE.ALL_IN && !Number.isFinite(action.chips);
+}
+
+/**
+ * A fold with no actions. If the player selects a win or a split pot, the App does not know the pot: the hand waits for the
+ * net of the player (M4-12-R8, R10).
+ */
+function settlePlainFold(record, { forced, typedNet, playerResult, startChips }) {
+  if (typedNet !== null) {
+    return settled(typedNet, { forced, isSplit: playerResult === OUTCOME.SPLIT });
+  }
+  const isFold = playerResult === null || playerResult === OUTCOME.LOST;
+  return isFold ? settleForcedBets(record, forced, startChips) : pending([MISSING_DATA.AMOUNT], forced);
+}
+
+/**
+ * The net of the sample data is for a hand that the App cannot calculate from its actions. It belongs to the result of the
+ * text: after the player selects a different result, the hand waits for the net of the player (M4-12-R8, R10).
+ */
+function settleSampleNet(net, { forced, playerResult }) {
+  const isResultOfNet = playerResult === null || playerResult === (net > 0 ? OUTCOME.WON : OUTCOME.LOST);
+  return isResultOfNet ? settled(net, { forced }) : pending([MISSING_DATA.AMOUNT], forced);
 }
 
 /** A hand with no other bet: Hero pays the blind and the ante, but not more than the chips that Hero has (M5-05-R12). */
@@ -265,10 +296,6 @@ function hasUnsureDecision(resolved) {
 /** The position to calibrate, and the Level of a past hand, are values that are not sure (M4-11-R15, M5-05-R11). */
 function isContextUnsure(record) {
   return Boolean(record.context.isPositionToCalibrate) || Boolean(record.isPastHand && !record.isContextConfirmed);
-}
-
-function isWaitingForParse(record) {
-  return Boolean(record.isToParse) || Boolean(record.isParseFailed);
 }
 
 function settled(net, { forced, isSplit = false, isUnsure = false, detail = null }) {

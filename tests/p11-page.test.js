@@ -8,7 +8,7 @@ import {
 } from '../js/app-state.js';
 import { AI_RESULT, CONDITION_ID, NETWORK } from '../js/conditions.js';
 import { buildHandDetailModel } from '../js/hand-detail-model.js';
-import { openField, saveActionPanel } from '../js/hand-detail-state.js';
+import { openContextPanel, openField, saveActionPanel, saveContextPanel } from '../js/hand-detail-state.js';
 import { detailViewFor, PANEL_KIND, REVIEW_TARGET } from '../js/hand-detail-view.js';
 import { addOpponent, addResult, cancelRequest, requestReview, toggleMissingItem } from '../js/hand-request-state.js';
 import { withActionEdit } from '../js/hand-record.js';
@@ -166,6 +166,8 @@ describe('missing items on P11 (P11-O, M6-01-R12, R23)', () => {
   test('before the parse, no pop-up shows; after the parse, P11 lists the items and makes no review', () => {
     const waiting = reviewBeforeParse();
     assert.deepEqual([pageOf(waiting), modelOf(waiting, 22).status.title], ['P11/22', 'Needs network']);
+    const { summary } = modelOf(waiting, 22);
+    assert.deepEqual([summary.cards, summary.board, summary.line, summary.statusText], [['?', '?'], [], 'QQ ai', null], 'only the text');
     const model = modelOf(tickAppState(afterParse(), NOW + 60_000), 22);
     assert.deepEqual([model.status.kind, model.status.title], [REVIEW_STATUS_KIND.MISSING, 'Missing information']);
     assert.deepEqual(model.status.rows.map((row) => row.text), ['Opponents still in the hand', 'Result: win / lose / split']);
@@ -310,6 +312,16 @@ describe('a change of the record and the rating (M6-01-R14, R15)', () => {
     assert.equal(model.backToMain.isAccent, false);
     const reviewed = afterWait(tapAt(again, NOW + 7000, (current, time) => requestNewHandReview(current, 19, time)), NOW + 7000);
     assert.equal(modelOf(reviewed, 19).changedBar, null);
+  });
+
+  test('a change of the start chips shows "Record changed", also when the player leaves them empty (M6-01-R14, M4-08-R11)', () => {
+    const shown = afterWait(openReview(onHandDetail(26), 26));
+    const panel = openContextPanel(backToHand(shown, 26, NOW + AI_WAIT_MS), 26);
+    const isChangedWith = (startChipsText) => {
+      const saved = saveContextPanel(panel, 26, { ...panel.handDetail.panel, startChipsText });
+      return modelOf(saved, 26).changedBar !== null;
+    };
+    assert.deepEqual(['', '23,500', '23,200'].map(isChangedWith), [true, true, false]);
   });
 
   test('one tap rates the review; a tap on the other value changes it; the rating stays after a reload', () => {

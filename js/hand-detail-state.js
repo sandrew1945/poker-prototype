@@ -111,13 +111,16 @@ export function openResultPanel(state, recordId) {
   return openPanel(state, recordId, {
     kind: PANEL_KIND.RESULT,
     outcome: shownOutcomeOf(located),
-    netText: net === null ? '' : signedChipsText(net),
+    netText: netTextOf(net),
+    isNetTyped: editsOf(located.record).net !== null,
     hasError: false,
   });
 }
 
 /**
- * Selects "Win", "Lose", or "Split pot" in the panel of the result. The sign of the typed net follows the selection.
+ * Selects "Win", "Lose", or "Split pot" in the panel of the result. A net that the player typed stays, and its sign follows
+ * the selection. Else the box shows the net that the App calculates for the selected result, or it is empty if the App
+ * cannot calculate the net (M4-12-R7, R10).
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
  * @param {string} outcome - an OUTCOME value
@@ -126,17 +129,19 @@ export function openResultPanel(state, recordId) {
  */
 export function setPanelOutcome(state, recordId, outcome, netText) {
   const { panel } = viewOf(state, recordId);
-  if (!panel || panel.kind !== PANEL_KIND.RESULT || !Object.values(OUTCOME).includes(outcome)) {
+  const located = locate(state, recordId);
+  if (!panel || panel.kind !== PANEL_KIND.RESULT || !located || !Object.values(OUTCOME).includes(outcome)) {
     return state;
   }
-  const chips = signedNetOf(netText, outcome);
-  const text = chips === null ? String(netText ?? '') : signedChipsText(chips);
-  return openPanel(state, recordId, { ...panel, outcome, netText: text, hasError: false });
+  const isNetTyped = isNetOfPlayer(panel, netText);
+  const text = isNetTyped ? signedNetTextOf(netText, outcome) : netTextOf(calculatedNetOfPanel(located, outcome));
+  return openPanel(state, recordId, { ...panel, outcome, netText: text, isNetTyped, hasError: false });
 }
 
 /**
- * "Save" of the panel of the result (M4-12-R7). An empty net, or the net that the App calculates, removes the net of the
- * player: the App then calculates the net again after each change. A text that is not a whole number keeps the panel open.
+ * "Save" of the panel of the result (M4-12-R7). With no typed net, or with the net that the App calculates, the record has
+ * no net of the player: the App then calculates the net again after each change. A text that is not a whole number keeps the
+ * panel open.
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
  * @param {string} netText - the text of the box "Net result"
@@ -150,14 +155,34 @@ export function saveResultPanel(state, recordId, netText) {
   }
   const chips = signedNetOf(netText, panel.outcome);
   if (chips === null && String(netText ?? '').trim() !== '') {
-    return openPanel(state, recordId, { ...panel, netText: String(netText), hasError: true });
+    return openPanel(state, recordId, { ...panel, netText: String(netText), isNetTyped: true, hasError: true });
   }
-  const { startChips } = startChipsFactsOf(located.tournament, recordId);
   const outcome = panel.outcome ?? outcomeOfNet(located.record, chips);
   const isNewOutcome = outcome !== null && outcome !== shownOutcomeOf(located);
   const record = isNewOutcome ? withResult(located.record, outcome) : located.record;
-  const net = chips === calculatedNetOf(record, startChips) ? null : chips;
-  return closePanel(changeRecordInPlace(state, recordId, () => withNet(record, net)), recordId);
+  const isCalculated = !isNetOfPlayer(panel, netText) || chips === calculatedNetOfPanel(located, outcome);
+  return closePanel(changeRecordInPlace(state, recordId, () => withNet(record, isCalculated ? null : chips)), recordId);
+}
+
+/** Tells if the player typed the net in the box. An empty box has no net of the player. */
+function isNetOfPlayer(panel, netText) {
+  const text = String(netText ?? '');
+  return text.trim() !== '' && (panel.isNetTyped || text !== panel.netText);
+}
+
+/** The net that the App calculates for a result of the panel. */
+function calculatedNetOfPanel({ record, tournament }, outcome) {
+  return calculatedNetOf(record, startChipsFactsOf(tournament, record.id).startChips, outcome);
+}
+
+function netTextOf(net) {
+  return net === null ? '' : signedChipsText(net);
+}
+
+/** The typed net with the sign of the result. A text that is not a whole number does not change. */
+function signedNetTextOf(netText, outcome) {
+  const chips = signedNetOf(netText, outcome);
+  return chips === null ? String(netText) : signedChipsText(chips);
 }
 
 /** The result that shows now: the result of the player or of the App, else the sign of the net. No chip change has none. */

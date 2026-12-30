@@ -9,7 +9,7 @@
 import { forcedBetsOf } from './forced-bets.js';
 import { foldedActorsOf } from './hand-actions.js';
 import { DETAIL_TEXT, HAND_STATE_TEXT, neededDataText, pendingChipsText } from './hand-detail-labels.js';
-import { editsOf, withNet } from './hand-record.js';
+import { editsOf, withNet, withResult } from './hand-record.js';
 import { chipChangeParts, signedChipsText, statusText } from './hand-status-labels.js';
 import { MISSING_DATA, settleRecord } from './settlement.js';
 import { isNotRecorded } from './tournament.js';
@@ -59,10 +59,12 @@ export function buildChipsBlock({ record, resolved, settlement, bigBlind, startC
  * Gives the net that the App calculates, without the net that the player typed (P08-Z).
  * @param {object} record - the record
  * @param {number | null} startChips - the start chips of the hand
+ * @param {string | null} [outcome] - the OUTCOME value that the player selected, or null for the result of the record
  * @returns {number | null} the net, or null if the App cannot calculate it
  */
-export function calculatedNetOf(record, startChips) {
-  return settleRecord(withNet(record, null), { startChips }).net;
+export function calculatedNetOf(record, startChips, outcome = null) {
+  const withOutcome = outcome === null ? record : withResult(record, outcome);
+  return settleRecord(withNet(withOutcome, null), { startChips }).net;
 }
 
 /**

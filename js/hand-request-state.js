@@ -9,7 +9,7 @@
  * Sources: "Poker PRD Part 2", M4-10-R6, R8, and "Poker PRD Part 3", M6-01-R8, R9, R12, R20, R23 to R25, M7-03-R10, R11, R16.
  */
 import { APP_EVENT, createAppEvent } from './app-events.js';
-import { navigateTo, reportEvent } from './app-state.js';
+import { goBack, navigateTo, reportEvent } from './app-state.js';
 import { outcomeChoiceText } from './hand-detail-labels.js';
 import { changeRecordInPlace, closePanel } from './hand-detail-state.js';
 import { detailViewFor, PANEL_KIND, REVIEW_TARGET } from './hand-detail-view.js';
@@ -115,8 +115,8 @@ export function shareAnyway(state, recordId, nowMs) {
 }
 
 /**
- * "Cancel" of the pop-up, or a tap outside it: the player stays on P08. For the AI review, the player left the task T12
- * (Part 3, section 5.2, usage data).
+ * "Cancel" of the pop-up, a tap outside it, or the back control: the player stays on P08. For the AI review, the player
+ * left the task T12 (Part 3, section 5.2, usage data).
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
  * @param {number} nowMs - the time of the tap
@@ -127,6 +127,18 @@ export function cancelRequest(state, recordId, nowMs) {
   return popUpTargetOf(state, recordId) === REVIEW_TARGET.AI_REVIEW
     ? reportEvent(closed, createAppEvent(APP_EVENT.AI_REVIEW_LEFT, { recordId, text: '' }), nowMs)
     : closed;
+}
+
+/**
+ * The back control of P08, also that of the phone. It closes an open pop-up, dialog, or panel first, as "Cancel" does: the
+ * player stays on P08 (M7-03-R16). Else the App goes back to the page before P08.
+ * @param {object} state - the state
+ * @param {number} recordId - the internal number of the hand
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+export function leaveHandDetail(state, recordId, nowMs) {
+  return detailViewFor(state.handDetail, recordId).panel ? cancelRequest(state, recordId, nowMs) : goBack(state);
 }
 
 // ---- Helpers ---------------------------------------------------------------

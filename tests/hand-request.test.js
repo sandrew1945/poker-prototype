@@ -5,18 +5,23 @@ import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import {
-  currentPageRoute, isValidAppState, navigateTo, openListedState, openLiveMain, readCondition, setCondition, startFreeSession, tickAppState,
+  beginCurrentTask, currentPageRoute, isValidAppState, navigateTo, openListedState, openLiveMain, readCondition, setCondition, startFreeSession,
+  startTestSession, tickAppState,
 } from '../js/app-state.js';
 import { CONDITION_ID, NETWORK } from '../js/conditions.js';
 import { buildHandDetailModel } from '../js/hand-detail-model.js';
-import { closePanel, saveActionPanel, openField, setPanelActionType } from '../js/hand-detail-state.js';
+import {
+  closePanel, openContextPanel, openDeleteDialog, openField, openResultPanel, openTagPanel, saveActionPanel, setPanelActionType,
+} from '../js/hand-detail-state.js';
 import { detailViewFor, PANEL_KIND, REVIEW_TARGET } from '../js/hand-detail-view.js';
 import { isHandEnded } from '../js/hand-ended.js';
 import {
-  addOpponent, addResult, cancelRequest, requestReview, shareAnyway, toggleMissingItem,
+  addOpponent, addResult, cancelRequest, leaveHandDetail, requestReview, shareAnyway, toggleMissingItem,
 } from '../js/hand-request-state.js';
 import { createRoute } from '../js/navigation.js';
+import { P08_PAGE } from '../js/pages/p08-hand-detail.js';
 import { saveAndNext, syncInputText } from '../js/quick-input-state.js';
+import { TASK_RESULT } from '../js/results.js';
 import { buildSharePageModel } from '../js/share-model.js';
 import { findListedState } from '../js/state-list.js';
 import { tournamentWithCurrentDraft, tournamentWithHand29 } from '../js/state-list-records.js';
@@ -122,6 +127,35 @@ describe('the pop-up "Missing information" (L6, M6-01-R23, M7-03-R16)', () => {
     const waiting = openListedState(findListedState('P08-AA'));
     assert.equal(pageOf(requestReview(waiting, 26, SEND_TO_FRIEND, NOW)), 'P15/26');
     assert.equal(pageOf(requestReview(waiting, 26, AI_REVIEW, NOW)), 'P11/26');
+  });
+});
+
+describe('the back control of P08, also that of the phone (M7-03-R16)', () => {
+  test('it closes the pop-up and stays on P08; a second tap goes back to P09', () => {
+    const fromList = navigateTo(navigateTo(startFreeSession('in-progress'), createRoute('P09')), createRoute('P08', 22));
+    for (const target of [AI_REVIEW, SEND_TO_FRIEND, SHARE_OUTSIDE]) {
+      const closed = P08_PAGE.back(requestReview(fromList, 22, target, NOW), NOW);
+      assert.deepEqual([pageOf(closed), closed.handDetail.panel], ['P08/22', null], target);
+      assert.equal(pageOf(P08_PAGE.back(closed, NOW)), 'P09', target);
+    }
+  });
+
+  test('it also closes the other panels and the dialog "Delete", and changes no data', () => {
+    const state = onDetail(26);
+    const opened = [openResultPanel, openContextPanel, openTagPanel, openDeleteDialog].map((open) => open(state, 26));
+    for (const current of [...opened, openField(state, 26, 'preflop-0')]) {
+      const closed = leaveHandDetail(current, 26, NOW);
+      assert.deepEqual([pageOf(closed), closed.handDetail.panel], ['P08/26', null], current.handDetail.panel.kind);
+      assert.equal(closed.data, state.data);
+    }
+  });
+
+  test('for the AI review in the test mode, it stops the task as "Cancel" does (Part 3, section 5.2)', () => {
+    const session = startTestSession({ sessionId: 's1', label: 'test', setId: 'all', nowMs: NOW });
+    const taskIndex = session.test.taskIds.indexOf('T12-missing');
+    const started = beginCurrentTask({ ...session, test: { ...session.test, taskIndex } }, NOW);
+    const left = leaveHandDetail(requestReview(started, 28, AI_REVIEW, NOW + 250), 28, NOW + 500);
+    assert.deepEqual([left.test.rows.at(-1).testTaskId, left.test.rows.at(-1).result], ['T12-missing', TASK_RESULT.STOPPED]);
   });
 });
 

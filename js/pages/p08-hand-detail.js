@@ -28,7 +28,9 @@ import {
   setPanelOutcome, stopCompleting, toggleRecordTag,
 } from '../hand-detail-state.js';
 import { CONTEXT_TEXT_FIELDS, detailViewFor, PANEL_KIND, REVIEW_TARGET, SCROLL_TARGET } from '../hand-detail-view.js';
-import { addOpponent, addResult, cancelRequest, requestReview, shareAnyway, toggleMissingItem } from '../hand-request-state.js';
+import {
+  addOpponent, addResult, cancelRequest, leaveHandDetail, requestReview, shareAnyway, toggleMissingItem,
+} from '../hand-request-state.js';
 import { currentRoute } from '../navigation.js';
 import { PAGE_ID } from '../page-map.js';
 import { openRecordInput } from '../quick-input-state.js';
@@ -133,6 +135,11 @@ export const P08_PAGE = Object.freeze({
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
+  },
+
+  /** The back control of the phone closes the open pop-up, dialog, or panel before it leaves the page (M7-03-R16). */
+  back(state, nowMs) {
+    return leaveHandDetail(state, routeRecordId(state), nowMs);
   },
 });
 
