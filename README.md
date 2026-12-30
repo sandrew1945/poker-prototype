@@ -14,7 +14,7 @@ The card POKER-25 made the base of the full prototype:
 - The sample data of the three PRD parts in one place, and five sample situations.
 - The status bar with the states of the drafts of Part 1. The card POKER-66 replaced SB-6 with SB-9 and SB-7 with SB-11, and added SB-10.
 - The prototype tools: the home page, the state list, the conditions, and the results.
-- The general test mode. The card POKER-27 added three test tasks to the four test tasks of the card POKER-13. The card POKER-29 added four test tasks: three tasks T10 and the task T11. The card POKER-30 added two test tasks T01. The card POKER-31 added six test tasks of P04. The card POKER-32 added five test tasks of P05 and of the calibration bar. The card POKER-33 added two test tasks T12 and the task T13. The card POKER-34 added a friend request and a text message. The card POKER-35 added T14, T15, and the export of the records. The card POKER-36 added T16 and T17, and put the test tasks of "All tasks" in the order T01 to T17 (see "Test sets"). The card POKER-53 removed the export task. The card POKER-66 removed the test task T10 from the last records. The card POKER-68 added T10 for a hand that is not recorded.
+- The general test mode. The card POKER-27 added three test tasks to the four test tasks of the card POKER-13. The card POKER-29 added four test tasks: three tasks T10 and the task T11. The card POKER-30 added two test tasks T01. The card POKER-31 added six test tasks of P04. The card POKER-32 added five test tasks of P05 and of the calibration bar. The card POKER-33 added two test tasks T12 and the task T13. The card POKER-34 added a friend request and a text message. The card POKER-35 added T14, T15, and the export of the records. The card POKER-36 added T16 and T17, and put the test tasks of "All tasks" in the order T01 to T17 (see "Test sets"). The card POKER-53 removed the export task. The card POKER-66 removed the test task T10 from the last records. The card POKER-68 added T10 for a hand that is not recorded. The card POKER-71 added T14 after the record of a hand, and T15 with "Copy link".
 
 The card POKER-27 changed the pages P06 and P07 to the revised Part 2. The card POKER-66 replaced the two pages with one page (see "Page P06").
 
@@ -64,7 +64,7 @@ The card POKER-67 changed the hand detail (P08) and the AI hand review (P11) to 
 - A tap on "AI review", "Send to friend", or "Share outside" opens the pop-up "Missing information" if the opponents or the result are missing. It replaces the old question about the end of the hand.
 - "Edit context" has the number of players, the start chips with their source, and the choice of this hand or also the later hands.
 - The player can change the four tags and the result on P08.
-- "Send to friend" and "Share outside" open the current page P15 until the card POKER-71.
+- "Send to friend" and "Share outside" open the page P15.
 
 The card POKER-68 changed the history (P09) and the chips (P10) to the layouts L8, L9, and L13:
 
@@ -88,6 +88,14 @@ The card POKER-70 changed the structure (P04) and the table (P05) to the decisio
 - The App does not use a scan of the clock that is older than the last input of the player.
 - P05 shows the table type and the number of players as two values. A tap on an empty seat opens a panel (see "Page P05").
 - A change of the table starts from the next hand or from this hand. A smaller table first asks about each seat that goes away.
+
+The card POKER-71 divided the share into two pages of P15, "Send to friend" and "Share outside" (decision O18, layout L15), and completed the test of all tasks:
+
+- "Send to friend" shows the friends, the hand card, the shown fields, and an optional note. Only "Send to" with the name of the friend sends the card.
+- "Share outside" shows the image, the link, the hidden fields, and an optional note, with "Copy link", "Save image", and "Open the system share".
+- The page shows one result at a time: "Link copied", "Image saved", "Handed to the system", "Canceled", or "Failed" with "Retry" (see "P15 Share outside").
+- "+ Hand" on P14 opens the pop-up "Missing information" for a hand with a missing item.
+- The test tasks T14 and T15 use the new pages. "All tasks" has 35 test tasks, and path 4 starts with the record of a hand (see "Test sets").
 
 The card POKER-26 made the start with no prerequisites (decision O1 of POKER-24, method 2):
 
@@ -176,15 +184,17 @@ Rules of the build:
 | `js/friends.js` | The friends: the search, the friend requests, "Accept", "Decline", the block, "Unblock", the report, the notification control, and the number on the entry "Friends" |
 | `js/chat.js` | The chats: the messages and their states, the queue without a network, the unread messages, the text that the player did not send, and "Mute messages" |
 | `js/hand-card.js`, `js/hand-card-model.js`, `js/hand-card-labels.js` | The hand card (shared by P14, P15, and P17): the copy of a hand at the time of the send, its stage, the content of the compact card, of the full record, and of the card of a share, and their English texts |
+| `js/share-route.js` | The two share channels, "Send to friend" and "Share outside", and the parameter of the route of P15 (`26` or `26-outside`) |
+| `js/share-outside.js` | The three methods of "Share outside", the progress of the link, and the five results |
 | `js/share-fields.js` | The 10 shown fields of a share (M7-07): the default, the switches, and the copy of a hand card with only the shown fields |
-| `js/share-data.js` | The share data of a session ("share" in the session data): the last selection, the friends that got a hand card, the notes that the player did not send, and the share links |
-| `js/share-view.js`, `js/share-state.js` | The page state of P15 (the selection, the friend, the panels, and the result strip on P08), the progress of a share link, and the transitions of the controls of P15 |
+| `js/share-data.js` | The share data of a session ("share" in the session data): the last selection of each channel, the friends that got a hand card, the notes that the player did not send, and the share links |
+| `js/share-view.js`, `js/share-state.js` | The page state of P15 (the selection, the friend, the panels, the result, and the result strip on P08), and the transitions of the controls of the two pages |
 | `js/share-model.js`, `js/share-labels.js` | The content of P15 and of the result strip on P08, and the English texts of P15 and P17 |
 | `js/shared-hand-model.js` | The content of P17: the shared hand, "Sharing has stopped", and the link preview in a chat application (P17-D) |
 | `js/export-data.js` | The App does not use this file (card POKER-53). The facts of an export (M8-02 to M8-06): the records of a range, the missing fields, the fields to check, the rows of the list, and the names of the files |
 | `js/export-view.js`, `js/export-state.js` | The App does not use these files (card POKER-53). The page state of P16 and the transitions of its controls |
 | `js/export-model.js`, `js/export-labels.js` | The App does not use these files (card POKER-53). The content of P16 and its English texts |
-| `js/state-list-share.js` | The 19 states of P15 and P17 for the tool "State list" |
+| `js/state-list-share.js` | The 26 states of P15 and P17 for the tool "State list" |
 | `js/tournament-facts.js` | The facts of a full ended tournament for P18 and P19: the counts, the coverage, the duration, the Levels played, the snapshots with their BB, the milestones, the last clock sync, the notable hands, the unexplained difference, the chip trend, the balance at the end, the important stages, and the basis of an AI result (the records at the time of the result) |
 | `js/post-tournament-ai.js` | The AI summary of P18 and the message of P19 of a tournament ("tournamentSummary", "postMessage"): the request, the saved result, the changed text of the message, the change of the records, and the rating |
 | `js/post-message.js` | The text of the message of P19 from the known facts of the tournament |
@@ -464,7 +474,7 @@ The page uses the revised "Poker PRD Part 2" and its new drafts `P08-hand-detail
 
 ### P08 Hand detail
 
-- Entries: "Check" on P06, a row of P09, "View full record" of an own hand card on P14, "Send to Mika" and a target of the system share sheet on P15 (with the result strip), and the links of P12, P18, and P19.
+- Entries: "Check" on P06, a row of P09, "View full record" of an own hand card on P14, "Send to Mika" on P15 (with the result strip), the back control of P15, and the links of P12, P18, and P19.
 - The title shows the hand number, the marks "Draft" and "Added later", and the tags. One tag shows its star and its text. Two or more tags show their stars and the number, for example "Tags 2". With no tag, the control is "Tags".
 - The context has the time, the Level, the blinds, the position, and the number of players, and then the start chips. Start chips that are not known show as "—".
 - The header shows the result: "WIN", "LOSE", "FOLD", or "PENDING" with the chip change in chips and in BB. Below it, the four states show how far the hand is. They are not a verification state.
@@ -504,7 +514,7 @@ Each control saves at once. Each tap is one user action.
 | "Retry" (P08-H) | The failure goes. The page then shows what the sample data give for the text. |
 | "Delete" | The confirmation (P08-P). "Delete" removes the record and shows P09. The display numbers of the later hands move down. |
 | "AI review" | P11. It starts the review of a hand that has none (see "Pages P11 and P12"). |
-| "Send to friend", "Share outside" | P15. The card POKER-71 makes one preview for each control. |
+| "Send to friend", "Share outside" | The two pages of P15. Each page has its own preview (see "Pages P15 and P17"). |
 
 ### Missing information
 
@@ -542,10 +552,10 @@ With no network, the three requests stay available. P11 and P15 show what waits 
 - The pot and the Showdown decision are sample data. After a change, the prototype does not calculate them again. The calls, the net, and the missing items are calculations: a new amount, a new kind of an action, or a new result changes them. Example: a new suit of the BTN cards in P08-M does not change the system decision.
 - A change of a fold can decide the hand. Then the showdown, the result, and the net of the sample data do not apply. If no fold decides a hand with no showdown after the change, the result is missing, and the hand is a Draft.
 - After a change of the text on P06, the page shows the standard record of the new text, if the file has one. The changes of the player stay for the fields that the new record also has.
-- After "Send to Mika" on P15, P08 shows the strip "Sent to Mika" with "Go to chat" below the title bar (P15-N). After a system share, it shows "Shared" (P15-O). A different page removes the strip.
+- After "Send to Mika" on P15, P08 shows the strip "Sent to Mika" with "Go to chat" below the title bar (P15-AD). A different page removes the strip. After "Share outside" there is no strip: the result shows on P15.
 - No draft gives the panel for the opponents, the source texts "From: chip snapshot at 16:08", "You typed this value.", and "No chip count before this hand.", and the line "The App needs: amount.". They are of the prototype.
 - P11-P shows no box "Missing items" for the current Draft. The prototype shows it, because P08 must list the missing items (M4-10-R5).
-- "+ Hand" on P14 opens P15 with no pop-up for a hand with a missing item. The card POKER-71 changes P14 and P15.
+- "+ Hand" on P14 opens the same pop-up "Missing information" for a hand with a missing item.
 - The key "AI review" shows the state of the review of the hand: "AI review", "AI review · in progress" with a spinner (P11-J), or "AI review · ready" with a check mark (P11-K). After a failure or a time-out, the key is "AI review" again (M6-01-R22).
 - After the end of the tournament, "Complete" and "Edit text" show "This control is not in the prototype yet.", because P06 shows only during a tournament.
 
@@ -893,14 +903,14 @@ The prototype has no chat server and no second user. The friends, the friend req
 - A text that the player typed and did not send stays in the box of the chat when the player leaves the page (M7-02-R10).
 - The key with three dots opens the menu: the switch "Mute messages", "Block", and "Report" (P14-B). "Block" asks first (P14-H). After the block, the App shows the friend list.
 - Press and hold on a message of the friend opens "Report this message" (P14-G; P3-Q37). The menu of the browser does not open.
-- "+ Hand" opens "Recent hands" (P14-D): the records that the player can share, the newest first. Hands that are not recorded are not in the list (M7-03-R10). A tap on a hand opens P15 (`#/P15/26`) with the friend of the chat selected (M7-04-R10). The chat is the page before it in the trail, and "Send to" goes back to the chat.
+- "+ Hand" opens "Recent hands" (P14-D): the records that the player can share, the newest first. Hands that are not recorded are not in the list (M7-03-R10). A hand with a missing item first shows the pop-up "Missing information" with "Add now" and "Share anyway" (M7-03-R16). Else a tap on a hand opens "Send to friend" (`#/P15/26`) with the friend of the chat selected (M7-04-R10). The chat is the page before it in the trail, and "Send to" goes back to the chat.
 
 ### Hand card
 
 - The hand card is a shared part for P14, P15, and P17 (`js/hand-card.js`, `js/hand-card-model.js`, `js/ui/hand-card-view.js`). It uses the card shapes and the texts of P08 in the compact layout of the drafts (POKER-22, F28).
 - The card in the chat shows the name of the tournament, the hole cards, the position, the Level and the blinds, the chips with the BB, the board, the result, and "View full record" (M7-04-R6). A hidden field "Tournament name and date" does not show (P14-C, M7-04-R6).
 - A card is a copy of the hand at the time of the send. A later change of the record does not change the card (M7-03-R9).
-- The stage of a card comes from the last clock sync before the hand and from the close of the registration and ITM (M7-03-R13). An item with no data does not show.
+- The stage of a card comes from the last clock sync before the hand and from the close of the registration and ITM (M7-03-R13). The order of the times is also correct for a tournament that continues after midnight. An item with no data does not show.
 - "View full record" of an own card opens the own P08 (M7-04-R8). If the player deleted the record, the App shows the card as the player sent it, with "Record deleted" (P14-F, M7-03-R14). In the chat with Mika, the route of the card of hand 19 is `#/P14/card-Mika-4`. In the state P14-F, it is `#/P14/card-Mika-2`.
 - "View full record" of a card of a friend opens the full record that the player cannot change (P14-E, M7-04-R7). It has no control. On this card, "Hero" is the friend. The chat with Mika starts with a card of Mika: its route is `#/P14/card-Mika-2`.
 - A card of a hand that waits for the parse shows only the context and "Parsing…", with "Queued · goes automatically" and "Cancel" (P14-A, M7-04-R9).
@@ -925,26 +935,55 @@ The prototype has no chat server and no second user. The friends, the friend req
 
 ## Pages P15 and P17
 
-The pages use the revised "Poker PRD Part 3" and its new drafts `P15-card-share-v2-1` to `-5` and `P17-share-page-v2-1` and `-2`. The text of the pages comes from the tables of the texts below the drafts.
+The pages use the revised "Poker PRD Part 3" and its new drafts `P15-card-share-v2-1` to `-10` and `P17-share-page-v2-1` and `-2`. The text of the pages comes from the tables of the texts below the drafts.
 
-The prototype has no server. It makes no real share link, saves no file, and puts no page on an Internet host. The system share sheet, the system file page, and the chat application of P17-D are examples with the mark "System screen (example)". A tap on an example of a system screen is not a user action of the App.
+The prototype has no server. It makes no real share link, copies nothing, saves no image, and puts no page on an Internet host. The system share sheet and the chat application of P17-D are examples with the mark "System screen (example)". Each page of P15 has a line that tells the player that the action is simulated. A tap on an example of a system screen is not a user action of the App.
 
-### P15 Hand card and share
+P15 has two pages. The two controls of P08 open them:
 
-- Entries: "Send to friend" and "Share outside" on P08 (route `#/P15/19`), and a hand of "Recent hands" after "+ Hand" on P14. For a hand with a missing item, the pop-up "Missing information" of P08 shows first (P15-P, the same as P08-V). P15 shows the status bar while a tournament is in progress.
-- The card is the card that the friend gets (M7-03-R7). It uses the card shapes and the texts of P08 in a compact layout: the street and the cards at the left, and the actions at the right. It shows the stage of the hand (M7-03-R13), the cards that the opponents showed, and the result. At the right of the result, it shows the net result or a note, for example "Ranks only · Flush possible". A field that is not sure has the highlight.
-- The line "Shown: 8 of 10 fields" and "Hidden: Notes, My nickname" shows the selection. "Edit" opens the 10 switches in the lower half (P15-B). Each switch changes the card at once. "Done" closes the panel.
-- The first share shows all fields but "Notes" and "My nickname" (M7-07-R2). A send or a system share keeps the selection as the default of the next share (M7-07-R3). When the player goes back with no send, the App does not keep the change. The note stays for the hand.
+| Page | Route | Control that sends |
+|---|---|---|
+| "Send to friend" | `#/P15/19` | "Send to Mika" |
+| "Share outside" | `#/P15/19-outside` | "Copy link", "Save image", "Open the system share" |
+
+### P15 Rules of the two pages
+
+- For a hand with a missing item, the pop-up "Missing information" of P08 shows first (P15-P, the same as P08-V). After "Share anyway", the card shows the missing items as "Unknown" (P15-R). P15 shows the status bar while a tournament is in progress.
+- The preview is the card that the other person gets (M7-03-R7). It shows the stage of the hand (M7-03-R13), the cards that the opponents showed, and the result. A field that is not sure has the highlight.
+- The card shows the status of Hero: Win, Lose, Fold, or Pending. A hand that Hero did not play has no Win and no Lose (P15-AA). An all-in with no amount shows as "All-in, amount unknown".
+- The lines "Shown" and "Hidden" show the selection. "Edit" opens the 10 switches in the lower half (P15-Z). Each switch changes the card at once. "Done" closes the panel.
+- The first share shows all fields but "Notes" and "My nickname" (M7-07-R2). Each page keeps its own selection. Only a complete share keeps the selection as the default of the next share of that page (M7-07-R3). When the player goes back with no share, the App does not keep the change. The note stays for the hand and the page.
 - A hidden field is not in the card: not as a value and not as "Unknown". Hero's position and the number of players go with "Actions and amounts" (M7-07-R10). The cards that an opponent showed go with "Result". The name of a hand does not show when "Board" is hidden (P3-Q38). With "Level and SB/BB/Ante" hidden, the card has no BB, so the amounts show in chips only.
 - The same rules apply to the card in the chat and to its full record ("View full record"; M7-04-R6, R7). With "Board" hidden, the card in the chat has no board line. With "Result" hidden, the card and the full record have no result. In the full record, a street with no shown part does not show.
-- "Send to" shows the friends that got a hand card, the newest card first, then the other friends. The App selects the friend that got the last card (Mika). From "+ Hand" of P14, the App selects the friend of the chat. "All friends" opens the list (P15-F). A friend from the list shows in the row.
-- "Send to Mika" puts the card into the chat with Mika. Then the note goes as a text message (a maximum of 200 characters) directly after the card (M7-04-R5). While the card waits in the queue, the note also waits. It goes only after the card (M7-04-A5). The App goes back to the page before P15. P08 shows "Sent to Mika" with "Go to chat" (P15-N). A later change of the record does not change the card (M7-03-R9).
-- "System share (image and link)" shows "Making the image and the link…" with "Cancel" for 1.5 seconds (P15-J). Then the image card shows above the example of the system share sheet (P15-K). The image card is the same card as the preview. A target goes back to P08 with "Shared" (P15-O). The close control stays on P15. The control of the prototype "Open the link (share page P17)" opens P17 of the new link.
-- A hand with an active link shows "Link is active", the time of the link, and "Stop sharing" (P15-L). "Stop sharing" asks first (P15-M). Then all the links of the hand stop.
-- With no friends, "Send" is not available, and the page shows "Add friend" (P15-G). "Add friend" opens "+ Add friend" of P13.
 - With no hole cards, no board, and no actions, the page shows "Nothing to send" with "Edit the shown fields" (P15-H).
-- With the condition "Network: Off", "System share" is not available, and a card to a friend waits in the queue (P15-I).
+
+### P15 Send to friend
+
+- Entries: "Send to friend" on P08, and a hand of "Recent hands" after "+ Hand" on P14.
+- "To:" shows the friends that got a hand card, the newest card first, then the other friends. The App selects the friend that got the last card (Mika). From "+ Hand" of P14, the App selects the friend of the chat. "All friends" opens the list (P15-F). A tap on a friend only selects the friend.
+- "Send to Mika" is the only control that sends. It puts the card into the chat with Mika. Then the note goes as a text message (a maximum of 200 characters) directly after the card (M7-04-R5). While the card waits in the queue, the note also waits (M7-04-A5).
+- After the send, the App goes back to the page before P15. P08 shows "Sent to Mika" with "Go to chat" (P15-AD). A later change of the record does not change the card (M7-03-R9).
+- With no friends, the page shows "Add friend" (P15-AB). "Add friend" opens "+ Add friend" of P13.
+- With the condition "Network: Off", the card waits in the queue (P15-AC).
 - A hand that waits for the parse, or whose parse failed, shows only the context and "Parsing…" (P15-E). Its card waits in the chat. After the parse, the card gets the content of the hand and goes, with no action of the player (M7-03-R11, A14). It keeps the text, the context, and the shown fields of the send.
+
+### P15 Share outside
+
+- The page shows the image, the link, the hidden fields, and the note before the player selects a method (P15-S). The note goes with the system share only.
+- "Copy link" and "Open the system share" make the link. The page shows "Making the image and the link…" with "Cancel" for 1.5 seconds (P15-J). "Open the system share" then opens the example of the system share sheet (P15-K). "Save image" makes no link.
+- The page shows one result at a time, and the player stays on the page:
+
+| Result | Cause | State |
+|---|---|---|
+| "Link copied" | "Copy link" | P15-T |
+| "Image saved" | "Save image" | P15-U |
+| "Handed to the system" | A target of the example of the system share sheet. It does not tell that the other person got the hand. | P15-V |
+| "Canceled" | "Cancel" of the progress, or the close control of the system share sheet | P15-W |
+| "Failed" with the reason and "Retry" | The condition "Share outside: Fails", or the network goes off during the progress | P15-X |
+
+- A hand with an active link shows the link and "Stop sharing". "Stop sharing" asks first (P15-M). Then all the links of the hand stop.
+- "Open the link (share page P17)" is a control of the prototype. It opens P17 of the newest link.
+- With the condition "Network: Off", only "Save image" is available (P15-Y).
 
 ### P17 Read-only share page
 
@@ -961,7 +1000,7 @@ The prototype has no server. It makes no real share link, saves no file, and put
 - Hand 19 and Mika come from the card POKER-22. The sample share link of hand 19 is `share.example/h/7Fq2x9`, made at 16:21.
 - Mika and Leo88 got hand cards in the sample chats. Mika is the friend of the last card.
 - P15-D and P17-C use hand 10 of P08-M, as Part 3 says. The draft P15-D shows "Check" on the flop and the turn, but P08-M of Part 2 has bets. The prototype uses the record of P08-M. P17-C hides "Tournament name and date" and "Hero stack and BB depth", and shows "My nickname".
-- A new link of a system share has a random ID of 6 letters and digits. The time of the link is the time of the phone.
+- A new link has a random ID of 6 letters and digits. The time of the link is the time of the phone.
 
 ### Limits of P15 and P17
 
@@ -1063,7 +1102,7 @@ The prototype tools are not pages of the App. Each tool has the mark "Prototype 
 | Home page | Select a sample situation for the free mode, or a test set for the test mode. Open the other tools. |
 | Strip "Tools" | In the free mode, the strip at the top of each App page has the control "Tools". It opens the home page. |
 | State list | A tap on a state opens its page in that state, with a new copy of the sample data. |
-| Conditions | Set a simulated condition of the free mode: "Network" ("On" or "Off"), "Phone storage" ("Available" or "Full"), "Sign-in" ("Succeeds" or "Fails"), "Clock scan" ("Result", "Result with unknown BB", "Scan failed", or "No camera access"), "AI result" ("Result", "Not sufficient data", "Failure", or "Time-out"), and "Camera access" ("Allowed" or "None"). |
+| Conditions | Set a simulated condition of the free mode: "Network" ("On" or "Off"), "Phone storage" ("Available" or "Full"), "Sign-in" ("Succeeds" or "Fails"), "Clock scan" ("Result", "Result with unknown BB", "Scan failed", or "No camera access"), "AI result" ("Result", "Not sufficient data", "Failure", or "Time-out"), "Camera access" ("Allowed" or "None"), and "Share outside" ("Succeeds" or "Fails"). |
 | Results | The results of the test sessions. |
 
 ### Sample situations
@@ -1096,17 +1135,17 @@ A test set shows on the home page when the prototype has its test tasks.
 
 | Set | PRD tasks | Shows now |
 |---|---|---|
-| All tasks | T01 to T17, then each test task with an ID of the prototype | Yes: 33 test tasks |
+| All tasks | T01 to T17, then each test task with an ID of the prototype | Yes: 35 test tasks |
 | Path 1 | T01, T02, T05, T09 | Yes: T01 with the default values, T02, T05, and T09 with example hand 1 |
 | Path 2 | T08, T09 | Yes: T08 and T09 with example hand 1 |
 | Path 3 | T02, T04 | Yes: T02 and T04 with "Next level" |
-| Path 4 | T14, T15 | Yes: T14 and T15 |
+| Path 4 | T14, T15 | Yes: T14 after the record of a hand, and T15 with the system share |
 
-A path has only the test tasks of section 4.3 of Part 2: T09 with example hand 1. Path 1 has T01 with the default values. Path 3 has T02 and T04 with "Next level". Path 4 has T14 and T15. A test task with an ID of the prototype, the task T01 with a Buy-in and starting chips, the two T03 tasks, T04 after the end of the structure, and T12 with the question are only in "All tasks". The tasks T03, T06, T07, T10 to T13, T16, and T17 are in no path.
+A path has only the test tasks of section 4.3 of Part 2: T09 with example hand 1. Path 1 has T01 with the default values. Path 3 has T02 and T04 with "Next level". Path 4 has T14 after the record of a hand and T15 with the system share. A test task with an ID of the prototype, the task T01 with a Buy-in and starting chips, the two T03 tasks, T04 after the end of the structure, T12 with the question, T14 from P08, and T15 with "Copy link" are only in "All tasks". The tasks T03, T06, T07, T10 to T13, T16, and T17 are in no path.
 
 "All tasks" has a test task for each PRD task T01 to T17, in the order of the task numbers. The automatic change of the Level (T04) has no test task. The test tasks with an ID of the prototype come after T17.
 
-The 33 test tasks:
+The 35 test tasks:
 
 | No. | Test task | Flow | User actions / typed fields / key presses | Time limit |
 |---|---|---|---|---|
@@ -1136,13 +1175,15 @@ The 33 test tasks:
 | 24 | T12 with missing information | In progress, hand 28 "AKo r2.5bb BB c" has no result: on P08 of hand 28, "AI review", "+ Add", "Lose" (M6-01-A17). | 3 / 0 / 0 | None |
 | 25 | T13: view the stage review and the advice | Break: the back control of P06, "Stage review" on P03, "Generate review". The task ends when the AI summary shows (M6-02-A13). | 3 / 0 / 0 | None |
 | 26 | T14: send a hand to a friend | In progress, on P08 of hand 19: "Send to friend", "Send to Mika" (M7-04-A1). | 2 / 0 / 0 | 30 seconds |
-| 27 | T15: share a hand outside the App | In progress, on P08 of hand 19: "Share outside", "System share (image and link)", then a target of the example of the system share sheet (M7-05-A1). The task ends when P08 shows "Shared". | 2 / 0 / 0 in the App | None |
-| 28 | T16: view the tournament review | Ended, on P03 of "2026-11-28 MTT NLH": "Tournament review", "Generate review". The task ends when the AI summary shows (M6-04-A4). | 2 / 0 / 0 | None |
-| 29 | T17: view the result card and the post-tournament message | Ended, on P03 of "2026-11-28 MTT NLH": "Result card", "Generate message". The task ends when the message shows (M6-07-A1). From the card that opens after the end, it is 1 user action. | 2 / 0 / 0 | None |
-| 30 | M2-10-sheet (ID of the prototype): use a structure sheet | Before the start: the clock zone, "Structure", "Scan sheet", the shutter key, "Use this structure". | 5 / 0 / 0 | None |
-| 31 | M7-01-nickname (ID of the prototype): add a friend by nickname | On P02 of the situation "Ended": the tab "Friends", "+ Add friend", type `Nina_P`, "Find", "Send friend request" (M7-01-A1). | 5 / 1 / 6 | None |
-| 32 | M7-02-message (ID of the prototype): send a text message | In progress, on P13: the row of Mika, type `I was afraid of a better king.`, "Send" (M7-02-A1). | 3 / 1 / 30 | None |
-| 33 | T08-cards (ID of the prototype): record a fold and add the hole cards | Tap "Fold", tap "+ Add cards", press 7, 2, o (M4-04-A9). | 3 / 1 / 3 | None |
+| 27 | T14 after the record of a hand (path 4) | In progress, on P06: type `AKo r2.5bb BB c`, "Save + next", "History 28", hand 28, "Send to friend", "Share anyway", "Send to Mika". The hand has no result, so the pop-up shows. | 7 / 1 / 10 | None |
+| 28 | T15: share a hand outside the App | In progress, on P08 of hand 19: "Share outside", "Open the system share", then a target of the example of the system share sheet (M7-05-A1). The task ends when P15 shows "Handed to the system". | 2 / 0 / 0 in the App | None |
+| 29 | T15 with the link | In progress, on P08 of hand 19: "Share outside", "Copy link". The task ends when P15 shows "Link copied". | 2 / 0 / 0 | None |
+| 30 | T16: view the tournament review | Ended, on P03 of "2026-11-28 MTT NLH": "Tournament review", "Generate review". The task ends when the AI summary shows (M6-04-A4). | 2 / 0 / 0 | None |
+| 31 | T17: view the result card and the post-tournament message | Ended, on P03 of "2026-11-28 MTT NLH": "Result card", "Generate message". The task ends when the message shows (M6-07-A1). From the card that opens after the end, it is 1 user action. | 2 / 0 / 0 | None |
+| 32 | M2-10-sheet (ID of the prototype): use a structure sheet | Before the start: the clock zone, "Structure", "Scan sheet", the shutter key, "Use this structure". | 5 / 0 / 0 | None |
+| 33 | M7-01-nickname (ID of the prototype): add a friend by nickname | On P02 of the situation "Ended": the tab "Friends", "+ Add friend", type `Nina_P`, "Find", "Send friend request" (M7-01-A1). | 5 / 1 / 6 | None |
+| 34 | M7-02-message (ID of the prototype): send a text message | In progress, on P13: the row of Mika, type `I was afraid of a better king.`, "Send" (M7-02-A1). | 3 / 1 / 30 | None |
+| 35 | T08-cards (ID of the prototype): record a fold and add the hole cards | Tap "Fold", tap "+ Add cards", press 7, 2, o (M4-04-A9). | 3 / 1 / 3 | None |
 
 - The tasks T05 to T07 have the numbers of section 7.2 of Part 1, with the values of its acceptance examples. They have no time limit.
 - The tasks T01 to T04 and M2-10-sheet have the numbers of sections 7.2 and 3.10 of Part 1. A tap in a box to type is not a user action: the typed field is the user action. Part 1 gives no number of key presses.
@@ -1150,7 +1191,7 @@ The 33 test tasks:
 - The numbers of T08-cards are the fold (1 / 0 / 0) and the option of section 4.3 of Part 2 (2 / 1 / 3).
 - The preparation of T10 from "Continue" is not measured. The time and the counts start at the tap on "Continue".
 - The tasks T12 and T13 have the numbers of section 5.2 of Part 3. They have no time limit. The time of the simulated wait of the prototype is a part of the task time.
-- The tasks T14 and T15 have the numbers of section 5.2 of Part 3 (M7-04-A1, M7-05-A1). Hand 19 has no missing item, so the pop-up "Missing information" does not show. T14 has the time limit of 30 seconds (D8, M7-04-R12). T15 has no time limit. The tap on a target of the example of the system share sheet is not a user action of the App. The time of the progress "Making the image and the link…" is a part of the task time.
+- The tasks T14 and T15 from P08 have the numbers of section 5.2 of Part 3 (M7-04-A1, M7-05-A1). Hand 19 has no missing item, so the pop-up "Missing information" does not show. T14 from P08 has the time limit of 30 seconds (D8, M7-04-R12). T14 after the record of a hand has no time limit, because it includes the input of the hand. T15 has no time limit. The tap on a target of the example of the system share sheet is not a user action of the App. The time of the progress "Making the image and the link…" is a part of the task time.
 - The card POKER-35 added the export task "M8-02-export". The card POKER-53 removed it, because the export is not in the product (card POKER-47). The results of an earlier session can still show it.
 - Part 3 gives no task number and no numbers for a friend request and a text message (card POKER-34). They have IDs of the prototype, so they come after T17 in "All tasks". They have no time limit. The tap on the tab "Friends" is a user action. The results show "Message to Mika (30 characters)": the results keep no text of a chat (M7-02-R12).
 - At the start of the tasks T10 with the Draft #26, hand 26 is the earlier Draft "AKo r2.5bb BB c" (`EARLIER_SAMPLE_HANDS` in `js/sample-data/records.js`). In the sample data, hand 26 is a complete hand.
@@ -1185,8 +1226,8 @@ Do one practice session before the measured session:
 
 - The time of a task starts when the start page shows (T08 and T08-cards), at the first user action (T01 to T07, M2-10-sheet, T09, T11, T13, and each T10 task that starts on P06 with a tap), or at the tap on "Continue" (T10 from "Continue"). The first user action of T09 is the first key press.
 - The time of the friend request and of the text message starts at the first user action. It stops at "Send friend request" (P13) or at "Send" (P14).
-- The time of T14 starts at the tap on "Send to friend" on P08. It stops at the tap on "Send to Mika" on P15. The time of T15 starts at the tap on "Share outside" and stops at the tap on a target of the example of the system share sheet.
-- If the player leaves P15 before a send or a system share, T14 and T15 get the result "stopped". If the player closes the example of the system share sheet with no share, T15 gets the result "stopped" (Part 3, section 5.2, G1).
+- The time of T14 from P08 starts at the tap on "Send to friend". The time of T14 after the record of a hand starts at the first key press. The two stop at the tap on "Send to Mika" on P15. The time of T15 starts at the tap on "Share outside". It stops when P15 shows "Handed to the system" or "Link copied".
+- If the player leaves P15 before a send or a complete share, T14 and T15 get the result "stopped" (Part 3, section 5.2, G1). After "Canceled" or "Failed" on P15, the task continues, and the player can try again.
 - The time stops at the end of the task: "Start tournament" on P03-A (T01), "Confirm and start timer" or "Next level" on P04 (T02 to T04), "Use this structure" (M2-10-sheet), "Done" on P05 (T05), a table event on P05 (T06), a calibration on P05 or in the strip SB-5 (T07), "Fold", "Save + next", or "Save" on P06, the complete hole cards of the card keys (T08-cards), a value of "+ Result" on P08 (T10 in place), or "Save snapshot" on P10 (T11).
 - If the player leaves P04 with the back control before the end, a task of P04 gets the result "stopped".
 - If the player leaves P05 with the back control or "Set up later" before the end, a task of P05 gets the result "stopped".
