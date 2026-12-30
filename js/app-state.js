@@ -102,7 +102,7 @@ import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
  * Version 12 (card POKER-36): the facts of the ended tournament and the AI results of P18 and P19, the page state
  * "postView" of P18, and the sample references of the key hands (sample-data/sample-refs.js).
  */
-export const STATE_VERSION = 17;
+export const STATE_VERSION = 18;
 
 export const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 

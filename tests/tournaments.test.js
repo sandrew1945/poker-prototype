@@ -152,7 +152,7 @@ describe('a new tournament (M1-01, T01)', () => {
   test('with no typed value, the form gives the default name and the date of today', () => {
     const { errors, values } = readTournamentForm({ name: '', date: '', currency: 'USD', buyIn: '', startChips: '' }, '2026-11-28');
     assert.deepEqual(errors, []);
-    assert.deepEqual(values, { name: '2026-11-28 MTT NLH', date: '2026-11-28', currency: 'USD', startChips: null, buyIn: null });
+    assert.deepEqual(values, { name: '2026-11-28 MTT NLH', date: '2026-11-28', currency: 'USD', startChips: null, buyIn: null, anteType: ANTE_TYPE.BB_ANTE });
   });
 
   test('A5 of M1-02: a negative Buy-in or a text that is not a number is not saved', () => {
@@ -214,21 +214,24 @@ describe('Buy-ins, prize, end, and the open again (M1-01, M1-02, M1-03)', () => 
     assert.equal(netResultOf({ ...skipped, prize: 0 }), -1000);
   });
 
-  test('the default result is "No final table" (M1-03-R7)', () => {
-    assert.equal(endTournament(newTournament(), { prize: null, result: undefined, time: '20:00' }).result, TOURNAMENT_RESULT.NO_FINAL_TABLE);
+  test('after "Skip", the prize and the result are not recorded (M1-03-R7)', () => {
+    const skipped = endTournament(newTournament(), { prize: null, result: null, time: '20:00' });
+    assert.deepEqual([skipped.prize, skipped.result, skipped.endTime], [null, null, '20:00']);
+    assert.equal(endTournament(newTournament(), { prize: 0, result: 'Maybe', time: '20:00' }).result, null);
   });
 
   test('A7 of M1-02: a change of the currency does not convert the amounts', () => {
-    const changed = changeDetails(newTournament({ buyIn: 500 }), { name: 'x', date: '2026-11-28', currency: 'EUR', startChips: null });
+    const changed = changeDetails(newTournament({ buyIn: 500 }), { name: 'x', date: '2026-11-28', currency: 'EUR', startChips: null, anteType: ANTE_TYPE.BB_ANTE });
     assert.equal(moneyText(changed.currency, changed.buyIns[0].amount), 'EUR 500');
   });
 
   test('a change of the starting chips changes the first snapshot and keeps the other snapshots', () => {
     const tournament = createSessionData('in-progress').tournament;
-    const changed = changeDetails(tournament, { name: tournament.name, date: tournament.date, currency: 'USD', startChips: 25000 });
+    const details = { name: tournament.name, date: tournament.date, currency: 'USD', anteType: ANTE_TYPE.BB_ANTE };
+    const changed = changeDetails(tournament, { ...details, startChips: 25000 });
     assert.equal(changed.chipSnapshots.length, tournament.chipSnapshots.length);
     assert.equal(changed.chipSnapshots[0].chips, 25000);
-    const cleared = changeDetails(tournament, { name: tournament.name, date: tournament.date, currency: 'USD', startChips: null });
+    const cleared = changeDetails(tournament, { ...details, startChips: null });
     assert.equal(cleared.chipSnapshots.some((snapshot) => snapshot.isStartingChips), false);
   });
 

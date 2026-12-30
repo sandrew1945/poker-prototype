@@ -3489,17 +3489,6 @@ button.card:active {
 
 /* P03 */
 
-.buy-ins-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.add-buy-in {
-  border-radius: 16px;
-  padding: 0 12px;
-}
-
 .financial-box {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -3529,26 +3518,14 @@ button.card:active {
   margin-top: 14px;
 }
 
-.info-pair {
-  margin-top: 10px;
-}
-
-.info-pair .button {
-  min-height: 46px;
-}
-
-/* A control that is alone in its row uses the full width, for example "Delete tournament" of P03-B (card POKER-53). */
-.info-pair > .button:only-child {
-  grid-column: 1 / -1;
-}
-
 .info-delete-link {
   display: block;
   margin: 12px auto 0;
   font-size: 14px;
 }
 
-.result-options .chip {
+.result-options .chip,
+.ante-type-options .chip {
   flex: 1;
   padding: 0 8px;
 }
@@ -3576,6 +3553,21 @@ button.card:active {
 
 .value-row.is-link .value-row-label {
   color: var(--color-text);
+}
+
+/* "Tournament review" and "Result card" during the tournament: the rows do not open (draft P03-J). */
+.value-row.is-unavailable .value-row-label,
+.value-row.is-unavailable .value-row-value {
+  color: var(--color-faint);
+  font-weight: normal;
+}
+
+.history-row {
+  margin-top: 10px;
+}
+
+.ante-type-options {
+  margin-bottom: 6px;
 }
 
 /* P04 Clock and structure (drafts P04-clock-sync-v2-1 to -3 and P04-structure-v2-1 to -4 of "Poker PRD Part 1").

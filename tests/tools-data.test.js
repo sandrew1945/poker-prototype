@@ -58,13 +58,13 @@ describe('the tool "State list"', () => {
     ]);
   });
 
-  test('has the 21 states of the new drafts of P01, P02, and P03 (Part 1, section 7.3)', () => {
+  test('has the 24 states of the new drafts of P01, P02, and P03 (Part 1, section 7.3)', () => {
     const [p01, p02, p03] = groupStates();
     assert.deepEqual([p01.title, p02.title, p03.title], ['P01 Account', 'P02 Tournament list', 'P03 Tournament information']);
     assert.deepEqual(p01.states.map((state) => state.stateId), ['P01-A', 'P01-C', 'P01-F', 'P01-B', 'P01-D', 'P01-E']);
     assert.deepEqual(p02.states.map((state) => state.stateId), ['P02-A', 'P02-B', 'P02-C', 'P02-D', 'P02-E', 'P02-F']);
     assert.deepEqual(p03.states.map((state) => state.stateId), [
-      'P03-A', 'P03-B', 'P03-C', 'P03-H', 'P03-D', 'P03-F', 'P03-E', 'P03-I', 'P03-G',
+      'P03-A', 'P03-J', 'P03-K', 'P03-L', 'P03-D', 'P03-M', 'P03-N', 'P03-H', 'P03-O', 'P03-E', 'P03-I', 'P03-G',
     ]);
   });
 

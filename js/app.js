@@ -26,7 +26,7 @@ import { allAppPages, appPageFor } from './pages/index.js';
 import { closeCardKeys, closeZeroBalance, endTournamentFromStrip } from './quick-input-state.js';
 import { activeTournament, findSituation, sessionFacts } from './situations.js';
 import { buildStatusBar, NOTICE_ACTION } from './status-bar.js';
-import { calibrateFromBar, openSetupAfterReBuy } from './table-page-state.js';
+import { calibrateFromBar } from './table-page-state.js';
 import { isBrowserStorageAvailable, loadAppState, saveAppState, saveSession } from './storage.js';
 import { allToolPages, toolPageFor } from './tools/index.js';
 import {
@@ -60,18 +60,8 @@ const CHIP_NOTICE_TRANSITIONS = Object.freeze({
   [CHIP_NOTICE_CONTROL.AMOUNT_SKIP]: skipReBuyAmount,
 });
 
-/** The answers that add a Re-buy. Then a different page can show: AFTER_RE_BUY. */
+/** The answers that add a Re-buy. Then P10 opens (Part 1, M1-01-R11). */
 const RE_BUY_CONTROLS = Object.freeze([CHIP_NOTICE_CONTROL.RE_BUY, CHIP_NOTICE_CONTROL.AMOUNT_SAVE, CHIP_NOTICE_CONTROL.AMOUNT_SKIP]);
-
-/**
- * The page after a Re-buy, by the reason of the question: the set-up of a table on P05 after a bust of Hero (P03-E,
- * M1-01-R11), and P10 after a balance of 0 (M5-01-R16): the strip "Chips 0" of P06, or a snapshot of 0.
- */
-const AFTER_RE_BUY = Object.freeze({
-  [CHIP_NOTICE_REASON.BUST]: openSetupAfterReBuy,
-  [CHIP_NOTICE_REASON.BALANCE]: openChipsAfterReBuy,
-  [CHIP_NOTICE_REASON.SNAPSHOT]: openChipsAfterReBuy,
-});
 
 /** The ID of the typed field of the amount of a Re-buy in the measurement (P03-I). */
 const RE_BUY_AMOUNT_FIELD_ID = 'reBuyAmount';
@@ -382,9 +372,9 @@ function handleChipNoticeControl(control) {
     return;
   }
   const nowMs = Date.now();
-  const afterReBuy = RE_BUY_CONTROLS.includes(control) ? AFTER_RE_BUY[appState.chipNotice?.reason ?? CHIP_NOTICE_REASON.SNAPSHOT] : null;
+  const reason = appState.chipNotice?.reason ?? CHIP_NOTICE_REASON.SNAPSHOT;
   const next = transition(registerTap(appState, nowMs), nowMs, readReBuyAmount());
-  commit(afterReBuy ? afterReBuy(next) : next);
+  commit(RE_BUY_CONTROLS.includes(control) ? openChipsAfterReBuy(next, reason) : next);
 }
 
 /** A tap on a control of the shell on an App page is a user action. */

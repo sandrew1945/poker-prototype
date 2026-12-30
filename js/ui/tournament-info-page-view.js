@@ -1,9 +1,9 @@
 /**
  * Shows the page P03 (Tournament information) from its model
- * (tournament-info-model.js): the new tournament (P03-A), the edit (P03-H),
- * the information of a tournament (P03-B, P03-C), the panel of a Buy-in
- * (P03-D), the panel of the end (P03-F) and of the prize, and the
- * confirmation of the delete (P03-G).
+ * (tournament-info-model.js): the new tournament (P03-A), the edit (P03-N),
+ * the information of a tournament (P03-J, P03-K, P03-O), the panel of the Buy-ins
+ * and the prize (P03-L), of one Buy-in (P03-D), of the end (P03-M), and of the
+ * prize, and the confirmation of the delete (P03-G).
  */
 import { PANEL_KIND } from '../part1-views.js';
 import { INFO_PAGE_KIND } from '../tournament-info-model.js';
@@ -44,18 +44,21 @@ export function buildTournamentInfoPage(model) {
 }
 
 /**
- * Reads the texts of the form of P03-A or P03-H.
+ * Reads the texts of the form of P03-A or P03-N.
  * @param {HTMLElement} section - the section of P03
- * @returns {{ name: string, date: string, currency: string, buyIn: string, startChips: string }} the texts
+ * @returns {{ name: string, date: string, currency: string, buyIn: string, startChips: string, anteType: string }} the
+ *   texts; "anteType" is "" on P03-A, which has no control for it
  */
 export function readInfoForm(section) {
   const currency = section.querySelector('[data-control="currency-list"]');
+  const anteType = section.querySelector('[data-ante-type][aria-pressed="true"]');
   return {
     name: readInput(INFO_INPUT_ID.NAME),
     date: readInput(INFO_INPUT_ID.DATE),
     currency: currency ? currency.dataset.value : '',
     buyIn: readInput(INFO_INPUT_ID.BUY_IN),
     startChips: readInput(INFO_INPUT_ID.START_CHIPS),
+    anteType: anteType ? anteType.dataset.anteType : '',
   };
 }
 
@@ -79,7 +82,7 @@ function buildNewForm(model) {
   ]);
 }
 
-/** P03-H: the name, the date, the starting chips, the currency with its list, and the note. */
+/** P03-N: the name, the date, the starting chips, the currency with its list and its note, and the type of the Ante. */
 function buildEditForm(model) {
   const { fields } = model;
   return buildElement('div', { className: 'part1-body' }, [
@@ -88,10 +91,26 @@ function buildEditForm(model) {
     buildTextField(fields.startChips, INFO_INPUT_ID.START_CHIPS),
     buildCurrencyField(fields.currency),
     buildElement('p', { className: 'form-hint', text: model.currencyNote }),
+    buildAnteTypeField(model.anteType),
     buildElement('div', { className: 'sheet-footer sheet-footer-two' }, [
       buildButton(model.cancelText, { className: 'button', data: { control: 'edit-cancel' } }),
       buildButton(model.saveText, { className: 'button button-accent', data: { control: 'edit-save' } }),
     ]),
+  ]);
+}
+
+/** The two types of the Ante and their notes (M1-01-R20). */
+function buildAnteTypeField({ label, options, notes }) {
+  return buildElement('div', { className: 'form-field' }, [
+    buildElement('span', { className: 'form-label', text: label }),
+    buildElement('div', { className: 'chip-row ante-type-options', attributes: { role: 'group', 'aria-label': label } }, options.map((option) =>
+      buildElement('button', {
+        className: option.isSelected ? 'chip is-selected' : 'chip',
+        text: option.label,
+        attributes: { type: 'button', 'aria-pressed': String(option.isSelected) },
+        data: { anteType: option.value },
+      }))),
+    ...notes.map((note) => buildElement('p', { className: 'form-hint', text: note })),
   ]);
 }
 
@@ -113,41 +132,42 @@ function buildCurrentHand({ title, isDraft, text, continueText }) {
 
 function buildInfo(model) {
   return buildElement('div', { className: 'part1-body' }, [
+    buildElement('h2', { className: 'part1-section-label', text: model.review.label }),
+    buildElement('div', { className: 'value-rows' }, model.review.rows.map((row) => buildValueRow(row))),
+    buildElement('div', { className: 'value-rows history-row' }, [buildValueRow(model.historyRow)]),
     buildElement('h2', { className: 'part1-section-label', text: model.basicLabel }),
     buildElement('div', { className: 'value-rows' }, model.basicRows.map((row) => buildValueRow(row))),
-    buildElement('div', { className: 'buy-ins-head' }, [
-      buildElement('h2', { className: 'part1-section-label', text: model.buyIns.label }),
-      buildButton(model.buyIns.addText, { className: 'button button-small add-buy-in', data: { control: 'add-buy-in' } }),
-    ]),
-    buildElement('div', { className: 'value-rows' }, [
-      ...model.buyIns.rows.map((row) => buildValueRow(row, { buyIn: String(row.index) })),
-      model.buyIns.emptyText ? buildValueRow({ label: model.buyIns.label, value: model.buyIns.emptyText }) : null,
-      buildValueRow(model.prizeRow),
-    ]),
-    buildElement('h2', { className: 'part1-section-label', text: model.financialLabel }),
-    buildElement('div', { className: 'financial-box' }, model.financial.map((cell) =>
-      buildElement('div', { className: 'financial-cell' }, [
-        buildElement('span', { className: 'financial-value', text: cell.value }),
-        buildElement('span', { className: 'financial-label', text: cell.label }),
-      ]))),
+    ...(model.financial ? buildFinancial(model.financial) : []),
     buildActions(model.actions),
   ]);
 }
 
-/** The controls at the bottom: one main control, the pairs of controls, and the link of the delete. */
-function buildActions(actions) {
+/** The financial summary: the total of the Buy-ins, the prize, and the net result (M1-04-R2). */
+function buildFinancial({ label, cells }) {
+  return [
+    buildElement('h2', { className: 'part1-section-label', text: label }),
+    buildElement('div', { className: 'financial-box' }, cells.map((cell) =>
+      buildElement('div', { className: 'financial-cell' }, [
+        buildElement('span', { className: 'financial-value', text: cell.value }),
+        buildElement('span', { className: 'financial-label', text: cell.label }),
+      ]))),
+  ];
+}
+
+/** The controls at the bottom: "End tournament" or "Open again", and the link of the delete. */
+function buildActions({ main, link }) {
   return buildElement('div', { className: 'info-actions' }, [
-    ...actions.main.map((action) => buildBlockButton(action.label, action.control, { isMain: action.isMain })),
-    ...actions.pairs.map((pair) =>
-      buildElement('div', { className: 'sheet-footer-two info-pair' }, pair.map((action) =>
-        buildButton(action.label, { className: action.isMain ? 'button button-accent' : 'button', data: { control: action.control } })))),
-    actions.link ? buildButton(actions.link.label, { className: 'link-button info-delete-link', data: { control: actions.link.control } }) : null,
+    buildBlockButton(main.label, main.control, { isMain: main.isMain }),
+    buildButton(link.label, { className: 'link-button info-delete-link', data: { control: link.control } }),
   ]);
 }
 
 // ---- Panels and the confirmation -------------------------------------------------------
 
 function buildPanel(panel) {
+  if (panel.kind === PANEL_KIND.MONEY) {
+    return buildMoneyPanel(panel);
+  }
   const amount = buildTextField(
     { id: 'panelAmount', label: panel.label, text: panel.text, placeholder: panel.placeholder, inputMode: 'decimal' },
     INFO_INPUT_ID.PANEL_AMOUNT,
@@ -178,10 +198,24 @@ function buildPanel(panel) {
     panel.errorText ? buildFieldMessage(panel.errorText) : null,
     panel.resultLabel ? buildElement('span', { className: 'form-label', text: panel.resultLabel }) : null,
     results.length > 0 ? buildElement('div', { className: 'chip-row result-options' }, results) : null,
+    panel.endNote ? buildElement('p', { className: 'form-hint', text: panel.endNote }) : null,
     buildPanelFooter(
       panel.skipText ? { label: panel.skipText, control: 'end-skip' } : null,
       { label: panel.saveText, control: isEnd ? 'end-confirm' : 'prize-save' },
     ),
+  ]);
+}
+
+/** The Buy-ins with "+ Add a Buy-in", the prize, and the financial summary (P03-L). */
+function buildMoneyPanel({ title, closeText, buyIns, prizeRow, financial }) {
+  return buildSheetLayer({ title, closeText, closeControl: 'panel-close' }, [
+    buildElement('div', { className: 'value-rows' }, [
+      ...buyIns.rows.map((row) => buildValueRow(row, { buyIn: String(row.index) })),
+      buyIns.emptyText ? buildValueRow({ label: buyIns.label, value: buyIns.emptyText }) : null,
+    ]),
+    buildBlockButton(buyIns.addText, 'add-buy-in'),
+    buildElement('div', { className: 'value-rows' }, [buildValueRow(prizeRow)]),
+    ...buildFinancial(financial),
   ]);
 }
 

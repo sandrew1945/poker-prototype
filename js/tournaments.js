@@ -13,7 +13,7 @@
 import { readTypedAmount, readTypedWholeNumber } from './amount.js';
 import { notSyncedClock } from './clock.js';
 import { deepCopy } from './data-utils.js';
-import { DEFAULT_ANTE_TYPE } from './forced-bets.js';
+import { ANTE_TYPE, DEFAULT_ANTE_TYPE, withAnteType } from './forced-bets.js';
 import { withInputAsDraft } from './quick-input.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { blindsOf } from './structure.js';
@@ -26,7 +26,7 @@ export const TOURNAMENT_RESULT = Object.freeze({
   WINNER: 'Winner',
 });
 
-/** The results in the order of the draft P03-F. */
+/** The results in the order of the draft P03-M. */
 export const TOURNAMENT_RESULTS = Object.freeze(Object.values(TOURNAMENT_RESULT));
 
 /** The parameter of the route of P03 for a new tournament (P03-A): "#/P03/new". */
@@ -227,12 +227,13 @@ export function readStartChips(text) {
 }
 
 /**
- * Reads the form of a new tournament (P03-A) or of the edit (P03-H). An empty
+ * Reads the form of a new tournament (P03-A) or of the edit (P03-N). An empty
  * name or date gets the default value (M1-01-R2). The texts are not trusted.
- * @param {{ name: string, date: string, currency: string, startChips: string, buyIn?: string }} form - the typed texts
+ * @param {{ name: string, date: string, currency: string, startChips: string, buyIn?: string, anteType?: string }} form -
+ *   the typed texts and the type of the Ante
  * @param {string} today - the date of today, for example "2026-11-28"
  * @returns {{ errors: string[], values: { name: string, date: string, currency: string,
- *   startChips: number | null, buyIn: number | null } }} the IDs of the fields with an error, and the values
+ *   startChips: number | null, buyIn: number | null, anteType: string } }} the IDs of the fields with an error, and the values
  */
 export function readTournamentForm(form, today) {
   const errors = [];
@@ -256,6 +257,7 @@ export function readTournamentForm(form, today) {
     currency: CURRENCIES.includes(form.currency) ? form.currency : FIRST_CURRENCY,
     startChips: startChips.value,
     buyIn: buyIn.value,
+    anteType: Object.values(ANTE_TYPE).includes(form.anteType) ? form.anteType : DEFAULT_ANTE_TYPE,
   };
   return { errors, values };
 }
@@ -295,7 +297,8 @@ export function createTournament({ id, name, date, currency, buyIn, startChips, 
 /**
  * Ends a tournament (M1-01-R5, M1-03-R2, R7). A text of the current hand becomes a Draft first (M1-01-R23).
  * @param {object} tournament - the tournament
- * @param {{ prize: number | null, result: string, time: string }} end - the prize (null: not recorded), the result, and the time
+ * @param {{ prize: number | null, result: string | null, time: string }} end - the prize and the result (null: not
+ *   recorded, after "Skip"), and the time
  * @returns {object} the ended tournament
  */
 export function endTournament(tournament, { prize, result, time }) {
@@ -303,7 +306,7 @@ export function endTournament(tournament, { prize, result, time }) {
     ...(Array.isArray(tournament.records) ? withInputAsDraft(tournament) : tournament),
     status: TOURNAMENT_STATUS.ENDED,
     prize,
-    result: TOURNAMENT_RESULTS.includes(result) ? result : TOURNAMENT_RESULT.NO_FINAL_TABLE,
+    result: TOURNAMENT_RESULTS.includes(result) ? result : null,
     endTime: time,
     cardKeysRecordId: null,
   };
@@ -360,14 +363,14 @@ export function deleteTournament(data, tournamentId) {
 // ---- Changes on P03 ----------------------------------------------------------
 
 /**
- * Changes the name, the date, the currency, and the starting chips (P03-H; M1-01-R9, R15, M1-02-R7).
- * A change of the currency does not convert the amounts.
+ * Changes the name, the date, the currency, the starting chips, and the type of the Ante (P03-N; M1-01-R9, R15, R20,
+ * M1-02-R7). A change of the currency does not convert the amounts. A new type of the Ante applies to the later hands.
  * @param {object} tournament - the tournament
- * @param {{ name: string, date: string, currency: string, startChips: number | null }} values - the new values
+ * @param {{ name: string, date: string, currency: string, startChips: number | null, anteType: string }} values - the new values
  * @returns {object} the changed tournament
  */
-export function changeDetails(tournament, { name, date, currency, startChips }) {
-  return withStartChips({ ...tournament, name, date, currency }, startChips);
+export function changeDetails(tournament, { name, date, currency, startChips, anteType }) {
+  return withStartChips(withAnteType({ ...tournament, name, date, currency }, anteType), startChips);
 }
 
 /**

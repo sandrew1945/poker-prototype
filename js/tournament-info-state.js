@@ -1,7 +1,7 @@
 /**
  * The state transitions of the page P03 (Tournament information): the new
- * tournament (P03-A), the edit (P03-H), the Buy-ins (P03-D), the end with the
- * prize and the result (P03-F), the later change of the prize, "Open again",
+ * tournament (P03-A), the edit (P03-N), the Buy-ins and the prize (P03-L, P03-D),
+ * the end with the prize and the result (P03-M), the later change of the prize, "Open again",
  * the delete (P03-G), and the amount of a Re-buy (P03-I). All functions are
  * pure. The page code counts each tap as a user action before it calls them.
  * A typed text comes from its box with the tap of the control.
@@ -10,18 +10,18 @@
  * "#/P03/tournament-2026-11-28". The route "#/P03/new" is the new tournament.
  *
  * Sources: "Poker PRD Part 1", M1-01 to M1-04, section 7.2 (T01), P1-Q31,
- * P1-Q32, and the drafts P03-tournament-info-v2-1 to -3.
+ * P1-Q32, and the drafts P03-tournament-info-v2-1 to -5.
  */
 import { APP_EVENT, createAppEvent } from './app-events.js';
-import { currentPageRoute, goBack, navigateTo, openLiveMain, reportEvent } from './app-state.js';
+import { currentPageRoute, goBack, navigateTo, openLiveMain, reportEvent, startTrail } from './app-state.js';
 import { withReBuySnapshotDue } from './chips.js';
+import { ANTE_TYPE, DEFAULT_ANTE_TYPE } from './forced-bets.js';
 import { clockTimeText } from './labels.js';
 import { createRoute, popRoute } from './navigation.js';
 import { PAGE_ID } from './page-map.js';
 import { moneyText } from './part1-labels.js';
-import {
-  DEFAULT_RESULT, FORM_FIELD, MAX_TEXT_LENGTH, PANEL_KIND, tournamentInfoViewOf,
-} from './part1-views.js';
+import { createInfoPanel, FORM_FIELD, MAX_TEXT_LENGTH, PANEL_KIND, tournamentInfoViewOf } from './part1-views.js';
+import { resultCardRoute } from './post-tournament-route.js';
 import { withInputAsDraft, withOtherInputKept } from './quick-input.js';
 import { activeTournament } from './situations.js';
 import {
@@ -99,7 +99,7 @@ export function leaveNewTournament(state, nowMs) {
   return reportEvent(goBack(state), createAppEvent(APP_EVENT.NEW_TOURNAMENT_LEFT, { text: '' }), nowMs);
 }
 
-// ---- The currency list of P03-A and P03-H ------------------------------------------
+// ---- The currency list and the type of the Ante (P03-A, P03-N) ------------------------
 
 /**
  * Opens or closes the list of the currencies (draft P03-H). The typed texts stay.
@@ -126,11 +126,25 @@ export function selectCurrency(state, currency, form) {
   return withInfoView(state, { form: { ...keptForm(form), currency }, isCurrencyListOpen: false });
 }
 
-// ---- Edit (P03-H) ------------------------------------------------------------------
+/**
+ * Selects the type of the Ante in the edit (P03-N, M1-01-R20). "Save" applies it. The typed texts stay.
+ * @param {object} state - the state
+ * @param {string} anteType - an ANTE_TYPE value
+ * @param {object} form - the typed texts of the form
+ * @returns {object} the new state; the same state if the type is not known
+ */
+export function selectAnteType(state, anteType, form) {
+  if (!Object.values(ANTE_TYPE).includes(anteType)) {
+    return state;
+  }
+  return withInfoView(state, { form: { ...keptForm(form), anteType } });
+}
+
+// ---- Edit (P03-N) ------------------------------------------------------------------
 
 /**
- * "Edit" (or the row "Starting chips"): the edit of the name, the date, the
- * starting chips, and the currency (P03-H; M1-01-R9, R15, M1-02-R7).
+ * "Edit" (or the rows "Starting chips" and "Ante type"): the edit of the name, the date, the starting chips,
+ * the currency, and the type of the Ante (P03-N; M1-01-R9, R15, R20, M1-02-R7).
  * @param {object} state - the state
  * @param {object} form - the texts of the form with the values of the tournament
  * @returns {object} the new state
@@ -167,7 +181,16 @@ export function saveEdit(state, form) {
   return closeEdit(withTournament(state, changeDetails(tournament, values)));
 }
 
-// ---- Buy-ins (P03-D) ---------------------------------------------------------------
+// ---- Buy-ins and prize (P03-L, P03-D) ------------------------------------------------
+
+/**
+ * A tap on the row "Buy-ins": the panel of the Buy-ins, the prize, and the financial summary (P03-L).
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+export function openMoneyPanel(state) {
+  return routeTournament(state) ? withPanel(state, createInfoPanel(PANEL_KIND.MONEY)) : state;
+}
 
 /**
  * A tap on a row of a Buy-in: the panel to change or delete it (P03-D).
@@ -181,7 +204,7 @@ export function openBuyIn(state, index, text) {
   if (!tournament || !tournament.buyIns[index]) {
     return state;
   }
-  return withPanel(state, { kind: PANEL_KIND.BUY_IN, index, text: keptText(text), result: DEFAULT_RESULT, hasError: false });
+  return withPanel(state, createInfoPanel(PANEL_KIND.BUY_IN, { index, text: keptText(text), isFromMoney: isMoneyPanelOpen(state) }));
 }
 
 /**
@@ -193,7 +216,7 @@ export function openAddBuyIn(state) {
   if (!routeTournament(state)) {
     return state;
   }
-  return withPanel(state, { kind: PANEL_KIND.BUY_IN, index: null, text: '', result: DEFAULT_RESULT, hasError: false });
+  return withPanel(state, createInfoPanel(PANEL_KIND.BUY_IN, { isFromMoney: isMoneyPanelOpen(state) }));
 }
 
 /**
@@ -217,7 +240,7 @@ export function saveBuyIn(state, text, nowMs) {
   const changed = panel.index === null
     ? addBuyIn(tournament, { amount: amount.value, time: clockTimeText(nowMs) })
     : changeBuyIn(tournament, panel.index, amount.value);
-  return withPanel(withTournament(state, changed), null);
+  return leavePanel(withTournament(state, changed));
 }
 
 /**
@@ -231,13 +254,13 @@ export function deleteBuyInOfPanel(state) {
   if (!tournament || !panel || panel.kind !== PANEL_KIND.BUY_IN || panel.index === null) {
     return state;
   }
-  return withPanel(withTournament(state, removeBuyIn(tournament, panel.index)), null);
+  return leavePanel(withTournament(state, removeBuyIn(tournament, panel.index)));
 }
 
-// ---- End, prize, and result (P03-F) ------------------------------------------------
+// ---- End, prize, and result (P03-M) ------------------------------------------------
 
 /**
- * "End tournament": the panel of the prize and the result (P03-F; M1-03-R2, R7).
+ * "End tournament": the panel of the prize and the result (P03-M; M1-01-R21, M1-03-R2, R7).
  * @param {object} state - the state
  * @returns {object} the new state
  */
@@ -246,7 +269,7 @@ export function openEndPanel(state) {
   if (!tournament || !isInProgress(tournament)) {
     return state;
   }
-  return withPanel(state, { kind: PANEL_KIND.END, index: null, text: '', result: DEFAULT_RESULT, hasError: false });
+  return withPanel(state, createInfoPanel(PANEL_KIND.END));
 }
 
 /**
@@ -268,8 +291,8 @@ export function openEndOfTournament(state) {
 }
 
 /**
- * A tap on the row "Prize" or "Result": the same fields as P03-F (M1-03-R3, R7).
- * During the tournament, the panel has only the prize.
+ * A tap on the row "Prize" or "Result": the same fields as P03-M (M1-03-R3, R7).
+ * During the tournament, the panel has only the prize. A result that is not recorded has no selected option.
  * @param {object} state - the state
  * @param {string} text - the prize as a text for the box
  * @returns {object} the new state
@@ -279,8 +302,8 @@ export function openPrizePanel(state, text) {
   if (!tournament) {
     return state;
   }
-  const result = TOURNAMENT_RESULTS.includes(tournament.result) ? tournament.result : DEFAULT_RESULT;
-  return withPanel(state, { kind: PANEL_KIND.PRIZE, index: null, text: keptText(text), result, hasError: false });
+  const result = TOURNAMENT_RESULTS.includes(tournament.result) ? tournament.result : null;
+  return withPanel(state, createInfoPanel(PANEL_KIND.PRIZE, { text: keptText(text), result, isFromMoney: isMoneyPanelOpen(state) }));
 }
 
 /**
@@ -292,15 +315,15 @@ export function openPrizePanel(state, text) {
  */
 export function selectPanelResult(state, result, text) {
   const { panel } = tournamentInfoViewOf(state.tournamentInfoView);
-  if (!panel || panel.kind === PANEL_KIND.BUY_IN || !TOURNAMENT_RESULTS.includes(result)) {
+  if (!panel || ![PANEL_KIND.END, PANEL_KIND.PRIZE].includes(panel.kind) || !TOURNAMENT_RESULTS.includes(result)) {
     return state;
   }
   return withPanel(state, { ...panel, result, text: keptText(text) });
 }
 
 /**
- * "End tournament" of P03-F: the tournament ends with the prize and the result.
- * An empty box records no prize, as "Skip" (M1-03-R2). After P02-F, the App then shows P03-A (P1-Q31).
+ * "End tournament" of P03-M: the tournament ends with the prize and the result. An empty box records no prize.
+ * The result card opens (M1-01-R21). After P02-F, the App shows P03-A (P1-Q31).
  * @param {object} state - the state
  * @param {string} text - the typed prize
  * @param {number} nowMs - the time of the tap
@@ -315,18 +338,19 @@ export function endWithPrize(state, text, nowMs) {
   if (!prize.isValid) {
     return withPanel(state, { ...panel, text: keptText(text), hasError: true });
   }
-  return finishEnd(state, prize.value, nowMs);
+  return finishEnd(state, { prize: prize.value, result: panel.result }, nowMs);
 }
 
 /**
- * "Skip" of P03-F: the tournament ends, and the prize is not recorded (M1-03-R2, R4).
+ * "Skip" of P03-M: the tournament ends, and the prize and the result are not recorded (M1-03-R7). The result card
+ * opens, as after "End tournament".
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
  */
 export function endWithoutPrize(state, nowMs) {
   const { panel } = tournamentInfoViewOf(state.tournamentInfoView);
-  return panel && panel.kind === PANEL_KIND.END ? finishEnd(state, null, nowMs) : state;
+  return panel && panel.kind === PANEL_KIND.END ? finishEnd(state, { prize: null, result: null }, nowMs) : state;
 }
 
 /**
@@ -346,16 +370,17 @@ export function savePrize(state, text) {
     return withPanel(state, { ...panel, text: keptText(text), hasError: true });
   }
   const result = isInProgress(tournament) ? undefined : panel.result;
-  return withPanel(withTournament(state, changePrize(tournament, { prize: prize.value, result })), null);
+  return leavePanel(withTournament(state, changePrize(tournament, { prize: prize.value, result })));
 }
 
 /**
- * Closes the panel with no change (the close control, or a tap on the dark page).
+ * Closes the panel with no change (the close control, or a tap on the dark page). A panel that opened from P03-L
+ * goes back to it. After the close of the end panel, the tournament is still in progress (M1-01-R21, A20).
  * @param {object} state - the state
  * @returns {object} the new state
  */
 export function closePanel(state) {
-  return withInfoView(state, { panel: null, endThenNew: false });
+  return withInfoView(leavePanel(state), { endThenNew: false });
 }
 
 // ---- Open again, delete, and the entries ---------------------------------------------
@@ -446,19 +471,34 @@ export function skipReBuyAmount(state) {
 
 // ---- Helpers -------------------------------------------------------------------------
 
-/** After the end, P03 shows the ended tournament (P03-C). After P02-F, the new tournament (P03-A). */
-function finishEnd(state, prize, nowMs) {
+/**
+ * Ends the tournament and opens its result card (M1-01-R21). The back control of the card shows P03 of the ended
+ * tournament: the trail has no page of the quick input any more (M1-01-R23). After P02-F, the new tournament (P03-A)
+ * shows, and no result card (M1-01-R6, A24).
+ */
+function finishEnd(state, { prize, result }, nowMs) {
   const tournament = routeTournament(state);
   const view = tournamentInfoViewOf(state.tournamentInfoView);
   if (!tournament || !isInProgress(tournament)) {
     return state;
   }
-  const ended = endTournament(tournament, { prize, result: view.panel.result, time: clockTimeText(nowMs) });
-  const withEnd = { ...withTournament(state, ended), tournamentInfoView: null };
-  if (!view.endThenNew) {
-    return withEnd;
+  const ended = endTournament(tournament, { prize, result, time: clockTimeText(nowMs) });
+  const withEnd = withTournament(state, ended);
+  if (view.endThenNew) {
+    return navigateTo({ ...withEnd, trail: popRoute(withEnd.trail) }, NEW_TOURNAMENT_ROUTE);
   }
-  return navigateTo({ ...withEnd, trail: popRoute(withEnd.trail) }, NEW_TOURNAMENT_ROUTE);
+  const cardRoute = resultCardRoute(tournament.id);
+  return { ...navigateTo(withEnd, cardRoute), trail: startTrail(withEnd, cardRoute) };
+}
+
+function isMoneyPanelOpen(state) {
+  return tournamentInfoViewOf(state.tournamentInfoView).panel?.kind === PANEL_KIND.MONEY;
+}
+
+/** The panel closes, or P03-L shows again. */
+function leavePanel(state) {
+  const { panel } = tournamentInfoViewOf(state.tournamentInfoView);
+  return withPanel(state, panel && panel.isFromMoney ? createInfoPanel(PANEL_KIND.MONEY) : null);
 }
 
 function closeQuestion(state) {
@@ -486,6 +526,7 @@ function keptForm(form) {
     [FORM_FIELD.CURRENCY]: CURRENCIES.includes(source.currency) ? source.currency : CURRENCIES[0],
     [FORM_FIELD.BUY_IN]: keptText(source.buyIn),
     [FORM_FIELD.START_CHIPS]: keptText(source.startChips),
+    [FORM_FIELD.ANTE_TYPE]: Object.values(ANTE_TYPE).includes(source.anteType) ? source.anteType : DEFAULT_ANTE_TYPE,
   };
 }
 

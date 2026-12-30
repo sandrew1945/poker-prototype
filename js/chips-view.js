@@ -4,13 +4,14 @@
  * P10-G). The browser keeps them, so they are not trusted: each has a check.
  *
  * Shape of the page state "chipsInput":
- * { text, isNotSavedLastTime, hasSaveFailed, isReviewShown, edit: null | { index, text } }
+ * { text, isNotSavedLastTime, hasSaveFailed, isReviewShown, edit: null | { index, text }, setupNext }
  * - text: the typed value of "Correct the balance". It stays when the player leaves P10
  *   without a save (M5-01-R10). After a Re-buy, it starts with the start chips (M5-01-R16).
  * - isNotSavedLastTime: the note "Not saved last time" (draft P10-H).
  * - hasSaveFailed: the notice of a save that failed (SF-2, M8-01-R7).
  * - isReviewShown: the part below the input shows (curve, reconciliation, snapshots).
  * - edit: the edit panel of one snapshot (draft P10-D) and its typed value.
+ * - setupNext: the set-up of a table that shows after P10 (Part 1, M1-01-R11), or null: a RE_BUY_SETUP value.
  *
  * Shape of the notice "chipNotice": { isDialogOpen, reason?, isAmountOpen?, hasAmountError? }.
  * The result strip shows the last snapshot. isDialogOpen is true after a
@@ -29,12 +30,19 @@ import { MAX_CHIPS_TEXT_LENGTH } from './chips.js';
  */
 export const CHIP_NOTICE_REASON = Object.freeze({ SNAPSHOT: 'snapshot', BUST: 'bust', BALANCE: 'balance' });
 
+/**
+ * The set-up of a table after P10 of a Re-buy (Part 1, M1-01-R11). After a bust, Hero gets a new seat: "Set up later"
+ * keeps no table. After a balance of 0 or a snapshot of 0, the seat of Hero did not change: "Set up later" keeps the table.
+ */
+export const RE_BUY_SETUP = Object.freeze({ NEW_TABLE: 'newTable', SAME_TABLE: 'sameTable' });
+
 const EMPTY_INPUT = Object.freeze({
   text: '',
   isNotSavedLastTime: false,
   hasSaveFailed: false,
   isReviewShown: false,
   edit: null,
+  setupNext: null,
 });
 
 /**
@@ -90,7 +98,7 @@ export function isValidChipsInput(value) {
     return false;
   }
   const flags = [value.isNotSavedLastTime, value.hasSaveFailed, value.isReviewShown];
-  if (!flags.every((flag) => typeof flag === 'boolean')) {
+  if (!flags.every((flag) => typeof flag === 'boolean') || ![null, ...Object.values(RE_BUY_SETUP)].includes(value.setupNext)) {
     return false;
   }
   return value.edit === null || (isObject(value.edit) && Number.isInteger(value.edit.index) && isChipsText(value.edit.text));

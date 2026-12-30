@@ -3502,17 +3502,6 @@ button.card:active {
 
 /* P03 */
 
-.buy-ins-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.add-buy-in {
-  border-radius: 16px;
-  padding: 0 12px;
-}
-
 .financial-box {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -3542,26 +3531,14 @@ button.card:active {
   margin-top: 14px;
 }
 
-.info-pair {
-  margin-top: 10px;
-}
-
-.info-pair .button {
-  min-height: 46px;
-}
-
-/* A control that is alone in its row uses the full width, for example "Delete tournament" of P03-B (card POKER-53). */
-.info-pair > .button:only-child {
-  grid-column: 1 / -1;
-}
-
 .info-delete-link {
   display: block;
   margin: 12px auto 0;
   font-size: 14px;
 }
 
-.result-options .chip {
+.result-options .chip,
+.ante-type-options .chip {
   flex: 1;
   padding: 0 8px;
 }
@@ -3589,6 +3566,21 @@ button.card:active {
 
 .value-row.is-link .value-row-label {
   color: var(--color-text);
+}
+
+/* "Tournament review" and "Result card" during the tournament: the rows do not open (draft P03-J). */
+.value-row.is-unavailable .value-row-label,
+.value-row.is-unavailable .value-row-value {
+  color: var(--color-faint);
+  font-weight: normal;
+}
+
+.history-row {
+  margin-top: 10px;
+}
+
+.ante-type-options {
+  margin-bottom: 6px;
 }
 
 /* P04 Clock and structure (drafts P04-clock-sync-v2-1 to -3 and P04-structure-v2-1 to -4 of "Poker PRD Part 1").
@@ -9266,7 +9258,7 @@ const PART1 = {
    * give no date for "Side Event": 2026-11-14 is the choice of the card POKER-30.
    */
   endedTournaments: [
-    endedTournament('2026-11-24 MTT NLH', '2026-11-24', 'USD', 500, null),
+    endedTournament('2026-11-24 MTT NLH', '2026-11-24', 'USD', 500, null, null),
     endedTournament('2026-11-20 MTT NLH', '2026-11-20', 'USD', 500, 0),
     endedTournament('Main Event Day 1', '2026-11-16', 'USD', 1000, 2400, 'Final table'),
     endedTournament('Side Event', '2026-11-14', 'EUR', 300, 0),
@@ -14070,13 +14062,14 @@ const { MAX_CHIPS_TEXT_LENGTH } = __builtModules.get("js/chips.js");
  * P10-G). The browser keeps them, so they are not trusted: each has a check.
  *
  * Shape of the page state "chipsInput":
- * { text, isNotSavedLastTime, hasSaveFailed, isReviewShown, edit: null | { index, text } }
+ * { text, isNotSavedLastTime, hasSaveFailed, isReviewShown, edit: null | { index, text }, setupNext }
  * - text: the typed value of "Correct the balance". It stays when the player leaves P10
  *   without a save (M5-01-R10). After a Re-buy, it starts with the start chips (M5-01-R16).
  * - isNotSavedLastTime: the note "Not saved last time" (draft P10-H).
  * - hasSaveFailed: the notice of a save that failed (SF-2, M8-01-R7).
  * - isReviewShown: the part below the input shows (curve, reconciliation, snapshots).
  * - edit: the edit panel of one snapshot (draft P10-D) and its typed value.
+ * - setupNext: the set-up of a table that shows after P10 (Part 1, M1-01-R11), or null: a RE_BUY_SETUP value.
  *
  * Shape of the notice "chipNotice": { isDialogOpen, reason?, isAmountOpen?, hasAmountError? }.
  * The result strip shows the last snapshot. isDialogOpen is true after a
@@ -14093,12 +14086,19 @@ const { MAX_CHIPS_TEXT_LENGTH } = __builtModules.get("js/chips.js");
  */
 const CHIP_NOTICE_REASON = Object.freeze({ SNAPSHOT: 'snapshot', BUST: 'bust', BALANCE: 'balance' });
 
+/**
+ * The set-up of a table after P10 of a Re-buy (Part 1, M1-01-R11). After a bust, Hero gets a new seat: "Set up later"
+ * keeps no table. After a balance of 0 or a snapshot of 0, the seat of Hero did not change: "Set up later" keeps the table.
+ */
+const RE_BUY_SETUP = Object.freeze({ NEW_TABLE: 'newTable', SAME_TABLE: 'sameTable' });
+
 const EMPTY_INPUT = Object.freeze({
   text: '',
   isNotSavedLastTime: false,
   hasSaveFailed: false,
   isReviewShown: false,
   edit: null,
+  setupNext: null,
 });
 
 /**
@@ -14154,7 +14154,7 @@ function isValidChipsInput(value) {
     return false;
   }
   const flags = [value.isNotSavedLastTime, value.hasSaveFailed, value.isReviewShown];
-  if (!flags.every((flag) => typeof flag === 'boolean')) {
+  if (!flags.every((flag) => typeof flag === 'boolean') || ![null, ...Object.values(RE_BUY_SETUP)].includes(value.setupNext)) {
     return false;
   }
   return value.edit === null || (isObject(value.edit) && Number.isInteger(value.edit.index) && isChipsText(value.edit.text));
@@ -14177,7 +14177,7 @@ function isValidChipNotice(value) {
 function isChipsText(text) {
   return typeof text === 'string' && text.length <= MAX_CHIPS_TEXT_LENGTH;
 }
-return Object.freeze({ CHIP_NOTICE_REASON, chipsInputOf, createChipsInput, enterChipsInput, leaveChipsInput, isValidChipsInput, isValidChipNotice });
+return Object.freeze({ CHIP_NOTICE_REASON, RE_BUY_SETUP, chipsInputOf, createChipsInput, enterChipsInput, leaveChipsInput, isValidChipsInput, isValidChipNotice });
 })());
 
 // ---- js/amount.js
@@ -17761,7 +17761,7 @@ __builtModules.set("js/tournaments.js", (() => {
 const { readTypedAmount, readTypedWholeNumber } = __builtModules.get("js/amount.js");
 const { notSyncedClock } = __builtModules.get("js/clock.js");
 const { deepCopy } = __builtModules.get("js/data-utils.js");
-const { DEFAULT_ANTE_TYPE } = __builtModules.get("js/forced-bets.js");
+const { ANTE_TYPE, DEFAULT_ANTE_TYPE, withAnteType } = __builtModules.get("js/forced-bets.js");
 const { withInputAsDraft } = __builtModules.get("js/quick-input.js");
 const { SAMPLE_DATA } = __builtModules.get("js/sample-data/index.js");
 const { blindsOf } = __builtModules.get("js/structure.js");
@@ -17786,7 +17786,7 @@ const TOURNAMENT_RESULT = Object.freeze({
   WINNER: 'Winner',
 });
 
-/** The results in the order of the draft P03-F. */
+/** The results in the order of the draft P03-M. */
 const TOURNAMENT_RESULTS = Object.freeze(Object.values(TOURNAMENT_RESULT));
 
 /** The parameter of the route of P03 for a new tournament (P03-A): "#/P03/new". */
@@ -17987,12 +17987,13 @@ function readStartChips(text) {
 }
 
 /**
- * Reads the form of a new tournament (P03-A) or of the edit (P03-H). An empty
+ * Reads the form of a new tournament (P03-A) or of the edit (P03-N). An empty
  * name or date gets the default value (M1-01-R2). The texts are not trusted.
- * @param {{ name: string, date: string, currency: string, startChips: string, buyIn?: string }} form - the typed texts
+ * @param {{ name: string, date: string, currency: string, startChips: string, buyIn?: string, anteType?: string }} form -
+ *   the typed texts and the type of the Ante
  * @param {string} today - the date of today, for example "2026-11-28"
  * @returns {{ errors: string[], values: { name: string, date: string, currency: string,
- *   startChips: number | null, buyIn: number | null } }} the IDs of the fields with an error, and the values
+ *   startChips: number | null, buyIn: number | null, anteType: string } }} the IDs of the fields with an error, and the values
  */
 function readTournamentForm(form, today) {
   const errors = [];
@@ -18016,6 +18017,7 @@ function readTournamentForm(form, today) {
     currency: CURRENCIES.includes(form.currency) ? form.currency : FIRST_CURRENCY,
     startChips: startChips.value,
     buyIn: buyIn.value,
+    anteType: Object.values(ANTE_TYPE).includes(form.anteType) ? form.anteType : DEFAULT_ANTE_TYPE,
   };
   return { errors, values };
 }
@@ -18055,7 +18057,8 @@ function createTournament({ id, name, date, currency, buyIn, startChips, startTi
 /**
  * Ends a tournament (M1-01-R5, M1-03-R2, R7). A text of the current hand becomes a Draft first (M1-01-R23).
  * @param {object} tournament - the tournament
- * @param {{ prize: number | null, result: string, time: string }} end - the prize (null: not recorded), the result, and the time
+ * @param {{ prize: number | null, result: string | null, time: string }} end - the prize and the result (null: not
+ *   recorded, after "Skip"), and the time
  * @returns {object} the ended tournament
  */
 function endTournament(tournament, { prize, result, time }) {
@@ -18063,7 +18066,7 @@ function endTournament(tournament, { prize, result, time }) {
     ...(Array.isArray(tournament.records) ? withInputAsDraft(tournament) : tournament),
     status: TOURNAMENT_STATUS.ENDED,
     prize,
-    result: TOURNAMENT_RESULTS.includes(result) ? result : TOURNAMENT_RESULT.NO_FINAL_TABLE,
+    result: TOURNAMENT_RESULTS.includes(result) ? result : null,
     endTime: time,
     cardKeysRecordId: null,
   };
@@ -18120,14 +18123,14 @@ function deleteTournament(data, tournamentId) {
 // ---- Changes on P03 ----------------------------------------------------------
 
 /**
- * Changes the name, the date, the currency, and the starting chips (P03-H; M1-01-R9, R15, M1-02-R7).
- * A change of the currency does not convert the amounts.
+ * Changes the name, the date, the currency, the starting chips, and the type of the Ante (P03-N; M1-01-R9, R15, R20,
+ * M1-02-R7). A change of the currency does not convert the amounts. A new type of the Ante applies to the later hands.
  * @param {object} tournament - the tournament
- * @param {{ name: string, date: string, currency: string, startChips: number | null }} values - the new values
+ * @param {{ name: string, date: string, currency: string, startChips: number | null, anteType: string }} values - the new values
  * @returns {object} the changed tournament
  */
-function changeDetails(tournament, { name, date, currency, startChips }) {
-  return withStartChips({ ...tournament, name, date, currency }, startChips);
+function changeDetails(tournament, { name, date, currency, startChips, anteType }) {
+  return withStartChips(withAnteType({ ...tournament, name, date, currency }, anteType), startChips);
 }
 
 /**
@@ -19142,7 +19145,7 @@ const { DEFAULT_SEAT_COUNT, isSeatCount } = __builtModules.get("js/table-rules.j
  * The page state of P05 (Table and position) in the state of the prototype:
  * "tableView". The browser keeps it, so it is not trusted: it has a check.
  *
- * Shape: { setup, menu, lastEventId, editEventId, isChangingSeat }
+ * Shape: { setup, isTableKept, menu, lastEventId, editEventId, isChangingSeat }
  * - setup: the set-up of a table (P05-A, P05-C), or null for the events and
  *   the calibration (P05-B): { seatCount, step, heroSeat, buttonSeat,
  *   selectedPosition, emptySeats, sitOutSeats }. step is 1 ("Your seat"), 2
@@ -19150,6 +19153,7 @@ const { DEFAULT_SEAT_COUNT, isSeatCount } = __builtModules.get("js/table-rules.j
  *   Button seat, the position of Hero gives the Button seat (M3-01-R4, P05-C).
  *   selectedPosition keeps that position (a name of positionsFor()), or null
  *   when the player selected the Button seat.
+ * - isTableKept: after a Re-buy with a balance of 0, "Set up later" keeps the table (Part 1, M1-01-R11).
  * - menu: the menu of a seat, or null: { kind, seat }. kind is "seat" (P05-B),
  *   "hero" (P05-D), or "all" (press and hold, P05-F).
  * - lastEventId: the event after which the page shows "Undo" and the hints (P05-E), or null.
@@ -19161,7 +19165,7 @@ const { DEFAULT_SEAT_COUNT, isSeatCount } = __builtModules.get("js/table-rules.j
 const SETUP_STEP = Object.freeze({ YOUR_SEAT: 1, BUTTON_SEAT: 2, SEAT_STATES: 3 });
 const MENU_KIND = Object.freeze({ SEAT: 'seat', HERO: 'hero', ALL: 'all' });
 
-const EMPTY_VIEW = Object.freeze({ setup: null, menu: null, lastEventId: null, editEventId: null, isChangingSeat: false });
+const EMPTY_VIEW = Object.freeze({ setup: null, isTableKept: false, menu: null, lastEventId: null, editEventId: null, isChangingSeat: false });
 
 /**
  * Gives the page state of P05 with a value for each field.
@@ -19221,6 +19225,7 @@ function isValidTableView(value) {
     (view.menu === null || isValidMenu(view.menu)) &&
     isIdOrNull(view.lastEventId) &&
     isIdOrNull(view.editEventId) &&
+    typeof view.isTableKept === 'boolean' &&
     typeof view.isChangingSeat === 'boolean'
   );
 }
@@ -23523,6 +23528,7 @@ return Object.freeze({ tournamentReviewRoute, resultCardRoute, readPostTournamen
 // ---- js/part1-views.js
 __builtModules.set("js/part1-views.js", (() => {
 const { isObject } = __builtModules.get("js/data-utils.js");
+const { ANTE_TYPE } = __builtModules.get("js/forced-bets.js");
 const { CURRENCIES, TOURNAMENT_RESULT, TOURNAMENT_RESULTS } = __builtModules.get("js/tournaments.js");
 /**
  * The page states of P01 (Account), P02 (Tournament list), and P03
@@ -23551,9 +23557,10 @@ const { CURRENCIES, TOURNAMENT_RESULT, TOURNAMENT_RESULTS } = __builtModules.get
  * { form, formErrors, isEditing, isCurrencyListOpen, panel, isDeleteDialogOpen, endThenNew }
  * - form: the texts of the new tournament (P03-A) or of the edit (P03-H), or null for the default values.
  * - formErrors: the IDs of the fields with an error.
- * - panel: null, or { kind, index, text, result, hasError }: "buyIn" (P03-D and
- *   "+ Add a Buy-in"; index null adds), "end" (P03-F), or "prize" (the later
- *   change of the prize and the result).
+ * - panel: null, or { kind, index, text, result, hasError, isFromMoney }: "money" (P03-L, the
+ *   Buy-ins and the prize), "buyIn" (P03-D and "+ Add a Buy-in"; index null adds), "end" (P03-M), or
+ *   "prize" (the later change of the prize and the result; the result is null when it is not recorded).
+ *   isFromMoney: the panel opened from P03-L, and P03-L shows again after it.
  * - isDeleteDialogOpen: the confirmation of the delete (P03-G).
  * - endThenNew: after the end, the App shows P03-A (P02-F, P1-Q31).
  *
@@ -23568,14 +23575,15 @@ const ACCOUNT_ERROR = Object.freeze({
   NO_NETWORK: 'noNetwork',
 });
 const PERIOD_OPTION = Object.freeze({ ALL: 'all', RANGE: 'range' });
-const PANEL_KIND = Object.freeze({ BUY_IN: 'buyIn', END: 'end', PRIZE: 'prize' });
-/** The IDs of the fields of the forms of P03-A and P03-H. */
+const PANEL_KIND = Object.freeze({ MONEY: 'money', BUY_IN: 'buyIn', END: 'end', PRIZE: 'prize' });
+/** The IDs of the fields of the forms of P03-A and P03-N. */
 const FORM_FIELD = Object.freeze({
   NAME: 'name',
   DATE: 'date',
   CURRENCY: 'currency',
   BUY_IN: 'buyIn',
   START_CHIPS: 'startChips',
+  ANTE_TYPE: 'anteType',
 });
 
 /** The maximum length of a text that the page state keeps. */
@@ -23630,6 +23638,16 @@ function tournamentListViewOf(view) {
  */
 function tournamentInfoViewOf(view) {
   return isObject(view) ? { ...EMPTY_INFO_VIEW, ...view } : { ...EMPTY_INFO_VIEW };
+}
+
+/**
+ * Makes a panel of P03 with a value for each field.
+ * @param {string} kind - a PANEL_KIND value
+ * @param {object} [fields] - the fields that are not the default values
+ * @returns {object} the panel
+ */
+function createInfoPanel(kind, fields = {}) {
+  return { kind, index: null, text: '', result: DEFAULT_RESULT, hasError: false, isFromMoney: false, ...fields };
 }
 
 /**
@@ -23725,18 +23743,22 @@ function isValidForm(form) {
   return (
     isObject(form) &&
     [form.name, form.date, form.startChips, form.buyIn].every(isText) &&
-    CURRENCIES.includes(form.currency)
+    CURRENCIES.includes(form.currency) &&
+    Object.values(ANTE_TYPE).includes(form.anteType)
   );
 }
 
 function isValidPanel(panel) {
-  if (!isObject(panel) || !Object.values(PANEL_KIND).includes(panel.kind) || !isText(panel.text) || typeof panel.hasError !== 'boolean') {
+  if (!isObject(panel) || !Object.values(PANEL_KIND).includes(panel.kind) || !isText(panel.text)) {
+    return false;
+  }
+  if (typeof panel.hasError !== 'boolean' || typeof panel.isFromMoney !== 'boolean') {
     return false;
   }
   if (panel.kind === PANEL_KIND.BUY_IN) {
     return panel.index === null || (Number.isInteger(panel.index) && panel.index >= 0);
   }
-  return TOURNAMENT_RESULTS.includes(panel.result);
+  return TOURNAMENT_RESULTS.includes(panel.result) || (panel.kind === PANEL_KIND.PRIZE && panel.result === null);
 }
 
 function isText(value) {
@@ -23745,7 +23767,7 @@ function isText(value) {
 
 /** The default result of the end of a tournament (M1-03-R7). */
 const DEFAULT_RESULT = TOURNAMENT_RESULT.NO_FINAL_TABLE;
-return Object.freeze({ ACCOUNT_SEGMENT, ACCOUNT_ERROR, PERIOD_OPTION, PANEL_KIND, FORM_FIELD, MAX_TEXT_LENGTH, accountViewOf, tournamentListViewOf, tournamentInfoViewOf, withPartOneViewsClosed, listedPartOneViews, isValidPartOneViews, DEFAULT_RESULT });
+return Object.freeze({ ACCOUNT_SEGMENT, ACCOUNT_ERROR, PERIOD_OPTION, PANEL_KIND, FORM_FIELD, MAX_TEXT_LENGTH, accountViewOf, tournamentListViewOf, tournamentInfoViewOf, createInfoPanel, withPartOneViewsClosed, listedPartOneViews, isValidPartOneViews, DEFAULT_RESULT });
 })());
 
 // ---- js/results.js
@@ -29564,14 +29586,17 @@ __builtModules.set("js/state-list-tournaments.js", (() => {
 const { CONDITION_ID, NETWORK, SIGN_IN } = __builtModules.get("js/conditions.js");
 const { deepFreeze } = __builtModules.get("js/data-utils.js");
 const { createRoute } = __builtModules.get("js/navigation.js");
-const { ACCOUNT_ERROR, ACCOUNT_SEGMENT, DEFAULT_RESULT, PANEL_KIND, PERIOD_OPTION } = __builtModules.get("js/part1-views.js");
+const { ACCOUNT_ERROR, ACCOUNT_SEGMENT, createInfoPanel, PANEL_KIND, PERIOD_OPTION } = __builtModules.get("js/part1-views.js");
 const { SAMPLE_DATA } = __builtModules.get("js/sample-data/index.js");
 const { SITUATION_ID } = __builtModules.get("js/situations.js");
+const { tournamentWithCurrentDraft } = __builtModules.get("js/state-list-records.js");
 /**
  * The states of the pages P01 (Account), P02 (Tournament list), and P03
- * (Tournament information) for the tool "State list": the 21 states of the
+ * (Tournament information) for the tool "State list": the states of the
  * drafts P01-account-v2-1 and -2, P02-tournament-list-v2-1 and -2, and
- * P03-tournament-info-v2-1 to -3 ("Poker PRD Part 1", section 7.3). Each state
+ * P03-tournament-info-v2-1 to -5 ("Poker PRD Part 1", section 7.3). P03-J to
+ * P03-L replace P03-B, P03-O replaces P03-C, P03-M replaces P03-F, and P03-N
+ * replaces P03-H, but the list of the currencies is still in P03-H. Each state
  * is data (see state-list.js). A state can also have:
  * - accountView, tournamentListView, tournamentInfoView: the page states of P01, P02, and P03 (part1-views.js),
  * - chipNotice: the question "You are out of chips" over P05 (P03-E, P03-I).
@@ -29588,6 +29613,8 @@ const { part1 } = SAMPLE_DATA;
 const TAKEN_NICKNAME = SAMPLE_DATA.part3.friends[1].nickname;
 /** P02-D and P02-E show no tournament in progress: the tournament of the situation "In progress" is not there. */
 const NO_TOURNAMENT_IN_PROGRESS = Object.freeze([{ path: 'tournament', value: null }]);
+/** The text of the Draft #28 of P03-J. */
+const P03_DRAFT_TEXT = 'AKo r2.5bb';
 const BUST_QUESTION = Object.freeze({ isDialogOpen: true, reason: 'bust' });
 
 function accountState(stateId, name, { situationId = SITUATION_ID.NEW_PLAYER, conditions = {}, accountView = null } = {}) {
@@ -29606,8 +29633,8 @@ function periodView(period) {
   return { period, sheet: null, isSecondDialogOpen: false };
 }
 
-function infoPanel(panel) {
-  return { tournamentInfoView: { panel: { index: null, text: '', result: DEFAULT_RESULT, hasError: false, ...panel } } };
+function infoPanel(kind, fields) {
+  return { tournamentInfoView: { panel: createInfoPanel(kind, fields) } };
 }
 
 const TOURNAMENT_PAGE_STATES = deepFreeze([
@@ -29647,14 +29674,19 @@ const TOURNAMENT_PAGE_STATES = deepFreeze([
   listState('P02-F', 'Second tournament in progress', { tournamentListView: { period: null, sheet: null, isSecondDialogOpen: true } }),
 
   infoState('P03-A', 'New tournament', { situationId: SITUATION_ID.ENDED, route: NEW_TOURNAMENT_ROUTE }),
-  infoState('P03-B', 'Tournament in progress'),
-  infoState('P03-C', 'Ended tournament', { situationId: SITUATION_ID.ENDED }),
-  infoState('P03-H', 'Edit of the tournament', {
+  infoState('P03-J', 'Tournament in progress, with a Draft', {
+    changes: [{ path: 'tournament', value: tournamentWithCurrentDraft(P03_DRAFT_TEXT) }],
+  }),
+  infoState('P03-K', 'Tournament in progress, no Draft'),
+  infoState('P03-L', 'Buy-ins and prize', infoPanel(PANEL_KIND.MONEY)),
+  infoState('P03-D', 'Edit and delete of one Buy-in', infoPanel(PANEL_KIND.BUY_IN, { index: 1, text: '500', isFromMoney: true })),
+  infoState('P03-M', 'End: prize and result', infoPanel(PANEL_KIND.END)),
+  infoState('P03-N', 'Edit of the tournament', { tournamentInfoView: { isEditing: true } }),
+  infoState('P03-H', 'Edit: list of the currencies', {
     situationId: SITUATION_ID.ENDED,
     tournamentInfoView: { isEditing: true, isCurrencyListOpen: true },
   }),
-  infoState('P03-D', 'Edit and delete of one Buy-in', infoPanel({ kind: PANEL_KIND.BUY_IN, index: 1, text: '500' })),
-  infoState('P03-F', 'End: prize and result', infoPanel({ kind: PANEL_KIND.END })),
+  infoState('P03-O', 'Ended tournament', { situationId: SITUATION_ID.ENDED }),
   infoState('P03-E', 'Bust of Hero: Re-buy or end', { route: P05, chipNotice: BUST_QUESTION }),
   infoState('P03-I', 'Re-buy: amount (no earlier Buy-in)', {
     route: P05,
@@ -29916,7 +29948,7 @@ const { findTournament, NEW_TOURNAMENT_PARAM } = __builtModules.get("js/tourname
  * Version 12 (card POKER-36): the facts of the ended tournament and the AI results of P18 and P19, the page state
  * "postView" of P18, and the sample references of the key hands (sample-data/sample-refs.js).
  */
-const STATE_VERSION = 17;
+const STATE_VERSION = 18;
 
 const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
@@ -30906,11 +30938,12 @@ return Object.freeze({ STATE_VERSION, MODE, CHIPS_FIELD_ID, createInitialAppStat
 // ---- js/part1-labels.js
 __builtModules.set("js/part1-labels.js", (() => {
 const { formatChipsWithBigBlinds } = __builtModules.get("js/amount.js");
+const { ANTE_TYPE } = __builtModules.get("js/forced-bets.js");
 /**
  * The English text of the pages P01 (Account), P02 (Tournament list), and P03
  * (Tournament information), and the formats of their values. The text comes
  * from the tables of the texts below the new drafts P01-account-v2-1 and -2,
- * P02-tournament-list-v2-1 and -2, and P03-tournament-info-v2-1 to -3
+ * P02-tournament-list-v2-1 and -2, and P03-tournament-info-v2-1 to -5
  * ("Poker PRD Part 1", section 7.3). The messages that the drafts do not give
  * are the choice of the card POKER-30. All functions are pure.
  */
@@ -30991,17 +31024,21 @@ const INFO_TEXT = Object.freeze({
   START_CHIPS_PLACEHOLDER: 'For example 20,000',
   START_TOURNAMENT: 'Start tournament',
   EDIT: 'Edit',
+  REVIEW: 'Review',
+  AFTER_THE_END: 'after the end',
+  HISTORY: 'History',
   BASIC_RECORD: 'Basic record',
-  DATE_GAME: 'Date · Game',
+  DATE_GAME: 'Date - Game',
   STATUS: 'Status',
   IN_PROGRESS: 'In progress',
   ENDED: 'Ended',
   START_TIME: 'Start time',
-  HANDS: 'Hands',
   ENTRIES: 'Entries',
   STARTING_CHIPS: 'Starting chips',
+  ANTE_TYPE: 'Ante type',
   RESULT: 'Result',
   BUY_INS: 'Buy-ins',
+  BUY_INS_AND_PRIZE: 'Buy-ins and prize',
   ADD_BUY_IN: '+ Add a Buy-in',
   PRIZE: 'Prize',
   FINANCIAL_SUMMARY: 'Financial summary',
@@ -31018,11 +31055,15 @@ const INFO_TEXT = Object.freeze({
   OPEN_AGAIN: 'Open again',
   EDIT_TOURNAMENT: 'Edit tournament',
   CURRENCY_NOTE: 'A change of the currency does not convert the amounts.',
+  BB_ANTE_NOTE: 'BB Ante: only the BB pays one Ante.',
+  EACH_PLAYER_NOTE: 'Each player: each player at the table pays an Ante.',
+  ANTE_CHANGE_NOTE: 'A change applies to the hands that start after it.',
   CANCEL: 'Cancel',
   SAVE: 'Save',
   CLOSE: 'Close',
   DELETE_THIS_BUY_IN: 'Delete this Buy-in',
   PRIZE_HINT: 'Type 0 if you got no prize.',
+  END_NOTE: 'The clock and the quick input stop.',
   SKIP: 'Skip',
   PRIZE_AND_RESULT: 'Prize and result',
   DELETE_QUESTION: 'Delete this tournament?',
@@ -31037,7 +31078,15 @@ const INFO_TEXT = Object.freeze({
   ONLY_ONE_IN_PROGRESS: 'Only one tournament can be in progress.',
 });
 
+/** The names of the two types of the Ante (M1-01-R20). */
+const ANTE_TYPE_TEXT = Object.freeze({
+  [ANTE_TYPE.BB_ANTE]: 'BB Ante',
+  [ANTE_TYPE.EACH_PLAYER]: 'Each player',
+});
+
 const SEPARATOR = ' · ';
+/** The separator of the drafts P03-J to P03-O. */
+const PART_SEPARATOR = ' - ';
 const RANGE_DASH = ' – ';
 const UNKNOWN_VALUE = '—';
 
@@ -31150,13 +31199,13 @@ function endQuestionText(name) {
 }
 
 /**
- * The label of a Buy-in row (P03-B).
+ * The label of a Buy-in row (P03-L).
  * @param {number} index - the index of the Buy-in
  * @param {string} time - the time of the record
- * @returns {string} for example "Buy-in 1 · 14:02"
+ * @returns {string} for example "Buy-in 1 - 14:02"
  */
 function buyInRowText(index, time) {
-  return `${buyInTitleText(index)}${SEPARATOR}${time}`;
+  return `${buyInTitleText(index)}${PART_SEPARATOR}${time}`;
 }
 
 /**
@@ -31191,10 +31240,28 @@ function withCurrencyText(label, currency) {
  * The date and the game of the basic record.
  * @param {string} date - the date
  * @param {string} game - the game
- * @returns {string} for example "2026-11-28 · NLH MTT"
+ * @returns {string} for example "2026-11-28 - NLH MTT"
  */
 function dateGameText(date, game) {
-  return `${date}${SEPARATOR}${game}`;
+  return `${date}${PART_SEPARATOR}${game}`;
+}
+
+/**
+ * The name of a type of the Ante.
+ * @param {string} anteType - an ANTE_TYPE value
+ * @returns {string} "BB Ante" or "Each player"
+ */
+function anteTypeText(anteType) {
+  return ANTE_TYPE_TEXT[anteType];
+}
+
+/**
+ * The default stage of the stage review on the row "Stage review" of P03 (M1-01-R18).
+ * @param {string | null} levelId - the first Level of the stage, or null if it is not known
+ * @returns {string} for example "L4 to now", or "" with no Level
+ */
+function stageToNowText(levelId) {
+  return levelId === null ? '' : `${levelId} to now`;
 }
 
 /**
@@ -31239,26 +31306,28 @@ function signOf(value) {
   }
   return value < 0 ? '-' : '';
 }
-return Object.freeze({ ACCOUNT_TEXT, LIST_TEXT, INFO_TEXT, moneyText, netText, percentText, roiText, currencyHeaderText, notCountedText, handCountText, periodText, endedRowDetailText, inProgressDetailText, endQuestionText, buyInRowText, buyInTitleText, recordedAtText, withCurrencyText, dateGameText, startChipsText, deleteHandsText, numberInputText });
+return Object.freeze({ ACCOUNT_TEXT, LIST_TEXT, INFO_TEXT, moneyText, netText, percentText, roiText, currencyHeaderText, notCountedText, handCountText, periodText, endedRowDetailText, inProgressDetailText, endQuestionText, buyInRowText, buyInTitleText, recordedAtText, withCurrencyText, dateGameText, anteTypeText, stageToNowText, startChipsText, deleteHandsText, numberInputText });
 })());
 
 // ---- js/tournament-info-state.js
 __builtModules.set("js/tournament-info-state.js", (() => {
 const { APP_EVENT, createAppEvent } = __builtModules.get("js/app-events.js");
-const { currentPageRoute, goBack, navigateTo, openLiveMain, reportEvent } = __builtModules.get("js/app-state.js");
+const { currentPageRoute, goBack, navigateTo, openLiveMain, reportEvent, startTrail } = __builtModules.get("js/app-state.js");
 const { withReBuySnapshotDue } = __builtModules.get("js/chips.js");
+const { ANTE_TYPE, DEFAULT_ANTE_TYPE } = __builtModules.get("js/forced-bets.js");
 const { clockTimeText } = __builtModules.get("js/labels.js");
 const { createRoute, popRoute } = __builtModules.get("js/navigation.js");
 const { PAGE_ID } = __builtModules.get("js/page-map.js");
 const { moneyText } = __builtModules.get("js/part1-labels.js");
-const { DEFAULT_RESULT, FORM_FIELD, MAX_TEXT_LENGTH, PANEL_KIND, tournamentInfoViewOf } = __builtModules.get("js/part1-views.js");
+const { createInfoPanel, FORM_FIELD, MAX_TEXT_LENGTH, PANEL_KIND, tournamentInfoViewOf } = __builtModules.get("js/part1-views.js");
+const { resultCardRoute } = __builtModules.get("js/post-tournament-route.js");
 const { withInputAsDraft, withOtherInputKept } = __builtModules.get("js/quick-input.js");
 const { activeTournament } = __builtModules.get("js/situations.js");
 const { addBuyIn, changeBuyIn, changeDetails, changePrize, createTournament, CURRENCIES, dateOfTime, deleteTournament, endTournament, findTournament, isInProgress, makeCurrent, NEW_TOURNAMENT_PARAM, readMoney, readTournamentForm, removeBuyIn, reopenTournament, replaceTournament, TOURNAMENT_RESULTS } = __builtModules.get("js/tournaments.js");
 /**
  * The state transitions of the page P03 (Tournament information): the new
- * tournament (P03-A), the edit (P03-H), the Buy-ins (P03-D), the end with the
- * prize and the result (P03-F), the later change of the prize, "Open again",
+ * tournament (P03-A), the edit (P03-N), the Buy-ins and the prize (P03-L, P03-D),
+ * the end with the prize and the result (P03-M), the later change of the prize, "Open again",
  * the delete (P03-G), and the amount of a Re-buy (P03-I). All functions are
  * pure. The page code counts each tap as a user action before it calls them.
  * A typed text comes from its box with the tap of the control.
@@ -31267,7 +31336,7 @@ const { addBuyIn, changeBuyIn, changeDetails, changePrize, createTournament, CUR
  * "#/P03/tournament-2026-11-28". The route "#/P03/new" is the new tournament.
  *
  * Sources: "Poker PRD Part 1", M1-01 to M1-04, section 7.2 (T01), P1-Q31,
- * P1-Q32, and the drafts P03-tournament-info-v2-1 to -3.
+ * P1-Q32, and the drafts P03-tournament-info-v2-1 to -5.
  */
 
 const TOURNAMENT_LIST_ROUTE = createRoute(PAGE_ID.TOURNAMENTS);
@@ -31339,7 +31408,7 @@ function leaveNewTournament(state, nowMs) {
   return reportEvent(goBack(state), createAppEvent(APP_EVENT.NEW_TOURNAMENT_LEFT, { text: '' }), nowMs);
 }
 
-// ---- The currency list of P03-A and P03-H ------------------------------------------
+// ---- The currency list and the type of the Ante (P03-A, P03-N) ------------------------
 
 /**
  * Opens or closes the list of the currencies (draft P03-H). The typed texts stay.
@@ -31366,11 +31435,25 @@ function selectCurrency(state, currency, form) {
   return withInfoView(state, { form: { ...keptForm(form), currency }, isCurrencyListOpen: false });
 }
 
-// ---- Edit (P03-H) ------------------------------------------------------------------
+/**
+ * Selects the type of the Ante in the edit (P03-N, M1-01-R20). "Save" applies it. The typed texts stay.
+ * @param {object} state - the state
+ * @param {string} anteType - an ANTE_TYPE value
+ * @param {object} form - the typed texts of the form
+ * @returns {object} the new state; the same state if the type is not known
+ */
+function selectAnteType(state, anteType, form) {
+  if (!Object.values(ANTE_TYPE).includes(anteType)) {
+    return state;
+  }
+  return withInfoView(state, { form: { ...keptForm(form), anteType } });
+}
+
+// ---- Edit (P03-N) ------------------------------------------------------------------
 
 /**
- * "Edit" (or the row "Starting chips"): the edit of the name, the date, the
- * starting chips, and the currency (P03-H; M1-01-R9, R15, M1-02-R7).
+ * "Edit" (or the rows "Starting chips" and "Ante type"): the edit of the name, the date, the starting chips,
+ * the currency, and the type of the Ante (P03-N; M1-01-R9, R15, R20, M1-02-R7).
  * @param {object} state - the state
  * @param {object} form - the texts of the form with the values of the tournament
  * @returns {object} the new state
@@ -31407,7 +31490,16 @@ function saveEdit(state, form) {
   return closeEdit(withTournament(state, changeDetails(tournament, values)));
 }
 
-// ---- Buy-ins (P03-D) ---------------------------------------------------------------
+// ---- Buy-ins and prize (P03-L, P03-D) ------------------------------------------------
+
+/**
+ * A tap on the row "Buy-ins": the panel of the Buy-ins, the prize, and the financial summary (P03-L).
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+function openMoneyPanel(state) {
+  return routeTournament(state) ? withPanel(state, createInfoPanel(PANEL_KIND.MONEY)) : state;
+}
 
 /**
  * A tap on a row of a Buy-in: the panel to change or delete it (P03-D).
@@ -31421,7 +31513,7 @@ function openBuyIn(state, index, text) {
   if (!tournament || !tournament.buyIns[index]) {
     return state;
   }
-  return withPanel(state, { kind: PANEL_KIND.BUY_IN, index, text: keptText(text), result: DEFAULT_RESULT, hasError: false });
+  return withPanel(state, createInfoPanel(PANEL_KIND.BUY_IN, { index, text: keptText(text), isFromMoney: isMoneyPanelOpen(state) }));
 }
 
 /**
@@ -31433,7 +31525,7 @@ function openAddBuyIn(state) {
   if (!routeTournament(state)) {
     return state;
   }
-  return withPanel(state, { kind: PANEL_KIND.BUY_IN, index: null, text: '', result: DEFAULT_RESULT, hasError: false });
+  return withPanel(state, createInfoPanel(PANEL_KIND.BUY_IN, { isFromMoney: isMoneyPanelOpen(state) }));
 }
 
 /**
@@ -31457,7 +31549,7 @@ function saveBuyIn(state, text, nowMs) {
   const changed = panel.index === null
     ? addBuyIn(tournament, { amount: amount.value, time: clockTimeText(nowMs) })
     : changeBuyIn(tournament, panel.index, amount.value);
-  return withPanel(withTournament(state, changed), null);
+  return leavePanel(withTournament(state, changed));
 }
 
 /**
@@ -31471,13 +31563,13 @@ function deleteBuyInOfPanel(state) {
   if (!tournament || !panel || panel.kind !== PANEL_KIND.BUY_IN || panel.index === null) {
     return state;
   }
-  return withPanel(withTournament(state, removeBuyIn(tournament, panel.index)), null);
+  return leavePanel(withTournament(state, removeBuyIn(tournament, panel.index)));
 }
 
-// ---- End, prize, and result (P03-F) ------------------------------------------------
+// ---- End, prize, and result (P03-M) ------------------------------------------------
 
 /**
- * "End tournament": the panel of the prize and the result (P03-F; M1-03-R2, R7).
+ * "End tournament": the panel of the prize and the result (P03-M; M1-01-R21, M1-03-R2, R7).
  * @param {object} state - the state
  * @returns {object} the new state
  */
@@ -31486,7 +31578,7 @@ function openEndPanel(state) {
   if (!tournament || !isInProgress(tournament)) {
     return state;
   }
-  return withPanel(state, { kind: PANEL_KIND.END, index: null, text: '', result: DEFAULT_RESULT, hasError: false });
+  return withPanel(state, createInfoPanel(PANEL_KIND.END));
 }
 
 /**
@@ -31508,8 +31600,8 @@ function openEndOfTournament(state) {
 }
 
 /**
- * A tap on the row "Prize" or "Result": the same fields as P03-F (M1-03-R3, R7).
- * During the tournament, the panel has only the prize.
+ * A tap on the row "Prize" or "Result": the same fields as P03-M (M1-03-R3, R7).
+ * During the tournament, the panel has only the prize. A result that is not recorded has no selected option.
  * @param {object} state - the state
  * @param {string} text - the prize as a text for the box
  * @returns {object} the new state
@@ -31519,8 +31611,8 @@ function openPrizePanel(state, text) {
   if (!tournament) {
     return state;
   }
-  const result = TOURNAMENT_RESULTS.includes(tournament.result) ? tournament.result : DEFAULT_RESULT;
-  return withPanel(state, { kind: PANEL_KIND.PRIZE, index: null, text: keptText(text), result, hasError: false });
+  const result = TOURNAMENT_RESULTS.includes(tournament.result) ? tournament.result : null;
+  return withPanel(state, createInfoPanel(PANEL_KIND.PRIZE, { text: keptText(text), result, isFromMoney: isMoneyPanelOpen(state) }));
 }
 
 /**
@@ -31532,15 +31624,15 @@ function openPrizePanel(state, text) {
  */
 function selectPanelResult(state, result, text) {
   const { panel } = tournamentInfoViewOf(state.tournamentInfoView);
-  if (!panel || panel.kind === PANEL_KIND.BUY_IN || !TOURNAMENT_RESULTS.includes(result)) {
+  if (!panel || ![PANEL_KIND.END, PANEL_KIND.PRIZE].includes(panel.kind) || !TOURNAMENT_RESULTS.includes(result)) {
     return state;
   }
   return withPanel(state, { ...panel, result, text: keptText(text) });
 }
 
 /**
- * "End tournament" of P03-F: the tournament ends with the prize and the result.
- * An empty box records no prize, as "Skip" (M1-03-R2). After P02-F, the App then shows P03-A (P1-Q31).
+ * "End tournament" of P03-M: the tournament ends with the prize and the result. An empty box records no prize.
+ * The result card opens (M1-01-R21). After P02-F, the App shows P03-A (P1-Q31).
  * @param {object} state - the state
  * @param {string} text - the typed prize
  * @param {number} nowMs - the time of the tap
@@ -31555,18 +31647,19 @@ function endWithPrize(state, text, nowMs) {
   if (!prize.isValid) {
     return withPanel(state, { ...panel, text: keptText(text), hasError: true });
   }
-  return finishEnd(state, prize.value, nowMs);
+  return finishEnd(state, { prize: prize.value, result: panel.result }, nowMs);
 }
 
 /**
- * "Skip" of P03-F: the tournament ends, and the prize is not recorded (M1-03-R2, R4).
+ * "Skip" of P03-M: the tournament ends, and the prize and the result are not recorded (M1-03-R7). The result card
+ * opens, as after "End tournament".
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
  */
 function endWithoutPrize(state, nowMs) {
   const { panel } = tournamentInfoViewOf(state.tournamentInfoView);
-  return panel && panel.kind === PANEL_KIND.END ? finishEnd(state, null, nowMs) : state;
+  return panel && panel.kind === PANEL_KIND.END ? finishEnd(state, { prize: null, result: null }, nowMs) : state;
 }
 
 /**
@@ -31586,16 +31679,17 @@ function savePrize(state, text) {
     return withPanel(state, { ...panel, text: keptText(text), hasError: true });
   }
   const result = isInProgress(tournament) ? undefined : panel.result;
-  return withPanel(withTournament(state, changePrize(tournament, { prize: prize.value, result })), null);
+  return leavePanel(withTournament(state, changePrize(tournament, { prize: prize.value, result })));
 }
 
 /**
- * Closes the panel with no change (the close control, or a tap on the dark page).
+ * Closes the panel with no change (the close control, or a tap on the dark page). A panel that opened from P03-L
+ * goes back to it. After the close of the end panel, the tournament is still in progress (M1-01-R21, A20).
  * @param {object} state - the state
  * @returns {object} the new state
  */
 function closePanel(state) {
-  return withInfoView(state, { panel: null, endThenNew: false });
+  return withInfoView(leavePanel(state), { endThenNew: false });
 }
 
 // ---- Open again, delete, and the entries ---------------------------------------------
@@ -31686,19 +31780,34 @@ function skipReBuyAmount(state) {
 
 // ---- Helpers -------------------------------------------------------------------------
 
-/** After the end, P03 shows the ended tournament (P03-C). After P02-F, the new tournament (P03-A). */
-function finishEnd(state, prize, nowMs) {
+/**
+ * Ends the tournament and opens its result card (M1-01-R21). The back control of the card shows P03 of the ended
+ * tournament: the trail has no page of the quick input any more (M1-01-R23). After P02-F, the new tournament (P03-A)
+ * shows, and no result card (M1-01-R6, A24).
+ */
+function finishEnd(state, { prize, result }, nowMs) {
   const tournament = routeTournament(state);
   const view = tournamentInfoViewOf(state.tournamentInfoView);
   if (!tournament || !isInProgress(tournament)) {
     return state;
   }
-  const ended = endTournament(tournament, { prize, result: view.panel.result, time: clockTimeText(nowMs) });
-  const withEnd = { ...withTournament(state, ended), tournamentInfoView: null };
-  if (!view.endThenNew) {
-    return withEnd;
+  const ended = endTournament(tournament, { prize, result, time: clockTimeText(nowMs) });
+  const withEnd = withTournament(state, ended);
+  if (view.endThenNew) {
+    return navigateTo({ ...withEnd, trail: popRoute(withEnd.trail) }, NEW_TOURNAMENT_ROUTE);
   }
-  return navigateTo({ ...withEnd, trail: popRoute(withEnd.trail) }, NEW_TOURNAMENT_ROUTE);
+  const cardRoute = resultCardRoute(tournament.id);
+  return { ...navigateTo(withEnd, cardRoute), trail: startTrail(withEnd, cardRoute) };
+}
+
+function isMoneyPanelOpen(state) {
+  return tournamentInfoViewOf(state.tournamentInfoView).panel?.kind === PANEL_KIND.MONEY;
+}
+
+/** The panel closes, or P03-L shows again. */
+function leavePanel(state) {
+  const { panel } = tournamentInfoViewOf(state.tournamentInfoView);
+  return withPanel(state, panel && panel.isFromMoney ? createInfoPanel(PANEL_KIND.MONEY) : null);
 }
 
 function closeQuestion(state) {
@@ -31726,6 +31835,7 @@ function keptForm(form) {
     [FORM_FIELD.CURRENCY]: CURRENCIES.includes(source.currency) ? source.currency : CURRENCIES[0],
     [FORM_FIELD.BUY_IN]: keptText(source.buyIn),
     [FORM_FIELD.START_CHIPS]: keptText(source.startChips),
+    [FORM_FIELD.ANTE_TYPE]: Object.values(ANTE_TYPE).includes(source.anteType) ? source.anteType : DEFAULT_ANTE_TYPE,
   };
 }
 
@@ -31744,7 +31854,7 @@ function startedText(tournament, values) {
   }
   return parts.join(' · ');
 }
-return Object.freeze({ routeTournament, isNewTournamentRoute, startTournament, leaveNewTournament, toggleCurrencyList, selectCurrency, openEdit, closeEdit, saveEdit, openBuyIn, openAddBuyIn, saveBuyIn, deleteBuyInOfPanel, openEndPanel, openEndOfTournament, openPrizePanel, selectPanelResult, endWithPrize, endWithoutPrize, savePrize, closePanel, openAgain, openDeleteDialog, closeDeleteDialog, confirmDelete, saveReBuyAmount, skipReBuyAmount });
+return Object.freeze({ routeTournament, isNewTournamentRoute, startTournament, leaveNewTournament, toggleCurrencyList, selectCurrency, selectAnteType, openEdit, closeEdit, saveEdit, openMoneyPanel, openBuyIn, openAddBuyIn, saveBuyIn, deleteBuyInOfPanel, openEndPanel, openEndOfTournament, openPrizePanel, selectPanelResult, endWithPrize, endWithoutPrize, savePrize, closePanel, openAgain, openDeleteDialog, closeDeleteDialog, confirmDelete, saveReBuyAmount, skipReBuyAmount });
 })());
 
 // ---- js/quick-input-state.js
@@ -32209,17 +32319,714 @@ function placeCaret(input, selection) {
 return Object.freeze({ SHORTHAND_FIELD_ID, FOLD_CARDS_FIELD_ID, isOtherHandShown, shownInputOf, pressInputKey, countSystemKeyPress, syncInputText, toggleSystemKeyboard, toggleTagPanel, toggleInputTag, saveAndNext, tapFold, undoFold, leaveQuickInput, continueHand, openCardKeys, closeCardKeys, pressCardKey, closeZeroBalance, endTournamentFromStrip, openRecordInput, openPastHandInput, saveOtherHand });
 })());
 
+// ---- js/table-labels.js
+__builtModules.set("js/table-labels.js", (() => {
+const { TABLE_EVENT_KIND } = __builtModules.get("js/table-events.js");
+/**
+ * The English text of the page P05 (Table and position). The text comes from
+ * the tables of the texts below the new drafts P05-table-position-v2-1 to -3
+ * ("Poker PRD Part 1", section 7.3; card POKER-20).
+ *
+ * The drafts show the event rows of a sit-out, a seat filled, and a bust. The
+ * other event rows use the text of the control of the event (choice of the card POKER-32).
+ * All functions are pure.
+ */
+
+const TABLE_TEXT = Object.freeze({
+  TITLE: 'Table and position',
+  TABLE_SIZE: 'Table size',
+  STEP_YOUR_SEAT: '1 Your seat',
+  STEP_BUTTON_SEAT: '2 Button seat',
+  STEP_SEAT_STATES: '3 Seat states',
+  STEP_DONE_MARK: '✓',
+  HERO: 'Hero',
+  BUTTON_MARK: 'D',
+  EMPTY: 'Empty',
+  SIT_OUT: 'Sit-out',
+  SEAT_AGAIN_HINT: 'Tap a seat again: occupied, empty, sit-out',
+  BUTTON_NOT_KNOWN: 'Button not known? Choose your position:',
+  DONE: 'Done',
+  SET_UP_LATER: 'Set up later',
+  RECENT_EVENTS: 'Recent events',
+  UNDO: 'Undo',
+  MY_POSITION_NOW: 'My position now',
+  MOVE_TABLE: 'Move table',
+  CHANGE_SEAT: 'Change seat',
+  HINT_EMPTY_SEAT: 'Tap an empty seat: a player sits down',
+  HINT_SIT_OUT_SEAT: 'Tap a sit-out seat: the player is back',
+  HINT_HOLD: 'Press and hold a seat: all events',
+  TIME: 'Time',
+  BEFORE_HAND: 'Before hand',
+  DELETE_EVENT: 'Delete event',
+  SAVE: 'Save',
+  TAP_NEW_SEAT: 'Tap your new seat.',
+  CANCEL: 'Cancel',
+  BUTTON_NOT_SET: 'Button: not set',
+});
+
+/** The text of each event in the menu of a seat (the controls of P05-B, P05-D, P05-F). */
+const EVENT_CONTROL_TEXTS = Object.freeze({
+  [TABLE_EVENT_KIND.BUST]: 'Bust',
+  [TABLE_EVENT_KIND.SIT_OUT]: 'Sit out',
+  [TABLE_EVENT_KIND.LEFT]: 'Left (empty)',
+  [TABLE_EVENT_KIND.SEAT_FILLED]: 'Seat filled',
+  [TABLE_EVENT_KIND.BACK_IN_SEAT]: 'Back in seat',
+  [TABLE_EVENT_KIND.CHANGE_SEAT]: 'Change seat',
+});
+
+/** The text of each event in the list "Recent events", after "Seat N" (drafts: "Seat 3 sit-out"). */
+const EVENT_ROW_TEXTS = Object.freeze({
+  [TABLE_EVENT_KIND.BUST]: 'bust',
+  [TABLE_EVENT_KIND.SIT_OUT]: 'sit-out',
+  [TABLE_EVENT_KIND.LEFT]: 'left (empty)',
+  [TABLE_EVENT_KIND.SEAT_FILLED]: 'seat filled',
+  [TABLE_EVENT_KIND.BACK_IN_SEAT]: 'back in seat',
+  [TABLE_EVENT_KIND.CHANGE_SEAT]: 'change seat',
+});
+
+/**
+ * Gives the text of the control of an event.
+ * @param {string} kind - a TABLE_EVENT_KIND value
+ * @returns {string} for example "Left (empty)"
+ */
+function eventControlText(kind) {
+  return EVENT_CONTROL_TEXTS[kind] ?? kind;
+}
+
+/**
+ * Gives the name of an event: the seat and the event (the title of P05-G).
+ * @param {{ kind: string, seat: number }} event - the event
+ * @returns {string} for example "Seat 3 sit-out"
+ */
+function eventName({ kind, seat }) {
+  return `Seat ${seat} ${EVENT_ROW_TEXTS[kind] ?? kind}`;
+}
+
+/**
+ * Gives the text of a row of the list "Recent events" (M3-02-A6).
+ * @param {{ kind: string, seat: number, time: string }} event - the event
+ * @param {number} handNumber - the display number of the hand after the event
+ * @returns {string} for example "15:02 · Before hand 24 · Seat 3 sit-out"
+ */
+function eventRowText(event, handNumber) {
+  return `${event.time} · Before hand ${handNumber} · ${eventName(event)}`;
+}
+
+/**
+ * Gives the first line in the middle of the table.
+ * @param {number} seatCount - the table size
+ * @param {number} playerCount - the number of players in the rotation
+ * @returns {string} for example "9-max · 8 players"
+ */
+function tableSizeText(seatCount, playerCount) {
+  return `${seatCount}-max · ${playerCount} players`;
+}
+
+/**
+ * Gives the second line in the middle of the table.
+ * @param {number | null} buttonSeat - the Button seat, or null
+ * @returns {string} for example "Button: seat 6"
+ */
+function buttonText(buttonSeat) {
+  return buttonSeat === null ? TABLE_TEXT.BUTTON_NOT_SET : `Button: seat ${buttonSeat}`;
+}
+
+/**
+ * Gives the title of the menu of a seat.
+ * @param {number} seat - the seat
+ * @param {'hero' | 'sitOut' | null} mark - Hero's seat, a sit-out seat, or no mark
+ * @returns {string} for example "Seat 5 · Hero" or "Seat 4"
+ */
+function seatMenuTitle(seat, mark) {
+  if (mark === 'hero') {
+    return `Seat ${seat} · ${TABLE_TEXT.HERO}`;
+  }
+  return mark === 'sitOut' ? `Seat ${seat} · ${TABLE_TEXT.SIT_OUT}` : `Seat ${seat}`;
+}
+return Object.freeze({ TABLE_TEXT, eventControlText, eventName, eventRowText, tableSizeText, buttonText, seatMenuTitle });
+})());
+
+// ---- js/table-page-state.js
+__builtModules.set("js/table-page-state.js", (() => {
+const { APP_EVENT, createAppEvent } = __builtModules.get("js/app-events.js");
+const { goBack, navigateTo, reportEvent } = __builtModules.get("js/app-state.js");
+const { CHIP_NOTICE_REASON } = __builtModules.get("js/chips-view.js");
+const { recordIdOf } = __builtModules.get("js/hand-numbers.js");
+const { currentRoute, createRoute } = __builtModules.get("js/navigation.js");
+const { PAGE_ID } = __builtModules.get("js/page-map.js");
+const { withPositionOfNow } = __builtModules.get("js/quick-input.js");
+const { activeTournament } = __builtModules.get("js/situations.js");
+const { clockTimeText } = __builtModules.get("js/structure.js");
+const { addTableEvent, deleteTableEvent, editTableEvent, eventKindsFor, findTableEvent, keepEarlierTable, TABLE_EVENT_KIND, withSetupSeats } = __builtModules.get("js/table-events.js");
+const { eventName } = __builtModules.get("js/table-labels.js");
+const { blindsForButton, buttonSeatForPosition, calibrateTable, createEmptyTable, optionNameOf, positionNameOf, SEAT_STATE, seatStateOf, withSeatState, withTablePositions } = __builtModules.get("js/table-rules.js");
+const { createSetup, effectiveSetup, MENU_KIND, SETUP_STEP, tableViewOf } = __builtModules.get("js/table-view.js");
+const { replaceTournament } = __builtModules.get("js/tournaments.js");
+/**
+ * The transitions of the controls of P05 (Table and position): the set-up of
+ * a table (M3-01, P05-A, P05-C), the table events (M3-02, P05-B, P05-D to
+ * P05-H), and the calibration of Hero's position on P05 and in the
+ * calibration bar SB-5 (M3-04).
+ *
+ * Each function gets the state after the tap and returns the new state. The
+ * page reads the typed texts from the boxes and gives them to the function.
+ * Each change of the table gives Hero's position and the number of players
+ * again (table-rules.js, withTablePositions). All functions are pure.
+ */
+
+const TABLE_ROUTE = createRoute(PAGE_ID.TABLE);
+const HAND_NUMBER_PATTERN = /^\d{1,4}$/;
+/** A time of the edit panel: "15:02". The number keypad of P05-G has "." and no ":", so "15.02" is also a time. */
+const TIME_PATTERN = /^(\d{1,2})[:.](\d{2})$/;
+const HOURS_PER_DAY = 24;
+const MINUTES_PER_HOUR = 60;
+
+/** The next seat state in step 3 of the set-up: occupied, empty, sit-out (M3-01-R5, T05 step 5). */
+const NEXT_SETUP_SEAT_STATE = Object.freeze({
+  [SEAT_STATE.OCCUPIED]: SEAT_STATE.EMPTY,
+  [SEAT_STATE.EMPTY]: SEAT_STATE.SIT_OUT,
+  [SEAT_STATE.SIT_OUT]: SEAT_STATE.OCCUPIED,
+});
+
+/**
+ * Gives the tournament of P05: the tournament in progress.
+ * @param {object} state - the state
+ * @returns {object | null} the tournament, or null
+ */
+function tableTournament(state) {
+  return activeTournament(state.data);
+}
+
+// ---- Set-up of a table (M3-01) ------------------------------------------------
+
+/**
+ * Selects the table size (M3-01-R2). A seat that is not at the table any more is removed. A selected
+ * position gives the Button seat again.
+ * @param {object} state - the state
+ * @param {number} seatCount - the table size, 6 to 10
+ * @returns {object} the new state
+ */
+function selectSeatCount(state, seatCount) {
+  const setup = setupOf(state);
+  if (!setup) {
+    return state;
+  }
+  const isAtTable = (seat) => seat !== null && seat <= seatCount;
+  const heroSeat = isAtTable(setup.heroSeat) ? setup.heroSeat : null;
+  return withSetup(state, withSelectedPosition({
+    ...setup,
+    seatCount,
+    heroSeat,
+    buttonSeat: isAtTable(setup.buttonSeat) ? setup.buttonSeat : null,
+    emptySeats: setup.emptySeats.filter(isAtTable),
+    sitOutSeats: setup.sitOutSeats.filter(isAtTable),
+    step: heroSeat === null ? SETUP_STEP.YOUR_SEAT : setup.step,
+  }));
+}
+
+/**
+ * A tap on a step goes back to that step (P1-Q33).
+ * @param {object} state - the state
+ * @param {number} step - a SETUP_STEP value
+ * @returns {object} the new state
+ */
+function selectSetupStep(state, step) {
+  const setup = setupOf(state);
+  return setup && Object.values(SETUP_STEP).includes(step) ? withSetup(state, { ...setup, step }) : state;
+}
+
+/**
+ * A tap on a seat of the set-up: step 1 selects Hero's seat, step 2 the Button seat, and step 3 changes
+ * the state of the seat. After steps 1 and 2, the page goes to the next step (P1-Q33).
+ * A Button seat removes the selected position. In steps 1 and 3, a selected position gives the Button seat again.
+ * @param {object} state - the state
+ * @param {number} seat - the seat
+ * @returns {object} the new state
+ */
+function tapSetupSeat(state, seat) {
+  const setup = setupOf(state);
+  if (!setup || seat < 1 || seat > setup.seatCount) {
+    return state;
+  }
+  if (setup.step === SETUP_STEP.YOUR_SEAT) {
+    const occupied = setupTable({ ...setup, heroSeat: null }, SEAT_STATE.OCCUPIED, seat);
+    return withSetup(state, withSelectedPosition({ ...setup, ...seatListsOf(occupied), heroSeat: seat, step: SETUP_STEP.BUTTON_SEAT }));
+  }
+  if (setup.step === SETUP_STEP.BUTTON_SEAT) {
+    return withSetup(state, { ...setup, buttonSeat: seat, selectedPosition: null, step: SETUP_STEP.SEAT_STATES });
+  }
+  if (seat === setup.heroSeat) {
+    return state;
+  }
+  const next = NEXT_SETUP_SEAT_STATE[seatStateOf(setup, seat)];
+  return withSetup(state, withSelectedPosition({ ...setup, ...seatListsOf(setupTable(setup, next, seat)) }));
+}
+
+/**
+ * "Button not known? Choose your position:": the position gives the Button seat (M3-01-R4, A2). The set-up
+ * keeps the position: a later change of the seats gives the Button seat again from it.
+ * @param {object} state - the state
+ * @param {string} position - the position, for example "CO" or "MP1"
+ * @returns {object} the new state
+ */
+function selectSetupPosition(state, position) {
+  const setup = setupOf(state);
+  if (!setup || setup.heroSeat === null) {
+    return state;
+  }
+  const buttonSeat = buttonSeatForPosition(setup, setup.heroSeat, position);
+  if (buttonSeat === null) {
+    return state;
+  }
+  const selectedPosition = positionNameOf(setup, position);
+  return withSetup(state, { ...setup, buttonSeat, selectedPosition, step: SETUP_STEP.SEAT_STATES });
+}
+
+/**
+ * "Done": saves the table and goes back to the page before. The status bar then shows Hero's position (M3-01-R7).
+ * After "Move table" or "Re-buy", the earlier table and its events stay in the data (M3-02-R7).
+ * @param {object} state - the state
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+function finishSetup(state, nowMs) {
+  const setup = setupOf(state);
+  const tournament = tableTournament(state);
+  if (!setup || !tournament || setup.heroSeat === null || setup.buttonSeat === null) {
+    return state;
+  }
+  const changed = withTablePositions({ ...keepEarlierTable(tournament, moveOf(tournament, nowMs)), table: tableFromSetup(setup) });
+  // A current hand that started with an unknown position gets the position of the new table.
+  const located = tournament.heroPosition === null ? withPositionOfNow(changed) : changed;
+  const position = optionNameOf(changed.heroPosition, changed.playerCount);
+  const event = createAppEvent(APP_EVENT.TABLE_SET, {
+    seatCount: setup.seatCount,
+    heroSeat: setup.heroSeat,
+    buttonSeat: setup.buttonSeat,
+    position,
+    text: `${setup.seatCount}-max · Seat ${setup.heroSeat} · Button seat ${setup.buttonSeat} · ${position ?? '—'}`,
+  });
+  return reportEvent(goBack(withTournament(state, located)), event, nowMs);
+}
+
+/**
+ * "Set up later": the App saves no table, and the position is "Unknown" (M3-01-R6, A4). After "Move table"
+ * or a bust with "Re-buy", the earlier table and its events stay in the data (M3-02-R7). After a Re-buy with a balance
+ * of 0, the seat of Hero did not change: the table stays (Part 1, M1-01-R11, A23).
+ * @param {object} state - the state
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+function setUpLater(state, nowMs) {
+  const tournament = tableTournament(state);
+  if (!tournament) {
+    return state;
+  }
+  const seatCount = tournament.table ? tournament.table.seatCount : undefined;
+  const { isTableKept } = tableViewOf(state.tableView);
+  const changed = tournament.table && tournament.table.isSet && !isTableKept
+    ? withTablePositions({ ...keepEarlierTable(tournament, moveOf(tournament, nowMs)), table: createEmptyTable(seatCount) })
+    : tournament;
+  return reportEvent(goBack(withTournament(state, changed)), createAppEvent(APP_EVENT.TABLE_PAGE_LEFT, { text: 'Set up later' }), nowMs);
+}
+
+// ---- Table events (M3-02) ------------------------------------------------------
+
+/**
+ * A tap on a seat of the table (P05-B): the menu of an occupied seat or of Hero's seat. A tap on an empty
+ * seat records "Seat filled", and a tap on a sit-out seat records "Back in seat", at once (M3-02-R12).
+ * During "Change seat" (P05-H), a tap on an empty seat is Hero's new seat (M3-02-R8).
+ * A second tap on the seat of the open menu closes the menu.
+ * @param {object} state - the state
+ * @param {number} seat - the seat
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+function tapTableSeat(state, seat, nowMs) {
+  const tournament = tableTournament(state);
+  const view = tableViewOf(state.tableView);
+  if (!tournament || !tournament.table.isSet || seat < 1 || seat > tournament.table.seatCount) {
+    return state;
+  }
+  const { table } = tournament;
+  const seatState = seatStateOf(table, seat);
+  if (view.isChangingSeat) {
+    return seatState === SEAT_STATE.EMPTY ? changeHeroSeat(state, seat, nowMs) : state;
+  }
+  if (view.menu && view.menu.seat === seat) {
+    return withView(state, { menu: null });
+  }
+  if (seat === table.heroSeat) {
+    return withView(state, { menu: { kind: MENU_KIND.HERO, seat } });
+  }
+  if (seatState === SEAT_STATE.OCCUPIED) {
+    return withView(state, { menu: { kind: MENU_KIND.SEAT, seat } });
+  }
+  return recordTableEvent(state, seat, eventKindsFor(seatState)[0], nowMs);
+}
+
+/**
+ * Press and hold on a seat: all the events of the seat (P05-F, M3-02-R12). On Hero's seat, the menu of Hero.
+ * @param {object} state - the state
+ * @param {number} seat - the seat
+ * @returns {object} the new state
+ */
+function holdTableSeat(state, seat) {
+  const tournament = tableTournament(state);
+  const view = tableViewOf(state.tableView);
+  if (!tournament || !tournament.table.isSet || view.isChangingSeat || seat < 1 || seat > tournament.table.seatCount) {
+    return state;
+  }
+  const kind = seat === tournament.table.heroSeat ? MENU_KIND.HERO : MENU_KIND.ALL;
+  return withView(state, { menu: { kind, seat } });
+}
+
+/**
+ * A tap on an event of the menu of a seat: the App saves it at once, with no confirmation (M3-02-R2).
+ * The page stays on P05 and shows "Undo" and the hints (P05-E).
+ * @param {object} state - the state
+ * @param {string} kind - a TABLE_EVENT_KIND value
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+function selectSeatEvent(state, kind, nowMs) {
+  const tournament = tableTournament(state);
+  const { menu } = tableViewOf(state.tableView);
+  if (!tournament || !menu || menu.kind === MENU_KIND.HERO) {
+    return state;
+  }
+  const isAvailable = eventKindsFor(seatStateOf(tournament.table, menu.seat)).includes(kind);
+  return isAvailable ? recordTableEvent(state, menu.seat, kind, nowMs) : state;
+}
+
+/**
+ * "Undo": removes the newest event. The table goes back to its state before the event (M3-02-R9, A5).
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+function undoTableEvent(state) {
+  const tournament = tableTournament(state);
+  const events = tournament ? tournament.table.events ?? [] : [];
+  if (events.length === 0) {
+    return state;
+  }
+  const changed = withTournament(state, withTablePositions({ ...tournament, table: deleteTableEvent(tournament.table, events.at(-1).id) }));
+  return withView(changed, { lastEventId: null, menu: null });
+}
+
+/**
+ * A tap on a row of "Recent events" opens the edit of the event (P05-G).
+ * @param {object} state - the state
+ * @param {number} eventId - the ID of the event
+ * @returns {object} the new state
+ */
+function openEventEdit(state, eventId) {
+  const tournament = tableTournament(state);
+  return tournament && findTableEvent(tournament.table, eventId) ? withView(state, { editEventId: eventId, menu: null }) : state;
+}
+
+/**
+ * Closes the edit of an event with no change.
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+function closeEventEdit(state) {
+  return withView(state, { editEventId: null });
+}
+
+/**
+ * "Save" of the edit: the time and the hand number of the event (M3-02-R3). A value that is not correct changes nothing.
+ * @param {object} state - the state
+ * @param {{ timeText: string, handText: string }} texts - the typed texts
+ * @returns {object} the new state
+ */
+function saveEventEdit(state, { timeText, handText }) {
+  const tournament = tableTournament(state);
+  const { editEventId } = tableViewOf(state.tableView);
+  const time = readEventTime(timeText);
+  const beforeRecordId = tournament ? readRecordId(handText, tournament) : null;
+  if (editEventId === null || time === null || beforeRecordId === null) {
+    return state;
+  }
+  const table = editTableEvent(tournament.table, editEventId, { time, beforeRecordId });
+  return withView(withTournament(state, { ...tournament, table }), { editEventId: null });
+}
+
+/**
+ * "Delete event": deletes the event with no confirmation (P1-Q32). The seats follow the other events.
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+function deleteEventInEdit(state) {
+  const tournament = tableTournament(state);
+  const view = tableViewOf(state.tableView);
+  if (!tournament || view.editEventId === null) {
+    return state;
+  }
+  const table = deleteTableEvent(tournament.table, view.editEventId);
+  const lastEventId = view.lastEventId === view.editEventId ? null : view.lastEventId;
+  return withView(withTournament(state, withTablePositions({ ...tournament, table })), { editEventId: null, lastEventId });
+}
+
+/**
+ * Tells if the typed values of the edit of an event are correct: "Save" is then available.
+ * @param {string} timeText - the typed time
+ * @param {string} handText - the typed hand number
+ * @param {object} tournament - the tournament
+ * @returns {boolean} true if both values are correct: the hand is a record or the current hand
+ */
+function isEventEditValid(timeText, handText, tournament) {
+  return readEventTime(timeText) !== null && readRecordId(handText, tournament) !== null;
+}
+
+// ---- Hero's seat (P05-D, P05-H, P03-E) --------------------------------------------
+
+/**
+ * "Move table": the set-up of the new table, with the same table size (M3-02-R7).
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+function moveTable(state) {
+  const tournament = tableTournament(state);
+  return tournament ? withView(state, { setup: createSetup(tournament.table.seatCount), menu: null, lastEventId: null }) : state;
+}
+
+/**
+ * "Change seat": the player taps the new seat (P05-H, M3-02-R8).
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+function startChangeSeat(state) {
+  return withView(state, { isChangingSeat: true, menu: null });
+}
+
+/**
+ * "Cancel" of P05-H.
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+function cancelChangeSeat(state) {
+  return withView(state, { isChangingSeat: false });
+}
+
+/**
+ * "Bust" on Hero's seat: the question "Re-buy" or "End tournament" (P03-E, M3-02-R11). The close
+ * control of the question removes the report of the bust: the table does not change before the answer.
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+function bustHero(state) {
+  const { menu } = tableViewOf(state.tableView);
+  if (!tableTournament(state) || !menu || menu.kind !== MENU_KIND.HERO) {
+    return state;
+  }
+  return { ...withView(state, { menu: null }), chipNotice: { isDialogOpen: true, reason: CHIP_NOTICE_REASON.BUST } };
+}
+
+/**
+ * After a Re-buy and P10: the set-up of a table (P05-A) with the same table size (Part 1, M1-01-R11). The back
+ * control or "Done" shows the page before P10.
+ * @param {object} state - the state after P10 closed
+ * @param {{ isTableKept: boolean }} options - true when "Set up later" keeps the table and the seat of Hero
+ * @returns {object} the new state
+ */
+function openSetupAfterReBuy(state, { isTableKept }) {
+  const tournament = tableTournament(state);
+  if (!tournament) {
+    return state;
+  }
+  const onTablePage = currentRoute(state.trail).page === PAGE_ID.TABLE ? state : navigateTo(state, TABLE_ROUTE);
+  return { ...onTablePage, tableView: { ...tableViewOf(null), setup: createSetup(tournament.table.seatCount), isTableKept } };
+}
+
+// ---- Calibration (M3-04) ------------------------------------------------------------
+
+/**
+ * A tap on a position below "My position now": the App saves it and goes back to the page before (M3-04-R3, A2).
+ * @param {object} state - the state
+ * @param {string} position - the position, for example "BTN" or "MP1"
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+function calibrateOnPage(state, position, nowMs) {
+  const calibrated = calibrate(state, position, nowMs);
+  return calibrated === state ? state : reportCalibration(goBack(calibrated), position, nowMs);
+}
+
+/**
+ * A tap on a position of the calibration bar (SB-5): the App saves it at once. The mark "?" and the bar
+ * go, and the player stays on the page (M3-04-R2, A1). This is 1 user action.
+ * @param {object} state - the state
+ * @param {string} position - the position, for example "CO"
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+function calibrateFromBar(state, position, nowMs) {
+  const calibrated = calibrate(state, position, nowMs);
+  return calibrated === state ? state : reportCalibration(calibrated, position, nowMs);
+}
+
+// ---- Back control -----------------------------------------------------------------
+
+/**
+ * The back control of P05: the edit panel, the menu, or "Change seat" closes first. The set-up after
+ * "Move table" goes back to the table. Else the page before P05 shows.
+ * @param {object} state - the state
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+function leaveTablePage(state, nowMs) {
+  const view = tableViewOf(state.tableView);
+  const tournament = tableTournament(state);
+  if (view.editEventId !== null) {
+    return closeEventEdit(state);
+  }
+  if (view.menu || view.isChangingSeat) {
+    return withView(state, { menu: null, isChangingSeat: false });
+  }
+  if (view.setup && tournament && tournament.table.isSet) {
+    return withView(state, { setup: null, isTableKept: false });
+  }
+  return reportEvent(goBack(state), createAppEvent(APP_EVENT.TABLE_PAGE_LEFT, { text: '' }), nowMs);
+}
+
+// ---- Helpers ------------------------------------------------------------------------
+
+function setupOf(state) {
+  const tournament = tableTournament(state);
+  return tournament ? effectiveSetup(tableViewOf(state.tableView), tournament.table) : null;
+}
+
+function withSetup(state, setup) {
+  return withView(state, { setup });
+}
+
+function withView(state, changes) {
+  return { ...state, tableView: { ...tableViewOf(state.tableView), ...changes } };
+}
+
+function withTournament(state, tournament) {
+  return { ...state, data: replaceTournament(state.data, tournament) };
+}
+
+/**
+ * A set-up with a selected position gets its Button seat again from Hero's seat and the position (M3-01-R4).
+ * With no seat of Hero, it has no Button seat. If the position is not a position of the table any more,
+ * the set-up has no position and no Button seat: the player selects one again.
+ */
+function withSelectedPosition(setup) {
+  const selectedPosition = setup.selectedPosition ?? null;
+  if (selectedPosition === null) {
+    return setup;
+  }
+  if (setup.heroSeat === null) {
+    return { ...setup, buttonSeat: null };
+  }
+  const buttonSeat = buttonSeatForPosition(setup, setup.heroSeat, selectedPosition);
+  return buttonSeat === null ? { ...setup, buttonSeat: null, selectedPosition: null } : { ...setup, buttonSeat };
+}
+
+/** The set-up as a table, with one seat in a new state. */
+function setupTable(setup, seatState, seat) {
+  return withSeatState({ ...setup, emptySeats: [...setup.emptySeats], sitOutSeats: [...setup.sitOutSeats] }, seat, seatState);
+}
+
+function seatListsOf(table) {
+  return { emptySeats: table.emptySeats, sitOutSeats: table.sitOutSeats };
+}
+
+/** The time and the next hand of a move to a new table: the same values as a table event. */
+function moveOf(tournament, nowMs) {
+  return { time: clockTimeText(nowMs), beforeRecordId: tournament.currentRecordId };
+}
+
+/** The table of a set-up: the next hand has the Button on the Button seat and the usual blinds (M3-01-R1). */
+function tableFromSetup(setup) {
+  const seats = withSetupSeats({
+    ...createEmptyTable(setup.seatCount),
+    isSet: true,
+    heroSeat: setup.heroSeat,
+    emptySeats: [...setup.emptySeats],
+    sitOutSeats: [...setup.sitOutSeats],
+  });
+  return { ...seats, lastBlinds: blindsForButton(seats, setup.buttonSeat), buttonSeat: setup.buttonSeat };
+}
+
+function recordTableEvent(state, seat, kind, nowMs) {
+  const tournament = tableTournament(state);
+  const { table, lastEvent } = addTableEvent(tournament.table, {
+    kind,
+    seat,
+    time: clockTimeText(nowMs),
+    beforeRecordId: tournament.currentRecordId,
+  });
+  const changed = withView(withTournament(state, withTablePositions({ ...tournament, table })), {
+    menu: null,
+    lastEventId: lastEvent.id,
+    editEventId: null,
+  });
+  return reportEvent(changed, createAppEvent(APP_EVENT.TABLE_EVENT_RECORDED, { kind, seat, text: eventName(lastEvent) }), nowMs);
+}
+
+function changeHeroSeat(state, seat, nowMs) {
+  const tournament = tableTournament(state);
+  const { table, lastEvent } = addTableEvent(tournament.table, {
+    kind: TABLE_EVENT_KIND.CHANGE_SEAT,
+    seat,
+    fromSeat: tournament.table.heroSeat,
+    time: clockTimeText(nowMs),
+    beforeRecordId: tournament.currentRecordId,
+  });
+  const changed = withView(withTournament(state, withTablePositions({ ...tournament, table })), {
+    isChangingSeat: false,
+    lastEventId: lastEvent.id,
+  });
+  const event = createAppEvent(APP_EVENT.TABLE_EVENT_RECORDED, { kind: TABLE_EVENT_KIND.CHANGE_SEAT, seat, text: eventName(lastEvent) });
+  return reportEvent(changed, event, nowMs);
+}
+
+/** The position of now belongs to the current hand, also after its first key (M3-04-R5). */
+function calibrate(state, position, nowMs) {
+  const tournament = tableTournament(state);
+  if (!tournament || !tournament.table.isSet) {
+    return state;
+  }
+  const table = calibrateTable(tournament.table, position, clockTimeText(nowMs));
+  return table === tournament.table ? state : withTournament(state, withPositionOfNow(withTablePositions({ ...tournament, table })));
+}
+
+function reportCalibration(state, position, nowMs) {
+  return reportEvent(state, createAppEvent(APP_EVENT.POSITION_CALIBRATED, { position, text: position }), nowMs);
+}
+
+function readEventTime(text) {
+  const match = TIME_PATTERN.exec(String(text ?? '').trim());
+  if (!match || Number(match[1]) >= HOURS_PER_DAY || Number(match[2]) >= MINUTES_PER_HOUR) {
+    return null;
+  }
+  return `${match[1].padStart(2, '0')}:${match[2]}`;
+}
+
+/** Reads a typed display number. Gives the internal number of the hand, or null if the tournament has no such hand. */
+function readRecordId(text, tournament) {
+  const trimmed = String(text ?? '').trim();
+  return HAND_NUMBER_PATTERN.test(trimmed) ? recordIdOf(tournament, Number(trimmed)) : null;
+}
+return Object.freeze({ tableTournament, selectSeatCount, selectSetupStep, tapSetupSeat, selectSetupPosition, finishSetup, setUpLater, tapTableSeat, holdTableSeat, selectSeatEvent, undoTableEvent, openEventEdit, closeEventEdit, saveEventEdit, deleteEventInEdit, isEventEditValid, moveTable, startChangeSeat, cancelChangeSeat, bustHero, openSetupAfterReBuy, calibrateOnPage, calibrateFromBar, leaveTablePage });
+})());
+
 // ---- js/chips-state.js
 __builtModules.set("js/chips-state.js", (() => {
 const { formatChips } = __builtModules.get("js/amount.js");
 const { APP_EVENT, createAppEvent } = __builtModules.get("js/app-events.js");
 const { CHIPS_FIELD_ID, goBack, isStorageFull, navigateTo, registerKeyPress, reportEvent } = __builtModules.get("js/app-state.js");
 const { addSnapshot, applyChipsKey, changeSnapshot, readChipsText, reBuyAmount, reBuyPresetText, removeSnapshot, withReBuySnapshotDue } = __builtModules.get("js/chips.js");
-const { CHIP_NOTICE_REASON, chipsInputOf, leaveChipsInput } = __builtModules.get("js/chips-view.js");
+const { CHIP_NOTICE_REASON, chipsInputOf, leaveChipsInput, RE_BUY_SETUP } = __builtModules.get("js/chips-view.js");
 const { clockTimeText } = __builtModules.get("js/labels.js");
 const { createRoute } = __builtModules.get("js/navigation.js");
 const { PAGE_ID } = __builtModules.get("js/page-map.js");
 const { closeZeroBalance } = __builtModules.get("js/quick-input-state.js");
+const { openSetupAfterReBuy } = __builtModules.get("js/table-page-state.js");
 const { openEndOfTournament } = __builtModules.get("js/tournament-info-state.js");
 const { addBuyIn } = __builtModules.get("js/tournaments.js");
 /**
@@ -32258,7 +33065,8 @@ function pressChipsKey(state, keyId, nowMs) {
 /**
  * Saves the typed value as a snapshot ("Save snapshot", M5-01-R6). The App goes
  * back to the page before P10. That page shows the result strip (P10-C), and
- * after a snapshot of 0 the question "Re-buy" or "End tournament" (P10-G).
+ * after a snapshot of 0 the question "Re-buy" or "End tournament" (P10-G). After a Re-buy, the set-up of the table
+ * shows next, with the result strip (Part 1, M1-01-R11).
  * A value that is not a number is not saved (M5-01-R8). With the condition
  * "Phone storage: Full", the save fails: the notice SF-2 shows, and the value stays.
  * @param {object} state - the state
@@ -32276,22 +33084,25 @@ function saveSnapshot(state, nowMs) {
     return { ...state, chipsInput: { ...input, hasSaveFailed: true } };
   }
   const saved = { ...state, data: { ...state.data, tournament: addSnapshot(tournament, { chips, time: clockTimeText(nowMs) }) } };
-  const shown = { ...goBack({ ...saved, chipsInput: null }), chipNotice: { isDialogOpen: chips === 0 } };
+  const left = goBack({ ...saved, chipsInput: null });
+  const next = chips === 0 ? left : withSetupAfterChips(left, input.setupNext);
+  const shown = { ...next, chipNotice: { isDialogOpen: chips === 0 } };
   return reportEvent(shown, createAppEvent(APP_EVENT.SNAPSHOT_SAVED, { chips, text: formatChips(chips) }), nowMs);
 }
 
 /**
  * Leaves P10 with the back control. The App makes no snapshot. A typed value
- * stays, and P10 shows it again with the note "Not saved last time" (M5-01-R10, A6).
+ * stays, and P10 shows it again with the note "Not saved last time" (M5-01-R10, A6). After a Re-buy, the set-up of
+ * the table shows next (Part 1, M1-01-R11).
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
  */
 function leaveChips(state, nowMs) {
-  const { text } = chipsInputOf(state.chipsInput);
+  const { text, setupNext } = chipsInputOf(state.chipsInput);
   const presetText = reBuyPresetText(state.data ? state.data.tournament : null);
   const left = { ...goBack(state), chipsInput: leaveChipsInput(state.chipsInput, presetText) };
-  return reportEvent(left, createAppEvent(APP_EVENT.CHIPS_INPUT_LEFT, { text }), nowMs);
+  return reportEvent(withSetupAfterChips(left, setupNext), createAppEvent(APP_EVENT.CHIPS_INPUT_LEFT, { text }), nowMs);
 }
 
 /**
@@ -32428,27 +33239,39 @@ function reBuyFromStrip(state, nowMs) {
     const chipNotice = { isDialogOpen: true, reason: CHIP_NOTICE_REASON.BALANCE, isAmountOpen: true, hasAmountError: false };
     return { ...answered, chipNotice };
   }
-  return openChipsAfterReBuy(withBuyIn(answered, buyIn.amount, nowMs));
+  return openChipsAfterReBuy(withBuyIn(answered, buyIn.amount, nowMs), CHIP_NOTICE_REASON.BALANCE);
 }
 
 /**
- * Opens P10 after a Re-buy with a balance of 0 (the strip "Chips 0" of P06, or a snapshot of 0): the App does not know
- * the new chips (M5-01-R16). The box has the start chips of the tournament (draft P10-N).
- * @param {object} state - the state after an answer of the box of the amount
- * @returns {object} the new state; the same state while the box shows, for example after a wrong amount
+ * Opens P10 after each Re-buy: the App does not know the new chips (M5-01-R16). The box has the start chips of the
+ * tournament (draft P10-N). After P10, the set-up of the table shows (Part 1, M1-01-R11). The player can leave the two
+ * pages with no snapshot and with "Set up later".
+ * @param {object} state - the state after the answer "Re-buy", or after an answer of the box of the amount
+ * @param {string} reason - the CHIP_NOTICE_REASON value of the Re-buy
+ * @returns {object} the new state; the same state while the question shows, for example after a wrong amount
  */
-function openChipsAfterReBuy(state) {
-  return state.chipNotice && state.chipNotice.isDialogOpen ? state : navigateTo(state, createRoute(PAGE_ID.CHIPS));
+function openChipsAfterReBuy(state, reason) {
+  if (state.chipNotice && state.chipNotice.isDialogOpen) {
+    return state;
+  }
+  const opened = navigateTo(state, createRoute(PAGE_ID.CHIPS));
+  const setupNext = reason === CHIP_NOTICE_REASON.BUST ? RE_BUY_SETUP.NEW_TABLE : RE_BUY_SETUP.SAME_TABLE;
+  return { ...opened, chipsInput: { ...chipsInputOf(opened.chipsInput), setupNext } };
 }
 
 /**
  * "End tournament": opens P03 with the panel of the prize and the result
- * (P03-F; Part 1, M1-01-R12, M1-03-R2).
+ * (P03-M; Part 1, M1-01-R12, M1-03-R2).
  * @param {object} state - the state
  * @returns {object} the new state
  */
 function endTournamentFromQuestion(state) {
   return openEndOfTournament(state);
+}
+
+/** The page after P10: the set-up of the table after a Re-buy, or the page before P10. */
+function withSetupAfterChips(state, setupNext) {
+  return setupNext ? openSetupAfterReBuy(state, { isTableKept: setupNext === RE_BUY_SETUP.SAME_TABLE }) : state;
 }
 
 function withBuyIn(state, amount, nowMs) {
@@ -33685,8 +34508,9 @@ function buildCurrencyField(field) {
 }
 
 /**
- * Makes a row with a label and a value. A row with a control has the arrow ">".
- * @param {{ label: string, value: string, control?: string | null }} row - the row
+ * Makes a row with a label and a value. A row with a control has the arrow ">". A row that is not available now, for
+ * example "Result card" during the tournament (P03-J), is gray.
+ * @param {{ label: string, value: string, control?: string | null, isUnavailable?: boolean }} row - the row
  * @param {Record<string, string>} [data] - the data attributes of a row with a control
  * @returns {HTMLElement} the row
  */
@@ -33697,7 +34521,7 @@ function buildValueRow(row, data = null) {
   ];
   const rowData = data ?? (row.control ? { control: row.control } : null);
   if (!rowData) {
-    return buildElement('div', { className: 'value-row' }, children);
+    return buildElement('div', { className: row.isUnavailable ? 'value-row is-unavailable' : 'value-row' }, children);
   }
   // A row with no value is a link, for example "Privacy notice" (draft P01-B): its label is not gray.
   const className = row.value === '' ? 'value-row is-control is-link' : 'value-row is-control';
@@ -34111,7 +34935,7 @@ __builtModules.set("js/tournament-list-state.js", (() => {
 const { navigateTo } = __builtModules.get("js/app-state.js");
 const { createRoute } = __builtModules.get("js/navigation.js");
 const { PAGE_ID } = __builtModules.get("js/page-map.js");
-const { DEFAULT_RESULT, MAX_TEXT_LENGTH, PANEL_KIND, PERIOD_OPTION, tournamentInfoViewOf, tournamentListViewOf } = __builtModules.get("js/part1-views.js");
+const { createInfoPanel, MAX_TEXT_LENGTH, PANEL_KIND, PERIOD_OPTION, tournamentInfoViewOf, tournamentListViewOf } = __builtModules.get("js/part1-views.js");
 const { activeTournament } = __builtModules.get("js/situations.js");
 const { readPeriod } = __builtModules.get("js/summary.js");
 const { findTournament, NEW_TOURNAMENT_PARAM } = __builtModules.get("js/tournaments.js");
@@ -34161,7 +34985,7 @@ function cancelSecondTournament(state) {
 
 /**
  * "End it and start a new one" (P02-F): the App shows the prize and the result
- * of the tournament in progress (P03-F), then the new tournament (P03-A) (P1-Q31).
+ * of the tournament in progress (P03-M), then the new tournament (P03-A) (P1-Q31).
  * @param {object} state - the state
  * @returns {object} the new state
  */
@@ -34171,7 +34995,7 @@ function endAndStartNew(state) {
     return navigateTo(state, NEW_TOURNAMENT_ROUTE);
   }
   const opened = navigateTo(state, createRoute(PAGE_ID.TOURNAMENT_INFO, tournament.id));
-  const panel = { kind: PANEL_KIND.END, index: null, text: '', result: DEFAULT_RESULT, hasError: false };
+  const panel = createInfoPanel(PANEL_KIND.END);
   return { ...opened, tournamentInfoView: { ...tournamentInfoViewOf(opened.tournamentInfoView), panel, endThenNew: true } };
 }
 
@@ -34614,27 +35438,38 @@ return Object.freeze({ P02_PAGE });
 
 // ---- js/tournament-info-model.js
 __builtModules.set("js/tournament-info-model.js", (() => {
-const { buyInRowText, buyInTitleText, dateGameText, deleteHandsText, INFO_TEXT, moneyText, netText, numberInputText, recordedAtText, startChipsText, withCurrencyText } = __builtModules.get("js/part1-labels.js");
+const { ANTE_TYPE, anteTypeOf, DEFAULT_ANTE_TYPE } = __builtModules.get("js/forced-bets.js");
+const { anteTypeText, buyInRowText, buyInTitleText, dateGameText, deleteHandsText, handCountText, INFO_TEXT, moneyText, netText, numberInputText, recordedAtText, stageToNowText, startChipsText, withCurrencyText } = __builtModules.get("js/part1-labels.js");
 const { handNumberOf } = __builtModules.get("js/hand-numbers.js");
 const { FORM_FIELD, PANEL_KIND, tournamentInfoViewOf } = __builtModules.get("js/part1-views.js");
 const { currentDraftOf, currentInputOf, inputRecordId } = __builtModules.get("js/quick-input.js");
-const { buyInTotalOf, CURRENCIES, defaultCurrency, defaultTournamentName, firstBigBlindOf, GAME, handCountOf, isInProgress, netResultOf, TOURNAMENT_RESULT, TOURNAMENT_RESULTS } = __builtModules.get("js/tournaments.js");
+const { stageLevels } = __builtModules.get("js/stage-data.js");
+const { DEFAULT_STAGE_SELECTION, stageFocus } = __builtModules.get("js/stage-review.js");
+const { buyInTotalOf, CURRENCIES, defaultCurrency, defaultTournamentName, firstBigBlindOf, GAME, handCountOf, isInProgress, netResultOf, TOURNAMENT_RESULTS } = __builtModules.get("js/tournaments.js");
 /**
  * The content of the page P03 (Tournament information): the model that
  * ui/tournament-info-page-view.js shows. P03 has three kinds of content: the
- * new tournament (P03-A), the edit (P03-H), and the information of a
- * tournament in progress or ended (P03-B, P03-C) with its panels (P03-D,
- * P03-F, the later change of the prize) and the confirmation of the delete (P03-G).
+ * new tournament (P03-A), the edit (P03-N), and the information of a
+ * tournament in progress or ended (P03-J, P03-K, P03-O) with its panels (P03-L,
+ * P03-D, P03-M, the later change of the prize) and the confirmation of the delete (P03-G).
  *
  * Sources: "Poker PRD Part 1", M1-01 to M1-04, and the drafts
- * P03-tournament-info-v2-1 to -3. All functions are pure.
+ * P03-tournament-info-v2-1 to -5. All functions are pure.
  */
 
 /** The kinds of the content of P03. */
 const INFO_PAGE_KIND = Object.freeze({ NEW: 'new', EDIT: 'edit', INFO: 'info' });
 
-/** The controls of the rows of the basic record. */
-const INFO_ROW_CONTROL = Object.freeze({ EDIT: 'edit', PRIZE: 'prize' });
+/** The controls of the rows of P03. */
+const INFO_ROW_CONTROL = Object.freeze({
+  STAGE_REVIEW: 'stage-review',
+  TOURNAMENT_REVIEW: 'review',
+  RESULT_CARD: 'result-card',
+  HISTORY: 'history',
+  EDIT: 'edit',
+  BUY_INS: 'buy-ins',
+  PRIZE: 'prize',
+});
 
 const UNKNOWN_VALUE = '—';
 
@@ -34648,16 +35483,23 @@ const FIELD_ERRORS = Object.freeze({
  * Gives the texts of the new tournament with the default values (M1-01-R2, M1-02-R7).
  * @param {object | null} data - the session data
  * @param {string} today - the date of today, for example "2026-11-28"
- * @returns {{ name: string, date: string, currency: string, buyIn: string, startChips: string }} the texts
+ * @returns {{ name: string, date: string, currency: string, buyIn: string, startChips: string, anteType: string }} the texts
  */
 function defaultNewForm(data, today) {
-  return { name: defaultTournamentName(today), date: today, currency: defaultCurrency(data), buyIn: '', startChips: '' };
+  return {
+    name: defaultTournamentName(today),
+    date: today,
+    currency: defaultCurrency(data),
+    buyIn: '',
+    startChips: '',
+    anteType: DEFAULT_ANTE_TYPE,
+  };
 }
 
 /**
- * Gives the texts of the edit with the values of a tournament (P03-H).
+ * Gives the texts of the edit with the values of a tournament (P03-N).
  * @param {object} tournament - the tournament
- * @returns {{ name: string, date: string, currency: string, buyIn: string, startChips: string }} the texts
+ * @returns {{ name: string, date: string, currency: string, buyIn: string, startChips: string, anteType: string }} the texts
  */
 function editFormOf(tournament) {
   return {
@@ -34666,6 +35508,7 @@ function editFormOf(tournament) {
     currency: tournament.currency,
     buyIn: '',
     startChips: numberInputText(tournament.startChips ?? null),
+    anteType: anteTypeOf(tournament),
   };
 }
 
@@ -34683,7 +35526,10 @@ function buildTournamentInfoModel({ data, tournament, isNew, view, today }) {
   if (!tournament) {
     return null;
   }
-  return infoView.isEditing ? buildEditModel(infoView.form ?? editFormOf(tournament), infoView) : buildInfoModel(tournament, infoView);
+  if (infoView.isEditing) {
+    return buildEditModel(infoView.form ?? editFormOf(tournament), infoView);
+  }
+  return buildInfoModel(tournament, infoView, data.tournament !== null && data.tournament.id === tournament.id);
 }
 
 // ---- New tournament and edit ----------------------------------------------------------
@@ -34709,7 +35555,7 @@ function buildNewModel(form, view) {
   };
 }
 
-/** The edit of the tournament (P03-H): name, date, starting chips, and currency. */
+/** The edit of the tournament (P03-N): name, date, starting chips, currency, and the type of the Ante. */
 function buildEditModel(form, view) {
   return {
     kind: INFO_PAGE_KIND.EDIT,
@@ -34725,6 +35571,11 @@ function buildEditModel(form, view) {
       currency: currencyField(form.currency, view.isCurrencyListOpen),
     },
     currencyNote: INFO_TEXT.CURRENCY_NOTE,
+    anteType: {
+      label: INFO_TEXT.ANTE_TYPE,
+      options: Object.values(ANTE_TYPE).map((value) => ({ value, label: anteTypeText(value), isSelected: value === form.anteType })),
+      notes: [INFO_TEXT.BB_ANTE_NOTE, INFO_TEXT.EACH_PLAYER_NOTE, INFO_TEXT.ANTE_CHANGE_NOTE],
+    },
     cancelText: INFO_TEXT.CANCEL,
     saveText: INFO_TEXT.SAVE,
   };
@@ -34744,9 +35595,10 @@ function currencyField(currency, isOpen) {
   };
 }
 
-// ---- Information of a tournament (P03-B, P03-C) --------------------------------------
+// ---- Information of a tournament (P03-J, P03-K, P03-O) --------------------------------
 
-function buildInfoModel(tournament, view) {
+/** The content of a tournament. "isOfSession": P09 can show its hands (the App pages use one tournament). */
+function buildInfoModel(tournament, view, isOfSession) {
   const isActive = isInProgress(tournament);
   return {
     kind: INFO_PAGE_KIND.INFO,
@@ -34754,12 +35606,15 @@ function buildInfoModel(tournament, view) {
     editText: INFO_TEXT.EDIT,
     isInProgress: isActive,
     currentHand: isActive ? buildCurrentHand(tournament) : null,
+    review: { label: INFO_TEXT.REVIEW, rows: buildReviewRows(tournament, isActive) },
+    historyRow: {
+      label: INFO_TEXT.HISTORY,
+      value: handCountText(handCountOf(tournament)),
+      control: isOfSession ? INFO_ROW_CONTROL.HISTORY : null,
+    },
     basicLabel: INFO_TEXT.BASIC_RECORD,
     basicRows: buildBasicRows(tournament, isActive),
-    buyIns: buildBuyIns(tournament),
-    prizeRow: { label: INFO_TEXT.PRIZE, value: prizeText(tournament), control: INFO_ROW_CONTROL.PRIZE },
-    financialLabel: INFO_TEXT.FINANCIAL_SUMMARY,
-    financial: buildFinancial(tournament),
+    financial: isActive ? null : buildFinancial(tournament),
     actions: isActive ? buildActiveActions() : buildEndedActions(),
     panel: view.panel ? buildPanel(tournament, view.panel) : null,
     deleteDialog: view.isDeleteDialogOpen ? buildDeleteDialog(tournament) : null,
@@ -34776,26 +35631,60 @@ function buildCurrentHand(tournament) {
   return { title: `Hand ${handNumber}`, isDraft: draft !== null, text: draft ? draft.text : '', continueText: INFO_TEXT.CONTINUE };
 }
 
-/** The basic record (M1-04-R1). "Entries" shows only when the clock sync brought it (P1-C20). */
+/**
+ * The section "Review" (M1-01-R16, R18). During the tournament, "Stage review" has the default stage, and the other
+ * two rows do not open. After the end, "Stage review" does not show: P18 has all the stage reviews (M6-02-R15).
+ */
+function buildReviewRows(tournament, isActive) {
+  if (!isActive) {
+    return [
+      { label: INFO_TEXT.TOURNAMENT_REVIEW, value: '', control: INFO_ROW_CONTROL.TOURNAMENT_REVIEW },
+      { label: INFO_TEXT.RESULT_CARD, value: '', control: INFO_ROW_CONTROL.RESULT_CARD },
+    ];
+  }
+  return [
+    { label: INFO_TEXT.STAGE_REVIEW, value: defaultStageText(tournament), control: INFO_ROW_CONTROL.STAGE_REVIEW },
+    { label: INFO_TEXT.TOURNAMENT_REVIEW, value: INFO_TEXT.AFTER_THE_END, control: null, isUnavailable: true },
+    { label: INFO_TEXT.RESULT_CARD, value: INFO_TEXT.AFTER_THE_END, control: null, isUnavailable: true },
+  ];
+}
+
+/** The stage that P12 shows first, for example "L4 to now". */
+function defaultStageText(tournament) {
+  const { stage } = stageFocus(tournament, DEFAULT_STAGE_SELECTION);
+  return stageToNowText(stageLevels(tournament, stage)[0]?.id ?? null);
+}
+
+/**
+ * The basic record (M1-04-R1). "Entries" shows only when the clock sync brought it (P1-C20). The row "Buy-ins" opens
+ * the panel of the Buy-ins and the prize (P03-L).
+ */
 function buildBasicRows(tournament, isActive) {
+  const total = buyInTotalOf(tournament);
   const rows = [
     { label: INFO_TEXT.DATE_GAME, value: dateGameText(tournament.date, tournament.game), control: null },
     { label: INFO_TEXT.STATUS, value: isActive ? INFO_TEXT.IN_PROGRESS : INFO_TEXT.ENDED, control: null },
     { label: INFO_TEXT.START_TIME, value: tournament.startTime ?? UNKNOWN_VALUE, control: null },
-    { label: INFO_TEXT.HANDS, value: String(handCountOf(tournament)), control: null },
   ];
   if (Number.isInteger(tournament.entries)) {
     rows.push({ label: INFO_TEXT.ENTRIES, value: String(tournament.entries), control: null });
   }
-  const startChips = tournament.startChips ?? null;
-  rows.push({ label: INFO_TEXT.STARTING_CHIPS, value: startChipsText(startChips, firstBigBlindOf(tournament)), control: INFO_ROW_CONTROL.EDIT });
+  const startChips = startChipsText(tournament.startChips ?? null, firstBigBlindOf(tournament));
+  rows.push(
+    { label: INFO_TEXT.STARTING_CHIPS, value: startChips, control: INFO_ROW_CONTROL.EDIT },
+    { label: INFO_TEXT.ANTE_TYPE, value: anteTypeText(anteTypeOf(tournament)), control: INFO_ROW_CONTROL.EDIT },
+    { label: INFO_TEXT.BUY_INS, value: moneyOrNotRecordedText(tournament.currency, total), control: INFO_ROW_CONTROL.BUY_INS },
+  );
   if (!isActive) {
-    rows.push({ label: INFO_TEXT.RESULT, value: tournament.result ?? TOURNAMENT_RESULT.NO_FINAL_TABLE, control: INFO_ROW_CONTROL.PRIZE });
+    rows.push(
+      { label: INFO_TEXT.RESULT, value: tournament.result ?? INFO_TEXT.NOT_RECORDED, control: INFO_ROW_CONTROL.PRIZE },
+      { label: INFO_TEXT.PRIZE, value: prizeText(tournament), control: INFO_ROW_CONTROL.PRIZE },
+    );
   }
   return rows;
 }
 
-/** The Buy-ins: one row for each Buy-in with its time and its amount (M1-02-R3, R8). */
+/** The Buy-ins of P03-L: one row for each Buy-in with its time and its amount (M1-02-R3, R8). */
 function buildBuyIns(tournament) {
   return {
     label: INFO_TEXT.BUY_INS,
@@ -34811,43 +35700,37 @@ function buildBuyIns(tournament) {
 
 /** The financial summary (M1-04-R2, M1-03-R4). */
 function buildFinancial(tournament) {
-  const total = buyInTotalOf(tournament);
   const net = netResultOf(tournament);
-  return [
-    { value: total === null ? INFO_TEXT.NOT_RECORDED : moneyText(tournament.currency, total), label: INFO_TEXT.BUY_IN_TOTAL },
-    { value: prizeText(tournament), label: INFO_TEXT.PRIZE },
-    { value: net === null ? INFO_TEXT.UNKNOWN : netText(tournament.currency, net), label: INFO_TEXT.NET_RESULT },
-  ];
-}
-
-function prizeText(tournament) {
-  return tournament.prize === null ? INFO_TEXT.NOT_RECORDED : moneyText(tournament.currency, tournament.prize);
-}
-
-/**
- * A tournament in progress: "End tournament", "Stage review", and "Delete tournament" (P03-B). The control "Stage
- * review" is a temporary entry of P12, because the quick input page has none (O3). The card POKER-69 replaces it with
- * the review section of the draft P03-J. The control "Export" is not in the product (card POKER-47).
- */
-function buildActiveActions() {
   return {
-    main: [{ control: 'end', label: INFO_TEXT.END_TOURNAMENT, isMain: true }],
-    pairs: [[{ control: 'stage-review', label: INFO_TEXT.STAGE_REVIEW }, { control: 'delete', label: INFO_TEXT.DELETE_TOURNAMENT }]],
-    link: null,
+    label: INFO_TEXT.FINANCIAL_SUMMARY,
+    cells: [
+      { value: moneyOrNotRecordedText(tournament.currency, buyInTotalOf(tournament)), label: INFO_TEXT.BUY_IN_TOTAL },
+      { value: prizeText(tournament), label: INFO_TEXT.PRIZE },
+      { value: net === null ? INFO_TEXT.UNKNOWN : netText(tournament.currency, net), label: INFO_TEXT.NET_RESULT },
+    ],
   };
 }
 
-/**
- * An ended tournament: the entries to P18 and P19, "Open again", and the delete (P03-C, M1-01-R16). The control
- * "Export" is not in the product (card POKER-47), so "Open again" is alone in its row.
- */
+function prizeText(tournament) {
+  return moneyOrNotRecordedText(tournament.currency, tournament.prize);
+}
+
+function moneyOrNotRecordedText(currency, amount) {
+  return amount === null ? INFO_TEXT.NOT_RECORDED : moneyText(currency, amount);
+}
+
+/** A tournament in progress: "End tournament" and "Delete tournament" (P03-J). */
+function buildActiveActions() {
+  return {
+    main: { control: 'end', label: INFO_TEXT.END_TOURNAMENT, isMain: true },
+    link: { control: 'delete', label: INFO_TEXT.DELETE_TOURNAMENT },
+  };
+}
+
+/** An ended tournament: "Open again" and the delete (P03-O). The product has no "Export" (card POKER-47). */
 function buildEndedActions() {
   return {
-    main: [],
-    pairs: [
-      [{ control: 'review', label: INFO_TEXT.TOURNAMENT_REVIEW, isMain: true }, { control: 'result-card', label: INFO_TEXT.RESULT_CARD }],
-      [{ control: 'open-again', label: INFO_TEXT.OPEN_AGAIN }],
-    ],
+    main: { control: 'open-again', label: INFO_TEXT.OPEN_AGAIN, isMain: false },
     link: { control: 'delete', label: INFO_TEXT.DELETE_TOURNAMENT },
   };
 }
@@ -34855,6 +35738,9 @@ function buildEndedActions() {
 // ---- Panels and the confirmation -------------------------------------------------------
 
 function buildPanel(tournament, panel) {
+  if (panel.kind === PANEL_KIND.MONEY) {
+    return buildMoneyPanel(tournament);
+  }
   const errorText = panel.hasError ? INFO_TEXT.AMOUNT_NOT_VALID : null;
   if (panel.kind === PANEL_KIND.BUY_IN) {
     const buyIn = panel.index === null ? null : tournament.buyIns[panel.index] ?? null;
@@ -34882,9 +35768,22 @@ function buildPanel(tournament, panel) {
     note: INFO_TEXT.PRIZE_HINT,
     errorText,
     resultLabel: hasResult ? INFO_TEXT.RESULT : null,
+    endNote: isEnd ? INFO_TEXT.END_NOTE : null,
     results: hasResult ? TOURNAMENT_RESULTS.map((value) => ({ value, isSelected: value === panel.result })) : [],
     skipText: isEnd ? INFO_TEXT.SKIP : null,
     saveText: isEnd ? INFO_TEXT.END_TOURNAMENT : INFO_TEXT.SAVE,
+    closeText: INFO_TEXT.CLOSE,
+  };
+}
+
+/** The Buy-ins, the prize, and the financial summary of the tournament (P03-L; M1-02-R2, M1-03-R3). */
+function buildMoneyPanel(tournament) {
+  return {
+    kind: PANEL_KIND.MONEY,
+    title: INFO_TEXT.BUY_INS_AND_PRIZE,
+    buyIns: buildBuyIns(tournament),
+    prizeRow: { label: INFO_TEXT.PRIZE, value: prizeText(tournament), control: INFO_ROW_CONTROL.PRIZE },
+    financial: buildFinancial(tournament),
     closeText: INFO_TEXT.CLOSE,
   };
 }
@@ -34914,10 +35813,10 @@ const { buildButton, buildElement } = __builtModules.get("js/ui/dom.js");
 const { buildBlockButton, buildCurrencyField, buildDialogLayer, buildFieldMessage, buildSheetLayer, buildTextField, buildTitleBar, buildValueRow, readInput } = __builtModules.get("js/ui/part1-view.js");
 /**
  * Shows the page P03 (Tournament information) from its model
- * (tournament-info-model.js): the new tournament (P03-A), the edit (P03-H),
- * the information of a tournament (P03-B, P03-C), the panel of a Buy-in
- * (P03-D), the panel of the end (P03-F) and of the prize, and the
- * confirmation of the delete (P03-G).
+ * (tournament-info-model.js): the new tournament (P03-A), the edit (P03-N),
+ * the information of a tournament (P03-J, P03-K, P03-O), the panel of the Buy-ins
+ * and the prize (P03-L), of one Buy-in (P03-D), of the end (P03-M), and of the
+ * prize, and the confirmation of the delete (P03-G).
  */
 
 /** The IDs of the boxes of P03. */
@@ -34951,18 +35850,21 @@ function buildTournamentInfoPage(model) {
 }
 
 /**
- * Reads the texts of the form of P03-A or P03-H.
+ * Reads the texts of the form of P03-A or P03-N.
  * @param {HTMLElement} section - the section of P03
- * @returns {{ name: string, date: string, currency: string, buyIn: string, startChips: string }} the texts
+ * @returns {{ name: string, date: string, currency: string, buyIn: string, startChips: string, anteType: string }} the
+ *   texts; "anteType" is "" on P03-A, which has no control for it
  */
 function readInfoForm(section) {
   const currency = section.querySelector('[data-control="currency-list"]');
+  const anteType = section.querySelector('[data-ante-type][aria-pressed="true"]');
   return {
     name: readInput(INFO_INPUT_ID.NAME),
     date: readInput(INFO_INPUT_ID.DATE),
     currency: currency ? currency.dataset.value : '',
     buyIn: readInput(INFO_INPUT_ID.BUY_IN),
     startChips: readInput(INFO_INPUT_ID.START_CHIPS),
+    anteType: anteType ? anteType.dataset.anteType : '',
   };
 }
 
@@ -34986,7 +35888,7 @@ function buildNewForm(model) {
   ]);
 }
 
-/** P03-H: the name, the date, the starting chips, the currency with its list, and the note. */
+/** P03-N: the name, the date, the starting chips, the currency with its list and its note, and the type of the Ante. */
 function buildEditForm(model) {
   const { fields } = model;
   return buildElement('div', { className: 'part1-body' }, [
@@ -34995,10 +35897,26 @@ function buildEditForm(model) {
     buildTextField(fields.startChips, INFO_INPUT_ID.START_CHIPS),
     buildCurrencyField(fields.currency),
     buildElement('p', { className: 'form-hint', text: model.currencyNote }),
+    buildAnteTypeField(model.anteType),
     buildElement('div', { className: 'sheet-footer sheet-footer-two' }, [
       buildButton(model.cancelText, { className: 'button', data: { control: 'edit-cancel' } }),
       buildButton(model.saveText, { className: 'button button-accent', data: { control: 'edit-save' } }),
     ]),
+  ]);
+}
+
+/** The two types of the Ante and their notes (M1-01-R20). */
+function buildAnteTypeField({ label, options, notes }) {
+  return buildElement('div', { className: 'form-field' }, [
+    buildElement('span', { className: 'form-label', text: label }),
+    buildElement('div', { className: 'chip-row ante-type-options', attributes: { role: 'group', 'aria-label': label } }, options.map((option) =>
+      buildElement('button', {
+        className: option.isSelected ? 'chip is-selected' : 'chip',
+        text: option.label,
+        attributes: { type: 'button', 'aria-pressed': String(option.isSelected) },
+        data: { anteType: option.value },
+      }))),
+    ...notes.map((note) => buildElement('p', { className: 'form-hint', text: note })),
   ]);
 }
 
@@ -35020,41 +35938,42 @@ function buildCurrentHand({ title, isDraft, text, continueText }) {
 
 function buildInfo(model) {
   return buildElement('div', { className: 'part1-body' }, [
+    buildElement('h2', { className: 'part1-section-label', text: model.review.label }),
+    buildElement('div', { className: 'value-rows' }, model.review.rows.map((row) => buildValueRow(row))),
+    buildElement('div', { className: 'value-rows history-row' }, [buildValueRow(model.historyRow)]),
     buildElement('h2', { className: 'part1-section-label', text: model.basicLabel }),
     buildElement('div', { className: 'value-rows' }, model.basicRows.map((row) => buildValueRow(row))),
-    buildElement('div', { className: 'buy-ins-head' }, [
-      buildElement('h2', { className: 'part1-section-label', text: model.buyIns.label }),
-      buildButton(model.buyIns.addText, { className: 'button button-small add-buy-in', data: { control: 'add-buy-in' } }),
-    ]),
-    buildElement('div', { className: 'value-rows' }, [
-      ...model.buyIns.rows.map((row) => buildValueRow(row, { buyIn: String(row.index) })),
-      model.buyIns.emptyText ? buildValueRow({ label: model.buyIns.label, value: model.buyIns.emptyText }) : null,
-      buildValueRow(model.prizeRow),
-    ]),
-    buildElement('h2', { className: 'part1-section-label', text: model.financialLabel }),
-    buildElement('div', { className: 'financial-box' }, model.financial.map((cell) =>
-      buildElement('div', { className: 'financial-cell' }, [
-        buildElement('span', { className: 'financial-value', text: cell.value }),
-        buildElement('span', { className: 'financial-label', text: cell.label }),
-      ]))),
+    ...(model.financial ? buildFinancial(model.financial) : []),
     buildActions(model.actions),
   ]);
 }
 
-/** The controls at the bottom: one main control, the pairs of controls, and the link of the delete. */
-function buildActions(actions) {
+/** The financial summary: the total of the Buy-ins, the prize, and the net result (M1-04-R2). */
+function buildFinancial({ label, cells }) {
+  return [
+    buildElement('h2', { className: 'part1-section-label', text: label }),
+    buildElement('div', { className: 'financial-box' }, cells.map((cell) =>
+      buildElement('div', { className: 'financial-cell' }, [
+        buildElement('span', { className: 'financial-value', text: cell.value }),
+        buildElement('span', { className: 'financial-label', text: cell.label }),
+      ]))),
+  ];
+}
+
+/** The controls at the bottom: "End tournament" or "Open again", and the link of the delete. */
+function buildActions({ main, link }) {
   return buildElement('div', { className: 'info-actions' }, [
-    ...actions.main.map((action) => buildBlockButton(action.label, action.control, { isMain: action.isMain })),
-    ...actions.pairs.map((pair) =>
-      buildElement('div', { className: 'sheet-footer-two info-pair' }, pair.map((action) =>
-        buildButton(action.label, { className: action.isMain ? 'button button-accent' : 'button', data: { control: action.control } })))),
-    actions.link ? buildButton(actions.link.label, { className: 'link-button info-delete-link', data: { control: actions.link.control } }) : null,
+    buildBlockButton(main.label, main.control, { isMain: main.isMain }),
+    buildButton(link.label, { className: 'link-button info-delete-link', data: { control: link.control } }),
   ]);
 }
 
 // ---- Panels and the confirmation -------------------------------------------------------
 
 function buildPanel(panel) {
+  if (panel.kind === PANEL_KIND.MONEY) {
+    return buildMoneyPanel(panel);
+  }
   const amount = buildTextField(
     { id: 'panelAmount', label: panel.label, text: panel.text, placeholder: panel.placeholder, inputMode: 'decimal' },
     INFO_INPUT_ID.PANEL_AMOUNT,
@@ -35085,10 +36004,24 @@ function buildPanel(panel) {
     panel.errorText ? buildFieldMessage(panel.errorText) : null,
     panel.resultLabel ? buildElement('span', { className: 'form-label', text: panel.resultLabel }) : null,
     results.length > 0 ? buildElement('div', { className: 'chip-row result-options' }, results) : null,
+    panel.endNote ? buildElement('p', { className: 'form-hint', text: panel.endNote }) : null,
     buildPanelFooter(
       panel.skipText ? { label: panel.skipText, control: 'end-skip' } : null,
       { label: panel.saveText, control: isEnd ? 'end-confirm' : 'prize-save' },
     ),
+  ]);
+}
+
+/** The Buy-ins with "+ Add a Buy-in", the prize, and the financial summary (P03-L). */
+function buildMoneyPanel({ title, closeText, buyIns, prizeRow, financial }) {
+  return buildSheetLayer({ title, closeText, closeControl: 'panel-close' }, [
+    buildElement('div', { className: 'value-rows' }, [
+      ...buyIns.rows.map((row) => buildValueRow(row, { buyIn: String(row.index) })),
+      buyIns.emptyText ? buildValueRow({ label: buyIns.label, value: buyIns.emptyText }) : null,
+    ]),
+    buildBlockButton(buyIns.addText, 'add-buy-in'),
+    buildElement('div', { className: 'value-rows' }, [buildValueRow(prizeRow)]),
+    ...buildFinancial(financial),
   ]);
 }
 
@@ -35117,14 +36050,14 @@ return Object.freeze({ INFO_INPUT_ID, buildTournamentInfoPage, readInfoForm });
 
 // ---- js/pages/p03-tournament-info.js
 __builtModules.set("js/pages/p03-tournament-info.js", (() => {
-const { goBack, navigateTo, registerKeyPress, registerTap } = __builtModules.get("js/app-state.js");
+const { goBack, navigateTo, openHandList, registerKeyPress, registerTap } = __builtModules.get("js/app-state.js");
 const { createRoute } = __builtModules.get("js/navigation.js");
 const { PAGE_ID } = __builtModules.get("js/page-map.js");
 const { INFO_TEXT, numberInputText } = __builtModules.get("js/part1-labels.js");
 const { resultCardRoute, tournamentReviewRoute } = __builtModules.get("js/post-tournament-route.js");
 const { tournamentInfoViewOf } = __builtModules.get("js/part1-views.js");
 const { continueHand } = __builtModules.get("js/quick-input-state.js");
-const { closeDeleteDialog, closeEdit, closePanel, confirmDelete, deleteBuyInOfPanel, endWithoutPrize, endWithPrize, isNewTournamentRoute, leaveNewTournament, openAddBuyIn, openAgain, openBuyIn, openDeleteDialog, openEdit, openEndPanel, openPrizePanel, routeTournament, saveBuyIn, saveEdit, savePrize, selectCurrency, selectPanelResult, startTournament, toggleCurrencyList } = __builtModules.get("js/tournament-info-state.js");
+const { closeDeleteDialog, closeEdit, closePanel, confirmDelete, deleteBuyInOfPanel, endWithoutPrize, endWithPrize, isNewTournamentRoute, leaveNewTournament, openAddBuyIn, openAgain, openBuyIn, openDeleteDialog, openEdit, openEndPanel, openMoneyPanel, openPrizePanel, routeTournament, saveBuyIn, saveEdit, savePrize, selectAnteType, selectCurrency, selectPanelResult, startTournament, toggleCurrencyList } = __builtModules.get("js/tournament-info-state.js");
 const { buildTournamentInfoModel, editFormOf } = __builtModules.get("js/tournament-info-model.js");
 const { dateOfTime, isInProgress } = __builtModules.get("js/tournaments.js");
 const { onDataClick } = __builtModules.get("js/ui/dom.js");
@@ -35132,18 +36065,18 @@ const { focusInput, readInput, renderWhenChanged } = __builtModules.get("js/ui/p
 const { buildTournamentInfoPage, INFO_INPUT_ID, readInfoForm } = __builtModules.get("js/ui/tournament-info-page-view.js");
 /**
  * The page P03 (Tournament information): the drafts P03-tournament-info-v2-1
- * to -3 of "Poker PRD Part 1", section 7.3. The route has the ID of the
+ * to -5 of "Poker PRD Part 1", section 7.3. The route has the ID of the
  * tournament, for example "#/P03/tournament-2026-11-28". The route
  * "#/P03/new" is the new tournament (P03-A, T01).
  *
  * Entries: "+ New tournament" on P02 (P03-A), the card "In progress" and a row
  * of "Ended" on P02, the back control of P06, and "End tournament" of the question "You are out of
- * chips" (P03-F). "Start tournament" and "Continue" open P06. "Stage review" opens P12. "Tournament review" and
- * "Result card" open the routes of P18 and P19. The page has no "Export": the
- * export is not in the product (card POKER-47).
+ * chips" (P03-M). "Start tournament" and "Continue" open P06. The row "Stage review" opens P12, and "History" opens P09.
+ * After the end of a tournament, P19 opens, and "Tournament review" and "Result card" open the routes of P18 and P19.
+ * The page has no "Export": the export is not in the product (card POKER-47).
  *
  * P03 of a tournament in progress shows the status bar. The new tournament,
- * the edit, and an ended tournament do not show it (drafts P03-A, P03-H, P03-C).
+ * and an ended tournament do not show it. The edit shows it only during the tournament (drafts P03-A, P03-N, P03-O).
  * Each tap on a control is a user action. A key press in a box counts in its typed field.
  */
 
@@ -35170,6 +36103,8 @@ const CONTROLS = Object.freeze({
   },
   'edit-cancel': closeEdit,
   'edit-save': (state, nowMs, section) => saveEdit(state, readInfoForm(section)),
+  history: (state) => openHandList(state, null),
+  'buy-ins': openMoneyPanel,
   'add-buy-in': openAddBuyIn,
   'buy-in-save': (state, nowMs) => saveBuyIn(state, readInput(INFO_INPUT_ID.PANEL_AMOUNT), nowMs),
   'buy-in-delete': deleteBuyInOfPanel,
@@ -35196,6 +36131,8 @@ const P03_PAGE = Object.freeze({
     onDataClick(section, 'control', context.safely((control) => handleControl(context, section, control)));
     onDataClick(section, 'currency', context.safely((currency) =>
       tap(context, (state) => selectCurrency(state, currency, readInfoForm(section)))));
+    onDataClick(section, 'anteType', context.safely((anteType) =>
+      tap(context, (state) => selectAnteType(state, anteType, readInfoForm(section)))));
     onDataClick(section, 'buyIn', context.safely((index) => tap(context, (state) => openBuyInRow(state, Number(index)))));
     onDataClick(section, 'result', context.safely((result) =>
       tap(context, (state) => selectPanelResult(state, result, readInput(INFO_INPUT_ID.PANEL_AMOUNT)))));
@@ -35218,7 +36155,7 @@ const P03_PAGE = Object.freeze({
     }
     const isNewContent = renderWhenChanged(section, model, isEntering, buildTournamentInfoPage);
     if (isNewContent && model.panel) {
-      // The drafts P03-D and P03-F show the number pad of the phone.
+      // The drafts P03-D and P03-M show the number pad of the phone. P03-L has no box.
       focusInput(INFO_INPUT_ID.PANEL_AMOUNT);
     }
   },
@@ -35247,11 +36184,10 @@ const P03_PAGE = Object.freeze({
     return view.isDeleteDialogOpen ? closeDeleteDialog(state) : goBack(state);
   },
 
-  /** Only P03 of the tournament in progress shows the status bar (drafts P03-B, P03-D, P03-F). */
+  /** Only P03 of the tournament in progress shows the status bar, also during the edit (drafts P03-J to P03-O). */
   shellBars(state) {
     const tournament = routeTournament(state);
-    const isEditing = tournamentInfoViewOf(state.tournamentInfoView).isEditing;
-    return { statusBar: Boolean(tournament) && isInProgress(tournament) && !isEditing, tabBar: true };
+    return { statusBar: Boolean(tournament) && isInProgress(tournament), tabBar: true };
   },
 });
 
@@ -37710,133 +38646,6 @@ function refreshResultConfirm(context, section, typedText) {
 return Object.freeze({ P04_PAGE });
 })());
 
-// ---- js/table-labels.js
-__builtModules.set("js/table-labels.js", (() => {
-const { TABLE_EVENT_KIND } = __builtModules.get("js/table-events.js");
-/**
- * The English text of the page P05 (Table and position). The text comes from
- * the tables of the texts below the new drafts P05-table-position-v2-1 to -3
- * ("Poker PRD Part 1", section 7.3; card POKER-20).
- *
- * The drafts show the event rows of a sit-out, a seat filled, and a bust. The
- * other event rows use the text of the control of the event (choice of the card POKER-32).
- * All functions are pure.
- */
-
-const TABLE_TEXT = Object.freeze({
-  TITLE: 'Table and position',
-  TABLE_SIZE: 'Table size',
-  STEP_YOUR_SEAT: '1 Your seat',
-  STEP_BUTTON_SEAT: '2 Button seat',
-  STEP_SEAT_STATES: '3 Seat states',
-  STEP_DONE_MARK: '✓',
-  HERO: 'Hero',
-  BUTTON_MARK: 'D',
-  EMPTY: 'Empty',
-  SIT_OUT: 'Sit-out',
-  SEAT_AGAIN_HINT: 'Tap a seat again: occupied, empty, sit-out',
-  BUTTON_NOT_KNOWN: 'Button not known? Choose your position:',
-  DONE: 'Done',
-  SET_UP_LATER: 'Set up later',
-  RECENT_EVENTS: 'Recent events',
-  UNDO: 'Undo',
-  MY_POSITION_NOW: 'My position now',
-  MOVE_TABLE: 'Move table',
-  CHANGE_SEAT: 'Change seat',
-  HINT_EMPTY_SEAT: 'Tap an empty seat: a player sits down',
-  HINT_SIT_OUT_SEAT: 'Tap a sit-out seat: the player is back',
-  HINT_HOLD: 'Press and hold a seat: all events',
-  TIME: 'Time',
-  BEFORE_HAND: 'Before hand',
-  DELETE_EVENT: 'Delete event',
-  SAVE: 'Save',
-  TAP_NEW_SEAT: 'Tap your new seat.',
-  CANCEL: 'Cancel',
-  BUTTON_NOT_SET: 'Button: not set',
-});
-
-/** The text of each event in the menu of a seat (the controls of P05-B, P05-D, P05-F). */
-const EVENT_CONTROL_TEXTS = Object.freeze({
-  [TABLE_EVENT_KIND.BUST]: 'Bust',
-  [TABLE_EVENT_KIND.SIT_OUT]: 'Sit out',
-  [TABLE_EVENT_KIND.LEFT]: 'Left (empty)',
-  [TABLE_EVENT_KIND.SEAT_FILLED]: 'Seat filled',
-  [TABLE_EVENT_KIND.BACK_IN_SEAT]: 'Back in seat',
-  [TABLE_EVENT_KIND.CHANGE_SEAT]: 'Change seat',
-});
-
-/** The text of each event in the list "Recent events", after "Seat N" (drafts: "Seat 3 sit-out"). */
-const EVENT_ROW_TEXTS = Object.freeze({
-  [TABLE_EVENT_KIND.BUST]: 'bust',
-  [TABLE_EVENT_KIND.SIT_OUT]: 'sit-out',
-  [TABLE_EVENT_KIND.LEFT]: 'left (empty)',
-  [TABLE_EVENT_KIND.SEAT_FILLED]: 'seat filled',
-  [TABLE_EVENT_KIND.BACK_IN_SEAT]: 'back in seat',
-  [TABLE_EVENT_KIND.CHANGE_SEAT]: 'change seat',
-});
-
-/**
- * Gives the text of the control of an event.
- * @param {string} kind - a TABLE_EVENT_KIND value
- * @returns {string} for example "Left (empty)"
- */
-function eventControlText(kind) {
-  return EVENT_CONTROL_TEXTS[kind] ?? kind;
-}
-
-/**
- * Gives the name of an event: the seat and the event (the title of P05-G).
- * @param {{ kind: string, seat: number }} event - the event
- * @returns {string} for example "Seat 3 sit-out"
- */
-function eventName({ kind, seat }) {
-  return `Seat ${seat} ${EVENT_ROW_TEXTS[kind] ?? kind}`;
-}
-
-/**
- * Gives the text of a row of the list "Recent events" (M3-02-A6).
- * @param {{ kind: string, seat: number, time: string }} event - the event
- * @param {number} handNumber - the display number of the hand after the event
- * @returns {string} for example "15:02 · Before hand 24 · Seat 3 sit-out"
- */
-function eventRowText(event, handNumber) {
-  return `${event.time} · Before hand ${handNumber} · ${eventName(event)}`;
-}
-
-/**
- * Gives the first line in the middle of the table.
- * @param {number} seatCount - the table size
- * @param {number} playerCount - the number of players in the rotation
- * @returns {string} for example "9-max · 8 players"
- */
-function tableSizeText(seatCount, playerCount) {
-  return `${seatCount}-max · ${playerCount} players`;
-}
-
-/**
- * Gives the second line in the middle of the table.
- * @param {number | null} buttonSeat - the Button seat, or null
- * @returns {string} for example "Button: seat 6"
- */
-function buttonText(buttonSeat) {
-  return buttonSeat === null ? TABLE_TEXT.BUTTON_NOT_SET : `Button: seat ${buttonSeat}`;
-}
-
-/**
- * Gives the title of the menu of a seat.
- * @param {number} seat - the seat
- * @param {'hero' | 'sitOut' | null} mark - Hero's seat, a sit-out seat, or no mark
- * @returns {string} for example "Seat 5 · Hero" or "Seat 4"
- */
-function seatMenuTitle(seat, mark) {
-  if (mark === 'hero') {
-    return `Seat ${seat} · ${TABLE_TEXT.HERO}`;
-  }
-  return mark === 'sitOut' ? `Seat ${seat} · ${TABLE_TEXT.SIT_OUT}` : `Seat ${seat}`;
-}
-return Object.freeze({ TABLE_TEXT, eventControlText, eventName, eventRowText, tableSizeText, buttonText, seatMenuTitle });
-})());
-
 // ---- js/table-page-model.js
 __builtModules.set("js/table-page-model.js", (() => {
 const { handNumberOf } = __builtModules.get("js/hand-numbers.js");
@@ -38031,573 +38840,6 @@ function positionOptions(table, selectedPosition, isExpected) {
   return positionOptionsOf(table).map((name) => ({ value: name, label: name, isSelected: name === selectedPosition, isExpected }));
 }
 return Object.freeze({ TABLE_PAGE_KIND, SEAT_LOOK, buildTablePageModel });
-})());
-
-// ---- js/table-page-state.js
-__builtModules.set("js/table-page-state.js", (() => {
-const { APP_EVENT, createAppEvent } = __builtModules.get("js/app-events.js");
-const { goBack, navigateTo, reportEvent } = __builtModules.get("js/app-state.js");
-const { CHIP_NOTICE_REASON } = __builtModules.get("js/chips-view.js");
-const { recordIdOf } = __builtModules.get("js/hand-numbers.js");
-const { currentRoute, createRoute } = __builtModules.get("js/navigation.js");
-const { PAGE_ID } = __builtModules.get("js/page-map.js");
-const { withPositionOfNow } = __builtModules.get("js/quick-input.js");
-const { activeTournament } = __builtModules.get("js/situations.js");
-const { clockTimeText } = __builtModules.get("js/structure.js");
-const { addTableEvent, deleteTableEvent, editTableEvent, eventKindsFor, findTableEvent, keepEarlierTable, TABLE_EVENT_KIND, withSetupSeats } = __builtModules.get("js/table-events.js");
-const { eventName } = __builtModules.get("js/table-labels.js");
-const { blindsForButton, buttonSeatForPosition, calibrateTable, createEmptyTable, optionNameOf, positionNameOf, SEAT_STATE, seatStateOf, withSeatState, withTablePositions } = __builtModules.get("js/table-rules.js");
-const { createSetup, effectiveSetup, MENU_KIND, SETUP_STEP, tableViewOf } = __builtModules.get("js/table-view.js");
-const { replaceTournament } = __builtModules.get("js/tournaments.js");
-/**
- * The transitions of the controls of P05 (Table and position): the set-up of
- * a table (M3-01, P05-A, P05-C), the table events (M3-02, P05-B, P05-D to
- * P05-H), and the calibration of Hero's position on P05 and in the
- * calibration bar SB-5 (M3-04).
- *
- * Each function gets the state after the tap and returns the new state. The
- * page reads the typed texts from the boxes and gives them to the function.
- * Each change of the table gives Hero's position and the number of players
- * again (table-rules.js, withTablePositions). All functions are pure.
- */
-
-const TABLE_ROUTE = createRoute(PAGE_ID.TABLE);
-const HAND_NUMBER_PATTERN = /^\d{1,4}$/;
-/** A time of the edit panel: "15:02". The number keypad of P05-G has "." and no ":", so "15.02" is also a time. */
-const TIME_PATTERN = /^(\d{1,2})[:.](\d{2})$/;
-const HOURS_PER_DAY = 24;
-const MINUTES_PER_HOUR = 60;
-
-/** The next seat state in step 3 of the set-up: occupied, empty, sit-out (M3-01-R5, T05 step 5). */
-const NEXT_SETUP_SEAT_STATE = Object.freeze({
-  [SEAT_STATE.OCCUPIED]: SEAT_STATE.EMPTY,
-  [SEAT_STATE.EMPTY]: SEAT_STATE.SIT_OUT,
-  [SEAT_STATE.SIT_OUT]: SEAT_STATE.OCCUPIED,
-});
-
-/**
- * Gives the tournament of P05: the tournament in progress.
- * @param {object} state - the state
- * @returns {object | null} the tournament, or null
- */
-function tableTournament(state) {
-  return activeTournament(state.data);
-}
-
-// ---- Set-up of a table (M3-01) ------------------------------------------------
-
-/**
- * Selects the table size (M3-01-R2). A seat that is not at the table any more is removed. A selected
- * position gives the Button seat again.
- * @param {object} state - the state
- * @param {number} seatCount - the table size, 6 to 10
- * @returns {object} the new state
- */
-function selectSeatCount(state, seatCount) {
-  const setup = setupOf(state);
-  if (!setup) {
-    return state;
-  }
-  const isAtTable = (seat) => seat !== null && seat <= seatCount;
-  const heroSeat = isAtTable(setup.heroSeat) ? setup.heroSeat : null;
-  return withSetup(state, withSelectedPosition({
-    ...setup,
-    seatCount,
-    heroSeat,
-    buttonSeat: isAtTable(setup.buttonSeat) ? setup.buttonSeat : null,
-    emptySeats: setup.emptySeats.filter(isAtTable),
-    sitOutSeats: setup.sitOutSeats.filter(isAtTable),
-    step: heroSeat === null ? SETUP_STEP.YOUR_SEAT : setup.step,
-  }));
-}
-
-/**
- * A tap on a step goes back to that step (P1-Q33).
- * @param {object} state - the state
- * @param {number} step - a SETUP_STEP value
- * @returns {object} the new state
- */
-function selectSetupStep(state, step) {
-  const setup = setupOf(state);
-  return setup && Object.values(SETUP_STEP).includes(step) ? withSetup(state, { ...setup, step }) : state;
-}
-
-/**
- * A tap on a seat of the set-up: step 1 selects Hero's seat, step 2 the Button seat, and step 3 changes
- * the state of the seat. After steps 1 and 2, the page goes to the next step (P1-Q33).
- * A Button seat removes the selected position. In steps 1 and 3, a selected position gives the Button seat again.
- * @param {object} state - the state
- * @param {number} seat - the seat
- * @returns {object} the new state
- */
-function tapSetupSeat(state, seat) {
-  const setup = setupOf(state);
-  if (!setup || seat < 1 || seat > setup.seatCount) {
-    return state;
-  }
-  if (setup.step === SETUP_STEP.YOUR_SEAT) {
-    const occupied = setupTable({ ...setup, heroSeat: null }, SEAT_STATE.OCCUPIED, seat);
-    return withSetup(state, withSelectedPosition({ ...setup, ...seatListsOf(occupied), heroSeat: seat, step: SETUP_STEP.BUTTON_SEAT }));
-  }
-  if (setup.step === SETUP_STEP.BUTTON_SEAT) {
-    return withSetup(state, { ...setup, buttonSeat: seat, selectedPosition: null, step: SETUP_STEP.SEAT_STATES });
-  }
-  if (seat === setup.heroSeat) {
-    return state;
-  }
-  const next = NEXT_SETUP_SEAT_STATE[seatStateOf(setup, seat)];
-  return withSetup(state, withSelectedPosition({ ...setup, ...seatListsOf(setupTable(setup, next, seat)) }));
-}
-
-/**
- * "Button not known? Choose your position:": the position gives the Button seat (M3-01-R4, A2). The set-up
- * keeps the position: a later change of the seats gives the Button seat again from it.
- * @param {object} state - the state
- * @param {string} position - the position, for example "CO" or "MP1"
- * @returns {object} the new state
- */
-function selectSetupPosition(state, position) {
-  const setup = setupOf(state);
-  if (!setup || setup.heroSeat === null) {
-    return state;
-  }
-  const buttonSeat = buttonSeatForPosition(setup, setup.heroSeat, position);
-  if (buttonSeat === null) {
-    return state;
-  }
-  const selectedPosition = positionNameOf(setup, position);
-  return withSetup(state, { ...setup, buttonSeat, selectedPosition, step: SETUP_STEP.SEAT_STATES });
-}
-
-/**
- * "Done": saves the table and goes back to the page before. The status bar then shows Hero's position (M3-01-R7).
- * After "Move table" or "Re-buy", the earlier table and its events stay in the data (M3-02-R7).
- * @param {object} state - the state
- * @param {number} nowMs - the time of the tap
- * @returns {object} the new state
- */
-function finishSetup(state, nowMs) {
-  const setup = setupOf(state);
-  const tournament = tableTournament(state);
-  if (!setup || !tournament || setup.heroSeat === null || setup.buttonSeat === null) {
-    return state;
-  }
-  const changed = withTablePositions({ ...keepEarlierTable(tournament, moveOf(tournament, nowMs)), table: tableFromSetup(setup) });
-  // A current hand that started with an unknown position gets the position of the new table.
-  const located = tournament.heroPosition === null ? withPositionOfNow(changed) : changed;
-  const position = optionNameOf(changed.heroPosition, changed.playerCount);
-  const event = createAppEvent(APP_EVENT.TABLE_SET, {
-    seatCount: setup.seatCount,
-    heroSeat: setup.heroSeat,
-    buttonSeat: setup.buttonSeat,
-    position,
-    text: `${setup.seatCount}-max · Seat ${setup.heroSeat} · Button seat ${setup.buttonSeat} · ${position ?? '—'}`,
-  });
-  return reportEvent(goBack(withTournament(state, located)), event, nowMs);
-}
-
-/**
- * "Set up later": the App saves no table, and the position is "Unknown" (M3-01-R6, A4). After "Move table"
- * or "Re-buy", the earlier table and its events stay in the data (M3-02-R7).
- * @param {object} state - the state
- * @param {number} nowMs - the time of the tap
- * @returns {object} the new state
- */
-function setUpLater(state, nowMs) {
-  const tournament = tableTournament(state);
-  if (!tournament) {
-    return state;
-  }
-  const seatCount = tournament.table ? tournament.table.seatCount : undefined;
-  const changed = tournament.table && tournament.table.isSet
-    ? withTablePositions({ ...keepEarlierTable(tournament, moveOf(tournament, nowMs)), table: createEmptyTable(seatCount) })
-    : tournament;
-  return reportEvent(goBack(withTournament(state, changed)), createAppEvent(APP_EVENT.TABLE_PAGE_LEFT, { text: 'Set up later' }), nowMs);
-}
-
-// ---- Table events (M3-02) ------------------------------------------------------
-
-/**
- * A tap on a seat of the table (P05-B): the menu of an occupied seat or of Hero's seat. A tap on an empty
- * seat records "Seat filled", and a tap on a sit-out seat records "Back in seat", at once (M3-02-R12).
- * During "Change seat" (P05-H), a tap on an empty seat is Hero's new seat (M3-02-R8).
- * A second tap on the seat of the open menu closes the menu.
- * @param {object} state - the state
- * @param {number} seat - the seat
- * @param {number} nowMs - the time of the tap
- * @returns {object} the new state
- */
-function tapTableSeat(state, seat, nowMs) {
-  const tournament = tableTournament(state);
-  const view = tableViewOf(state.tableView);
-  if (!tournament || !tournament.table.isSet || seat < 1 || seat > tournament.table.seatCount) {
-    return state;
-  }
-  const { table } = tournament;
-  const seatState = seatStateOf(table, seat);
-  if (view.isChangingSeat) {
-    return seatState === SEAT_STATE.EMPTY ? changeHeroSeat(state, seat, nowMs) : state;
-  }
-  if (view.menu && view.menu.seat === seat) {
-    return withView(state, { menu: null });
-  }
-  if (seat === table.heroSeat) {
-    return withView(state, { menu: { kind: MENU_KIND.HERO, seat } });
-  }
-  if (seatState === SEAT_STATE.OCCUPIED) {
-    return withView(state, { menu: { kind: MENU_KIND.SEAT, seat } });
-  }
-  return recordTableEvent(state, seat, eventKindsFor(seatState)[0], nowMs);
-}
-
-/**
- * Press and hold on a seat: all the events of the seat (P05-F, M3-02-R12). On Hero's seat, the menu of Hero.
- * @param {object} state - the state
- * @param {number} seat - the seat
- * @returns {object} the new state
- */
-function holdTableSeat(state, seat) {
-  const tournament = tableTournament(state);
-  const view = tableViewOf(state.tableView);
-  if (!tournament || !tournament.table.isSet || view.isChangingSeat || seat < 1 || seat > tournament.table.seatCount) {
-    return state;
-  }
-  const kind = seat === tournament.table.heroSeat ? MENU_KIND.HERO : MENU_KIND.ALL;
-  return withView(state, { menu: { kind, seat } });
-}
-
-/**
- * A tap on an event of the menu of a seat: the App saves it at once, with no confirmation (M3-02-R2).
- * The page stays on P05 and shows "Undo" and the hints (P05-E).
- * @param {object} state - the state
- * @param {string} kind - a TABLE_EVENT_KIND value
- * @param {number} nowMs - the time of the tap
- * @returns {object} the new state
- */
-function selectSeatEvent(state, kind, nowMs) {
-  const tournament = tableTournament(state);
-  const { menu } = tableViewOf(state.tableView);
-  if (!tournament || !menu || menu.kind === MENU_KIND.HERO) {
-    return state;
-  }
-  const isAvailable = eventKindsFor(seatStateOf(tournament.table, menu.seat)).includes(kind);
-  return isAvailable ? recordTableEvent(state, menu.seat, kind, nowMs) : state;
-}
-
-/**
- * "Undo": removes the newest event. The table goes back to its state before the event (M3-02-R9, A5).
- * @param {object} state - the state
- * @returns {object} the new state
- */
-function undoTableEvent(state) {
-  const tournament = tableTournament(state);
-  const events = tournament ? tournament.table.events ?? [] : [];
-  if (events.length === 0) {
-    return state;
-  }
-  const changed = withTournament(state, withTablePositions({ ...tournament, table: deleteTableEvent(tournament.table, events.at(-1).id) }));
-  return withView(changed, { lastEventId: null, menu: null });
-}
-
-/**
- * A tap on a row of "Recent events" opens the edit of the event (P05-G).
- * @param {object} state - the state
- * @param {number} eventId - the ID of the event
- * @returns {object} the new state
- */
-function openEventEdit(state, eventId) {
-  const tournament = tableTournament(state);
-  return tournament && findTableEvent(tournament.table, eventId) ? withView(state, { editEventId: eventId, menu: null }) : state;
-}
-
-/**
- * Closes the edit of an event with no change.
- * @param {object} state - the state
- * @returns {object} the new state
- */
-function closeEventEdit(state) {
-  return withView(state, { editEventId: null });
-}
-
-/**
- * "Save" of the edit: the time and the hand number of the event (M3-02-R3). A value that is not correct changes nothing.
- * @param {object} state - the state
- * @param {{ timeText: string, handText: string }} texts - the typed texts
- * @returns {object} the new state
- */
-function saveEventEdit(state, { timeText, handText }) {
-  const tournament = tableTournament(state);
-  const { editEventId } = tableViewOf(state.tableView);
-  const time = readEventTime(timeText);
-  const beforeRecordId = tournament ? readRecordId(handText, tournament) : null;
-  if (editEventId === null || time === null || beforeRecordId === null) {
-    return state;
-  }
-  const table = editTableEvent(tournament.table, editEventId, { time, beforeRecordId });
-  return withView(withTournament(state, { ...tournament, table }), { editEventId: null });
-}
-
-/**
- * "Delete event": deletes the event with no confirmation (P1-Q32). The seats follow the other events.
- * @param {object} state - the state
- * @returns {object} the new state
- */
-function deleteEventInEdit(state) {
-  const tournament = tableTournament(state);
-  const view = tableViewOf(state.tableView);
-  if (!tournament || view.editEventId === null) {
-    return state;
-  }
-  const table = deleteTableEvent(tournament.table, view.editEventId);
-  const lastEventId = view.lastEventId === view.editEventId ? null : view.lastEventId;
-  return withView(withTournament(state, withTablePositions({ ...tournament, table })), { editEventId: null, lastEventId });
-}
-
-/**
- * Tells if the typed values of the edit of an event are correct: "Save" is then available.
- * @param {string} timeText - the typed time
- * @param {string} handText - the typed hand number
- * @param {object} tournament - the tournament
- * @returns {boolean} true if both values are correct: the hand is a record or the current hand
- */
-function isEventEditValid(timeText, handText, tournament) {
-  return readEventTime(timeText) !== null && readRecordId(handText, tournament) !== null;
-}
-
-// ---- Hero's seat (P05-D, P05-H, P03-E) --------------------------------------------
-
-/**
- * "Move table": the set-up of the new table, with the same table size (M3-02-R7).
- * @param {object} state - the state
- * @returns {object} the new state
- */
-function moveTable(state) {
-  const tournament = tableTournament(state);
-  return tournament ? withView(state, { setup: createSetup(tournament.table.seatCount), menu: null, lastEventId: null }) : state;
-}
-
-/**
- * "Change seat": the player taps the new seat (P05-H, M3-02-R8).
- * @param {object} state - the state
- * @returns {object} the new state
- */
-function startChangeSeat(state) {
-  return withView(state, { isChangingSeat: true, menu: null });
-}
-
-/**
- * "Cancel" of P05-H.
- * @param {object} state - the state
- * @returns {object} the new state
- */
-function cancelChangeSeat(state) {
-  return withView(state, { isChangingSeat: false });
-}
-
-/**
- * "Bust" on Hero's seat: the question "Re-buy" or "End tournament" (P03-E, M3-02-R11). The close
- * control of the question removes the report of the bust: the table does not change before the answer.
- * @param {object} state - the state
- * @returns {object} the new state
- */
-function bustHero(state) {
-  const { menu } = tableViewOf(state.tableView);
-  if (!tableTournament(state) || !menu || menu.kind !== MENU_KIND.HERO) {
-    return state;
-  }
-  return { ...withView(state, { menu: null }), chipNotice: { isDialogOpen: true, reason: CHIP_NOTICE_REASON.BUST } };
-}
-
-/**
- * After the answer "Re-buy" to the question of a bust of Hero: the set-up of a table (P05-A) with the
- * same table size (M1-01-R11). If the question shows the amount of the Re-buy (P03-I), the set-up comes
- * after "Save" or "Skip" of the amount.
- * @param {object} state - the state after the answer
- * @returns {object} the new state
- */
-function openSetupAfterReBuy(state) {
-  const tournament = tableTournament(state);
-  if (!tournament || (state.chipNotice && state.chipNotice.isDialogOpen)) {
-    return state;
-  }
-  const onTablePage = currentRoute(state.trail).page === PAGE_ID.TABLE ? state : navigateTo(state, TABLE_ROUTE);
-  return { ...onTablePage, tableView: { ...tableViewOf(null), setup: createSetup(tournament.table.seatCount) } };
-}
-
-// ---- Calibration (M3-04) ------------------------------------------------------------
-
-/**
- * A tap on a position below "My position now": the App saves it and goes back to the page before (M3-04-R3, A2).
- * @param {object} state - the state
- * @param {string} position - the position, for example "BTN" or "MP1"
- * @param {number} nowMs - the time of the tap
- * @returns {object} the new state
- */
-function calibrateOnPage(state, position, nowMs) {
-  const calibrated = calibrate(state, position, nowMs);
-  return calibrated === state ? state : reportCalibration(goBack(calibrated), position, nowMs);
-}
-
-/**
- * A tap on a position of the calibration bar (SB-5): the App saves it at once. The mark "?" and the bar
- * go, and the player stays on the page (M3-04-R2, A1). This is 1 user action.
- * @param {object} state - the state
- * @param {string} position - the position, for example "CO"
- * @param {number} nowMs - the time of the tap
- * @returns {object} the new state
- */
-function calibrateFromBar(state, position, nowMs) {
-  const calibrated = calibrate(state, position, nowMs);
-  return calibrated === state ? state : reportCalibration(calibrated, position, nowMs);
-}
-
-// ---- Back control -----------------------------------------------------------------
-
-/**
- * The back control of P05: the edit panel, the menu, or "Change seat" closes first. The set-up after
- * "Move table" goes back to the table. Else the page before P05 shows.
- * @param {object} state - the state
- * @param {number} nowMs - the time of the tap
- * @returns {object} the new state
- */
-function leaveTablePage(state, nowMs) {
-  const view = tableViewOf(state.tableView);
-  const tournament = tableTournament(state);
-  if (view.editEventId !== null) {
-    return closeEventEdit(state);
-  }
-  if (view.menu || view.isChangingSeat) {
-    return withView(state, { menu: null, isChangingSeat: false });
-  }
-  if (view.setup && tournament && tournament.table.isSet) {
-    return withView(state, { setup: null });
-  }
-  return reportEvent(goBack(state), createAppEvent(APP_EVENT.TABLE_PAGE_LEFT, { text: '' }), nowMs);
-}
-
-// ---- Helpers ------------------------------------------------------------------------
-
-function setupOf(state) {
-  const tournament = tableTournament(state);
-  return tournament ? effectiveSetup(tableViewOf(state.tableView), tournament.table) : null;
-}
-
-function withSetup(state, setup) {
-  return withView(state, { setup });
-}
-
-function withView(state, changes) {
-  return { ...state, tableView: { ...tableViewOf(state.tableView), ...changes } };
-}
-
-function withTournament(state, tournament) {
-  return { ...state, data: replaceTournament(state.data, tournament) };
-}
-
-/**
- * A set-up with a selected position gets its Button seat again from Hero's seat and the position (M3-01-R4).
- * With no seat of Hero, it has no Button seat. If the position is not a position of the table any more,
- * the set-up has no position and no Button seat: the player selects one again.
- */
-function withSelectedPosition(setup) {
-  const selectedPosition = setup.selectedPosition ?? null;
-  if (selectedPosition === null) {
-    return setup;
-  }
-  if (setup.heroSeat === null) {
-    return { ...setup, buttonSeat: null };
-  }
-  const buttonSeat = buttonSeatForPosition(setup, setup.heroSeat, selectedPosition);
-  return buttonSeat === null ? { ...setup, buttonSeat: null, selectedPosition: null } : { ...setup, buttonSeat };
-}
-
-/** The set-up as a table, with one seat in a new state. */
-function setupTable(setup, seatState, seat) {
-  return withSeatState({ ...setup, emptySeats: [...setup.emptySeats], sitOutSeats: [...setup.sitOutSeats] }, seat, seatState);
-}
-
-function seatListsOf(table) {
-  return { emptySeats: table.emptySeats, sitOutSeats: table.sitOutSeats };
-}
-
-/** The time and the next hand of a move to a new table: the same values as a table event. */
-function moveOf(tournament, nowMs) {
-  return { time: clockTimeText(nowMs), beforeRecordId: tournament.currentRecordId };
-}
-
-/** The table of a set-up: the next hand has the Button on the Button seat and the usual blinds (M3-01-R1). */
-function tableFromSetup(setup) {
-  const seats = withSetupSeats({
-    ...createEmptyTable(setup.seatCount),
-    isSet: true,
-    heroSeat: setup.heroSeat,
-    emptySeats: [...setup.emptySeats],
-    sitOutSeats: [...setup.sitOutSeats],
-  });
-  return { ...seats, lastBlinds: blindsForButton(seats, setup.buttonSeat), buttonSeat: setup.buttonSeat };
-}
-
-function recordTableEvent(state, seat, kind, nowMs) {
-  const tournament = tableTournament(state);
-  const { table, lastEvent } = addTableEvent(tournament.table, {
-    kind,
-    seat,
-    time: clockTimeText(nowMs),
-    beforeRecordId: tournament.currentRecordId,
-  });
-  const changed = withView(withTournament(state, withTablePositions({ ...tournament, table })), {
-    menu: null,
-    lastEventId: lastEvent.id,
-    editEventId: null,
-  });
-  return reportEvent(changed, createAppEvent(APP_EVENT.TABLE_EVENT_RECORDED, { kind, seat, text: eventName(lastEvent) }), nowMs);
-}
-
-function changeHeroSeat(state, seat, nowMs) {
-  const tournament = tableTournament(state);
-  const { table, lastEvent } = addTableEvent(tournament.table, {
-    kind: TABLE_EVENT_KIND.CHANGE_SEAT,
-    seat,
-    fromSeat: tournament.table.heroSeat,
-    time: clockTimeText(nowMs),
-    beforeRecordId: tournament.currentRecordId,
-  });
-  const changed = withView(withTournament(state, withTablePositions({ ...tournament, table })), {
-    isChangingSeat: false,
-    lastEventId: lastEvent.id,
-  });
-  const event = createAppEvent(APP_EVENT.TABLE_EVENT_RECORDED, { kind: TABLE_EVENT_KIND.CHANGE_SEAT, seat, text: eventName(lastEvent) });
-  return reportEvent(changed, event, nowMs);
-}
-
-/** The position of now belongs to the current hand, also after its first key (M3-04-R5). */
-function calibrate(state, position, nowMs) {
-  const tournament = tableTournament(state);
-  if (!tournament || !tournament.table.isSet) {
-    return state;
-  }
-  const table = calibrateTable(tournament.table, position, clockTimeText(nowMs));
-  return table === tournament.table ? state : withTournament(state, withPositionOfNow(withTablePositions({ ...tournament, table })));
-}
-
-function reportCalibration(state, position, nowMs) {
-  return reportEvent(state, createAppEvent(APP_EVENT.POSITION_CALIBRATED, { position, text: position }), nowMs);
-}
-
-function readEventTime(text) {
-  const match = TIME_PATTERN.exec(String(text ?? '').trim());
-  if (!match || Number(match[1]) >= HOURS_PER_DAY || Number(match[2]) >= MINUTES_PER_HOUR) {
-    return null;
-  }
-  return `${match[1].padStart(2, '0')}:${match[2]}`;
-}
-
-/** Reads a typed display number. Gives the internal number of the hand, or null if the tournament has no such hand. */
-function readRecordId(text, tournament) {
-  const trimmed = String(text ?? '').trim();
-  return HAND_NUMBER_PATTERN.test(trimmed) ? recordIdOf(tournament, Number(trimmed)) : null;
-}
-return Object.freeze({ tableTournament, selectSeatCount, selectSetupStep, tapSetupSeat, selectSetupPosition, finishSetup, setUpLater, tapTableSeat, holdTableSeat, selectSeatEvent, undoTableEvent, openEventEdit, closeEventEdit, saveEventEdit, deleteEventInEdit, isEventEditValid, moveTable, startChangeSeat, cancelChangeSeat, bustHero, openSetupAfterReBuy, calibrateOnPage, calibrateFromBar, leaveTablePage });
 })());
 
 // ---- js/ui/press-hold.js
@@ -51618,7 +51860,7 @@ const { allAppPages, appPageFor } = __builtModules.get("js/pages/index.js");
 const { closeCardKeys, closeZeroBalance, endTournamentFromStrip } = __builtModules.get("js/quick-input-state.js");
 const { activeTournament, findSituation, sessionFacts } = __builtModules.get("js/situations.js");
 const { buildStatusBar, NOTICE_ACTION } = __builtModules.get("js/status-bar.js");
-const { calibrateFromBar, openSetupAfterReBuy } = __builtModules.get("js/table-page-state.js");
+const { calibrateFromBar } = __builtModules.get("js/table-page-state.js");
 const { isBrowserStorageAvailable, loadAppState, saveAppState, saveSession } = __builtModules.get("js/storage.js");
 const { allToolPages, toolPageFor } = __builtModules.get("js/tools/index.js");
 const { CHIP_NOTICE_CONTROL, RE_BUY_AMOUNT_INPUT_ID, readReBuyAmount, renderShellChipNotice } = __builtModules.get("js/ui/chip-notice-view.js");
@@ -51659,18 +51901,8 @@ const CHIP_NOTICE_TRANSITIONS = Object.freeze({
   [CHIP_NOTICE_CONTROL.AMOUNT_SKIP]: skipReBuyAmount,
 });
 
-/** The answers that add a Re-buy. Then a different page can show: AFTER_RE_BUY. */
+/** The answers that add a Re-buy. Then P10 opens (Part 1, M1-01-R11). */
 const RE_BUY_CONTROLS = Object.freeze([CHIP_NOTICE_CONTROL.RE_BUY, CHIP_NOTICE_CONTROL.AMOUNT_SAVE, CHIP_NOTICE_CONTROL.AMOUNT_SKIP]);
-
-/**
- * The page after a Re-buy, by the reason of the question: the set-up of a table on P05 after a bust of Hero (P03-E,
- * M1-01-R11), and P10 after a balance of 0 (M5-01-R16): the strip "Chips 0" of P06, or a snapshot of 0.
- */
-const AFTER_RE_BUY = Object.freeze({
-  [CHIP_NOTICE_REASON.BUST]: openSetupAfterReBuy,
-  [CHIP_NOTICE_REASON.BALANCE]: openChipsAfterReBuy,
-  [CHIP_NOTICE_REASON.SNAPSHOT]: openChipsAfterReBuy,
-});
 
 /** The ID of the typed field of the amount of a Re-buy in the measurement (P03-I). */
 const RE_BUY_AMOUNT_FIELD_ID = 'reBuyAmount';
@@ -51981,9 +52213,9 @@ function handleChipNoticeControl(control) {
     return;
   }
   const nowMs = Date.now();
-  const afterReBuy = RE_BUY_CONTROLS.includes(control) ? AFTER_RE_BUY[appState.chipNotice?.reason ?? CHIP_NOTICE_REASON.SNAPSHOT] : null;
+  const reason = appState.chipNotice?.reason ?? CHIP_NOTICE_REASON.SNAPSHOT;
   const next = transition(registerTap(appState, nowMs), nowMs, readReBuyAmount());
-  commit(afterReBuy ? afterReBuy(next) : next);
+  commit(RE_BUY_CONTROLS.includes(control) ? openChipsAfterReBuy(next, reason) : next);
 }
 
 /** A tap on a control of the shell on an App page is a user action. */

@@ -1,20 +1,20 @@
 /**
  * The page P03 (Tournament information): the drafts P03-tournament-info-v2-1
- * to -3 of "Poker PRD Part 1", section 7.3. The route has the ID of the
+ * to -5 of "Poker PRD Part 1", section 7.3. The route has the ID of the
  * tournament, for example "#/P03/tournament-2026-11-28". The route
  * "#/P03/new" is the new tournament (P03-A, T01).
  *
  * Entries: "+ New tournament" on P02 (P03-A), the card "In progress" and a row
  * of "Ended" on P02, the back control of P06, and "End tournament" of the question "You are out of
- * chips" (P03-F). "Start tournament" and "Continue" open P06. "Stage review" opens P12. "Tournament review" and
- * "Result card" open the routes of P18 and P19. The page has no "Export": the
- * export is not in the product (card POKER-47).
+ * chips" (P03-M). "Start tournament" and "Continue" open P06. The row "Stage review" opens P12, and "History" opens P09.
+ * After the end of a tournament, P19 opens, and "Tournament review" and "Result card" open the routes of P18 and P19.
+ * The page has no "Export": the export is not in the product (card POKER-47).
  *
  * P03 of a tournament in progress shows the status bar. The new tournament,
- * the edit, and an ended tournament do not show it (drafts P03-A, P03-H, P03-C).
+ * and an ended tournament do not show it. The edit shows it only during the tournament (drafts P03-A, P03-N, P03-O).
  * Each tap on a control is a user action. A key press in a box counts in its typed field.
  */
-import { goBack, navigateTo, registerKeyPress, registerTap } from '../app-state.js';
+import { goBack, navigateTo, openHandList, registerKeyPress, registerTap } from '../app-state.js';
 import { createRoute } from '../navigation.js';
 import { PAGE_ID } from '../page-map.js';
 import { INFO_TEXT, numberInputText } from '../part1-labels.js';
@@ -24,7 +24,8 @@ import { continueHand } from '../quick-input-state.js';
 import {
   closeDeleteDialog, closeEdit, closePanel, confirmDelete, deleteBuyInOfPanel, endWithoutPrize, endWithPrize,
   isNewTournamentRoute, leaveNewTournament, openAddBuyIn, openAgain, openBuyIn, openDeleteDialog, openEdit,
-  openEndPanel, openPrizePanel, routeTournament, saveBuyIn, saveEdit, savePrize, selectCurrency, selectPanelResult,
+  openEndPanel, openMoneyPanel, openPrizePanel, routeTournament, saveBuyIn, saveEdit, savePrize, selectAnteType,
+  selectCurrency, selectPanelResult,
   startTournament, toggleCurrencyList,
 } from '../tournament-info-state.js';
 import { buildTournamentInfoModel, editFormOf } from '../tournament-info-model.js';
@@ -56,6 +57,8 @@ const CONTROLS = Object.freeze({
   },
   'edit-cancel': closeEdit,
   'edit-save': (state, nowMs, section) => saveEdit(state, readInfoForm(section)),
+  history: (state) => openHandList(state, null),
+  'buy-ins': openMoneyPanel,
   'add-buy-in': openAddBuyIn,
   'buy-in-save': (state, nowMs) => saveBuyIn(state, readInput(INFO_INPUT_ID.PANEL_AMOUNT), nowMs),
   'buy-in-delete': deleteBuyInOfPanel,
@@ -82,6 +85,8 @@ export const P03_PAGE = Object.freeze({
     onDataClick(section, 'control', context.safely((control) => handleControl(context, section, control)));
     onDataClick(section, 'currency', context.safely((currency) =>
       tap(context, (state) => selectCurrency(state, currency, readInfoForm(section)))));
+    onDataClick(section, 'anteType', context.safely((anteType) =>
+      tap(context, (state) => selectAnteType(state, anteType, readInfoForm(section)))));
     onDataClick(section, 'buyIn', context.safely((index) => tap(context, (state) => openBuyInRow(state, Number(index)))));
     onDataClick(section, 'result', context.safely((result) =>
       tap(context, (state) => selectPanelResult(state, result, readInput(INFO_INPUT_ID.PANEL_AMOUNT)))));
@@ -104,7 +109,7 @@ export const P03_PAGE = Object.freeze({
     }
     const isNewContent = renderWhenChanged(section, model, isEntering, buildTournamentInfoPage);
     if (isNewContent && model.panel) {
-      // The drafts P03-D and P03-F show the number pad of the phone.
+      // The drafts P03-D and P03-M show the number pad of the phone. P03-L has no box.
       focusInput(INFO_INPUT_ID.PANEL_AMOUNT);
     }
   },
@@ -133,11 +138,10 @@ export const P03_PAGE = Object.freeze({
     return view.isDeleteDialogOpen ? closeDeleteDialog(state) : goBack(state);
   },
 
-  /** Only P03 of the tournament in progress shows the status bar (drafts P03-B, P03-D, P03-F). */
+  /** Only P03 of the tournament in progress shows the status bar, also during the edit (drafts P03-J to P03-O). */
   shellBars(state) {
     const tournament = routeTournament(state);
-    const isEditing = tournamentInfoViewOf(state.tournamentInfoView).isEditing;
-    return { statusBar: Boolean(tournament) && isInProgress(tournament) && !isEditing, tabBar: true };
+    return { statusBar: Boolean(tournament) && isInProgress(tournament), tabBar: true };
   },
 });
 

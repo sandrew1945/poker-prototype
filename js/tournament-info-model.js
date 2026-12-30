@@ -1,30 +1,41 @@
 /**
  * The content of the page P03 (Tournament information): the model that
  * ui/tournament-info-page-view.js shows. P03 has three kinds of content: the
- * new tournament (P03-A), the edit (P03-H), and the information of a
- * tournament in progress or ended (P03-B, P03-C) with its panels (P03-D,
- * P03-F, the later change of the prize) and the confirmation of the delete (P03-G).
+ * new tournament (P03-A), the edit (P03-N), and the information of a
+ * tournament in progress or ended (P03-J, P03-K, P03-O) with its panels (P03-L,
+ * P03-D, P03-M, the later change of the prize) and the confirmation of the delete (P03-G).
  *
  * Sources: "Poker PRD Part 1", M1-01 to M1-04, and the drafts
- * P03-tournament-info-v2-1 to -3. All functions are pure.
+ * P03-tournament-info-v2-1 to -5. All functions are pure.
  */
+import { ANTE_TYPE, anteTypeOf, DEFAULT_ANTE_TYPE } from './forced-bets.js';
 import {
-  buyInRowText, buyInTitleText, dateGameText, deleteHandsText, INFO_TEXT, moneyText, netText, numberInputText,
-  recordedAtText, startChipsText, withCurrencyText,
+  anteTypeText, buyInRowText, buyInTitleText, dateGameText, deleteHandsText, handCountText, INFO_TEXT, moneyText, netText,
+  numberInputText, recordedAtText, stageToNowText, startChipsText, withCurrencyText,
 } from './part1-labels.js';
 import { handNumberOf } from './hand-numbers.js';
 import { FORM_FIELD, PANEL_KIND, tournamentInfoViewOf } from './part1-views.js';
 import { currentDraftOf, currentInputOf, inputRecordId } from './quick-input.js';
+import { stageLevels } from './stage-data.js';
+import { DEFAULT_STAGE_SELECTION, stageFocus } from './stage-review.js';
 import {
   buyInTotalOf, CURRENCIES, defaultCurrency, defaultTournamentName, firstBigBlindOf, GAME, handCountOf,
-  isInProgress, netResultOf, TOURNAMENT_RESULT, TOURNAMENT_RESULTS,
+  isInProgress, netResultOf, TOURNAMENT_RESULTS,
 } from './tournaments.js';
 
 /** The kinds of the content of P03. */
 export const INFO_PAGE_KIND = Object.freeze({ NEW: 'new', EDIT: 'edit', INFO: 'info' });
 
-/** The controls of the rows of the basic record. */
-export const INFO_ROW_CONTROL = Object.freeze({ EDIT: 'edit', PRIZE: 'prize' });
+/** The controls of the rows of P03. */
+export const INFO_ROW_CONTROL = Object.freeze({
+  STAGE_REVIEW: 'stage-review',
+  TOURNAMENT_REVIEW: 'review',
+  RESULT_CARD: 'result-card',
+  HISTORY: 'history',
+  EDIT: 'edit',
+  BUY_INS: 'buy-ins',
+  PRIZE: 'prize',
+});
 
 const UNKNOWN_VALUE = '—';
 
@@ -38,16 +49,23 @@ const FIELD_ERRORS = Object.freeze({
  * Gives the texts of the new tournament with the default values (M1-01-R2, M1-02-R7).
  * @param {object | null} data - the session data
  * @param {string} today - the date of today, for example "2026-11-28"
- * @returns {{ name: string, date: string, currency: string, buyIn: string, startChips: string }} the texts
+ * @returns {{ name: string, date: string, currency: string, buyIn: string, startChips: string, anteType: string }} the texts
  */
 export function defaultNewForm(data, today) {
-  return { name: defaultTournamentName(today), date: today, currency: defaultCurrency(data), buyIn: '', startChips: '' };
+  return {
+    name: defaultTournamentName(today),
+    date: today,
+    currency: defaultCurrency(data),
+    buyIn: '',
+    startChips: '',
+    anteType: DEFAULT_ANTE_TYPE,
+  };
 }
 
 /**
- * Gives the texts of the edit with the values of a tournament (P03-H).
+ * Gives the texts of the edit with the values of a tournament (P03-N).
  * @param {object} tournament - the tournament
- * @returns {{ name: string, date: string, currency: string, buyIn: string, startChips: string }} the texts
+ * @returns {{ name: string, date: string, currency: string, buyIn: string, startChips: string, anteType: string }} the texts
  */
 export function editFormOf(tournament) {
   return {
@@ -56,6 +74,7 @@ export function editFormOf(tournament) {
     currency: tournament.currency,
     buyIn: '',
     startChips: numberInputText(tournament.startChips ?? null),
+    anteType: anteTypeOf(tournament),
   };
 }
 
@@ -73,7 +92,10 @@ export function buildTournamentInfoModel({ data, tournament, isNew, view, today 
   if (!tournament) {
     return null;
   }
-  return infoView.isEditing ? buildEditModel(infoView.form ?? editFormOf(tournament), infoView) : buildInfoModel(tournament, infoView);
+  if (infoView.isEditing) {
+    return buildEditModel(infoView.form ?? editFormOf(tournament), infoView);
+  }
+  return buildInfoModel(tournament, infoView, data.tournament !== null && data.tournament.id === tournament.id);
 }
 
 // ---- New tournament and edit ----------------------------------------------------------
@@ -99,7 +121,7 @@ function buildNewModel(form, view) {
   };
 }
 
-/** The edit of the tournament (P03-H): name, date, starting chips, and currency. */
+/** The edit of the tournament (P03-N): name, date, starting chips, currency, and the type of the Ante. */
 function buildEditModel(form, view) {
   return {
     kind: INFO_PAGE_KIND.EDIT,
@@ -115,6 +137,11 @@ function buildEditModel(form, view) {
       currency: currencyField(form.currency, view.isCurrencyListOpen),
     },
     currencyNote: INFO_TEXT.CURRENCY_NOTE,
+    anteType: {
+      label: INFO_TEXT.ANTE_TYPE,
+      options: Object.values(ANTE_TYPE).map((value) => ({ value, label: anteTypeText(value), isSelected: value === form.anteType })),
+      notes: [INFO_TEXT.BB_ANTE_NOTE, INFO_TEXT.EACH_PLAYER_NOTE, INFO_TEXT.ANTE_CHANGE_NOTE],
+    },
     cancelText: INFO_TEXT.CANCEL,
     saveText: INFO_TEXT.SAVE,
   };
@@ -134,9 +161,10 @@ function currencyField(currency, isOpen) {
   };
 }
 
-// ---- Information of a tournament (P03-B, P03-C) --------------------------------------
+// ---- Information of a tournament (P03-J, P03-K, P03-O) --------------------------------
 
-function buildInfoModel(tournament, view) {
+/** The content of a tournament. "isOfSession": P09 can show its hands (the App pages use one tournament). */
+function buildInfoModel(tournament, view, isOfSession) {
   const isActive = isInProgress(tournament);
   return {
     kind: INFO_PAGE_KIND.INFO,
@@ -144,12 +172,15 @@ function buildInfoModel(tournament, view) {
     editText: INFO_TEXT.EDIT,
     isInProgress: isActive,
     currentHand: isActive ? buildCurrentHand(tournament) : null,
+    review: { label: INFO_TEXT.REVIEW, rows: buildReviewRows(tournament, isActive) },
+    historyRow: {
+      label: INFO_TEXT.HISTORY,
+      value: handCountText(handCountOf(tournament)),
+      control: isOfSession ? INFO_ROW_CONTROL.HISTORY : null,
+    },
     basicLabel: INFO_TEXT.BASIC_RECORD,
     basicRows: buildBasicRows(tournament, isActive),
-    buyIns: buildBuyIns(tournament),
-    prizeRow: { label: INFO_TEXT.PRIZE, value: prizeText(tournament), control: INFO_ROW_CONTROL.PRIZE },
-    financialLabel: INFO_TEXT.FINANCIAL_SUMMARY,
-    financial: buildFinancial(tournament),
+    financial: isActive ? null : buildFinancial(tournament),
     actions: isActive ? buildActiveActions() : buildEndedActions(),
     panel: view.panel ? buildPanel(tournament, view.panel) : null,
     deleteDialog: view.isDeleteDialogOpen ? buildDeleteDialog(tournament) : null,
@@ -166,26 +197,60 @@ function buildCurrentHand(tournament) {
   return { title: `Hand ${handNumber}`, isDraft: draft !== null, text: draft ? draft.text : '', continueText: INFO_TEXT.CONTINUE };
 }
 
-/** The basic record (M1-04-R1). "Entries" shows only when the clock sync brought it (P1-C20). */
+/**
+ * The section "Review" (M1-01-R16, R18). During the tournament, "Stage review" has the default stage, and the other
+ * two rows do not open. After the end, "Stage review" does not show: P18 has all the stage reviews (M6-02-R15).
+ */
+function buildReviewRows(tournament, isActive) {
+  if (!isActive) {
+    return [
+      { label: INFO_TEXT.TOURNAMENT_REVIEW, value: '', control: INFO_ROW_CONTROL.TOURNAMENT_REVIEW },
+      { label: INFO_TEXT.RESULT_CARD, value: '', control: INFO_ROW_CONTROL.RESULT_CARD },
+    ];
+  }
+  return [
+    { label: INFO_TEXT.STAGE_REVIEW, value: defaultStageText(tournament), control: INFO_ROW_CONTROL.STAGE_REVIEW },
+    { label: INFO_TEXT.TOURNAMENT_REVIEW, value: INFO_TEXT.AFTER_THE_END, control: null, isUnavailable: true },
+    { label: INFO_TEXT.RESULT_CARD, value: INFO_TEXT.AFTER_THE_END, control: null, isUnavailable: true },
+  ];
+}
+
+/** The stage that P12 shows first, for example "L4 to now". */
+function defaultStageText(tournament) {
+  const { stage } = stageFocus(tournament, DEFAULT_STAGE_SELECTION);
+  return stageToNowText(stageLevels(tournament, stage)[0]?.id ?? null);
+}
+
+/**
+ * The basic record (M1-04-R1). "Entries" shows only when the clock sync brought it (P1-C20). The row "Buy-ins" opens
+ * the panel of the Buy-ins and the prize (P03-L).
+ */
 function buildBasicRows(tournament, isActive) {
+  const total = buyInTotalOf(tournament);
   const rows = [
     { label: INFO_TEXT.DATE_GAME, value: dateGameText(tournament.date, tournament.game), control: null },
     { label: INFO_TEXT.STATUS, value: isActive ? INFO_TEXT.IN_PROGRESS : INFO_TEXT.ENDED, control: null },
     { label: INFO_TEXT.START_TIME, value: tournament.startTime ?? UNKNOWN_VALUE, control: null },
-    { label: INFO_TEXT.HANDS, value: String(handCountOf(tournament)), control: null },
   ];
   if (Number.isInteger(tournament.entries)) {
     rows.push({ label: INFO_TEXT.ENTRIES, value: String(tournament.entries), control: null });
   }
-  const startChips = tournament.startChips ?? null;
-  rows.push({ label: INFO_TEXT.STARTING_CHIPS, value: startChipsText(startChips, firstBigBlindOf(tournament)), control: INFO_ROW_CONTROL.EDIT });
+  const startChips = startChipsText(tournament.startChips ?? null, firstBigBlindOf(tournament));
+  rows.push(
+    { label: INFO_TEXT.STARTING_CHIPS, value: startChips, control: INFO_ROW_CONTROL.EDIT },
+    { label: INFO_TEXT.ANTE_TYPE, value: anteTypeText(anteTypeOf(tournament)), control: INFO_ROW_CONTROL.EDIT },
+    { label: INFO_TEXT.BUY_INS, value: moneyOrNotRecordedText(tournament.currency, total), control: INFO_ROW_CONTROL.BUY_INS },
+  );
   if (!isActive) {
-    rows.push({ label: INFO_TEXT.RESULT, value: tournament.result ?? TOURNAMENT_RESULT.NO_FINAL_TABLE, control: INFO_ROW_CONTROL.PRIZE });
+    rows.push(
+      { label: INFO_TEXT.RESULT, value: tournament.result ?? INFO_TEXT.NOT_RECORDED, control: INFO_ROW_CONTROL.PRIZE },
+      { label: INFO_TEXT.PRIZE, value: prizeText(tournament), control: INFO_ROW_CONTROL.PRIZE },
+    );
   }
   return rows;
 }
 
-/** The Buy-ins: one row for each Buy-in with its time and its amount (M1-02-R3, R8). */
+/** The Buy-ins of P03-L: one row for each Buy-in with its time and its amount (M1-02-R3, R8). */
 function buildBuyIns(tournament) {
   return {
     label: INFO_TEXT.BUY_INS,
@@ -201,43 +266,37 @@ function buildBuyIns(tournament) {
 
 /** The financial summary (M1-04-R2, M1-03-R4). */
 function buildFinancial(tournament) {
-  const total = buyInTotalOf(tournament);
   const net = netResultOf(tournament);
-  return [
-    { value: total === null ? INFO_TEXT.NOT_RECORDED : moneyText(tournament.currency, total), label: INFO_TEXT.BUY_IN_TOTAL },
-    { value: prizeText(tournament), label: INFO_TEXT.PRIZE },
-    { value: net === null ? INFO_TEXT.UNKNOWN : netText(tournament.currency, net), label: INFO_TEXT.NET_RESULT },
-  ];
-}
-
-function prizeText(tournament) {
-  return tournament.prize === null ? INFO_TEXT.NOT_RECORDED : moneyText(tournament.currency, tournament.prize);
-}
-
-/**
- * A tournament in progress: "End tournament", "Stage review", and "Delete tournament" (P03-B). The control "Stage
- * review" is a temporary entry of P12, because the quick input page has none (O3). The card POKER-69 replaces it with
- * the review section of the draft P03-J. The control "Export" is not in the product (card POKER-47).
- */
-function buildActiveActions() {
   return {
-    main: [{ control: 'end', label: INFO_TEXT.END_TOURNAMENT, isMain: true }],
-    pairs: [[{ control: 'stage-review', label: INFO_TEXT.STAGE_REVIEW }, { control: 'delete', label: INFO_TEXT.DELETE_TOURNAMENT }]],
-    link: null,
+    label: INFO_TEXT.FINANCIAL_SUMMARY,
+    cells: [
+      { value: moneyOrNotRecordedText(tournament.currency, buyInTotalOf(tournament)), label: INFO_TEXT.BUY_IN_TOTAL },
+      { value: prizeText(tournament), label: INFO_TEXT.PRIZE },
+      { value: net === null ? INFO_TEXT.UNKNOWN : netText(tournament.currency, net), label: INFO_TEXT.NET_RESULT },
+    ],
   };
 }
 
-/**
- * An ended tournament: the entries to P18 and P19, "Open again", and the delete (P03-C, M1-01-R16). The control
- * "Export" is not in the product (card POKER-47), so "Open again" is alone in its row.
- */
+function prizeText(tournament) {
+  return moneyOrNotRecordedText(tournament.currency, tournament.prize);
+}
+
+function moneyOrNotRecordedText(currency, amount) {
+  return amount === null ? INFO_TEXT.NOT_RECORDED : moneyText(currency, amount);
+}
+
+/** A tournament in progress: "End tournament" and "Delete tournament" (P03-J). */
+function buildActiveActions() {
+  return {
+    main: { control: 'end', label: INFO_TEXT.END_TOURNAMENT, isMain: true },
+    link: { control: 'delete', label: INFO_TEXT.DELETE_TOURNAMENT },
+  };
+}
+
+/** An ended tournament: "Open again" and the delete (P03-O). The product has no "Export" (card POKER-47). */
 function buildEndedActions() {
   return {
-    main: [],
-    pairs: [
-      [{ control: 'review', label: INFO_TEXT.TOURNAMENT_REVIEW, isMain: true }, { control: 'result-card', label: INFO_TEXT.RESULT_CARD }],
-      [{ control: 'open-again', label: INFO_TEXT.OPEN_AGAIN }],
-    ],
+    main: { control: 'open-again', label: INFO_TEXT.OPEN_AGAIN, isMain: false },
     link: { control: 'delete', label: INFO_TEXT.DELETE_TOURNAMENT },
   };
 }
@@ -245,6 +304,9 @@ function buildEndedActions() {
 // ---- Panels and the confirmation -------------------------------------------------------
 
 function buildPanel(tournament, panel) {
+  if (panel.kind === PANEL_KIND.MONEY) {
+    return buildMoneyPanel(tournament);
+  }
   const errorText = panel.hasError ? INFO_TEXT.AMOUNT_NOT_VALID : null;
   if (panel.kind === PANEL_KIND.BUY_IN) {
     const buyIn = panel.index === null ? null : tournament.buyIns[panel.index] ?? null;
@@ -272,9 +334,22 @@ function buildPanel(tournament, panel) {
     note: INFO_TEXT.PRIZE_HINT,
     errorText,
     resultLabel: hasResult ? INFO_TEXT.RESULT : null,
+    endNote: isEnd ? INFO_TEXT.END_NOTE : null,
     results: hasResult ? TOURNAMENT_RESULTS.map((value) => ({ value, isSelected: value === panel.result })) : [],
     skipText: isEnd ? INFO_TEXT.SKIP : null,
     saveText: isEnd ? INFO_TEXT.END_TOURNAMENT : INFO_TEXT.SAVE,
+    closeText: INFO_TEXT.CLOSE,
+  };
+}
+
+/** The Buy-ins, the prize, and the financial summary of the tournament (P03-L; M1-02-R2, M1-03-R3). */
+function buildMoneyPanel(tournament) {
+  return {
+    kind: PANEL_KIND.MONEY,
+    title: INFO_TEXT.BUY_INS_AND_PRIZE,
+    buyIns: buildBuyIns(tournament),
+    prizeRow: { label: INFO_TEXT.PRIZE, value: prizeText(tournament), control: INFO_ROW_CONTROL.PRIZE },
+    financial: buildFinancial(tournament),
     closeText: INFO_TEXT.CLOSE,
   };
 }
