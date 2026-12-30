@@ -23,6 +23,7 @@
  *     amount from the bet before it, and also the total bet of a "Raise by" (hand-actions.js).
  *     readings: the readings of a field that is not sure (M4-03-R15). The first one shows.
  *     Each reading has the pot of its street.
+ *     actorReadings: the players of an action with "V", when the App is not sure who V is (M4-03-R18).
  * - showdown: the players { actor, cards?, cardKind?, handName, mark? } and the system decision
  *   { text, outcome, isUnsure?, note?, hint? }. Hero has no cards field: Hero's cards are heroCards.
  * - result: the text of the row "Result" of a hand with no showdown; null for "Unknown".
@@ -47,6 +48,7 @@
  * - The hands of the showdown drafts P08-J to P08-N (#15, #9, #17, #10, #7). The drafts show
  *   only the river and the showdown. The Developer chose the texts and the earlier
  *   streets so that the pot of the river agrees with the draft (POKER-21, D12).
+ * - The current Draft of P11-P, and the texts with the keys H and V (M4-03-A13, A14, P08-AC; card POKER-67).
  * - Three more texts of the flows of Part 2: the completed Draft #26 (M4-10-A5), "72o f"
  *   (a fold with the hole cards, M4-04-A9), and "72o" (the input of a usual fold, M4-04-A16).
  * - The hands #87, #85, #81, #68, and #59 of the ended tournament, and the key hands of "Main Event Day 1" (Part 3,
@@ -173,6 +175,76 @@ const UNKNOWN_FLOP_TO_RIVER = [
   { street: 'turn', board: null, actions: [] },
   { street: 'river', board: null, actions: [] },
 ];
+
+/** The current Draft of the draft P11-P: the player left the quick input page after the raise. */
+const RAISE_ONLY = {
+  text: 'AKo r2.5bb',
+  heroCards: ['A', 'K'],
+  heroCardKind: 'o',
+  streets: [{ street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000)] }, ...UNKNOWN_FLOP_TO_RIVER],
+  result: null,
+  missingItems: ['opponents', 'result'],
+};
+
+/**
+ * Texts with the keys H and V (M4-03-R18, A13, A14). V is the main opponent. If the text gives the position, the record shows
+ * it. If it does not, the record shows "V", and the App does not know the position.
+ */
+const MAIN_OPPONENT_WITH_NO_POSITION = {
+  text: 'AKo r2.5bb V c / K72 b1200 V f',
+  heroCards: ['A', 'K'],
+  heroCardKind: 'o',
+  streets: [
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('V', 'call')] },
+    { street: 'flop', board: ['K', '7', '2'], pot: null, actions: [action('Hero', 'bet', 1200), action('V', 'fold')] },
+  ],
+  result: 'Hero wins, no showdown',
+  missingItems: [],
+};
+
+const MAIN_OPPONENT_WITH_POSITION = {
+  text: 'AKo r2.5bb BTN c / K72 b1200 V f',
+  heroCards: ['A', 'K'],
+  heroCardKind: 'o',
+  streets: [
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BTN', 'call')] },
+    { street: 'flop', board: ['K', '7', '2'], pot: 3000, actions: [action('Hero', 'bet', 1200), action('BTN', 'fold')] },
+  ],
+  result: 'Hero wins, no showdown',
+  missingItems: [],
+};
+
+/** Hand 28 of the draft P08-AC: the App is not sure if V is BTN or BB. */
+const MAIN_OPPONENT_NOT_SURE = {
+  text: 'AKo r1k BTN c BB c / K72 b1200 V f',
+  heroCards: ['A', 'K'],
+  heroCardKind: 'o',
+  streets: [
+    { street: 'preflop', board: [], actions: [action('Hero', 'raiseTo', 1000), action('BTN', 'call'), action('BB', 'call')] },
+    {
+      street: 'flop',
+      board: ['K', '7', '2'],
+      pot: 3600,
+      actions: [action('Hero', 'bet', 1200), { actor: 'BTN', type: 'fold', sourceText: 'V f', actorReadings: ['BTN', 'BB'] }],
+    },
+    { street: 'turn', board: null, actions: [] },
+    { street: 'river', board: null, actions: [] },
+  ],
+  result: null,
+  missingItems: ['result'],
+};
+
+const CALL_OF_HERO = {
+  text: 'AQs BTN r2.5bb H c',
+  heroCards: ['A', 'Q'],
+  heroCardKind: 's',
+  streets: [
+    { street: 'preflop', board: [], actions: [action('BTN', 'raiseTo', 1000), action('Hero', 'call')] },
+    ...UNKNOWN_FLOP_TO_RIVER,
+  ],
+  result: null,
+  missingItems: ['result'],
+};
 
 /** Only the hole cards. With the key "Fold", the hand is the same as "72o f" (hand-record.js, M4-04-R8). */
 const HOLE_CARDS_ONLY = {
@@ -306,7 +378,7 @@ const HAND_29_HERO_NOT_IN = {
     { street: 'flop', board: ['T', '8', '4'], pot: 3000, actions: [action('UTG', 'bet', 1200), action('BTN', 'call')] },
     { street: 'turn', board: ['2'], pot: 5400, actions: [action('UTG', 'check'), action('BTN', 'bet', 3000), action('UTG', 'fold')] },
   ],
-  result: 'BTN wins',
+  result: 'BTN wins, no showdown',
   missingItems: [],
 };
 
@@ -609,6 +681,11 @@ export const STANDARD_RECORDS = [
   EARLIER_HAND_21,
   FOLD_WITH_CARDS,
   HOLE_CARDS_ONLY,
+  RAISE_ONLY,
+  MAIN_OPPONENT_WITH_NO_POSITION,
+  MAIN_OPPONENT_WITH_POSITION,
+  MAIN_OPPONENT_NOT_SURE,
+  CALL_OF_HERO,
   PAST_HAND,
   HAND_15_SIDE_POT,
   HAND_9_TIE,
@@ -630,4 +707,7 @@ export const HAND_DETAIL_STATE_RECORDS = {
   hand7: { recordId: 7, time: '14:52', level: 'L2', position: 'BB', chips: 20000, text: HAND_7_ONE_CARD_UNKNOWN.text, isDraft: true },
   pastHand: { afterRecordId: 12, savedAt: '16:17', level: 'L3', text: PAST_HAND.text, isDraft: true },
   hand29: { recordId: 29, time: '16:20', level: 'L5', position: 'HJ', text: HAND_29_HERO_NOT_IN.text },
+  /** The text of hand 28 of P08-AC, and the text of the current Draft of P11-P. */
+  unsureOpponentText: MAIN_OPPONENT_NOT_SURE.text,
+  currentDraftText: RAISE_ONLY.text,
 };

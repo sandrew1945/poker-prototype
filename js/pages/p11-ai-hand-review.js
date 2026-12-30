@@ -1,10 +1,11 @@
 /**
- * The page P11 (AI hand review): the drafts P11-ai-hand-review-v2-1 to -3 of
+ * The page P11 (AI hand review): the drafts P11-ai-hand-review-v2-1 to -6 of
  * "Poker PRD Part 3", section 5.3. The route has the internal number of the hand, for
  * example "#/P11/19".
  *
- * Entry: "AI review" on P08 (M6-01-R1). The question "Is this hand over?"
- * (P11-C) is the dialog of P08. The review waits on each page; the result is
+ * Entry: "AI review" on P08 (M6-01-R1). The pop-up "Missing information"
+ * (P11-L) shows on P08. If only the parse shows that items are missing, this
+ * page lists them (P11-O). The review waits on each page; the result is
  * ready when the player comes back (M6-01-R10). "Back to quick input" opens
  * P06, and "Back to hand" opens P08 (M6-01-R17). "Complete" of "Not enough
  * data" opens P06 with the text of the hand (M6-01-R8).
@@ -12,10 +13,13 @@
  * Each tap on a control is a user action.
  */
 import { registerTap } from '../app-state.js';
+import { detailViewFor } from '../hand-detail-view.js';
+import { addOpponent, addResult, toggleMissingItem } from '../hand-request-state.js';
 import { handReviewOf } from '../hand-review.js';
 import { buildHandReviewModel } from '../hand-review-model.js';
 import {
-  backToHand, backToMainFromReview, completeFromReview, leaveHandReview, rateReviewOfHand, requestNewHandReview,
+  backToHand, backToMainFromReview, cancelReviewItems, completeFromReview, leaveHandReview, rateReviewOfHand,
+  requestNewHandReview,
 } from '../hand-review-state.js';
 import { currentRoute } from '../navigation.js';
 import { PAGE_ID } from '../page-map.js';
@@ -32,6 +36,7 @@ const CONTROLS = Object.freeze({
   'review-back': (state, recordId, nowMs) => leaveHandReview(state, nowMs),
   retry: requestNewHandReview,
   'review-again': requestNewHandReview,
+  'missing-cancel': cancelReviewItems,
   'back-to-hand': backToHand,
   'back-to-main': backToMainFromReview,
 });
@@ -49,6 +54,12 @@ export const P11_PAGE = Object.freeze({
       'rating',
       context.safely((rating) => tap(context, (state, recordId) => rateReviewOfHand(state, recordId, rating))),
     );
+    onDataClick(section, 'missing', context.safely((item) =>
+      tap(context, (state, recordId) => toggleMissingItem(state, recordId, item))));
+    onDataClick(section, 'opponent', context.safely((position) =>
+      tap(context, (state, recordId, nowMs) => addOpponent(state, recordId, position, nowMs))));
+    onDataClick(section, 'outcome', context.safely((outcome) =>
+      tap(context, (state, recordId, nowMs) => addResult(state, recordId, outcome, nowMs))));
   },
 
   render(context, { route }) {
@@ -64,6 +75,7 @@ export const P11_PAGE = Object.freeze({
       tournament,
       entry: handReviewOf(tournament, recordId),
       canOpenMainScreen: activeTournament(state.data) !== null,
+      openItem: detailViewFor(state.handDetail, recordId).openItem,
     });
     renderHandReviewPage(context.ensureSection(SECTION_ID, SECTION_CLASS), model);
   },

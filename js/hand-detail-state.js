@@ -410,17 +410,9 @@ export function setContextScope(state, recordId, appliesToLater, texts) {
 }
 
 /**
- * Keeps the typed values of the panel of the context. After a new number of players, the panel shows the positions of a
- * table of that size. A selected position that this table does not have goes away.
- * @param {object} state - the state
- * @param {number} recordId - the internal number of the hand
- * @param {object} texts - the texts of the boxes (CONTEXT_TEXT_FIELDS)
- * @returns {object} the new state
+ * Keeps the typed values of the panel of the context with a change. A selected position goes away if a table with the typed
+ * number of players does not have it.
  */
-export function keepContextTexts(state, recordId, texts) {
-  return changeContextPanel(state, recordId, texts, {});
-}
-
 function changeContextPanel(state, recordId, texts, change) {
   const { panel } = viewOf(state, recordId);
   const located = locate(state, recordId);
@@ -442,7 +434,7 @@ function changeContextPanel(state, recordId, texts, change) {
  * @returns {object} the new state
  */
 export function saveContextPanel(state, recordId, texts) {
-  const changedState = keepContextTexts(state, recordId, texts);
+  const changedState = changeContextPanel(state, recordId, texts, {});
   const { panel } = viewOf(changedState, recordId);
   const located = locate(state, recordId);
   if (!panel || panel.kind !== PANEL_KIND.CONTEXT || !located) {

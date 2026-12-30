@@ -1,21 +1,29 @@
 /**
- * Shows the panels and the dialogs of the page P08 over the dark page:
+ * Shows the panels and the pop-ups of the page P08 over the dark page (the models are in hand-detail-panels.js):
  * - the readings of a field (P08-E) and the edit of an action (P08-F),
  * - the edit of a card (P2-Q34: the panel of P08-F with rank keys and suit keys),
- * - the edit of the context (P08-O),
- * - the confirmation of a delete (P08-P) and the question "Is this hand over?" (P08-Q).
- * Layout: the drafts P08-hand-detail-v2-2, -5, and -6 of "Poker PRD Part 2".
+ * - the edit of the context with the start chips (P08-X, P08-Y), and the edit of the result (P08-Z),
+ * - the tags (P06-K),
+ * - the confirmation of a delete (P08-P) and the missing information before a request (P08-U to P08-W).
+ * Layout: the drafts P08-hand-detail-v2-2, -6, -8, and -9 of "Poker PRD Part 2".
  * Typed text goes into the page only as text.
  */
 import { DETAIL_TEXT } from '../hand-detail-labels.js';
 import { PANEL_KIND } from '../hand-detail-view.js';
+import { OUTCOME } from '../hand-record.js';
 import { buildElement } from './dom.js';
+import { buildMissingFooter, buildMissingItemRows } from './missing-items-view.js';
+import { buildTagSheetContent } from './tag-sheet-view.js';
 
 /** The IDs of the boxes of the panels. The page reads them before it saves. */
 export const PANEL_INPUT_ID = Object.freeze({
   AMOUNT: 'detail-amount',
   CONVERSION: 'detail-conversion',
   CONTEXT_PREFIX: 'detail-context-',
+  POSITIONS: 'detail-context-position-keys',
+  START_CHIPS_BB: 'detail-start-chips-bb',
+  NET: 'detail-result-net',
+  NET_CONVERSION: 'detail-result-conversion',
 });
 
 const SHEET_BUILDERS = Object.freeze({
@@ -23,11 +31,13 @@ const SHEET_BUILDERS = Object.freeze({
   [PANEL_KIND.ACTION]: buildActionSheet,
   [PANEL_KIND.CARD]: buildCardSheet,
   [PANEL_KIND.CONTEXT]: buildContextSheet,
+  [PANEL_KIND.RESULT]: buildResultSheet,
+  [PANEL_KIND.TAGS]: (panel) => buildTagSheetContent(panel, 'panel-close'),
   [PANEL_KIND.DELETE]: buildDeleteDialog,
-  [PANEL_KIND.HAND_OVER]: buildHandOverDialog,
+  [PANEL_KIND.MISSING]: buildMissingDialog,
 });
 
-const DIALOG_KINDS = Object.freeze([PANEL_KIND.DELETE, PANEL_KIND.HAND_OVER]);
+const DIALOG_KINDS = Object.freeze([PANEL_KIND.DELETE, PANEL_KIND.MISSING]);
 
 /**
  * Shows the panel of the model, or hides the layer.
@@ -49,8 +59,17 @@ export function renderDetailPanel(layer, panel, { bigBlind }) {
   );
 }
 
+/**
+ * Shows the position keys of the context panel again, for example after a new number of players.
+ * @param {HTMLElement} container - the element of the keys (PANEL_INPUT_ID.POSITIONS)
+ * @param {{ name: string, isSelected: boolean }[]} positions - the keys
+ */
+export function renderPositionKeys(container, positions) {
+  container.replaceChildren(...positions.map(buildPositionKey));
+}
+
 function sheetAttributes(panel) {
-  return { role: DIALOG_KINDS.includes(panel.kind) ? 'alertdialog' : 'dialog', 'aria-label': panel.title };
+  return { role: panel.kind === PANEL_KIND.DELETE ? 'alertdialog' : 'dialog', 'aria-label': panel.title };
 }
 
 function buildSheetHeader(title) {
@@ -88,13 +107,15 @@ function buildReadingsSheet(panel) {
     buildSheetHeader(panel.title),
     buildElement('p', { className: 'sheet-subtitle', text: panel.subtitle }),
     ...options,
-    buildElement('button', {
-      className: 'button button-block',
-      text: DETAIL_TEXT.ENTER_DIFFERENT_VALUE,
-      attributes: { type: 'button' },
-      data: { control: 'readings-different' },
-    }),
-  ];
+    panel.hasDifferentValue
+      ? buildElement('button', {
+          className: 'button button-block',
+          text: DETAIL_TEXT.ENTER_DIFFERENT_VALUE,
+          attributes: { type: 'button' },
+          data: { control: 'readings-different' },
+        })
+      : null,
+  ].filter((element) => element !== null);
 }
 
 /** P08-F: the kind of the action, the amount with its unit, and "Done". */
@@ -188,57 +209,135 @@ function buildCardSheet(panel) {
   ];
 }
 
-/** P08-O: Level, SB, BB, Ante, and the position of one hand. */
+/** P08-X: the Level, the blinds, the players, the position, the start chips with their source, and the two options. */
 function buildContextSheet(panel) {
-  const fields = panel.fields.map((field) => {
-    const input = buildElement('input', {
-      className: 'text-input',
-      attributes: {
-        id: `${PANEL_INPUT_ID.CONTEXT_PREFIX}${field.id}`,
-        type: 'text',
-        inputmode: field.isNumber ? 'numeric' : 'text',
-        autocomplete: 'off',
-        autocapitalize: 'characters',
-        'aria-label': field.label,
-      },
-      data: { contextField: field.id },
-    });
-    input.value = field.text;
-    return buildElement('label', { className: 'context-field' }, [
-      buildElement('span', { className: 'sheet-label', text: field.label }),
-      input,
-    ]);
-  });
-  const positions = panel.positions.map((position) =>
-    buildElement('button', {
-      className: position.isSelected ? 'position-key is-selected' : 'position-key',
-      text: position.name,
-      attributes: { type: 'button', 'aria-pressed': String(position.isSelected) },
-      data: { position: position.name },
-    }),
-  );
   return [
     buildSheetHeader(panel.title),
-    buildElement('div', { className: 'context-fields' }, fields),
+    buildElement('div', { className: 'context-fields' }, panel.fields.map(buildContextField)),
     buildElement('div', { className: 'sheet-label', text: DETAIL_TEXT.POSITION }),
-    buildElement('div', { className: 'position-keys' }, positions),
-    buildElement('p', { className: 'sheet-note', text: panel.note }),
+    buildElement('div', { className: 'position-keys', attributes: { id: PANEL_INPUT_ID.POSITIONS } }, panel.positions.map(buildPositionKey)),
+    ...buildStartChipsPart(panel.startChips),
+    buildElement('div', { className: 'context-scopes', attributes: { role: 'radiogroup', 'aria-label': 'Change' } }, panel.scopes.map(buildScopeOption)),
     panel.errorText ? buildElement('p', { className: 'input-error', text: panel.errorText }) : null,
-    buildElement('div', { className: 'sheet-footer sheet-footer-two' }, [
-      buildElement('button', {
-        className: 'button',
-        text: DETAIL_TEXT.CANCEL,
-        attributes: { type: 'button' },
-        data: { control: 'panel-close' },
-      }),
-      buildElement('button', {
-        className: 'button button-accent',
-        text: DETAIL_TEXT.SAVE,
-        attributes: { type: 'button' },
-        data: { control: 'context-save' },
-      }),
+    buildCancelSaveKeys('context-save'),
+  ].filter((element) => element !== null);
+}
+
+function buildContextInput(id, label, text, inputMode, placeholder = '') {
+  const input = buildElement('input', {
+    className: 'text-input',
+    attributes: {
+      id: `${PANEL_INPUT_ID.CONTEXT_PREFIX}${id}`,
+      type: 'text',
+      inputmode: inputMode,
+      autocomplete: 'off',
+      autocapitalize: 'characters',
+      placeholder,
+      'aria-label': label,
+    },
+    data: { contextField: id },
+  });
+  input.value = text;
+  return input;
+}
+
+function buildContextField(field) {
+  return buildElement('label', { className: 'context-field' }, [
+    buildElement('span', { className: 'sheet-label', text: field.label }),
+    buildContextInput(field.id, field.label, field.text, field.isNumber ? 'numeric' : 'text'),
+  ]);
+}
+
+function buildPositionKey(position) {
+  return buildElement('button', {
+    className: position.isSelected ? 'position-key is-selected' : 'position-key',
+    text: position.name,
+    attributes: { type: 'button', 'aria-pressed': String(position.isSelected) },
+    data: { position: position.name },
+  });
+}
+
+function buildStartChipsPart(startChips) {
+  return [
+    buildElement('div', { className: 'sheet-label', text: DETAIL_TEXT.START_CHIPS }),
+    buildElement('div', { className: 'input-row' }, [
+      buildContextInput('startChipsText', DETAIL_TEXT.START_CHIPS, startChips.text, 'numeric', DETAIL_TEXT.EMPTY),
+      buildElement('span', { className: 'input-side', text: startChips.bigBlindsText, attributes: { id: PANEL_INPUT_ID.START_CHIPS_BB, 'aria-live': 'polite' } }),
     ]),
+    buildElement('p', { className: 'sheet-note', text: startChips.sourceText }),
+    buildElement('p', { className: 'sheet-note', text: DETAIL_TEXT.CAN_BE_EMPTY }),
   ];
+}
+
+/** "This hand only" or "This hand and the start chips of later hands" (M4-08-R12). */
+function buildScopeOption(scope) {
+  return buildElement(
+    'button',
+    {
+      className: 'context-scope',
+      attributes: { type: 'button', role: 'radio', 'aria-checked': String(scope.isSelected), 'aria-pressed': String(scope.isSelected) },
+      data: { scope: scope.appliesToLater ? 'later' : 'this' },
+    },
+    [
+      buildElement('span', { className: 'picker-radio', attributes: { 'aria-hidden': 'true' } }),
+      buildElement('span', { text: scope.text }),
+    ],
+  );
+}
+
+/** P08-Z: "Win", "Lose", or "Split pot", the net result with its number of BB, and the net that the App calculates. */
+function buildResultSheet(panel) {
+  const input = buildElement('input', {
+    className: 'text-input',
+    attributes: {
+      id: PANEL_INPUT_ID.NET,
+      type: 'text',
+      inputmode: resultInputMode(panel.outcome),
+      autocomplete: 'off',
+      'aria-label': DETAIL_TEXT.NET_RESULT,
+    },
+  });
+  input.value = panel.netText;
+  return [
+    buildSheetHeader(panel.title),
+    buildElement('div', { className: 'result-options' }, panel.options.map((option) =>
+      buildElement('button', {
+        className: option.isSelected ? 'unit-option is-selected' : 'unit-option',
+        text: option.text,
+        attributes: { type: 'button', 'aria-pressed': String(option.isSelected) },
+        data: { resultOption: option.outcome },
+      }))),
+    buildElement('div', { className: 'sheet-label', text: DETAIL_TEXT.NET_RESULT }),
+    buildElement('div', { className: 'input-row' }, [
+      input,
+      buildElement('span', { className: 'input-side', text: panel.conversionText, attributes: { id: PANEL_INPUT_ID.NET_CONVERSION, 'aria-live': 'polite' } }),
+    ]),
+    panel.calculatedText ? buildElement('p', { className: 'sheet-note', text: panel.calculatedText }) : null,
+    panel.errorText ? buildElement('p', { className: 'input-error', text: panel.errorText }) : null,
+    buildCancelSaveKeys('result-save'),
+  ].filter((element) => element !== null);
+}
+
+/** With "Win" or "Lose", the App knows the sign: the number pad is sufficient. The number pad of iOS has no minus sign. */
+function resultInputMode(outcome) {
+  return outcome === OUTCOME.WON || outcome === OUTCOME.LOST ? 'numeric' : 'text';
+}
+
+function buildCancelSaveKeys(saveControl) {
+  return buildElement('div', { className: 'sheet-footer sheet-footer-two' }, [
+    buildElement('button', {
+      className: 'button',
+      text: DETAIL_TEXT.CANCEL,
+      attributes: { type: 'button' },
+      data: { control: 'panel-close' },
+    }),
+    buildElement('button', {
+      className: 'button button-accent',
+      text: DETAIL_TEXT.SAVE,
+      attributes: { type: 'button' },
+      data: { control: saveControl },
+    }),
+  ]);
 }
 
 /** P08-P: three lines, "Delete", and "Cancel" (M4-10-R17). */
@@ -251,13 +350,12 @@ function buildDeleteDialog(panel) {
   ];
 }
 
-/** P08-Q: "Is this hand over?", "Hand is over", and "Cancel" (Part 3, M6-01-R21). */
-function buildHandOverDialog(panel) {
+/** P08-U, P08-V, and P08-W: the missing items, one line, and two keys (Part 3, M6-01-R23, M7-03-R16). */
+function buildMissingDialog(panel) {
   return [
     buildElement('h2', { className: 'dialog-title', text: panel.title }),
-    buildElement('p', { className: 'dialog-line', text: panel.text }),
-    dialogButton(DETAIL_TEXT.HAND_IS_OVER, 'hand-over-confirm', true),
-    dialogButton(DETAIL_TEXT.CANCEL, 'panel-close', false),
+    ...buildMissingItemRows(panel.rows),
+    ...buildMissingFooter(panel),
   ];
 }
 

@@ -355,22 +355,6 @@ button {
   padding-right: var(--side-space);
 }
 
-.title-key-hand {
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
-  background: var(--color-surface);
-  font-size: 13px;
-}
-
-.title-key-hand[aria-pressed="true"] {
-  border-color: var(--color-primary-pressed);
-  background: var(--color-banner);
-  color: var(--color-on-primary);
-  font-weight: bold;
-}
-
 .tag {
   flex-shrink: 0;
   padding: 1px 8px;
@@ -899,14 +883,27 @@ button {
   text-overflow: ellipsis;
 }
 
-/* P08 Hand detail (drafts P08-hand-detail-v2-1 to -6 of Part 2). The body scrolls; the two rows of controls stay at the bottom. */
+/* P08 Hand detail (drafts P08-hand-detail-v2-1 to -10 of Part 2). The body scrolls; the three rows of controls stay at the bottom. */
 
 .screen-detail {
   position: relative;
 }
 
 .screen-detail .title-bar {
-  grid-template-columns: 104px 1fr 104px;
+  grid-template-columns: 40px 1fr auto;
+  padding-right: var(--side-space);
+}
+
+.detail-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.detail-badges {
+  display: inline-flex;
+  gap: 6px;
 }
 
 .detail-context {
@@ -952,6 +949,58 @@ button.detail-context-part {
   text-decoration: underline;
 }
 
+/* The header (layout L5): the result with "Edit", and the four states in two rows. */
+
+.detail-header {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.detail-header-result {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.detail-header-result .button {
+  margin-left: auto;
+}
+
+.detail-header-change {
+  white-space: nowrap;
+}
+
+.detail-states {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 4px 12px;
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+
+.detail-state {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.detail-state dt {
+  flex-shrink: 0;
+  width: 48px;
+  color: var(--color-muted);
+}
+
+.detail-state dd {
+  margin: 0;
+  font-weight: bold;
+}
+
 /* A field that is not sure: background color and underline, so it shows also in gray tones (M4-11-R7, R14). */
 .is-unsure {
   background: var(--color-accent-light);
@@ -967,17 +1016,10 @@ button.detail-context-part {
   -webkit-overflow-scrolling: touch;
 }
 
-.detail-marks {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
 .detail-legend {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
   color: var(--color-muted);
   font-size: 13px;
@@ -1040,10 +1082,10 @@ button.detail-context-part {
 
 .parse-placeholder {
   margin-top: 12px;
-}
-
-.parse-placeholder-title {
-  font-weight: bold;
+  padding: 24px 12px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius);
+  text-align: center;
 }
 
 .muted {
@@ -1252,6 +1294,42 @@ button.card:active {
   font-weight: bold;
 }
 
+/* The block "Chips" (M4-12-R18): the parts of the chip change, and the net below a line. */
+
+.chips-block {
+  display: flex;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.chips-block-title {
+  flex-shrink: 0;
+  width: 64px;
+  font-weight: bold;
+}
+
+.chips-block-rows {
+  flex: 1;
+  min-width: 0;
+}
+
+.chips-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.chips-row.is-net {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--color-line);
+}
+
+.chips-row:last-of-type .chips-row-value {
+  font-weight: bold;
+}
+
 .actual-result {
   padding: 6px 0;
 }
@@ -1296,6 +1374,13 @@ button.card:active {
   font-size: 16px;
 }
 
+/* The number of BB next to a box, for example "58BB". */
+.input-side {
+  align-self: center;
+  min-width: 56px;
+  font-weight: bold;
+}
+
 .text-input:focus {
   outline: none;
   border: 2px solid var(--color-accent);
@@ -1307,21 +1392,102 @@ button.card:active {
   font-size: 13px;
 }
 
-/* Missing items (M4-10-R1, R5, R6) and the values in place (P08-C). */
+/* Missing items (M4-10-R1, R5, R6) on P08, in the pop-up (P08-U to P08-W), and on P11 (P11-O). The values show in place. */
 
 .missing-items {
   margin-top: 8px;
 }
 
+.missing-items.is-missing {
+  padding: 6px 10px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-accent-light);
+}
+
+.missing-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .missing-title {
-  margin-bottom: 6px;
-  color: var(--color-muted);
-  font-size: 13px;
   font-weight: bold;
 }
 
-.chip-row,
-.choice-row {
+.missing-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+}
+
+.missing-row + .missing-row {
+  border-top: 1px solid var(--color-line);
+}
+
+.missing-row-text {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.missing-row .button-small {
+  min-width: 72px;
+}
+
+.missing-row-value {
+  border-color: transparent;
+  background: transparent;
+  font-weight: bold;
+  text-decoration: underline;
+}
+
+.missing-choices {
+  flex-basis: 100%;
+}
+
+.missing-outcomes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.missing-outcomes .button {
+  padding: 0 4px;
+}
+
+.missing-note {
+  margin: 10px 0;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.missing-keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.missing-keys .button {
+  min-height: 44px;
+}
+
+.review-missing {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius);
+}
+
+.review-missing-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.chip-row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -1348,26 +1514,8 @@ button.card:active {
   font-weight: bold;
 }
 
-.choice-box {
-  margin-top: 8px;
-  padding: 8px;
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius);
-  background: var(--color-accent-light);
-}
-
-.choice-title {
-  margin-bottom: 6px;
-  color: var(--color-muted);
-  font-size: 13px;
-}
-
-.choice-row .chip {
-  flex: 1;
-}
-
 .stop-completing {
-  margin-top: 8px;
+  margin-left: auto;
 }
 
 .detail-actions {
@@ -1382,15 +1530,30 @@ button.card:active {
   min-height: 44px;
 }
 
-.detail-action-reason {
+.detail-actions .button.is-wide,
+.detail-notice {
   grid-column: 1 / -1;
+}
+
+/* Why a control is not available: a gray line (P08-T), or a box (P11-P, P11-Q). */
+.detail-notice {
   margin: 0;
   color: var(--color-muted);
-  font-size: 12px;
+  font-size: 13px;
   text-align: right;
 }
 
-/* Panels (P08-E, P08-F, P08-O, P2-Q34) and dialogs (P08-P, P08-Q) over the dark page. */
+.detail-notice.is-strong {
+  padding: 8px 10px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-accent-light);
+  color: var(--color-text);
+  font-weight: bold;
+  text-align: left;
+}
+
+/* Panels (P08-E, P08-F, P08-X to P08-Z, P2-Q34) and pop-ups (P08-P, P08-U to P08-W) over the dark page. */
 
 .detail-layer {
   position: absolute;
@@ -1546,8 +1709,46 @@ button.card:active {
 
 .context-fields {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.context-fields .text-input {
+  padding: 0 4px;
+  text-align: center;
+}
+
+.context-scopes {
+  margin: 8px 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.context-scope {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.context-scope[aria-checked="true"] {
+  font-weight: bold;
+}
+
+.context-scope[aria-checked="true"] .picker-radio {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 3px var(--color-surface);
+  background: var(--color-accent);
+}
+
+.result-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 8px 0;
 }
 
 .context-field {
@@ -1556,7 +1757,7 @@ button.card:active {
   min-width: 0;
 }
 
-/* All positions of the table in one row (draft P08-O): 8 to 10 keys share the width. */
+/* All positions of the table in one row (draft P08-X): 8 to 10 keys share the width. */
 .position-keys {
   display: flex;
   gap: 4px;

@@ -4,16 +4,22 @@
  * the places of the snapshots, and the balance are correct.
  */
 import { addSnapshot } from './chips.js';
+import { createEntry } from './keyboard.js';
+import { createInput, withInputAsDraft } from './quick-input.js';
 import { parsedRecord } from './record-facts.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { createSessionData, recordFields, SITUATION_ID } from './situations.js';
 import { blindsOf, findLevel } from './structure.js';
 import { advanceHand, calibrateTable, withTablePositions } from './table-rules.js';
-import { buildHandContext, findRecord, RECORD_KIND, replaceRecord, saveNewHand, savePastHand } from './tournament.js';
+import {
+  buildHandContext, findRecord, RECORD_KIND, recordFold, replaceRecord, saveNewHand, savePastHand,
+} from './tournament.js';
 
 /** The time "now" of the sample tournament in progress. */
 export const SAMPLE_TIME_NOW = '16:17';
 
+const MS_PER_SECOND = 1000;
+const MS_PER_MINUTE = 60 * MS_PER_SECOND;
 const { earlierHands } = SAMPLE_DATA.records;
 
 /**
@@ -31,6 +37,16 @@ export function sampleTournament() {
  */
 export function tournamentChange(tournament) {
   return { path: 'tournament', value: tournament };
+}
+
+/**
+ * Gives the data change of the time left in the Level.
+ * @param {number} minutes - the minutes
+ * @param {number} seconds - the seconds
+ * @returns {{ path: string, value: number }} the change
+ */
+export function timeLeft(minutes, seconds) {
+  return { path: 'tournament.clock.remainingMs', value: minutes * MS_PER_MINUTE + seconds * MS_PER_SECOND };
 }
 
 /**
@@ -61,6 +77,48 @@ export const TWO_READINGS_21_CHANGES = Object.freeze(earlierHandChanges(earlierH
 export function tournamentWithHand28({ text, isDraft }) {
   const tournament = sampleTournament();
   return saveNewHand(tournament, { text, tags: [], context: buildHandContext(tournament, SAMPLE_TIME_NOW), isDraft });
+}
+
+/** Hand 28 "AKo r2.5bb BB c" is saved: only the result is missing (M6-01-A17). The task "T12 with missing information" uses it. */
+export const MISSING_RESULT_28_CHANGES = Object.freeze([
+  tournamentChange(tournamentWithHand28({ text: SAMPLE_DATA.part3.handWithMissingResult.text, isDraft: true })), timeLeft(10, 34),
+]);
+
+/**
+ * Leaves the quick input page with the text of hand 28: the hand is the current Draft, and the Button moves (P11-P).
+ * @param {string} text - the text of the hand
+ * @returns {object} the tournament; the current Draft is hand 28, and Hero is in HJ
+ */
+export function tournamentWithCurrentDraft(text) {
+  const tournament = sampleTournament();
+  const currentInput = { ...createInput(createEntry(text)), context: buildHandContext(tournament, SAMPLE_TIME_NOW) };
+  return withInputAsDraft({ ...tournament, currentInput });
+}
+
+/**
+ * Records hand 28 with no chip change, and then hand 29, which Hero did not play (P11-Q).
+ * @returns {object} the tournament
+ */
+export function tournamentWithHand29() {
+  const { text, time } = SAMPLE_DATA.handDetailStateRecords.hand29;
+  const before = recordFold(sampleTournament(), { time: SAMPLE_TIME_NOW });
+  return replaceParsed(saveNewHand(before, { text, tags: [], context: buildHandContext(before, time), isDraft: false }));
+}
+
+/** The parse of the last record is complete. */
+function replaceParsed(tournament) {
+  return replaceRecord(tournament, parsedRecord(tournament.records.at(-1)));
+}
+
+/**
+ * Changes one record of the sample tournament with a function of the record (hand-record.js).
+ * @param {number} recordId - the internal number of the record
+ * @param {(record: object) => object} change - gives the changed record
+ * @returns {object} the tournament
+ */
+export function tournamentWithRecordEdit(recordId, change) {
+  const tournament = sampleTournament();
+  return replaceRecord(tournament, change(findRecord(tournament, recordId)));
 }
 
 /**
@@ -96,7 +154,7 @@ export function withRecordToParse(tournament, recordId) {
  */
 export function tournamentWithLostAllIn() {
   const tournament = tournamentWithHand28({ text: SAMPLE_DATA.records.lostAllInText, isDraft: false });
-  return replaceRecord(tournament, parsedRecord(findRecord(tournament, 28)));
+  return replaceParsed(tournament);
 }
 
 /**

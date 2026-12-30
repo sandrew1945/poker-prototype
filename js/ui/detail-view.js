@@ -1,23 +1,25 @@
 /**
  * Shows the page P08 (Hand detail) from its model (hand-detail-model.js):
- * the title bar, the context line, the body with the standard record, and the
- * two rows of controls. The panels and the dialogs are in detail-panels.js.
- * Layout: the drafts P08-hand-detail-v2-1 to -6 of "Poker PRD Part 2".
+ * the title bar with the tags, the context with the start chips, the body with
+ * the header, the standard record, and the block "Chips", and the three rows of
+ * controls. The panels and the pop-ups are in detail-panels.js.
+ * Layout: the drafts P08-hand-detail-v2-1 to -10 of "Poker PRD Part 2".
  *
  * Typed text and the text of the player go into the page only as text. Each
  * control has a data attribute that pages/p08-hand-detail.js reads.
  */
 import { DETAIL_TEXT } from '../hand-detail-labels.js';
 import { REVIEW_KEY_STATE } from '../hand-review.js';
-import { KEY_HAND_LABEL } from '../tags.js';
 import { buildCardRow } from './card-view.js';
 import { buildElement } from './dom.js';
+import { buildMissingItemRows } from './missing-items-view.js';
+import { buildStars } from './tag-sheet-view.js';
 
 /** The ID of the box "Type your net result". */
 export const NET_INPUT_ID = 'detail-net-input';
 
-/** The ID of the line that says why "Share" is not available. */
-const SHARE_REASON_ID = 'detail-share-reason';
+/** The ID of the line that says why a control is not available. */
+const NOTICE_ID = 'detail-notice';
 
 /**
  * The keyboard of the box "Type your net result". A net result can be
@@ -39,15 +41,15 @@ export function buildDetailFrame(section) {
         attributes: { type: 'button', 'aria-label': 'Back' },
         data: { control: 'detail-back' },
       }),
-      buildElement('h1', { className: 'title-text', attributes: { id: 'detail-title' } }),
-      buildElement('span', { className: 'title-side' }, [
-        buildElement('button', {
-          className: 'title-key-hand',
-          text: KEY_HAND_LABEL,
-          attributes: { type: 'button', id: 'detail-key-hand', 'aria-pressed': 'false' },
-          data: { control: 'key-hand' },
-        }),
+      buildElement('div', { className: 'detail-title' }, [
+        buildElement('h1', { className: 'title-text', attributes: { id: 'detail-title' } }),
+        buildElement('span', { className: 'detail-badges', attributes: { id: 'detail-badges' } }),
       ]),
+      buildElement('button', {
+        className: 'tags-button',
+        attributes: { type: 'button', id: 'detail-tags' },
+        data: { control: 'tags' },
+      }),
     ]),
     buildElement('div', { className: 'detail-context', attributes: { id: 'detail-context' } }),
     buildElement('div', { className: 'detail-body', attributes: { id: 'detail-body' } }),
@@ -63,15 +65,19 @@ export function buildDetailFrame(section) {
  */
 export function renderDetailPage(section, model) {
   section.querySelector('#detail-title').textContent = model.title;
-  section.querySelector('#detail-key-hand').setAttribute('aria-pressed', String(model.isKeyHand));
-  section.querySelector('#detail-context').replaceChildren(...buildContext(model.context));
+  section.querySelector('#detail-badges').replaceChildren(
+    ...model.badges.map((badge) => buildElement('span', { className: 'tag', text: badge })));
+  const tagsButton = section.querySelector('#detail-tags');
+  tagsButton.setAttribute('aria-label', model.tags.label);
+  tagsButton.replaceChildren(...buildStars(model.tags.colors), buildElement('span', { text: model.tags.text }));
+  section.querySelector('#detail-context').replaceChildren(...buildContext(model.context, model.startChipsText));
   section.querySelector('#detail-body').replaceChildren(...buildBody(model));
-  section.querySelector('#detail-actions').replaceChildren(...buildActions(model.buttons));
+  section.querySelector('#detail-actions').replaceChildren(...buildActions(model.buttons, model.notice));
 }
 
 // ---- Context ---------------------------------------------------------------
 
-function buildContext(context) {
+function buildContext(context, startChipsText) {
   const parts = context.parts.map((part) =>
     part.isUnsure
       ? buildElement('button', {
@@ -86,54 +92,77 @@ function buildContext(context) {
     buildElement('div', { className: 'detail-context-text' }, [
       context.addedText ? buildElement('div', { className: 'detail-context-added', text: context.addedText }) : null,
       buildElement('div', { className: 'detail-context-line' }, parts),
+      buildElement('div', { className: 'detail-context-line', text: `${DETAIL_TEXT.START_CHIPS} ${startChipsText}` }),
     ]),
     buildElement('button', {
       className: 'link-button',
-      text: DETAIL_TEXT.EDIT,
-      attributes: { type: 'button' },
+      text: `${DETAIL_TEXT.EDIT_CONTEXT} ›`,
+      attributes: { type: 'button', 'aria-label': DETAIL_TEXT.EDIT_CONTEXT },
       data: { control: 'context-edit' },
     }),
   ];
 }
 
+// ---- Header ----------------------------------------------------------------
+
+/** The result with "Edit", and the four states (P08-R, M4-11-R17). */
+function buildHeader(header) {
+  return buildElement('section', { className: 'detail-header', data: { status: header.status } }, [
+    buildElement('div', { className: 'detail-header-result' }, [
+      buildElement('span', { className: 'detail-header-title', text: header.title }),
+      header.changeText
+        ? buildElement('span', { className: header.isUnsure ? 'detail-header-change is-unsure' : 'detail-header-change', text: header.changeText })
+        : null,
+      buildElement('button', {
+        className: 'button button-small',
+        text: DETAIL_TEXT.EDIT,
+        attributes: { type: 'button', 'aria-label': 'Edit the result' },
+        data: { control: 'result-edit' },
+      }),
+    ]),
+    buildElement('dl', { className: 'detail-states' }, header.states.map((state) =>
+      buildElement('div', { className: 'detail-state' }, [
+        buildElement('dt', { text: state.label }),
+        buildElement('dd', { text: state.value }),
+      ]))),
+  ]);
+}
+
 // ---- Body ------------------------------------------------------------------
 
 function buildBody(model) {
+  const chipsBlock = model.chipsBlock ? buildChipsBlock(model.chipsBlock, model.netInput) : null;
   return [
-    buildMarks(model),
+    buildHeader(model.header),
     model.parseBox ? buildParseBox(model.parseBox) : null,
-    model.text ? buildTextBox(model.text) : null,
+    buildTextBox(model.text),
+    model.hasLegend ? buildLegend() : null,
+    // While the hand waits for the parse, the blind that Hero paid shows before the streets (P08-AA).
+    model.showsParsePlaceholder ? chipsBlock : null,
     model.showsParsePlaceholder ? buildParsePlaceholder() : null,
     model.streets.length > 0 ? buildElement('div', { className: 'record-streets' }, model.streets.map(buildStreet)) : null,
     model.showdown ? buildShowdown(model.showdown) : null,
     model.showdown && model.showdown.hint ? buildElement('p', { className: 'detail-hint', text: model.showdown.hint }) : null,
     model.resultRow ? buildResultRow(model.resultRow) : null,
-    model.actualRow ? buildActualRow(model.actualRow, model) : null,
+    model.showsParsePlaceholder ? null : chipsBlock,
     model.playerResultRow ? buildPlayerResultRow(model.playerResultRow) : null,
     buildMissing(model.missing),
   ].filter((element) => element !== null);
 }
 
-function buildMarks(model) {
-  if (model.marks.length === 0 && !model.hasLegend) {
-    return null;
-  }
-  return buildElement('div', { className: 'detail-marks' }, [
-    ...model.marks.map((mark) => buildElement('span', { className: 'tag', text: mark })),
-    model.hasLegend
-      ? buildElement('span', { className: 'detail-legend' }, [
-          buildElement('span', { className: 'detail-legend-swatch is-unsure', attributes: { 'aria-hidden': 'true' } }),
-          buildElement('span', { text: DETAIL_TEXT.CHECK_THIS }),
-        ])
-      : null,
+/** The meaning of the highlight (M4-11-R14). */
+function buildLegend() {
+  return buildElement('div', { className: 'detail-legend' }, [
+    buildElement('span', { className: 'detail-legend-swatch is-unsure', attributes: { 'aria-hidden': 'true' } }),
+    buildElement('span', { text: DETAIL_TEXT.CHECK_THIS }),
   ]);
 }
 
 function buildParseBox(box) {
-  return buildElement('div', { className: box.isAccent ? 'parse-box is-accent' : 'parse-box', attributes: { role: 'status' } }, [
+  return buildElement('div', { className: 'parse-box is-accent', attributes: { role: 'status' } }, [
     buildElement('div', { className: 'parse-box-text' }, [
       box.title ? buildElement('div', { className: 'parse-box-title', text: box.title }) : null,
-      buildElement('div', { className: 'parse-box-line', text: box.text }),
+      ...box.lines.map((line) => buildElement('div', { className: 'parse-box-line', text: line })),
     ]),
     box.hasRetry
       ? buildElement('button', {
@@ -154,10 +183,7 @@ function buildTextBox(text) {
 }
 
 function buildParsePlaceholder() {
-  return buildElement('div', { className: 'parse-placeholder' }, [
-    buildElement('div', { className: 'parse-placeholder-title', text: DETAIL_TEXT.STANDARD_RECORD }),
-    buildElement('div', { className: 'muted', text: DETAIL_TEXT.SHOWS_AFTER_PARSE }),
-  ]);
+  return buildElement('div', { className: 'parse-placeholder muted', text: DETAIL_TEXT.STREETS_AFTER_PARSE });
 }
 
 /**
@@ -185,7 +211,7 @@ export function buildStreet(street) {
 
 function buildActionRow(action) {
   const children = [
-    buildElement('span', { className: 'action-actor', text: action.actor }),
+    buildElement('span', { className: action.isActorUnsure ? 'action-actor is-unsure' : 'action-actor', text: action.actor }),
     buildElement('span', { className: 'action-text' }, buildSegments(action.segments)),
     buildElement('span', { className: 'action-semantic', text: action.semantic ?? '' }),
   ];
@@ -249,29 +275,26 @@ export function buildResultRow(row) {
   ]);
 }
 
-function buildActualRow(row, model) {
-  if (row.isInput) {
-    return buildElement('div', { className: 'actual-result' }, [
-      buildElement('div', { className: 'actual-result-head' }, [
-        buildElement('span', { className: 'muted', text: DETAIL_TEXT.ACTUAL_RESULT }),
-        row.needsCheck ? buildElement('span', { className: 'tag', text: DETAIL_TEXT.NEEDS_YOUR_CHECK }) : null,
-      ]),
-      row.needsCheck ? buildElement('p', { className: 'actual-result-reason', text: row.needsCheck }) : null,
-      buildNetInput(model.netInput),
+/**
+ * The block "Chips" (P08-R, M4-12-R18): the parts of the chip change and the net. A hand that the App does not settle has
+ * "Needs your check" and the box for the net (P08-J, M4-12-R8).
+ */
+function buildChipsBlock(block, netInput) {
+  const row = ({ label, text, isUnsure = false }, className) =>
+    buildElement('div', { className }, [
+      buildElement('span', { className: 'chips-row-label', text: label }),
+      buildElement('span', { className: isUnsure ? 'chips-row-value is-unsure' : 'chips-row-value', text }),
     ]);
-  }
-  return buildElement('div', { className: 'actual-result' }, [
-    buildElement('div', { className: 'actual-result-head' }, [
-      buildElement('span', { className: 'muted', text: DETAIL_TEXT.ACTUAL_RESULT }),
-      buildElement('span', { className: 'actual-result-net' }, buildSegments(row.segments)),
-      buildElement('button', {
-        className: 'button button-small',
-        text: DETAIL_TEXT.EDIT,
-        attributes: { type: 'button' },
-        data: { control: 'net-edit' },
-      }),
+  return buildElement('section', { className: 'chips-block', data: { street: 'chips' } }, [
+    buildElement('div', { className: 'chips-block-title', text: DETAIL_TEXT.CHIPS }),
+    buildElement('div', { className: 'chips-block-rows' }, [
+      ...block.rows.map((part) => row(part, 'chips-row')),
+      row({ label: DETAIL_TEXT.NET, ...block.net }, block.rows.length > 0 ? 'chips-row is-net' : 'chips-row'),
+      block.needsCheck ? buildElement('span', { className: 'tag', text: DETAIL_TEXT.NEEDS_YOUR_CHECK }) : null,
+      block.needsCheck ? buildElement('p', { className: 'actual-result-reason', text: block.needsCheck }) : null,
+      block.needsCheck ? buildNetInput(netInput) : null,
+      block.note ? buildElement('div', { className: 'showdown-note', text: block.note }) : null,
     ]),
-    row.note ? buildElement('div', { className: 'showdown-note', text: row.note }) : null,
   ]);
 }
 
@@ -310,82 +333,60 @@ function buildPlayerResultRow(row) {
       buildElement('button', {
         className: 'button button-small',
         text: DETAIL_TEXT.EDIT,
-        attributes: { type: 'button', 'aria-expanded': String(row.choices !== null) },
-        data: { control: 'player-result-edit' },
+        attributes: { type: 'button' },
+        data: { control: 'result-edit' },
       }),
     ]),
     row.differs ? buildElement('span', { className: 'tag', text: DETAIL_TEXT.DIFFERS }) : null,
     row.hint ? buildElement('p', { className: 'detail-hint', text: row.hint }) : null,
-    row.choices ? buildChoices(row.choices) : null,
   ]);
 }
 
+/** The box "Missing items" with "Stop completing" and one row for each item (P08-S). */
 function buildMissing(missing) {
-  if (missing.items.length === 0 && !missing.canStopCompleting) {
+  if (missing.rows.length === 0 && !missing.canStopCompleting) {
     return null;
   }
-  const items = missing.items.map((item) =>
-    buildElement('button', {
-      className: item.isOpen ? 'chip is-open' : 'chip',
-      text: item.text,
-      attributes: { type: 'button', 'aria-expanded': String(item.isOpen) },
-      data: { missing: item.id },
-    }),
-  );
-  return buildElement('div', { className: 'missing-items' }, [
-    missing.items.length > 0 ? buildElement('div', { className: 'missing-title', text: DETAIL_TEXT.MISSING_ITEMS }) : null,
-    missing.items.length > 0 ? buildElement('div', { className: 'chip-row' }, items) : null,
-    missing.choices ? buildChoices(missing.choices) : null,
-    missing.canStopCompleting
-      ? buildElement('button', {
-          className: 'link-button stop-completing',
-          text: DETAIL_TEXT.STOP_COMPLETING,
-          attributes: { type: 'button' },
-          data: { control: 'stop-completing' },
-        })
-      : null,
-  ]);
-}
-
-/** P08-C: the values of "+ Result" in place. A tap on a value saves at once. */
-function buildChoices(choices) {
-  return buildElement('div', { className: 'choice-box' }, [
-    buildElement('div', { className: 'choice-title', text: choices.title }),
-    buildElement(
-      'div',
-      { className: 'choice-row' },
-      choices.options.map((option) =>
-        buildElement('button', {
-          className: 'chip',
-          text: option.text,
-          attributes: { type: 'button' },
-          data: { outcome: option.outcome },
-        }),
-      ),
-    ),
+  return buildElement('section', { className: missing.isMissing ? 'missing-items is-missing' : 'missing-items' }, [
+    buildElement('div', { className: 'missing-head' }, [
+      missing.isMissing ? buildElement('span', { className: 'missing-title', text: DETAIL_TEXT.MISSING_ITEMS }) : null,
+      missing.canStopCompleting
+        ? buildElement('button', {
+            className: 'link-button stop-completing',
+            text: DETAIL_TEXT.STOP_COMPLETING,
+            attributes: { type: 'button' },
+            data: { control: 'stop-completing' },
+          })
+        : null,
+    ]),
+    ...buildMissingItemRows(missing.rows),
   ]);
 }
 
 // ---- Controls --------------------------------------------------------------
 
 /**
- * The two rows of controls (P08-A and P08-B): "Complete" or "Edit text", "Delete", "AI review", "Share". When "Share"
- * is not available for a record with no content, a line below the controls gives the reason (Part 3, M7-03-R10, A5).
+ * The three rows of controls (P08-R): "Edit text" or "Complete" and "Delete", "AI review", and the two shares. A line above
+ * them says why a control is not available (P08-T, P11-P, P11-Q).
  */
-function buildActions(buttons) {
-  const shareButton = actionButton(DETAIL_TEXT.SHARE, 'share', buttons.share);
-  const reason = buttons.share.reasonText
-    ? buildElement('p', { className: 'detail-action-reason', text: buttons.share.reasonText, attributes: { id: SHARE_REASON_ID } })
+function buildActions(buttons, notice) {
+  const noticeLine = notice
+    ? buildElement('p', { className: notice.isStrong ? 'detail-notice is-strong' : 'detail-notice', text: notice.text, attributes: { id: NOTICE_ID } })
     : null;
-  if (reason) {
-    shareButton.setAttribute('aria-describedby', SHARE_REASON_ID);
+  const reviewKey = buildReviewKey(buttons.aiReview);
+  const shareKeys = [
+    actionButton(DETAIL_TEXT.SEND_TO_FRIEND, 'send-to-friend', buttons.share),
+    actionButton(DETAIL_TEXT.SHARE_OUTSIDE, 'share-outside', buttons.share),
+  ];
+  for (const key of [reviewKey, ...shareKeys].filter((candidate) => notice && candidate.disabled)) {
+    key.setAttribute('aria-describedby', NOTICE_ID);
   }
   return [
+    noticeLine,
     actionButton(buttons.first.text, 'complete', { isAccent: buttons.first.isAccent }),
     actionButton(DETAIL_TEXT.DELETE, 'delete'),
-    buildReviewKey(buttons.aiReview),
-    shareButton,
-    reason,
+    reviewKey,
+    ...shareKeys,
   ].filter((element) => element !== null);
 }
 
@@ -395,6 +396,7 @@ function buildActions(buttons) {
  */
 function buildReviewKey(key) {
   const button = actionButton(key.text, 'ai-review', key);
+  button.classList.add('is-wide');
   if (key.state !== REVIEW_KEY_STATE.NONE) {
     button.classList.add('review-key', key.state === REVIEW_KEY_STATE.READY ? 'is-ready' : 'is-in-progress');
     const mark = buildElement('span', { className: 'review-key-mark', attributes: { 'aria-hidden': 'true' } });

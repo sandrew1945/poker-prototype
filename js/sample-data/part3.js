@@ -127,18 +127,18 @@ const HAND_REVIEWS = [
     conclusion: 'A sound hand. The river check is the one spot to think about again.',
     items: [
       {
-        label: 'River · Check',
+        label: 'River - Check',
         text:
           'BTN called on the flop and on the turn. That line usually shows a king or a draw. With top pair and an ace ' +
           'kicker, a small bet usually gets a call from a weaker king.',
       },
       {
-        label: 'Pre-flop · Raise to 1,000',
+        label: 'Pre-flop - Raise to 1,000',
         text: 'CO with 46BB at 200/400/400: AKo is usually an open raise. 2.5BB is a usual size at this depth.',
       },
-      { label: 'Flop · Bet 1,200', text: '1,200 into a pot of 3,000 is a usual size on a dry K-7-2 board.' },
+      { label: 'Flop - Bet 1,200', text: '1,200 into a pot of 3,000 is a usual size on a dry K-7-2 board.' },
     ],
-    conditions: ['L5 · 200/400/400 · CO · 9 players · Hero 18,400 (46BB)', 'From the record: BTN called 3 times and showed K♣Q♣.'],
+    conditions: ['L5 - 200/400/400 - CO - 9 players - Hero 18,400 (46BB)', 'From the record: BTN called 3 times and showed K♣Q♣.'],
     limits: ['The stack and the playing style of BTN are not in the record.', 'The review uses this hand only.'],
   },
   {
@@ -148,39 +148,37 @@ const HAND_REVIEWS = [
     conclusion: 'A sound hand. You won it with one bet on the flop.',
     items: [
       {
-        label: 'Pre-flop · Raise to 800',
+        label: 'Pre-flop - Raise to 800',
         text:
           'SB with 58BB at 200/400/400: AKo is usually a raise against the BB. From the SB, a size larger than 2BB is ' +
           'usual, because you act first on each later street.',
       },
       {
-        label: 'Flop · Bet 1,000',
+        label: 'Flop - Bet 1,000',
         text: '1,000 into a pot of 2,000 with top pair is a usual size on K-7-2. The BB folded.',
       },
     ],
-    conditions: ['L5 · 200/400/400 · SB · 9 players · Hero 23,200 (58BB)', 'From the record: BB called 800 and folded on the flop.'],
+    conditions: ['L5 - 200/400/400 - SB - 9 players - Hero 23,200 (58BB)', 'From the record: BB called 800 and folded on the flop.'],
     limits: ['The suits are unknown (AKo, K72).', 'The stack of the BB is not in the record.', 'The review uses this hand only.'],
   },
-  // The earlier hand #26 of the draft P11-I: a Draft (records.js, EARLIER_SAMPLE_HANDS).
+  // Hand 28 of the test task "T12 with missing information" (M6-01-A3, A17), after the player added the result.
   {
-    recordId: 26,
+    recordId: 28,
     text: 'AKo r2.5bb BB c',
-    generatedAt: '16:21',
+    generatedAt: '16:18',
     conclusion: 'No clear problem in the part that you recorded.',
     items: [
       {
-        label: 'Pre-flop · Raise to 1,000',
-        text:
-          'SB with 60BB at 200/400/400: AKo is usually a raise against the BB. From the SB, a size larger than 2.5BB ' +
-          'is usual, because the BB acts after you on each street.',
+        label: 'Pre-flop - Raise to 1,000',
+        text: 'CO with 61BB at 200/400/400: AKo is usually an open raise. 2.5BB is a usual size at this depth.',
       },
     ],
-    conditions: ['L5 · 200/400/400 · SB · 9 players · Hero 24,000 (60BB)', 'From the record: BB called 1,000.'],
+    conditions: ['L5 - 200/400/400 - CO - 9 players - Hero 24,400 (61BB)', 'From the record: BB called 1,000.'],
     limits: [
       'The suits are unknown (AKo).',
-      'No record after the flop. The result is unknown.',
-      'This hand is a Draft.',
-      'The stack of BB is not in the record.',
+      'No record after the pre-flop.',
+      'The stack of the BB is not in the record.',
+      'The review uses this hand only.',
     ],
   },
 ];
@@ -362,8 +360,8 @@ export const PART3 = {
     itmAt: '21:10',
     itmLevelId: 'L14',
   },
-  /** The newest record for the question "Is this hand over?" (P11-C, M6-01-A15). */
-  handOverQuestion: { recordId: 28, time: '16:17', levelId: 'L5', position: 'CO', text: 'AKo r2.5bb BB c', isDraft: true },
+  /** The newest record of the test task "T12 with missing information": only the result is missing (M6-01-A17). */
+  handWithMissingResult: { recordId: 28, time: '16:17', levelId: 'L5', position: 'CO', text: 'AKo r2.5bb BB c', isDraft: true },
   stageReviews: [
     { time: '15:30', fromLevelId: 'L1', toLevelId: 'L3' },
     { time: '16:17', fromLevelId: 'L4', toLevelId: 'L5' },

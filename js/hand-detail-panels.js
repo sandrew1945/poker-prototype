@@ -227,7 +227,7 @@ function buildContextPanel(panel, record, tournament) {
       { id: 'anteText', label: DETAIL_TEXT.ANTE, text: panel.anteText, isNumber: true },
       { id: 'playersText', label: DETAIL_TEXT.PLAYERS, text: panel.playersText, isNumber: true },
     ],
-    positions: contextPositionNames(panel, record, tournament).map((name) => ({ name, isSelected: name === panel.position })),
+    positions: buildContextPositions(panel, record, tournament),
     startChips: {
       text: panel.startChipsText,
       bigBlindsText: startChipsBigBlindsText(panel.startChipsText, panel.bigBlindText),
@@ -250,6 +250,17 @@ function buildContextPanel(panel, record, tournament) {
  */
 export function contextPositionNames(panel, record, tournament) {
   return displayPositionNames(readPlayerCount(panel.playersText) ?? record.context.playerCount ?? tournament.playerCount);
+}
+
+/**
+ * Builds the position keys of the context panel.
+ * @param {{ playersText: string, position: string | null }} panel - the context panel with the typed texts
+ * @param {object} record - the record
+ * @param {object} tournament - the tournament
+ * @returns {{ name: string, isSelected: boolean }[]} the keys
+ */
+export function buildContextPositions(panel, record, tournament) {
+  return contextPositionNames(panel, record, tournament).map((name) => ({ name, isSelected: name === panel.position }));
 }
 
 /**

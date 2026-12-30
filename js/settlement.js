@@ -24,9 +24,12 @@ export const MISSING_DATA = Object.freeze({
   RESULT: 'result',
   CHECK: 'your check',
   SNAPSHOT: 'chip snapshot',
+  OPPONENT_POSITION: 'position of V',
 });
 
 const HERO = 'Hero';
+/** The main opponent, when the text does not give the position (M4-03-R18). */
+const MAIN_OPPONENT = 'V';
 const BIG_BLIND_POSITION = 'BB';
 /** With an all-in, three or more players in the hand can have a side pot: the player settles the hand (M4-12-R8). */
 const SIDE_POT_PLAYER_COUNT = 3;
@@ -146,6 +149,10 @@ function settleActions(record, resolved, { forced, outcome, startChips }) {
   }
   if (outcome === null) {
     return pending([MISSING_DATA.RESULT], forced);
+  }
+  if (actorsOf(resolved.streets).has(MAIN_OPPONENT)) {
+    // V can be the player of a blind: the App does not know which chips of the pot are the blinds.
+    return pending([MISSING_DATA.OPPONENT_POSITION], forced);
   }
   if (resolved.opponents.length > 0) {
     // The text has no action of these opponents, thus the App does not know what they paid.

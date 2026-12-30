@@ -1,9 +1,10 @@
 /**
- * The states of the page P08 (Hand detail) for the tool "State list": the 17
- * states of the drafts P08-hand-detail-v2-1 to -6 ("Poker PRD Part 2",
- * section 4.4). Each state is data (see state-list.js). A state of P08 can
- * also have "detail": the panel, the dialog, or the part of the page to show
- * first (hand-detail-view.js).
+ * The states of the page P08 (Hand detail) for the tool "State list": the 24
+ * states of the drafts P08-hand-detail-v2-1 to -10 ("Poker PRD Part 2",
+ * section 4.4) that apply. The drafts v2-7 to -10 replace P08-B, P08-C, P08-G,
+ * P08-O, and P08-Q (card POKER-61). Each state is data (see state-list.js). A
+ * state of P08 can also have "detail": the panel, the pop-up, the open missing
+ * item, or the part of the page to show first (hand-detail-view.js).
  *
  * The drafts P08-J to P08-N use the hands #15, #9, #17, #10, and #7 with
  * showdowns (POKER-21, D12). In the sample data these hands have different
@@ -12,15 +13,17 @@
  */
 import { CONDITION_ID, NETWORK } from './conditions.js';
 import { deepFreeze } from './data-utils.js';
-import { OPEN_ITEM, PANEL_KIND, REVIEW_TARGET, SCROLL_TARGET } from './hand-detail-view.js';
+import { createContextPanel, PANEL_KIND, REVIEW_TARGET, SCROLL_TARGET } from './hand-detail-view.js';
+import { MISSING_ITEM, OUTCOME, withOpponentToggled } from './hand-record.js';
 import { createRoute } from './navigation.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { SITUATION_ID } from './situations.js';
 import {
-  DRAFT_26_CHANGES, sampleTournament, tournamentChange, tournamentWithPastHand, tournamentWithShowdownHand,
-  TWO_READINGS_21_CHANGES,
+  sampleTournament, timeLeft, tournamentBeforeHand, tournamentChange, tournamentWithHand28, tournamentWithPastHand,
+  tournamentWithRecordEdit,
+  tournamentWithShowdownHand, TWO_READINGS_21_CHANGES, withRecordToParse,
 } from './state-list-records.js';
-import { deleteRecord } from './tournament.js';
+import { findRecord } from './tournament.js';
 
 const STATE_RECORDS = SAMPLE_DATA.handDetailStateRecords;
 const SHOWS_RIVER = Object.freeze({ scrollTo: SCROLL_TARGET.RIVER });
@@ -46,13 +49,13 @@ const PAST_HAND = tournamentWithPastHand();
 /** The path of hand #20 in the session data. */
 const HAND_20_PATH = 'tournament.records.19';
 
+function contextPanel(recordId, { position, startChips }) {
+  const { context } = findRecord(sampleTournament(), recordId);
+  return createContextPanel(context, { position, startChips, appliesToLater: false });
+}
+
 export const HAND_DETAIL_STATES = deepFreeze([
   p08State('P08-A', 'Complete hand with a showdown', 19),
-  p08State('P08-B', 'Draft with unknown items', 26, { changes: DRAFT_26_CHANGES }),
-  p08State('P08-C', 'Selection of a missing item', 26, {
-    changes: DRAFT_26_CHANGES,
-    detail: { openItem: OPEN_ITEM.RESULT },
-  }),
   p08State('P08-D', 'Fields that are not sure', 21, { changes: TWO_READINGS_21_CHANGES }),
   p08State('P08-E', 'Readings of one field', 21, {
     changes: TWO_READINGS_21_CHANGES,
@@ -69,10 +72,6 @@ export const HAND_DETAIL_STATES = deepFreeze([
         hasError: false,
       },
     },
-  }),
-  p08State('P08-G', 'Hand that waits for the parse, no network', 20, {
-    conditions: { [CONDITION_ID.NETWORK]: NETWORK.OFF },
-    changes: [{ path: `${HAND_20_PATH}.isToParse`, value: true }],
   }),
   p08State('P08-H', 'Parse failed, with retry', 20, {
     changes: [{ path: `${HAND_20_PATH}.isParseFailed`, value: true }],
@@ -97,24 +96,37 @@ export const HAND_DETAIL_STATES = deepFreeze([
     changes: withShowdownHand(STATE_RECORDS.hand7),
     detail: SHOWS_RIVER,
   }),
-  p08State('P08-O', 'Edit of the context of one hand', 19, {
-    detail: {
-      panel: {
-        kind: PANEL_KIND.CONTEXT,
-        levelText: 'L5',
-        smallBlindText: '200',
-        bigBlindText: '400',
-        anteText: '400',
-        position: 'CO',
-        hasError: false,
-      },
-    },
-  }),
   p08State('P08-P', 'Delete of a hand: confirmation', 26, { detail: { panel: { kind: PANEL_KIND.DELETE } } }),
-  // P08-Q: the App asks only when it cannot know that the hand is over (M6-01-R20). Hand 26 is then the
-  // newest record: this state deletes the record #27 first.
-  p08State('P08-Q', 'Question before AI review or share', 26, {
-    changes: [tournamentChange(deleteRecord(sampleTournament(), 27)), ...DRAFT_26_CHANGES],
-    detail: { panel: { kind: PANEL_KIND.HAND_OVER, target: REVIEW_TARGET.AI_REVIEW } },
+  p08State('P08-R', 'Win and settled (L5)', 26),
+  p08State('P08-S', 'Draft with missing items', 22),
+  p08State('P08-T', 'Not recorded, blind and Ante paid', 25),
+  p08State('P08-U', 'Missing information: AI review (L6 a)', 22, {
+    detail: { panel: { kind: PANEL_KIND.MISSING, target: REVIEW_TARGET.AI_REVIEW } },
+  }),
+  p08State('P08-V', 'Missing information: share (L6 b)', 22, {
+    detail: { panel: { kind: PANEL_KIND.MISSING, target: REVIEW_TARGET.SEND_TO_FRIEND } },
+  }),
+  p08State('P08-W', 'Missing information: add the result', 22, {
+    changes: [tournamentChange(tournamentWithRecordEdit(22, (record) => withOpponentToggled(record, 'BB')))],
+    detail: { panel: { kind: PANEL_KIND.MISSING, target: REVIEW_TARGET.AI_REVIEW }, openItem: MISSING_ITEM.RESULT },
+  }),
+  p08State('P08-X', 'Edit context with the start chips (L7)', 26, {
+    detail: { panel: contextPanel(26, { position: 'SB', startChips: 23200 }) },
+  }),
+  p08State('P08-Y', 'Edit context: start chips not known', 27, {
+    conditions: { [CONDITION_ID.NETWORK]: NETWORK.OFF },
+    changes: [tournamentChange(withRecordToParse(sampleTournament(), 26))],
+    detail: { panel: contextPanel(27, { position: 'BTN', startChips: null }) },
+  }),
+  p08State('P08-Z', 'Edit the result', 26, {
+    detail: { panel: { kind: PANEL_KIND.RESULT, outcome: OUTCOME.WON, netText: '+1,000', hasError: false } },
+  }),
+  p08State('P08-AA', 'Hand that waits for the parse, no network', 26, {
+    conditions: { [CONDITION_ID.NETWORK]: NETWORK.OFF },
+    changes: [tournamentChange(withRecordToParse(tournamentBeforeHand(27), 26)), timeLeft(15, 34)],
+  }),
+  p08State('P08-AB', 'Hero folded after a raise', 23),
+  p08State('P08-AC', 'The App is not sure who V is', 28, {
+    changes: [tournamentChange(tournamentWithHand28({ text: STATE_RECORDS.unsureOpponentText, isDraft: true })), timeLeft(10, 34)],
   }),
 ]);

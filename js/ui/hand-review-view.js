@@ -2,7 +2,7 @@
  * Shows the page P11 (AI hand review) from its model (hand-review-model.js):
  * the bar "Record changed", the summary of the hand, the state of the
  * request or the result, and the two keys at the bottom. Layout: the drafts
- * P11-ai-hand-review-v2-1 to -3 of "Poker PRD Part 3".
+ * P11-ai-hand-review-v2-1 to -6 of "Poker PRD Part 3".
  *
  * Text goes into the page only as text. Each control has a data attribute
  * that pages/p11-ai-hand-review.js reads: data-control for a tap, data-rating
@@ -15,6 +15,7 @@ import {
 } from './ai-result-view.js';
 import { buildCardRow } from './card-view.js';
 import { buildElement } from './dom.js';
+import { buildMissingFooter, buildMissingItemRows } from './missing-items-view.js';
 
 /**
  * Makes the fixed parts of the page one time: the title bar, the bar of a change, the body, and the keys.
@@ -78,7 +79,7 @@ function buildChangedBar(bar) {
   ];
 }
 
-/** The summary of the hand (M6-01-R10): the cards, the number and the time, the context, the board, and the net. */
+/** The summary of the hand (M6-01-R10): the cards, the number and the time, the context, the board, and the status. */
 function buildSummary(summary) {
   const cards = summary.cards.map((card) => ({ card, fieldId: null, isControl: false }));
   const board = summary.board.map((card) => ({ card, fieldId: null, isControl: false }));
@@ -98,17 +99,29 @@ function buildSummary(summary) {
             buildCardRow(board),
           ])
         : buildElement('span', { className: 'review-summary-line', text: summary.line ?? '' }),
-      summary.net ? buildElement('span', { className: 'review-summary-net', text: summary.net }) : null,
+      summary.statusText ? buildElement('span', { className: 'review-summary-net', text: summary.statusText }) : null,
     ]),
   ]);
 }
 
 function buildStatus(status) {
+  if (status.kind === REVIEW_STATUS_KIND.MISSING) {
+    return buildMissingBox(status);
+  }
   const kind = status.kind === REVIEW_STATUS_KIND.PROGRESS ? STATUS_BOX_KIND.PROGRESS : STATUS_BOX_KIND.NOTICE;
   return buildStatusBox({ kind, title: status.title, lines: status.lines, action: status.action });
 }
 
-/** "The review will use" during the wait (M6-01-R2, P11-A). */
+/** P11-O: the parse is complete, and the hand has missing items (M6-01-R12). */
+function buildMissingBox(status) {
+  return buildElement('section', { className: 'review-missing' }, [
+    buildElement('h3', { className: 'review-missing-title', text: status.title }),
+    ...buildMissingItemRows(status.rows),
+    ...buildMissingFooter(status),
+  ]);
+}
+
+/** "The review will use" during the wait (M6-01-R2, P11-M). */
 function buildUsedData(usedData) {
   return [
     buildElement('h3', { className: 'review-section-title', text: usedData.title }),
@@ -121,7 +134,7 @@ function buildUsedData(usedData) {
   ];
 }
 
-/** The result (P11-B, P11-I): the conclusion, the problems and directions, the conditions and limits, the time, and the rating. */
+/** The result (P11-N): the conclusion, the problems and directions, the conditions and limits, the time, and the rating. */
 function buildResult(result) {
   const head = result.conclusion
     ? [

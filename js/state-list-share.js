@@ -18,6 +18,7 @@
 import { CONDITION_ID, NETWORK } from './conditions.js';
 import { deepFreeze } from './data-utils.js';
 import { shareCardFromRecord } from './hand-card.js';
+import { PANEL_KIND, REVIEW_TARGET } from './hand-detail-view.js';
 import { createRoute } from './navigation.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { DEFAULT_SHOWN_FIELDS, SHARE_FIELD, toggleShownField } from './share-fields.js';
@@ -80,7 +81,7 @@ function shareView(fields) {
   return { fields: null, friend: null, sheet: null, strip: null, ...fields };
 }
 
-function p15State(stateId, name, { recordId = 19, route = null, conditions = {}, changes = [], view = null } = {}) {
+function p15State(stateId, name, { recordId = 19, route = null, conditions = {}, changes = [], view = null, detail = null } = {}) {
   return {
     stateId,
     name,
@@ -90,6 +91,7 @@ function p15State(stateId, name, { recordId = 19, route = null, conditions = {},
     conditions,
     changes,
     shareView: view,
+    detail,
   };
 }
 
@@ -139,6 +141,11 @@ export const SHARE_STATES = deepFreeze([
     route: createRoute('P08', 19),
     changes: [HAND_19_LINK_CHANGE],
     view: shareView({ strip: { recordId: 19, kind: SHARE_STRIP.SHARED, nickname: null } }),
+  }),
+  // The same pop-up as P08-V (POKER-63, H2). The card POKER-71 adds the other states of the new drafts of P15.
+  p15State('P15-P', 'Missing information, before a share (on P08)', {
+    route: createRoute('P08', 22),
+    detail: { panel: { kind: PANEL_KIND.MISSING, target: REVIEW_TARGET.SEND_TO_FRIEND } },
   }),
 
   p17State('P17-A', 'Phone browser: shared hand', HAND_19_LINK.id, [HAND_19_LINK_CHANGE]),

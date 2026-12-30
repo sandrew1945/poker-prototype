@@ -6,12 +6,9 @@
  * Typed text goes into the page only as text.
  */
 import { CARD_KEYS } from '../card-keys.js';
-import { buildButton, buildElement, getElement, setText, setVisible } from './dom.js';
+import { buildElement, getElement, setText, setVisible } from './dom.js';
 import { buildPicker, renderInput } from './input-view.js';
-
-const EMPTY_STAR = '☆';
-const STAR = '★';
-const CHECK_MARK = '✓';
+import { buildStars, buildTagSheetContent } from './tag-sheet-view.js';
 
 /**
  * Shows the page.
@@ -75,17 +72,7 @@ function renderHandHead(hand) {
   setText(getElement('hand-context-unsure'), hand.unsureText);
   setVisible(getElement('hand-context-pending'), hand.isPending);
   setVisible(getElement('change-place-button'), hand.canChangePlace);
-  const stars = hand.tags.colors.length > 0 ? hand.tags.colors.map(buildStar) : [buildStar(null)];
-  getElement('tags-button').replaceChildren(...stars, buildElement('span', { text: hand.tags.text }));
-}
-
-/** A star in the color of its tag, or an empty star. The text of the tag always shows with it (M4-09-R17). */
-function buildStar(color) {
-  return buildElement('span', {
-    className: color ? `tag-star is-${color}` : 'tag-star',
-    text: color ? STAR : EMPTY_STAR,
-    attributes: { 'aria-hidden': 'true' },
-  });
+  getElement('tags-button').replaceChildren(...buildStars(hand.tags.colors), buildElement('span', { text: hand.tags.text }));
 }
 
 /** "Fold" and "Save + next", or only "Save". The elements stay the same while the keys do not change, so a tap is not lost. */
@@ -121,30 +108,10 @@ function renderTagPanel(tagPanel) {
     return;
   }
   layer.dataset.modelKey = key;
-  layer.replaceChildren(...(tagPanel ? [buildTagSheet(tagPanel)] : []));
-}
-
-function buildTagSheet({ title, rows, note }) {
-  return buildElement('div', { className: 'detail-sheet tag-sheet', attributes: { role: 'dialog', 'aria-label': title } }, [
-    buildElement('div', { className: 'sheet-header' }, [
-      buildElement('h2', { className: 'sheet-title', text: title }),
-      buildButton('Done', { className: 'button button-accent tag-sheet-done', data: { control: 'tags' } }),
-    ]),
-    ...rows.map(buildTagRow),
-    buildElement('p', { className: 'sheet-note', text: note }),
-  ]);
-}
-
-function buildTagRow({ id, color, label, isSelected }) {
-  return buildElement(
-    'button',
-    { className: 'tag-row', attributes: { type: 'button', role: 'checkbox', 'aria-checked': String(isSelected) }, data: { tag: id } },
-    [
-      buildElement('span', { className: 'tag-row-box', text: isSelected ? CHECK_MARK : '', attributes: { 'aria-hidden': 'true' } }),
-      buildStar(color),
-      buildElement('span', { className: 'tag-row-label', text: label }),
-    ],
-  );
+  const attributes = tagPanel ? { role: 'dialog', 'aria-label': tagPanel.title } : {};
+  layer.replaceChildren(...(tagPanel
+    ? [buildElement('div', { className: 'detail-sheet tag-sheet', attributes }, buildTagSheetContent(tagPanel, 'tags'))]
+    : []));
 }
 
 function renderPicker(picker) {
