@@ -18,14 +18,11 @@ import { SAMPLE_DATA } from './sample-data/index.js';
 import { CLOCK_STATUS, SITUATION_ID } from './situations.js';
 import { AUTOMATIC_CHANGE_STATE, STRUCTURE_ENDED_CHANGES } from './state-list-clock.js';
 import {
-  SAMPLE_TIME_NOW, sampleTournament, timeLeft, tournamentBeforeHand, tournamentChange, tournamentWithLostAllIn, withRecordToParse,
+  LISTED_INPUT_KIND, SAMPLE_TIME_NOW, sampleTournament, timeLeft, tournamentBeforeHand, tournamentChange, tournamentWithLostAllIn, withRecordToParse,
 } from './state-list-records.js';
 import { SEAT_4_BUST_CHANGES, TEN_SEATS_CHANGES } from './state-list-table.js';
 import { TAG_ID } from './tags.js';
 import { setFoldCards } from './tournament.js';
-
-/** The kinds of the input of a listed state of P06. */
-export const LISTED_INPUT_KIND = Object.freeze({ CURRENT: 'current', RECORD: 'record', PAST_HAND: 'pastHand' });
 
 const P06 = createRoute('P06');
 const MS_PER_SECOND = 1000;

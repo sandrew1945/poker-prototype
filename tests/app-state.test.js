@@ -18,6 +18,7 @@ import { confirmManual, confirmScan, pressShutter, selectClockSegment, stepManua
 import { CLOCK_READING_MS, CLOCK_SCREEN, SHEET_READING_MS } from '../js/clock-view.js';
 import { openSheetCapture, takeSheetImage, useSheetStructure } from '../js/structure-page-state.js';
 import { calibrateFromBar, calibrateOnPage, finishSetup, selectSeatEvent, tapSetupSeat, tapTableSeat } from '../js/table-page-state.js';
+import { TABLE_EVENT_KIND } from '../js/table-events.js';
 import { CONDITION_ID, NETWORK } from '../js/conditions.js';
 import { AI_WAIT_MS } from '../js/ai-request.js';
 import { addResult, requestReview, toggleMissingItem } from '../js/hand-request-state.js';
@@ -371,7 +372,8 @@ function doBustTask(state, clock) {
 /** Does the task T06 for a seat filled: the position zone, then the empty seat 7 (M3-02-A9). */
 function doSeatFilledTask(state, clock) {
   const opened = openTablePage(beginCurrentTask(state, clock.next()), clock);
-  return tap(opened, clock, (current, nowMs) => tapTableSeat(current, 7, nowMs));
+  const panel = tap(opened, clock, (current, nowMs) => tapTableSeat(current, 7, nowMs));
+  return tap(panel, clock, (current, nowMs) => selectSeatEvent(current, TABLE_EVENT_KIND.SEAT_FILLED, nowMs));
 }
 
 /** Does the task T07 with the calibration bar: one tap on "CO" (M3-04-A1). */
@@ -486,7 +488,7 @@ describe('a full test session with the set "All tasks"', () => {
     assert.deepEqual(ids.map((id) => [id, ...rowNumbers(rowOf(id))]), [
       ['T05-setup', 4, 0, 0],
       ['T06-bust', 3, 0, 0],
-      ['T06-seat-filled', 2, 0, 0],
+      ['T06-seat-filled', 3, 0, 0],
       ['T07-bar', 1, 0, 0],
       ['T07-page', 2, 0, 0],
     ]);

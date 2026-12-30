@@ -16,10 +16,12 @@ import { createSessionData, isKnownSituation } from '../js/situations.js';
 import { applyChanges, groupStates, STATE_LIST } from '../js/state-list.js';
 
 describe('the tool "State list"', () => {
-  test('has the 8 states of the new drafts of P05 (Part 1, section 7.3)', () => {
+  test('has the 14 states of the new drafts of P05 (Part 1, section 7.3)', () => {
     const p05 = groupStates()[4];
     assert.equal(p05.title, 'P05 Table and position');
-    assert.deepEqual(p05.states.map((state) => state.stateId), ['P05-A', 'P05-C', 'P05-B', 'P05-D', 'P05-E', 'P05-F', 'P05-G', 'P05-H']);
+    assert.deepEqual(p05.states.map((state) => state.stateId), [
+      'P05-Q', 'P05-C', 'P05-I', 'P05-J', 'P05-K', 'P05-D', 'P05-F', 'P05-G', 'P05-H', 'P05-L', 'P05-M', 'P05-N', 'P05-O', 'P05-P',
+    ]);
   });
 
   test('has the states of P01 to P05, the status bar, P06, P08 to P10, the save-failed notice of M8-01, P11, and P12', () => {

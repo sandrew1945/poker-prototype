@@ -17,9 +17,8 @@ import { HAND_LIST_KIND, HAND_LIST_PANEL, HAND_LIST_SEGMENT } from './hand-list-
 import { createRoute } from './navigation.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { CLOCK_STATUS, SITUATION_ID } from './situations.js';
-import { LISTED_INPUT_KIND } from './state-list-quick-input.js';
 import {
-  SAMPLE_TIME_NOW, sampleTournament, timeLeft, tournamentAfterReBuy, tournamentBeforeHand, tournamentChange,
+  LISTED_INPUT_KIND, SAMPLE_TIME_NOW, sampleTournament, timeLeft, tournamentAfterReBuy, tournamentBeforeHand, tournamentChange,
   tournamentWithPastHand, tournamentWithSnapshot, withRecordToParse,
 } from './state-list-records.js';
 import { TAG_ID } from './tags.js';

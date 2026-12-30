@@ -19,6 +19,9 @@ import { addBuyIn } from './tournaments.js';
 /** The time "now" of the sample tournament in progress. */
 export const SAMPLE_TIME_NOW = '16:17';
 
+/** The kinds of the input of a listed state (app-state.js, openListedState). */
+export const LISTED_INPUT_KIND = Object.freeze({ CURRENT: 'current', RECORD: 'record', PAST_HAND: 'pastHand' });
+
 const MS_PER_SECOND = 1000;
 const MS_PER_MINUTE = 60 * MS_PER_SECOND;
 const { earlierHands } = SAMPLE_DATA.records;

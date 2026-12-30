@@ -220,17 +220,28 @@ export function lastHandOf(tournament) {
 }
 
 /**
- * Gives the position of now to the current hand. A calibration of the position and the set-up of the table belong to
- * the current hand, also after its first key (Part 1, M3-04-R5, P1-Q46). A Draft keeps its position: the Button moved
+ * Tells if the current hand of the quick input page has started: it has its first key (P2-Q38). After the App made a
+ * Draft of a hand, the current hand is the hand after it, and that hand has not started.
+ * @param {object} tournament - the tournament
+ * @returns {boolean} true if a table change can start from this hand or from the next hand (Part 1, M3-02-R14)
+ */
+export function isCurrentHandStarted(tournament) {
+  const input = currentInputOf(tournament);
+  return Boolean(input.context) && input.continuesRecordId === null;
+}
+
+/**
+ * Gives the position of now to the current hand. A calibration of the position, the set-up of the table, and a table
+ * change that starts from this hand belong to the current hand, also after its first key (Part 1, M3-04-R5, P1-Q46). A Draft keeps its position: the Button moved
  * after it.
  * @param {object} tournament - the tournament with its new position
  * @returns {object} the new tournament; the same tournament if the current hand did not start
  */
 export function withPositionOfNow(tournament) {
-  const input = currentInputOf(tournament);
-  if (!input.context || input.continuesRecordId !== null) {
+  if (!isCurrentHandStarted(tournament)) {
     return tournament;
   }
+  const input = currentInputOf(tournament);
   const { heroPosition, playerCount, isPositionToCalibrate } = buildHandContext(tournament, input.context.time);
   return { ...tournament, currentInput: { ...input, context: { ...input.context, heroPosition, playerCount, isPositionToCalibrate } } };
 }

@@ -1,25 +1,29 @@
 /**
  * The content of the page P05 (Table and position): the drafts
- * P05-table-position-v2-1 to -3 of "Poker PRD Part 1", section 7.3.
+ * P05-table-position-v2-1 to -6 of "Poker PRD Part 1", section 7.3.
  *
- * The page has two kinds of content:
- * - "setup": the set-up of a table (P05-A, P05-C): the table size, the three
+ * The page has two kinds of content. Both show the table type and the number of players as two values (M3-01-R9).
+ * - "setup": the set-up of a table (P05-Q, P05-C): the table type, the three
  *   steps, the table, the positions, "Done", and "Set up later".
- * - "main": the events and the calibration (P05-B, P05-D to P05-H): the list
- *   "Recent events", the table, the menu of a seat or the hints, and the
- *   positions below "My position now".
+ * - "main": the events and the calibration (P05-D to P05-P): the table, one panel or the hints, the
+ *   positions below "My position now", and the list "Recent events".
+ *   While the player answers the questions of a smaller table, only the table and the question show (P05-M to P05-O).
+ * The table shows the newest seats. The positions belong to the current hand (M3-04-R5).
  * All functions are pure.
  */
 import { handNumberOf } from './hand-numbers.js';
-import { eventKindsFor, findTableEvent, recentEvents } from './table-events.js';
+import { isCurrentHandStarted } from './quick-input.js';
+import { eventKindsFor, findTableEvent, recentEvents, TABLE_EVENT_KIND } from './table-events.js';
 import {
-  buttonText, eventControlText, eventName, eventRowText, seatMenuTitle, TABLE_TEXT, tableSizeText,
+  buttonSeatGoneText, eventControlText, eventName, eventRowText, noSeatText, playersNowText, playersText, seatMenuTitle,
+  startsFromText, TABLE_TEXT, tableTypeText, tapEmptySeatText, whereToText,
 } from './table-labels.js';
 import {
-  blindsForButton, heroPositionOf, MAX_SEAT_COUNT, MIN_SEAT_COUNT, optionNameOf, positionOptionsOf, rotationSeats,
-  SEAT_STATE, seatNumbers, seatStateOf,
+  blindsForButton, currentHandTable, heroPositionOf, MAX_SEAT_COUNT, MIN_SEAT_COUNT, optionNameOf, positionOptionsOf,
+  rotationSeats, SEAT_STATE, seatNumbers, seatStateOf,
 } from './table-rules.js';
-import { effectiveSetup, MENU_KIND, SETUP_STEP } from './table-view.js';
+import { nextTypeChangeStep, tableAfterChange, tableDuringChange, TYPE_CHANGE_STEP } from './table-type-change.js';
+import { effectiveSetup, MENU_KIND, SETUP_STEP, STARTS_FROM } from './table-view.js';
 
 export const TABLE_PAGE_KIND = Object.freeze({ SETUP: 'setup', MAIN: 'main' });
 
@@ -51,19 +55,21 @@ const STEPS = Object.freeze([
  */
 export function buildTablePageModel({ tournament, view }) {
   const setup = effectiveSetup(view, tournament.table);
-  return setup ? buildSetupModel(setup) : buildMainModel(tournament, view);
+  if (setup) {
+    return buildSetupModel(setup);
+  }
+  return view.typeChange ? buildTypeChangeModel(tournament.table, view.typeChange) : buildMainModel(tournament, view);
 }
 
-// ---- Set-up (P05-A, P05-C) -----------------------------------------------------
+// ---- Set-up (P05-Q, P05-C) -----------------------------------------------------
 
 function buildSetupModel(setup) {
   const position = setupPosition(setup);
   const isPositionExpected = setup.heroSeat !== null && setup.buttonSeat === null;
   return {
     kind: TABLE_PAGE_KIND.SETUP,
-    title: TABLE_TEXT.TITLE,
-    sizeLabel: TABLE_TEXT.TABLE_SIZE,
-    sizes: seatCountOptions().map((seatCount) => ({ value: seatCount, label: String(seatCount), isSelected: seatCount === setup.seatCount })),
+    ...headModel(setup),
+    types: typeOptions(setup.seatCount),
     steps: STEPS.map(({ step, label }) => ({
       step,
       label,
@@ -80,7 +86,7 @@ function buildSetupModel(setup) {
   };
 }
 
-/** Hero's position from the seats of the set-up (P05-A shows "CO" selected with the Button in seat 6). */
+/** Hero's position from the seats of the set-up (P05-Q shows "CO" selected with the Button in seat 6). */
 function setupPosition(setup) {
   if (setup.heroSeat === null || setup.buttonSeat === null) {
     return null;
@@ -89,64 +95,167 @@ function setupPosition(setup) {
   return optionNameOf(heroPositionOf(table), rotationSeats(table).length);
 }
 
-function seatCountOptions() {
-  return Array.from({ length: MAX_SEAT_COUNT - MIN_SEAT_COUNT + 1 }, (_, index) => MIN_SEAT_COUNT + index);
+/** The table types, with the type of now (P05-L, P05-Q). */
+function typeOptions(selectedSeatCount) {
+  return Array.from({ length: MAX_SEAT_COUNT - MIN_SEAT_COUNT + 1 }, (_, index) => {
+    const seatCount = MIN_SEAT_COUNT + index;
+    return { value: String(seatCount), label: tableTypeText(seatCount), isSelected: seatCount === selectedSeatCount };
+  });
 }
 
-// ---- Events and calibration (P05-B, P05-D to P05-H) ------------------------------------
+// ---- Events and calibration (P05-D to P05-L, P05-P) ----------------------------------------
 
 function buildMainModel(tournament, view) {
   const { table } = tournament;
-  const position = optionNameOf(tournament.heroPosition, rotationSeats(table).length);
+  const handTable = currentHandTable(table);
+  const position = optionNameOf(tournament.heroPosition, rotationSeats(handTable).length);
+  const startsFrom = isCurrentHandStarted(tournament) ? startsFromModel(view.startsFrom) : null;
   const events = recentEvents(table);
-  const newestId = events.length > 0 ? events[0].id : null;
-  const choosableSeats = view.isChangingSeat ? seatNumbers(table.seatCount).filter((seat) => seatStateOf(table, seat) === SEAT_STATE.EMPTY) : [];
-  const menu = view.isChangingSeat ? null : menuModel(table, view.menu);
+  const menu = view.isChangingSeat ? null : menuModel(table, view.menu, startsFrom);
   return {
     kind: TABLE_PAGE_KIND.MAIN,
-    title: TABLE_TEXT.TITLE,
+    ...headModel(table),
+    table: tableModel(table, {
+      buttonSeat: buttonSeatOf(table),
+      selectedSeat: menu ? view.menu.seat : null,
+      choosableSeats: view.isChangingSeat ? seatNumbers(table.seatCount).filter((seat) => seatStateOf(table, seat) === SEAT_STATE.EMPTY) : [],
+    }),
+    panel: view.isChangingSeat ? changeSeatModel(startsFrom) : menu,
+    hints: menu || view.isChangingSeat ? null : [TABLE_TEXT.HINT_EMPTY_SEAT, TABLE_TEXT.HINT_SIT_OUT_SEAT, TABLE_TEXT.HINT_HOLD],
+    positionLabel: view.isChangingSeat ? null : TABLE_TEXT.MY_POSITION_NOW,
+    positions: view.isChangingSeat ? [] : positionOptions(handTable, position, false),
     eventsLabel: events.length > 0 ? TABLE_TEXT.RECENT_EVENTS : null,
-    events: events.map((event) => ({
+    events: events.map((event, index) => ({
       id: event.id,
       text: eventRowText(event, handNumberOf(tournament, event.beforeRecordId)),
-      undoLabel: event.id === newestId ? TABLE_TEXT.UNDO : null,
-      isUndoMain: event.id === newestId && view.lastEventId === event.id,
+      undoLabel: index === 0 ? TABLE_TEXT.UNDO : null,
     })),
-    table: tableModel(table, {
-      buttonSeat: table.buttonSeat,
-      selectedSeat: menu ? view.menu.seat : null,
-      choosableSeats,
-    }),
-    menu,
-    hints: menu || view.isChangingSeat ? null : [TABLE_TEXT.HINT_EMPTY_SEAT, TABLE_TEXT.HINT_SIT_OUT_SEAT, TABLE_TEXT.HINT_HOLD],
-    changeSeat: view.isChangingSeat ? { title: TABLE_TEXT.CHANGE_SEAT, text: TABLE_TEXT.TAP_NEW_SEAT, cancelLabel: TABLE_TEXT.CANCEL } : null,
-    positionLabel: view.isChangingSeat ? null : TABLE_TEXT.MY_POSITION_NOW,
-    positions: view.isChangingSeat ? [] : positionOptions(table, position, false),
+    typeList: view.isTypeListOpen ? typeListModel(table, startsFrom) : null,
     edit: editModel(tournament, view.editEventId),
   };
 }
 
-function menuModel(table, menu) {
+/** The title, the table type, and the number of players of the newest seats (M3-01-R9). */
+function headModel(table) {
+  return {
+    title: TABLE_TEXT.TITLE,
+    typeLabel: TABLE_TEXT.TABLE_TYPE,
+    typeText: tableTypeText(table.seatCount),
+    playersText: playersNowText(rotationSeats(table).length),
+  };
+}
+
+/** The Button of the current hand, or its new seat on a smaller table that waits for the next hand. */
+function buttonSeatOf(table) {
+  return table.movedButtonSeat ?? (table.buttonSeat === null ? null : Math.min(table.buttonSeat, table.seatCount));
+}
+
+/** The two values of "Starts from" (M3-02-R14). They show only after the current hand started. */
+function startsFromModel(selected) {
+  return {
+    label: TABLE_TEXT.STARTS_FROM,
+    options: Object.values(STARTS_FROM).map((value) => ({ value, label: startsFromText(value), isSelected: value === selected })),
+  };
+}
+
+/** The panel of a seat: { title, text, items, startsFrom, isPrompt }. An item has { control, label, value, isMain }. */
+function menuModel(table, menu, startsFrom) {
   if (!menu || menu.seat > table.seatCount) {
     return null;
   }
   if (menu.kind === MENU_KIND.HERO) {
-    return {
+    return panelModel({
       title: seatMenuTitle(menu.seat, 'hero'),
       items: [
-        { control: 'move-table', label: TABLE_TEXT.MOVE_TABLE, value: '' },
-        { control: 'change-seat', label: TABLE_TEXT.CHANGE_SEAT, value: '' },
-        { control: 'hero-bust', label: eventControlText('bust'), value: '' },
+        itemModel('move-table', TABLE_TEXT.MOVE_TABLE),
+        itemModel('change-seat', TABLE_TEXT.CHANGE_SEAT),
+        itemModel('hero-bust', eventControlText(TABLE_EVENT_KIND.BUST)),
       ],
-    };
+    });
   }
   const seatState = seatStateOf(table, menu.seat);
-  const kinds = menu.kind === MENU_KIND.ALL ? eventKindsFor(seatState) : eventKindsFor(SEAT_STATE.OCCUPIED);
+  const events = eventKindsFor(seatState).map((kind) => itemModel('seat-event', eventControlText(kind), kind));
+  if (seatState === SEAT_STATE.EMPTY) {
+    const items = [...events.map((event) => ({ ...event, isMain: true })), itemModel('menu-cancel', TABLE_TEXT.CANCEL)];
+    return panelModel({ title: seatMenuTitle(menu.seat, 'empty'), items, startsFrom });
+  }
+  return panelModel({ title: seatMenuTitle(menu.seat, seatState === SEAT_STATE.SIT_OUT ? 'sitOut' : null), items: events, startsFrom });
+}
+
+/** "Change seat" (P05-H): the player taps the new seat of Hero. */
+function changeSeatModel(startsFrom) {
+  return panelModel({
+    title: TABLE_TEXT.CHANGE_SEAT,
+    text: TABLE_TEXT.TAP_NEW_SEAT,
+    items: [itemModel('change-seat-cancel', TABLE_TEXT.CANCEL)],
+    startsFrom,
+    isPrompt: true,
+  });
+}
+
+function panelModel({ title, text = null, items, startsFrom = null, positions = [], isPrompt = false, isColumn = false }) {
+  return { title, text, items, startsFrom, positions, isPrompt, isColumn };
+}
+
+function itemModel(control, label, value = '') {
+  return { control, label, value, isMain: false, isAvailable: true };
+}
+
+// ---- Change of the table type (P05-L to P05-O) ----------------------------------------------
+
+function typeListModel(table, startsFrom) {
   return {
-    title: seatMenuTitle(menu.seat, seatState === SEAT_STATE.SIT_OUT ? 'sitOut' : null),
-    items: kinds.map((kind) => ({ control: 'seat-event', label: eventControlText(kind), value: kind })),
+    title: TABLE_TEXT.TABLE_TYPE,
+    closeLabel: TABLE_TEXT.CLOSE,
+    startsFrom,
+    options: typeOptions(table.seatCount),
+    note: TABLE_TEXT.LARGER_TABLE_NOTE,
   };
 }
+
+/** The questions of a smaller table: the table keeps its type until the last answer (M3-02-R16). */
+function buildTypeChangeModel(table, change) {
+  const current = tableDuringChange(table, change);
+  const question = nextTypeChangeStep(table, change);
+  const isSeatExpected = question.step === TYPE_CHANGE_STEP.SEAT && !change.isChoosingSeat;
+  return {
+    kind: TABLE_PAGE_KIND.MAIN,
+    ...headModel(current),
+    table: tableModel(current, {
+      buttonSeat: table.buttonSeat,
+      selectedSeat: isSeatExpected ? question.seat : null,
+      choosableSeats: change.isChoosingSeat ? question.freeSeats : [],
+    }),
+    panel: typeChangePanel(table, change, question),
+    note: isSeatExpected ? TABLE_TEXT.TYPE_CHANGE_NOTE : null,
+    hints: null,
+    positionLabel: null,
+    positions: [],
+    eventsLabel: null,
+    events: [],
+    typeList: null,
+    edit: null,
+  };
+}
+
+function typeChangePanel(table, change, { step, seat, isHero, freeSeats }) {
+  const cancel = itemModel('type-cancel', TABLE_TEXT.CANCEL);
+  const title = noSeatText(change.seatCount, seat);
+  if (step === TYPE_CHANGE_STEP.BUTTON) {
+    const positions = positionOptions(tableAfterChange(table, change), null, false);
+    return panelModel({ title, text: buttonSeatGoneText(seat), positions, items: [cancel], isPrompt: true, isColumn: true });
+  }
+  if (change.isChoosingSeat) {
+    return panelModel({
+      title: TABLE_TEXT.CHOOSE_NEW_SEAT, text: tapEmptySeatText(seat, isHero), items: [cancel], isPrompt: true, isColumn: true,
+    });
+  }
+  const chooseSeat = { ...itemModel('type-new-seat', TABLE_TEXT.CHOOSE_NEW_SEAT), isMain: true, isAvailable: freeSeats.length > 0 };
+  const items = [chooseSeat, ...(isHero ? [] : [itemModel('type-player-left', TABLE_TEXT.PLAYER_LEFT)]), cancel];
+  return panelModel({ title, text: whereToText(seat, isHero), items, isColumn: true });
+}
+
+// ---- Edit of an event (P05-G) -------------------------------------------------------------
 
 function editModel(tournament, eventId) {
   const event = eventId === null ? null : findTableEvent(tournament.table, eventId);
@@ -171,11 +280,10 @@ function editModel(tournament, eventId) {
  * middle, and the Button mark "D".
  */
 function tableModel(table, { buttonSeat, selectedSeat, choosableSeats }) {
-  const playerCount = rotationSeats(table).length;
   return {
     seatCount: table.seatCount,
-    sizeText: tableSizeText(table.seatCount, playerCount),
-    buttonText: buttonText(buttonSeat),
+    typeText: tableTypeText(table.seatCount),
+    playersText: playersText(rotationSeats(table).length),
     buttonSeat,
     buttonMark: TABLE_TEXT.BUTTON_MARK,
     seats: seatNumbers(table.seatCount).map((seat) => {

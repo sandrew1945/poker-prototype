@@ -4398,14 +4398,75 @@ button.card:active {
   min-width: 104px;
 }
 
-/* P05 Table and position (drafts P05-table-position-v2-1 to -3 of "Poker PRD Part 1").
-   The table, the menu of a seat, and the positions are in the middle and the lower half of the page (note of P05-B). */
+/* P05 Table and position (drafts P05-table-position-v2-1 to -6 of "Poker PRD Part 1").
+   The table, the menu of a seat, and the positions are in the middle and the lower half of the page (note of P05-I). */
 
 .p05-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   padding: 4px 16px 16px;
+}
+
+/* The table type and the number of players are two values (M3-01-R9). */
+.p05-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.p05-head-label,
+.p05-players {
+  margin: 0;
+}
+
+.p05-head-label {
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.p05-players {
+  margin-left: auto;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.p05-type {
+  min-width: 96px;
+  min-height: 40px;
+  font-weight: bold;
+}
+
+.p05-type::after {
+  content: '⌄';
+  margin-left: 10px;
+}
+
+.p05-type-options {
+  margin-top: 6px;
+}
+
+.p05-type-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  background: transparent;
+  font-size: 15px;
+  text-align: left;
+}
+
+.p05-type-option.is-selected {
+  font-weight: bold;
+}
+
+.p05-type-check {
+  color: var(--color-accent);
 }
 
 .p05-pills {
@@ -4490,14 +4551,14 @@ button.card:active {
   pointer-events: none;
 }
 
-.p05-table-size {
+.p05-table-type {
   margin: 0;
   font-size: 14px;
   font-weight: bold;
   white-space: nowrap;
 }
 
-.p05-table-button {
+.p05-table-players {
   margin: 2px 0 0;
   color: var(--color-muted);
   font-size: 12px;
@@ -4592,13 +4653,8 @@ button.card:active {
   text-decoration: underline;
 }
 
-/* "Recent events": two rows show; the list scrolls for older events. */
 .p05-events {
-  max-height: 104px;
-  overflow-y: auto;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius);
-  background: var(--color-surface);
+  border-top: 1px solid var(--color-line);
 }
 
 .p05-event {
@@ -4610,14 +4666,10 @@ button.card:active {
   border-bottom: 1px solid var(--color-line);
 }
 
-.p05-event:last-child {
-  border-bottom: 0;
-}
-
 .p05-event-text {
   flex: 1;
   min-height: 48px;
-  padding: 0 10px;
+  padding: 0;
   border: 0;
   background: transparent;
   font-size: 14px;
@@ -4637,8 +4689,7 @@ button.card:active {
 }
 
 .p05-menu,
-.p05-hints,
-.p05-change-seat {
+.p05-hints {
   margin-top: 4px;
   padding: 10px 12px;
   border-radius: var(--radius);
@@ -4649,9 +4700,24 @@ button.card:active {
   background: var(--color-surface);
 }
 
+/* The page waits for a tap on a seat of the table (P05-H, P05-N, P05-O). */
+.p05-menu.is-prompt {
+  border-color: var(--color-accent);
+  background: var(--color-accent-light);
+}
+
 .p05-menu-title {
   margin: 0 0 8px;
   font-weight: bold;
+}
+
+.p05-menu-text {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.p05-menu .p05-pills {
+  margin-bottom: 10px;
 }
 
 .p05-menu-items {
@@ -4661,9 +4727,28 @@ button.card:active {
   gap: 6px;
 }
 
+.p05-menu-items.is-column {
+  grid-auto-flow: row;
+}
+
 .p05-menu-item {
   min-height: 44px;
   padding: 0 4px;
+}
+
+.p05-starts-from {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.p05-starts-options {
+  flex: 1;
+  max-width: 250px;
+  margin-top: 0;
 }
 
 .p05-hints {
@@ -4674,24 +4759,6 @@ button.card:active {
 
 .p05-hints p {
   margin: 2px 0;
-}
-
-.p05-change-seat {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  border: 1px solid var(--color-accent);
-  background: var(--color-accent-light);
-}
-
-.p05-change-seat .p05-menu-title {
-  margin-bottom: 2px;
-}
-
-.p05-change-text {
-  margin: 0;
-  font-size: 14px;
 }
 
 .p05-sheet-title {

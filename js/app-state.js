@@ -83,7 +83,7 @@ import {
 } from './stage-review.js';
 import { isValidStageView, stageViewOf, withSheetClosed } from './stage-view.js';
 import { applyChanges } from './state-list.js';
-import { LISTED_INPUT_KIND } from './state-list-quick-input.js';
+import { LISTED_INPUT_KIND } from './state-list-records.js';
 import { findRecord } from './tournament.js';
 import { tagsOf } from './tags.js';
 import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
@@ -91,7 +91,9 @@ import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
 /**
  * Version 19 (card POKER-70): the tournament has the list of its clock syncs ("clockSyncs"), and an Ante can be not known
  * (null). The page state of P04 has the reading in the background, the message about an old scan, the new Level before a
- * Level, and the panel of the current Level.
+ * Level, and the panel of the current Level. A table can have the seats of the current hand while a change waits for the
+ * next hand ("handSeats", "movedButtonSeat"), and the event "tableType". The page state of P05 has "startsFrom", the list of
+ * the table types, and the change to a smaller table, and no "lastEventId".
  * Version 17 (card POKER-68): the page state of P09 has the filter, the list "Not recorded", and the panels. A snapshot
  * can have "isReBuy", and the tournament can have "isReBuySnapshotDue". The input of a missed hand has no record list.
  * Version 16 (card POKER-67): a record can have "startChips", and its edits can have "opponents". The page state of P08 has

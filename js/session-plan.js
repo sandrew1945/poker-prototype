@@ -436,7 +436,9 @@ export const TEST_TASKS = deepFreeze([
     taskId: 'T06',
     name: T06_NAME,
     variant: 'Seat filled',
-    instruction: 'Seat 7 is empty. A new player sits down in seat 7. Tap the position zone of the status bar. Then tap seat 7.',
+    instruction:
+      'Seat 7 is empty. A new player sits down in seat 7. Tap the position zone of the status bar. Tap seat 7. ' +
+      'Then tap "Seat filled".',
     situationId: SITUATION_ID.IN_PROGRESS,
     startChanges: SEAT_7_EMPTY_CHANGES,
     endEvents: TABLE_EVENT_EVENTS,

@@ -1,8 +1,8 @@
 /**
  * The transitions of the controls of P05 (Table and position): the set-up of
- * a table (M3-01, P05-A, P05-C), the table events (M3-02, P05-B, P05-D to
- * P05-H), and the calibration of Hero's position on P05 and in the
- * calibration bar SB-5 (M3-04).
+ * a table (M3-01, P05-Q, P05-C), the table events (M3-02, P05-D to P05-K),
+ * and the calibration of Hero's position on P05 and in the calibration bar
+ * SB-5 (M3-04). table-type-state.js has the change of the table type (P05-L to P05-P).
  *
  * Each function gets the state after the tap and returns the new state. The
  * page reads the typed texts from the boxes and gives them to the function.
@@ -12,10 +12,10 @@
 import { APP_EVENT, createAppEvent } from './app-events.js';
 import { goBack, navigateTo, reportEvent } from './app-state.js';
 import { CHIP_NOTICE_REASON } from './chips-view.js';
-import { recordIdOf } from './hand-numbers.js';
+import { currentHandNumber, recordIdOf } from './hand-numbers.js';
 import { currentRoute, createRoute } from './navigation.js';
 import { PAGE_ID } from './page-map.js';
-import { withPositionOfNow } from './quick-input.js';
+import { isCurrentHandStarted, withPositionOfNow } from './quick-input.js';
 import { activeTournament } from './situations.js';
 import { clockTimeText } from './structure.js';
 import {
@@ -27,7 +27,7 @@ import {
   blindsForButton, buttonSeatForPosition, calibrateTable, createEmptyTable, optionNameOf, positionNameOf, SEAT_STATE,
   seatStateOf, withSeatState, withTablePositions,
 } from './table-rules.js';
-import { createSetup, effectiveSetup, MENU_KIND, SETUP_STEP, tableViewOf } from './table-view.js';
+import { createSetup, effectiveSetup, MENU_KIND, SETUP_STEP, STARTS_FROM, tableViewOf } from './table-view.js';
 import { replaceTournament } from './tournaments.js';
 
 const TABLE_ROUTE = createRoute(PAGE_ID.TABLE);
@@ -36,6 +36,12 @@ const HAND_NUMBER_PATTERN = /^\d{1,4}$/;
 const TIME_PATTERN = /^(\d{1,2})[:.](\d{2})$/;
 const HOURS_PER_DAY = 24;
 const MINUTES_PER_HOUR = 60;
+
+/**
+ * The page state with no open panel: no menu of a seat, no list of the table types, and no change of the table type.
+ * "Starts from" goes back to its default.
+ */
+const CLOSED_PANEL = Object.freeze({ menu: null, startsFrom: STARTS_FROM.NEXT_HAND, isTypeListOpen: false, typeChange: null });
 
 /** The next seat state in step 3 of the set-up: occupied, empty, sit-out (M3-01-R5, T05 step 5). */
 const NEXT_SETUP_SEAT_STATE = Object.freeze({
@@ -56,10 +62,10 @@ export function tableTournament(state) {
 // ---- Set-up of a table (M3-01) ------------------------------------------------
 
 /**
- * Selects the table size (M3-01-R2). A seat that is not at the table any more is removed. A selected
+ * Selects the table type of the set-up (M3-01-R2). A seat that is not at the table any more is removed. A selected
  * position gives the Button seat again.
  * @param {object} state - the state
- * @param {number} seatCount - the table size, 6 to 10
+ * @param {number} seatCount - the table type, 6 to 10
  * @returns {object} the new state
  */
 export function selectSeatCount(state, seatCount) {
@@ -189,8 +195,8 @@ export function setUpLater(state, nowMs) {
 // ---- Table events (M3-02) ------------------------------------------------------
 
 /**
- * A tap on a seat of the table (P05-B): the menu of an occupied seat or of Hero's seat. A tap on an empty
- * seat records "Seat filled", and a tap on a sit-out seat records "Back in seat", at once (M3-02-R12).
+ * A tap on a seat of the table (P05-I): the menu of an occupied seat or of Hero's seat, or the panel of an empty seat
+ * (M3-02-R13). A tap on a sit-out seat records "Back in seat" at once (M3-02-R12).
  * During "Change seat" (P05-H), a tap on an empty seat is Hero's new seat (M3-02-R8).
  * A second tap on the seat of the open menu closes the menu.
  * @param {object} state - the state
@@ -210,15 +216,15 @@ export function tapTableSeat(state, seat, nowMs) {
     return seatState === SEAT_STATE.EMPTY ? changeHeroSeat(state, seat, nowMs) : state;
   }
   if (view.menu && view.menu.seat === seat) {
-    return withView(state, { menu: null });
+    return withTableView(state, CLOSED_PANEL);
   }
   if (seat === table.heroSeat) {
-    return withView(state, { menu: { kind: MENU_KIND.HERO, seat } });
+    return withMenu(state, MENU_KIND.HERO, seat);
   }
-  if (seatState === SEAT_STATE.OCCUPIED) {
-    return withView(state, { menu: { kind: MENU_KIND.SEAT, seat } });
+  if (seatState === SEAT_STATE.SIT_OUT) {
+    return recordTableEvent(withTableView(state, CLOSED_PANEL), { kind: eventKindsFor(seatState)[0], seat }, nowMs);
   }
-  return recordTableEvent(state, seat, eventKindsFor(seatState)[0], nowMs);
+  return withMenu(state, seatState === SEAT_STATE.EMPTY ? MENU_KIND.EMPTY : MENU_KIND.SEAT, seat);
 }
 
 /**
@@ -230,16 +236,38 @@ export function tapTableSeat(state, seat, nowMs) {
 export function holdTableSeat(state, seat) {
   const tournament = tableTournament(state);
   const view = tableViewOf(state.tableView);
-  if (!tournament || !tournament.table.isSet || view.isChangingSeat || seat < 1 || seat > tournament.table.seatCount) {
+  if (!tournament || !tournament.table.isSet || view.isChangingSeat || view.typeChange || seat < 1 || seat > tournament.table.seatCount) {
     return state;
   }
-  const kind = seat === tournament.table.heroSeat ? MENU_KIND.HERO : MENU_KIND.ALL;
-  return withView(state, { menu: { kind, seat } });
+  if (seat === tournament.table.heroSeat) {
+    return withMenu(state, MENU_KIND.HERO, seat);
+  }
+  return withMenu(state, seatStateOf(tournament.table, seat) === SEAT_STATE.EMPTY ? MENU_KIND.EMPTY : MENU_KIND.ALL, seat);
+}
+
+/**
+ * "Cancel" of the panel of an empty seat: nothing changes (M3-02-R13, A12).
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+export function closeSeatMenu(state) {
+  return withTableView(state, CLOSED_PANEL);
+}
+
+/**
+ * "Starts from": the change of the open panel starts from the next hand or from this hand (M3-02-R14). The page shows
+ * the two values only after the current hand started.
+ * @param {object} state - the state
+ * @param {string} startsFrom - a STARTS_FROM value
+ * @returns {object} the new state
+ */
+export function selectStartsFrom(state, startsFrom) {
+  return Object.values(STARTS_FROM).includes(startsFrom) ? withTableView(state, { startsFrom }) : state;
 }
 
 /**
  * A tap on an event of the menu of a seat: the App saves it at once, with no confirmation (M3-02-R2).
- * The page stays on P05 and shows "Undo" and the hints (P05-E).
+ * The page stays on P05 and shows "Undo" and the hints (P05-I).
  * @param {object} state - the state
  * @param {string} kind - a TABLE_EVENT_KIND value
  * @param {number} nowMs - the time of the tap
@@ -252,7 +280,7 @@ export function selectSeatEvent(state, kind, nowMs) {
     return state;
   }
   const isAvailable = eventKindsFor(seatStateOf(tournament.table, menu.seat)).includes(kind);
-  return isAvailable ? recordTableEvent(state, menu.seat, kind, nowMs) : state;
+  return isAvailable ? recordTableEvent(state, { kind, seat: menu.seat }, nowMs) : state;
 }
 
 /**
@@ -261,13 +289,8 @@ export function selectSeatEvent(state, kind, nowMs) {
  * @returns {object} the new state
  */
 export function undoTableEvent(state) {
-  const tournament = tableTournament(state);
-  const events = tournament ? tournament.table.events ?? [] : [];
-  if (events.length === 0) {
-    return state;
-  }
-  const changed = withTournament(state, withTablePositions({ ...tournament, table: deleteTableEvent(tournament.table, events.at(-1).id) }));
-  return withView(changed, { lastEventId: null, menu: null });
+  const lastEvent = tableTournament(state)?.table.events?.at(-1);
+  return lastEvent ? withTableView(withEventDeleted(state, lastEvent), CLOSED_PANEL) : state;
 }
 
 /**
@@ -278,7 +301,9 @@ export function undoTableEvent(state) {
  */
 export function openEventEdit(state, eventId) {
   const tournament = tableTournament(state);
-  return tournament && findTableEvent(tournament.table, eventId) ? withView(state, { editEventId: eventId, menu: null }) : state;
+  return tournament && findTableEvent(tournament.table, eventId)
+    ? withTableView(state, { ...CLOSED_PANEL, editEventId: eventId })
+    : state;
 }
 
 /**
@@ -287,7 +312,7 @@ export function openEventEdit(state, eventId) {
  * @returns {object} the new state
  */
 export function closeEventEdit(state) {
-  return withView(state, { editEventId: null });
+  return withTableView(state, { editEventId: null });
 }
 
 /**
@@ -304,8 +329,12 @@ export function saveEventEdit(state, { timeText, handText }) {
   if (editEventId === null || time === null || beforeRecordId === null) {
     return state;
   }
-  const table = editTableEvent(tournament.table, editEventId, { time, beforeRecordId });
-  return withView(withTournament(state, { ...tournament, table }), { editEventId: null });
+  const event = findTableEvent(tournament.table, editEventId);
+  const table = editTableEvent(tournament.table, editEventId, { time, beforeRecordId }, tournament.nextRecordId);
+  // The current hand changes only if the event starts to wait for the next hand, or does not wait any more.
+  const isStartChanged = isEventWaiting(tournament, event) !== isEventWaiting(tournament, { beforeRecordId });
+  const changed = isStartChanged ? withPositionOfNow(withTablePositions({ ...tournament, table })) : { ...tournament, table };
+  return withTableView(withTournament(state, changed), { editEventId: null });
 }
 
 /**
@@ -316,12 +345,8 @@ export function saveEventEdit(state, { timeText, handText }) {
 export function deleteEventInEdit(state) {
   const tournament = tableTournament(state);
   const view = tableViewOf(state.tableView);
-  if (!tournament || view.editEventId === null) {
-    return state;
-  }
-  const table = deleteTableEvent(tournament.table, view.editEventId);
-  const lastEventId = view.lastEventId === view.editEventId ? null : view.lastEventId;
-  return withView(withTournament(state, withTablePositions({ ...tournament, table })), { editEventId: null, lastEventId });
+  const event = tournament && view.editEventId !== null ? findTableEvent(tournament.table, view.editEventId) : null;
+  return event ? withTableView(withEventDeleted(state, event), { editEventId: null }) : state;
 }
 
 /**
@@ -329,7 +354,7 @@ export function deleteEventInEdit(state) {
  * @param {string} timeText - the typed time
  * @param {string} handText - the typed hand number
  * @param {object} tournament - the tournament
- * @returns {boolean} true if both values are correct: the hand is a record or the current hand
+ * @returns {boolean} true if both values are correct: the hand is a record, the current hand, or the hand for which a change waits
  */
 export function isEventEditValid(timeText, handText, tournament) {
   return readEventTime(timeText) !== null && readRecordId(handText, tournament) !== null;
@@ -338,13 +363,13 @@ export function isEventEditValid(timeText, handText, tournament) {
 // ---- Hero's seat (P05-D, P05-H, P03-E) --------------------------------------------
 
 /**
- * "Move table": the set-up of the new table, with the same table size (M3-02-R7).
+ * "Move table": the set-up of the new table, with the same table type (M3-02-R7).
  * @param {object} state - the state
  * @returns {object} the new state
  */
 export function moveTable(state) {
   const tournament = tableTournament(state);
-  return tournament ? withView(state, { setup: createSetup(tournament.table.seatCount), menu: null, lastEventId: null }) : state;
+  return tournament ? withTableView(state, { ...CLOSED_PANEL, setup: createSetup(tournament.table.seatCount) }) : state;
 }
 
 /**
@@ -353,7 +378,7 @@ export function moveTable(state) {
  * @returns {object} the new state
  */
 export function startChangeSeat(state) {
-  return withView(state, { isChangingSeat: true, menu: null });
+  return withTableView(state, { ...CLOSED_PANEL, isChangingSeat: true });
 }
 
 /**
@@ -362,7 +387,7 @@ export function startChangeSeat(state) {
  * @returns {object} the new state
  */
 export function cancelChangeSeat(state) {
-  return withView(state, { isChangingSeat: false });
+  return withTableView(state, { ...CLOSED_PANEL, isChangingSeat: false });
 }
 
 /**
@@ -376,11 +401,11 @@ export function bustHero(state) {
   if (!tableTournament(state) || !menu || menu.kind !== MENU_KIND.HERO) {
     return state;
   }
-  return { ...withView(state, { menu: null }), chipNotice: { isDialogOpen: true, reason: CHIP_NOTICE_REASON.BUST } };
+  return { ...withTableView(state, { menu: null }), chipNotice: { isDialogOpen: true, reason: CHIP_NOTICE_REASON.BUST } };
 }
 
 /**
- * After a Re-buy and P10: the set-up of a table (P05-A) with the same table size (Part 1, M1-01-R11). The back
+ * After a Re-buy and P10: the set-up of a table (P05-Q) with the same table type (Part 1, M1-01-R11). The back
  * control or "Done" shows the page before P10.
  * @param {object} state - the state after P10 closed
  * @param {{ isTableKept: boolean }} options - true when "Set up later" keeps the table and the seat of Hero
@@ -427,7 +452,7 @@ export function calibrateFromBar(state, position, nowMs) {
 // ---- Back control -----------------------------------------------------------------
 
 /**
- * The back control of P05: the edit panel, the menu, or "Change seat" closes first. The set-up after
+ * The back control of P05: an open panel closes first, and a change of the table type stops with no change. The set-up after
  * "Move table" goes back to the table. Else the page before P05 shows, also when P05 opened only for the set-up
  * after a Re-buy.
  * @param {object} state - the state
@@ -440,16 +465,67 @@ export function leaveTablePage(state, nowMs) {
   if (view.editEventId !== null) {
     return closeEventEdit(state);
   }
-  if (view.menu || view.isChangingSeat) {
-    return withView(state, { menu: null, isChangingSeat: false });
+  if (view.menu || view.isChangingSeat || view.isTypeListOpen || view.typeChange) {
+    return withTableView(state, { ...CLOSED_PANEL, isChangingSeat: false });
   }
   if (view.setup && !view.isOpenedForSetup && tournament && tournament.table.isSet) {
-    return withView(state, { setup: null, isTableKept: false });
+    return withTableView(state, { setup: null, isTableKept: false });
   }
   return reportEvent(goBack(state), createAppEvent(APP_EVENT.TABLE_PAGE_LEFT, { text: '' }), nowMs);
 }
 
+// ---- Shared with table-type-state.js -------------------------------------------------
+
+/**
+ * Changes fields of the page state of P05.
+ * @param {object} state - the state
+ * @param {object} changes - the fields of table-view.js
+ * @returns {object} the new state
+ */
+export function withTableView(state, changes) {
+  return { ...state, tableView: { ...tableViewOf(state.tableView), ...changes } };
+}
+
+/**
+ * Records a table event with the time and the hand from which it starts (M3-02-R3, R14). With "this hand", and before
+ * the current hand started, the event changes the current hand. The panels of P05 close.
+ * @param {object} state - the state, with the value of "Starts from"
+ * @param {{ kind: string, seat: number | null }} fields - the event, with the fields of its kind (table-events.js)
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+export function recordTableEvent(state, fields, nowMs) {
+  const tournament = tableTournament(state);
+  const { startsFrom } = tableViewOf(state.tableView);
+  const isForNextHand = isCurrentHandStarted(tournament) && startsFrom === STARTS_FROM.NEXT_HAND;
+  const { table, lastEvent } = addTableEvent(tournament.table, {
+    ...fields,
+    time: clockTimeText(nowMs),
+    beforeRecordId: isForNextHand ? tournament.nextRecordId : tournament.currentRecordId,
+  }, tournament.nextRecordId);
+  const located = withTablePositions({ ...tournament, table });
+  const changed = withTournament(state, isForNextHand ? located : withPositionOfNow(located));
+  const event = createAppEvent(APP_EVENT.TABLE_EVENT_RECORDED, { kind: fields.kind, seat: fields.seat, text: eventName(lastEvent) });
+  return reportEvent(withTableView(changed, { ...CLOSED_PANEL, isChangingSeat: false }), event, nowMs);
+}
+
 // ---- Helpers ------------------------------------------------------------------------
+
+function withMenu(state, kind, seat) {
+  return withTableView(state, { ...CLOSED_PANEL, menu: { kind, seat } });
+}
+
+function isEventWaiting(tournament, event) {
+  return event.beforeRecordId === tournament.nextRecordId;
+}
+
+/** Deletes an event. The current hand changes too, but not if the event waited for the next hand (M3-02-R14). */
+function withEventDeleted(state, event) {
+  const tournament = tableTournament(state);
+  const table = deleteTableEvent(tournament.table, event.id, tournament.nextRecordId);
+  const located = withTablePositions({ ...tournament, table });
+  return withTournament(state, isEventWaiting(tournament, event) ? located : withPositionOfNow(located));
+}
 
 function setupOf(state) {
   const tournament = tableTournament(state);
@@ -457,11 +533,7 @@ function setupOf(state) {
 }
 
 function withSetup(state, setup) {
-  return withView(state, { setup });
-}
-
-function withView(state, changes) {
-  return { ...state, tableView: { ...tableViewOf(state.tableView), ...changes } };
+  return withTableView(state, { setup });
 }
 
 function withTournament(state, tournament) {
@@ -511,37 +583,9 @@ function tableFromSetup(setup) {
   return { ...seats, lastBlinds: blindsForButton(seats, setup.buttonSeat), buttonSeat: setup.buttonSeat };
 }
 
-function recordTableEvent(state, seat, kind, nowMs) {
-  const tournament = tableTournament(state);
-  const { table, lastEvent } = addTableEvent(tournament.table, {
-    kind,
-    seat,
-    time: clockTimeText(nowMs),
-    beforeRecordId: tournament.currentRecordId,
-  });
-  const changed = withView(withTournament(state, withTablePositions({ ...tournament, table })), {
-    menu: null,
-    lastEventId: lastEvent.id,
-    editEventId: null,
-  });
-  return reportEvent(changed, createAppEvent(APP_EVENT.TABLE_EVENT_RECORDED, { kind, seat, text: eventName(lastEvent) }), nowMs);
-}
-
 function changeHeroSeat(state, seat, nowMs) {
-  const tournament = tableTournament(state);
-  const { table, lastEvent } = addTableEvent(tournament.table, {
-    kind: TABLE_EVENT_KIND.CHANGE_SEAT,
-    seat,
-    fromSeat: tournament.table.heroSeat,
-    time: clockTimeText(nowMs),
-    beforeRecordId: tournament.currentRecordId,
-  });
-  const changed = withView(withTournament(state, withTablePositions({ ...tournament, table })), {
-    isChangingSeat: false,
-    lastEventId: lastEvent.id,
-  });
-  const event = createAppEvent(APP_EVENT.TABLE_EVENT_RECORDED, { kind: TABLE_EVENT_KIND.CHANGE_SEAT, seat, text: eventName(lastEvent) });
-  return reportEvent(changed, event, nowMs);
+  const { heroSeat } = tableTournament(state).table;
+  return recordTableEvent(state, { kind: TABLE_EVENT_KIND.CHANGE_SEAT, seat, fromSeat: heroSeat }, nowMs);
 }
 
 /** The position of now belongs to the current hand, also after its first key (M3-04-R5). */
@@ -566,8 +610,18 @@ function readEventTime(text) {
   return `${match[1].padStart(2, '0')}:${match[2]}`;
 }
 
-/** Reads a typed display number. Gives the internal number of the hand, or null if the tournament has no such hand. */
+/**
+ * Reads a typed display number. Gives the internal number of the hand, or null if the tournament has no such hand. The
+ * hand after the current hand is correct only while a change can wait for it (M3-02-R14).
+ */
 function readRecordId(text, tournament) {
   const trimmed = String(text ?? '').trim();
-  return HAND_NUMBER_PATTERN.test(trimmed) ? recordIdOf(tournament, Number(trimmed)) : null;
+  if (!HAND_NUMBER_PATTERN.test(trimmed)) {
+    return null;
+  }
+  const canWait = isCurrentHandStarted(tournament) || Boolean(tournament.table.handSeats);
+  if (canWait && Number(trimmed) === currentHandNumber(tournament) + 1) {
+    return tournament.nextRecordId;
+  }
+  return recordIdOf(tournament, Number(trimmed));
 }
