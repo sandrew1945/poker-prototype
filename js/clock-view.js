@@ -2,25 +2,32 @@
  * The page state of P04 (Clock and structure) in the state of the prototype:
  * "clockView". The browser keeps it, so it is not trusted: it has a check.
  *
- * Shape: { segment, screen, manual, manualError, focusField, clockScan, levelEdit, panel, sheet, scrollTarget }
+ * Shape: { segment, screen, manual, manualError, focusField, clockScan, backgroundScan, showsOldScanNotice,
+ *   levelEdit, panel, sheet }
  * - segment: "clock" (Clock sync) or "structure" (Structure).
- * - screen: "main", or a page of the segment "Structure": "levelEdit" (P04-D, P04-Q, "+ Level"),
- *   "changeLog" (P04-N), "pastList" (P04-T), or the simulated system pages "sheetCamera" and "sheetPicker".
+ * - screen: "main", or a page of the segment "Structure": "levelEdit" (P04-V, P04-Q, P04-Y, "+ Level"),
+ *   "changeLog" (P04-Z), "pastList" (P04-T), or the simulated system pages "sheetCamera" and "sheetPicker".
  * - manual: the texts of the manual input (clock-sync.js, manualFormFor), or null for the values of the
  *   tournament. manualError: { field, text } or null. focusField: the box with the input focus (P04-L).
  * - clockScan: the scan of the clock, or null: { phase, outcome, photoAtMs, readyAtMs, values, marks,
  *   editingField, editingText, fieldError }. phase is "reading" (P04-F), "result" (P04-B, P04-J, P04-K),
  *   or "failed" (P04-H).
- * - levelEdit: { levelId, texts }: levelId null is "+ Level". The page shows the messages of the texts (P04-Q).
- * - panel: a panel over P04-C, or null: { kind, afterLevelId, minutesText, milestone, timeText, error }.
+ * - backgroundScan: a reading that continues after "Enter manually", or null: { photoAtMs, readyAtMs }. When the player
+ *   then confirms newer values, the App discards the result (M2-09-R7). The reading stays when the player leaves P04.
+ *   A result never interrupts the manual input.
+ * - showsOldScanNotice: true after the App discarded such a result (P04-AA), until the player leaves P04 (P1-Q49).
+ * - levelEdit: { levelId, beforeLevelId, texts }: levelId null is a new Level, before "beforeLevelId" (P04-Y) or after
+ *   the last Level ("+ Level"). The page shows the messages of the texts (P04-Q).
+ * - panel: a panel over the structure, or null: { kind, afterLevelId, minutesText, milestone, timeText, manual, error }.
+ *   manual: the texts of "Confirm the Level now" (P04-W), as in the manual input.
  * - sheet: the scan of a structure sheet, or null: { phase, readyAtMs, imageCount, rows, editing, error }.
  *   It stays when the player leaves P04 (M2-10-R7: "You can leave this page.").
- * - scrollTarget: "milestones" shows the lower part of P04-C (P04-M), or null.
  *
  * A time stamp that is null in a listed state starts at the first tick of the
  * shell. A reading with no readyAtMs stays on its page (listed states P04-F and P04-R).
  * All functions are pure.
  */
+import { isOlderThanInput } from './clock.js';
 import { manualFormFor, SCAN_OUTCOME, scanResult } from './clock-sync.js';
 import { isObject } from './data-utils.js';
 import { mergeSheetRows, sheetImageRows, SHEET_ROW_KIND } from './structure-sheet.js';
@@ -41,8 +48,8 @@ export const CLOCK_PANEL = Object.freeze({
   SAME_DURATION: 'sameDuration',
   REGISTRATION: 'registration',
   MILESTONE_TIME: 'milestoneTime',
+  CURRENT_LEVEL: 'currentLevel',
 });
-export const SCROLL_TARGET = Object.freeze({ MILESTONES: 'milestones' });
 
 /** How long the simulated recognition takes (drafts P04-F and P04-R: "for a short time"). */
 export const CLOCK_READING_MS = 1500;
@@ -59,10 +66,11 @@ const EMPTY_VIEW = Object.freeze({
   manualError: null,
   focusField: null,
   clockScan: null,
+  backgroundScan: null,
+  showsOldScanNotice: false,
   levelEdit: null,
   panel: null,
   sheet: null,
-  scrollTarget: null,
 });
 
 /**
@@ -75,18 +83,33 @@ export function clockViewOf(view) {
 }
 
 /**
- * Gives the page state after the player opens a page or goes back: only the scan of a structure sheet stays.
+ * Gives the page state after the player opens a page or goes back. The scan of a structure sheet stays. A reading of
+ * the clock that is older than the input of the player stays, because the App tells the player when it discards the
+ * result (P1-Q49). The message about it stays until the player saw it on P04.
  * @param {object | null} view - the page state, or null
+ * @param {{ tournament: object | null, isOnClockPage: boolean }} context - the tournament in progress, and if the
+ *   player leaves P04
  * @returns {object | null} the page state, or null
  */
-export function withClockViewClosed(view) {
-  return isObject(view) && view.sheet ? { ...EMPTY_VIEW, sheet: view.sheet } : null;
+export function withClockViewClosed(view, { tournament, isOnClockPage }) {
+  if (!isObject(view)) {
+    return null;
+  }
+  const kept = clockViewOf(view);
+  const isReadingKept = kept.backgroundScan !== null && tournament !== null && isOlderThanInput(tournament, kept.backgroundScan.photoAtMs);
+  const backgroundScan = isReadingKept ? kept.backgroundScan : null;
+  const showsOldScanNotice = kept.showsOldScanNotice && !isOnClockPage;
+  if (!kept.sheet && !backgroundScan && !showsOldScanNotice) {
+    return null;
+  }
+  return { ...EMPTY_VIEW, sheet: kept.sheet, backgroundScan, showsOldScanNotice };
 }
 
 /**
  * Finishes the simulated readings that are due, and starts the times of a listed state.
  * - The scan of the clock gives its result (P04-B, P04-K) or the failure (P04-H) of its outcome.
  *   After a failure, the manual input gets the values that the App found (M2-01-R8).
+ * - A reading in the background that is older than the input of the player ends with a message only (P04-AA, M2-09-R7).
  * - The scan of a structure sheet adds the rows of its image to the result (P04-E).
  * @param {object} view - the page state of P04
  * @param {object | null} tournament - the tournament in progress
@@ -96,10 +119,12 @@ export function withClockViewClosed(view) {
 export function advanceClockView(view, tournament, nowMs) {
   const clockScan = advanceClockScan(view.clockScan, tournament, nowMs);
   const sheet = advanceSheet(view.sheet, nowMs);
-  if (clockScan === view.clockScan && sheet === view.sheet) {
+  const isDiscarded = isOldResultReady(view.backgroundScan, tournament, nowMs);
+  if (clockScan === view.clockScan && sheet === view.sheet && !isDiscarded) {
     return view;
   }
-  return { ...view, clockScan, sheet, ...manualAfterFailedScan(view.clockScan, clockScan, tournament, nowMs) };
+  const discarded = isDiscarded ? { backgroundScan: null, showsOldScanNotice: true } : {};
+  return { ...view, clockScan, sheet, ...discarded, ...manualAfterFailedScan(view.clockScan, clockScan, tournament, nowMs) };
 }
 
 /**
@@ -118,14 +143,20 @@ export function isValidClockView(view) {
     (view.manualError === null || isValidError(view.manualError)) &&
     [null, 'smallBlind'].includes(view.focusField) &&
     (view.clockScan === null || isValidClockScan(view.clockScan)) &&
+    (view.backgroundScan === null || isValidBackgroundScan(view.backgroundScan)) &&
+    typeof view.showsOldScanNotice === 'boolean' &&
     (view.levelEdit === null || isValidLevelEdit(view.levelEdit)) &&
     (view.panel === null || isValidPanel(view.panel)) &&
-    (view.sheet === null || isValidSheet(view.sheet)) &&
-    [null, ...Object.values(SCROLL_TARGET)].includes(view.scrollTarget)
+    (view.sheet === null || isValidSheet(view.sheet))
   );
 }
 
 // ---- Helpers -------------------------------------------------------------------
+
+/** Tells if a reading in the background gave its result, and if the player confirmed newer values (M2-09-R7). */
+function isOldResultReady(scan, tournament, nowMs) {
+  return Boolean(scan) && nowMs >= scan.readyAtMs && Boolean(tournament) && isOlderThanInput(tournament, scan.photoAtMs);
+}
 
 function advanceClockScan(scan, tournament, nowMs) {
   if (!scan) {
@@ -174,9 +205,11 @@ function isNumberOrNull(value) {
 }
 
 function isValidManual(manual) {
+  if (!isObject(manual)) {
+    return false;
+  }
   const texts = [manual.timeText, manual.smallBlindText, manual.bigBlindText, manual.anteText];
   return (
-    isObject(manual) &&
     Number.isInteger(manual.levelNumber) &&
     manual.levelNumber >= 1 &&
     texts.every(isText) &&
@@ -201,10 +234,15 @@ function isValidClockScan(scan) {
   return hasValues && (scan.editingField === null || isText(scan.editingField)) && isText(scan.editingText);
 }
 
+function isValidBackgroundScan(scan) {
+  return isObject(scan) && Number.isFinite(scan.photoAtMs) && Number.isFinite(scan.readyAtMs);
+}
+
 function isValidLevelEdit(edit) {
   return (
     isObject(edit) &&
     (edit.levelId === null || isText(edit.levelId)) &&
+    (edit.beforeLevelId === null || (edit.levelId === null && isText(edit.beforeLevelId))) &&
     isObject(edit.texts) &&
     ['smallBlind', 'bigBlind', 'ante', 'minutes'].every((field) => isText(edit.texts[field]))
   );
@@ -218,6 +256,7 @@ function isValidPanel(panel) {
     isText(panel.timeText) &&
     (panel.afterLevelId === null || isText(panel.afterLevelId)) &&
     (panel.milestone === null || isText(panel.milestone)) &&
+    (panel.kind === CLOCK_PANEL.CURRENT_LEVEL ? isValidManual(panel.manual) : panel.manual === null) &&
     (panel.error === null || typeof panel.error === 'string')
   );
 }

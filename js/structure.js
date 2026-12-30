@@ -5,7 +5,8 @@
  * breaks: [{ afterLevelId, minutes }] }. "levelMinutes" is the duration of a
  * Level that has no "minutes" of its own (card POKER-31: the player can change
  * the duration of one Level, M2-05). The ID of a Level has its number, for
- * example "L5". A clock time is a text "HH:MM". All functions are pure.
+ * example "L5". An Ante that is not known is null (P1-Q38). A clock time is a
+ * text "HH:MM". All functions are pure.
  */
 
 const MINUTES_PER_HOUR = 60;
@@ -130,6 +131,17 @@ export function breakKeyOf(levelId) {
 }
 
 /**
+ * Reads the key of an item: "L4" is a Level, and "break:L6" is the break after L6.
+ * @param {string} key - the key
+ * @returns {{ kind: string, levelId: string }} the item; levelId is the Level, or the Level before the break
+ */
+export function itemOfKey(key) {
+  return key.startsWith(BREAK_KEY_PREFIX)
+    ? { kind: ITEM_KIND.BREAK, levelId: key.slice(BREAK_KEY_PREFIX.length) }
+    : { kind: ITEM_KIND.LEVEL, levelId: key };
+}
+
+/**
  * Finds a Level of a structure.
  * @param {object} structure - the structure
  * @param {string} levelId - for example "L5"
@@ -183,7 +195,7 @@ export function hasLevel(structure, levelId) {
 /**
  * Gives the blinds of a Level.
  * @param {object} level - the Level
- * @returns {{ smallBlind: number, bigBlind: number, ante: number }} the blinds
+ * @returns {{ smallBlind: number, bigBlind: number, ante: number | null }} the blinds
  */
 export function blindsOf(level) {
   return { smallBlind: level.smallBlind, bigBlind: level.bigBlind, ante: level.ante };

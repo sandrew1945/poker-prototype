@@ -56,6 +56,19 @@ export function setRegistrationCloses(tournament, itemKey) {
 }
 
 /**
+ * Moves the setting of "Registration closes" after a change of the structure: the setting stays on its Level or
+ * its break, also when the number changes (M2-08-R16).
+ * @param {object} tournament - the tournament
+ * @param {(key: string) => string | null} newKeyOf - gives the new key of an item, or null for no setting
+ * @returns {object} the new tournament; the same tournament if nothing changed
+ */
+export function withRegistrationItemMoved(tournament, newKeyOf) {
+  const key = milestonesOf(tournament).registrationClosesAfter;
+  const newKey = key === null ? null : newKeyOf(key);
+  return newKey === key ? tournament : setRegistrationCloses(tournament, newKey);
+}
+
+/**
  * Saves the time of the tap on "Registration closed".
  * @param {object} tournament - the tournament
  * @param {number} nowMs - the time of the tap

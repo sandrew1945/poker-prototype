@@ -68,12 +68,12 @@ describe('the tool "State list"', () => {
     ]);
   });
 
-  test('has the 20 states of the new drafts of P04 (Part 1, section 7.3)', () => {
+  test('has the 26 states of the new drafts of P04 (Part 1, section 7.3)', () => {
     const p04 = groupStates()[3];
     assert.equal(p04.title, 'P04 Clock and structure');
     assert.deepEqual(p04.states.map((state) => state.stateId), [
-      'P04-A', 'P04-F', 'P04-B', 'P04-J', 'P04-K', 'P04-L', 'P04-G', 'P04-H', 'P04-I',
-      'P04-C', 'P04-M', 'P04-D', 'P04-Q', 'P04-N', 'P04-O', 'P04-P', 'P04-R', 'P04-E', 'P04-S', 'P04-T',
+      'P04-A', 'P04-F', 'P04-B', 'P04-J', 'P04-K', 'P04-L', 'P04-G', 'P04-H', 'P04-I', 'P04-AA', 'P04-AB', 'P04-AC',
+      'P04-C', 'P04-U', 'P04-V', 'P04-Q', 'P04-Y', 'P04-X', 'P04-Z', 'P04-W', 'P04-O', 'P04-P', 'P04-R', 'P04-E', 'P04-S', 'P04-T',
     ]);
   });
 

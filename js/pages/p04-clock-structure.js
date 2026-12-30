@@ -1,13 +1,14 @@
 /**
- * The page P04 (Clock and structure): the drafts P04-clock-sync-v2-1 to -3 and
- * P04-structure-v2-1 to -4 of "Poker PRD Part 1", section 7.3. The page has
+ * The page P04 (Clock and structure): the drafts P04-clock-sync-v2-1 to -4 and
+ * P04-structure-v2-1 to -6 of "Poker PRD Part 1", section 7.3. The page has
  * two segments: "Clock sync" (the scan of the clock, the manual input, and
  * "Next level") and "Structure" (the Levels and the breaks, the milestones,
  * the change log, the structure sheet, and the past structures).
  *
  * Entries: the clock zone of the status bar, and "Scan clock" and "Enter
  * manually" of the bar before the start (shell, app.js). "Confirm and start
- * timer" and "Next level" go back to the page from which the player came.
+ * timer", "Next level", and "Confirm" of the current Level go back to the page
+ * from which the player came.
  *
  * Each tap on a control is a user action. A key press in a box counts in its
  * typed field. The prototype has no camera and no recognition service: the
@@ -15,15 +16,17 @@
  */
 import { registerKeyPress, registerTap } from '../app-state.js';
 import {
-  clockTournament, confirmManual, confirmScan, editResultField, enterManuallyFromScan, leaveClockPage, pressShutter,
-  retakeClockScan, selectClockSegment, stepManualLevel, tapNextLevel,
+  clockTournament, confirmCurrentLevel, confirmManual, confirmScan, editResultField, enterManuallyFromScan,
+  leaveClockPage, openCurrentLevel, pressShutter, retakeClockScan, selectClockSegment, selectCurrentLevel,
+  stepManualLevel, tapNextLevel,
 } from '../clock-page-state.js';
 import { buildClockModel, CLOCK_PAGE_KIND, resultConfirmModel } from '../clock-page-model.js';
-import { CLOCK_PANEL, CLOCK_SCREEN, CLOCK_SEGMENT, clockViewOf, SCAN_PHASE, SCROLL_TARGET } from '../clock-view.js';
+import { CLOCK_PANEL, CLOCK_SCREEN, CLOCK_SEGMENT, clockViewOf, SCAN_PHASE } from '../clock-view.js';
+import { anteTypeOf } from '../forced-bets.js';
 import { PAGE_ID } from '../page-map.js';
 import { buildStructureModel, STRUCTURE_PAGE_KIND } from '../structure-page-model.js';
 import {
-  addSheetImage, addSheetRowAt, applySameDuration, backToStructure, changeStructureLevel, closeClockPanel,
+  addSheetImage, addSheetRowAt, applySameDuration, backToStructure, changeStructureLevel, closeClockPanel, closeLevelEdit,
   copyPastStructure, deleteBreakOfPanel, deleteSheetRowAt, discardSheet, editSheetCell, openAddBreak, openAddLevel,
   openBreakEdit, openChangeLog, openLevelEdit, openMilestoneEdit, openPastList, openRegistrationList, openSameDuration,
   openSheetCapture, recordMilestoneNow, saveBreakEdit, saveLevelEdit, saveMilestoneTime, saveNewBreak, selectRegistrationItem,
@@ -35,7 +38,7 @@ import {
 import { onDataClick } from '../ui/dom.js';
 import { focusInput, readInput, renderWhenChanged } from '../ui/part1-view.js';
 import {
-  buildStructurePage, readLevelTexts, refreshLevelMessages, STRUCTURE_INPUT_ID,
+  buildStructurePage, readCurrentLevelTexts, readLevelTexts, refreshLevelMessages, STRUCTURE_INPUT_ID,
 } from '../ui/structure-page-view.js';
 
 const SECTION_ID = 'screen-clock';
@@ -50,6 +53,10 @@ const COUNTED_INPUT_IDS = Object.freeze([
   STRUCTURE_INPUT_ID.PANEL_MINUTES,
   STRUCTURE_INPUT_ID.PANEL_TIME,
   STRUCTURE_INPUT_ID.SHEET_CELL,
+  STRUCTURE_INPUT_ID.CURRENT.timeText,
+  STRUCTURE_INPUT_ID.CURRENT.smallBlind,
+  STRUCTURE_INPUT_ID.CURRENT.bigBlind,
+  STRUCTURE_INPUT_ID.CURRENT.ante,
 ]);
 
 /** The panels whose box gets the input focus when they open (drafts P04-O and P04-P show the number pad). */
@@ -78,8 +85,8 @@ const CONTROLS = Object.freeze({
   'scan-sheet': (state) => openSheetCapture(state, CLOCK_SCREEN.SHEET_CAMERA),
   'choose-image': (state) => openSheetCapture(state, CLOCK_SCREEN.SHEET_PICKER),
   'use-past': openPastList,
-  'structure-row': (state, nowMs, section, target) =>
-    target.dataset.kind === 'break' ? openBreakEdit(state, target.dataset.level) : openLevelEdit(state, target.dataset.level),
+  'structure-row': openStructureRow,
+  'current-confirm': (state, nowMs) => confirmCurrentLevel(state, readCurrentLevelTexts(), nowMs),
   'add-level': openAddLevel,
   'add-break': openAddBreak,
   'same-duration': openSameDuration,
@@ -89,6 +96,7 @@ const CONTROLS = Object.freeze({
   'milestone-edit': (state, nowMs, section, target) => openMilestoneEdit(state, target.dataset.milestone),
   'change-log': openChangeLog,
   'level-save': (state, nowMs) => saveLevelEdit(state, readLevelTexts(), nowMs),
+  'level-cancel': closeLevelEdit,
   'level-change': (state, nowMs, section, target) => changeStructureLevel(state, target.dataset.change, nowMs),
   'panel-close': closeClockPanel,
   'panel-save': savePanel,
@@ -115,6 +123,7 @@ export const P04_PAGE = Object.freeze({
     onDataClick(section, 'control', context.safely((control, target) => handleControl(context, section, control, target)));
     section.addEventListener('click', context.safely((event) => closeOnDarkPage(context, event)));
     section.addEventListener('input', context.safely((event) => onInput(context, section, event.target)));
+    section.addEventListener('change', context.safely((event) => onSelect(context, event.target)));
   },
 
   render(context, { isEntering }) {
@@ -133,7 +142,7 @@ export const P04_PAGE = Object.freeze({
         ? buildStructureModel({ data: state.data, tournament, view, conditions: state.conditions })
         : buildClockModel({ tournament, view, conditions: state.conditions, openedAtMs });
     if (renderWhenChanged(section, model, isEntering, buildPage)) {
-      afterNewContent(section, model, view, isEntering);
+      afterNewContent(model, view);
     }
   },
 
@@ -153,7 +162,7 @@ export const P04_PAGE = Object.freeze({
       return closeClockPanel(state);
     }
     if (view.screen !== CLOCK_SCREEN.MAIN) {
-      return backToStructure(state);
+      return closeLevelEdit(state);
     }
     if (view.segment === CLOCK_SEGMENT.CLOCK && view.clockScan && view.clockScan.phase === SCAN_PHASE.RESULT) {
       return retakeClockScan(state);
@@ -172,8 +181,8 @@ function buildPage(model) {
   return buildStructurePage(model);
 }
 
-/** The input focus of the drafts that show the keyboard, and the lower part of P04-C (P04-M). */
-function afterNewContent(section, model, view, isEntering) {
+/** The input focus of the drafts that show the keyboard. */
+function afterNewContent(model, view) {
   if (model.kind === CLOCK_PAGE_KIND.MAIN && model.manual && model.manual.focusField) {
     focusInput(CLOCK_INPUT_ID.SMALL_BLIND);
   } else if (model.kind === CLOCK_PAGE_KIND.RESULT && model.rows.some((row) => row.isEditing)) {
@@ -182,12 +191,8 @@ function afterNewContent(section, model, view, isEntering) {
     focusInput(STRUCTURE_INPUT_ID.SHEET_CELL);
   } else if (model.kind === STRUCTURE_PAGE_KIND.MAIN && model.panel && PANEL_FOCUS[model.panel.kind]) {
     focusInput(PANEL_FOCUS[model.panel.kind]);
-  }
-  if (isEntering && model.kind === STRUCTURE_PAGE_KIND.MAIN && model.scrollTarget === SCROLL_TARGET.MILESTONES) {
-    const milestones = section.querySelector('#p04-milestones');
-    if (milestones) {
-      milestones.scrollIntoView({ block: 'start' });
-    }
+  } else if (model.kind === STRUCTURE_PAGE_KIND.LEVEL_EDIT && model.insert) {
+    focusInput(STRUCTURE_INPUT_ID.LEVEL.smallBlind);
   }
 }
 
@@ -202,6 +207,24 @@ function handleControl(context, section, control, target) {
   }
   const nowMs = context.now();
   context.commit(transition(registerTap(context.getState(), nowMs), nowMs, section, target));
+}
+
+/** A tap on a row of the structure: the current Level, a later break, or a later Level. */
+function openStructureRow(state, nowMs, section, target) {
+  const { kind, level } = target.dataset;
+  if (kind === 'now') {
+    return openCurrentLevel(state, nowMs);
+  }
+  return kind === 'break' ? openBreakEdit(state, level) : openLevelEdit(state, level);
+}
+
+/** The selection of a Level in the panel "Confirm the Level now" is one user action. */
+function onSelect(context, target) {
+  if (target.id !== STRUCTURE_INPUT_ID.CURRENT.level) {
+    return;
+  }
+  const nowMs = context.now();
+  context.commit(selectCurrentLevel(registerTap(context.getState(), nowMs), target.value, nowMs));
 }
 
 /** "Save" or "Apply" of a panel over P04-C. */
@@ -252,7 +275,7 @@ function onInput(context, section, target) {
     refreshResultConfirm(context, section, target.value);
   }
   if (LEVEL_INPUT_IDS.includes(target.id)) {
-    refreshLevelMessages(section);
+    refreshLevelMessages(section, anteTypeOf(clockTournament(context.getState()) ?? {}));
   }
   const state = context.getState();
   const next = registerKeyPress(state, target.id, context.now());

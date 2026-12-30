@@ -1,11 +1,11 @@
 /**
  * The content of the segment "Clock sync" of the page P04 (drafts
- * P04-clock-sync-v2-1 to -3 of "Poker PRD Part 1"): the scan or the manual
- * input (P04-A, P04-G, P04-H, P04-I, P04-L), the reading (P04-F), and the
- * result (P04-B, P04-J, P04-K). The model is plain data; the view shows it.
- * All functions are pure.
+ * P04-clock-sync-v2-1 to -4 of "Poker PRD Part 1"): the scan or the manual
+ * input (P04-A, P04-G, P04-H, P04-I, P04-L, P04-AA to P04-AC), the reading
+ * (P04-F), and the result (P04-B, P04-J, P04-K). The model is plain data; the
+ * view shows it. All functions are pure.
  */
-import { blindsText } from './change-log.js';
+import { formatBlinds } from './amount.js';
 import { nextItemOf } from './clock.js';
 import { CLOCK_TEXT, photoTakenText, REQUIRED_TAGS, RESULT_LABELS, STRUCTURE_TEXT } from './clock-labels.js';
 import {
@@ -14,6 +14,7 @@ import {
 } from './clock-sync.js';
 import { CLOCK_SEGMENT, SCAN_PHASE } from './clock-view.js';
 import { CLOCK_SCAN, CONDITION_ID, conditionValue, isNetworkOn } from './conditions.js';
+import { ANTE_TYPE, anteTypeOf } from './forced-bets.js';
 import { levelIdOf, levelNumberOf } from './structure.js';
 import { CLOCK_STATUS } from './tournament-status.js';
 
@@ -63,6 +64,7 @@ export function buildClockModel({ tournament, view, conditions, openedAtMs }) {
     kind: CLOCK_PAGE_KIND.MAIN,
     title: CLOCK_TEXT.TITLE,
     segments: segmentsModel(CLOCK_SEGMENT.CLOCK),
+    oldScanLines: view.showsOldScanNotice ? [...CLOCK_TEXT.OLD_SCAN_LINES] : null,
     scanArea: scanAreaModel(scan, conditions, openedAtMs),
     manual: isReading ? null : manualModel(tournament, view, openedAtMs),
     nextLevel: isReading ? null : nextLevelModel(tournament),
@@ -114,6 +116,7 @@ function notice(title, lines, retakeText = null) {
 function manualModel(tournament, view, openedAtMs) {
   const form = view.manual ?? manualFormFor(tournament, null, openedAtMs);
   const suggested = suggestedTexts(form);
+  const isEachPlayer = anteTypeOf(tournament) === ANTE_TYPE.EACH_PLAYER;
   return {
     label: CLOCK_TEXT.MANUAL_LABEL,
     levelLabel: CLOCK_TEXT.LEVEL,
@@ -128,15 +131,22 @@ function manualModel(tournament, view, openedAtMs) {
     anteText: suggested.anteText,
     isBigBlindSuggested: form.isBigBlindSuggested,
     isAnteSuggested: form.isAnteSuggested,
-    suggestedNote: CLOCK_TEXT.SUGGESTED_NOTE,
-    showsSuggestedNote: form.isBigBlindSuggested || form.isAnteSuggested,
+    note: isEachPlayer ? CLOCK_TEXT.EACH_PLAYER_NOTE : CLOCK_TEXT.SUGGESTED_NOTE,
+    isEachPlayer,
+    showsNote: isEachPlayer ? suggested.anteText === '' : form.isBigBlindSuggested || form.isAnteSuggested,
     bigBlindTag: CLOCK_TEXT.SUGGESTED_BIG_BLIND_TAG,
     anteTag: CLOCK_TEXT.PRESET_ANTE_TAG,
     labels: { smallBlind: CLOCK_TEXT.SMALL_BLIND, bigBlind: CLOCK_TEXT.BIG_BLIND, ante: CLOCK_TEXT.ANTE },
     error: view.manualError,
-    focusField: view.focusField,
+    focusField: view.focusField ?? endedFocusField(tournament, view),
     confirmText: CLOCK_TEXT.CONFIRM,
   };
+}
+
+/** After the end of the structure, P04 opens with the input focus in the empty SB of the next Level (M2-08-R13; P04-AB). */
+function endedFocusField(tournament, view) {
+  const isFirstInput = view.manual === null && view.clockScan === null;
+  return isFirstInput && tournament.clock.status === CLOCK_STATUS.STRUCTURE_ENDED ? RESULT_FIELD.SMALL_BLIND : null;
 }
 
 /** The key "Next level" with the next item (draft P04-A: "L6 · 300/600/600"). Before the start, it is not available. */
@@ -145,9 +155,9 @@ function nextLevelModel(tournament) {
   const isSynced = tournament.clock.status !== CLOCK_STATUS.NOT_SYNCED;
   let detail = '';
   if (next && next.kind === 'level') {
-    detail = `${next.level.id} · ${blindsText(next.level)}`;
+    detail = `${next.level.id} · ${formatBlinds(next.level)}`;
   } else if (next) {
-    detail = `${STRUCTURE_TEXT.BREAK} · ${next.minutes} min`;
+    detail = `${STRUCTURE_TEXT.BREAK}, ${next.minutes} min`;
   } else if (isSynced) {
     detail = levelIdOf(levelNumberOf(tournament.level) + 1);
   }

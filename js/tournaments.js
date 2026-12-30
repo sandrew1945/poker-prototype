@@ -11,12 +11,14 @@
  * All functions are pure.
  */
 import { readTypedAmount, readTypedWholeNumber } from './amount.js';
+import { DEFAULT_STRUCTURE_LOG_TEXT } from './change-log.js';
 import { notSyncedClock } from './clock.js';
 import { deepCopy } from './data-utils.js';
-import { ANTE_TYPE, DEFAULT_ANTE_TYPE, withAnteType } from './forced-bets.js';
+import { ANTE_TYPE, DEFAULT_ANTE_TYPE } from './forced-bets.js';
 import { withInputAsDraft } from './quick-input.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { blindsOf } from './structure.js';
+import { changeAnteType } from './structure-edit.js';
 import { TOURNAMENT_STATUS } from './tournament-status.js';
 
 /** The results of a tournament (M1-03-R7). The value is also the English text of the drafts. */
@@ -48,7 +50,6 @@ const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MAX_AMOUNT = 999_999_999;
 const DEFAULT_SEAT_COUNT = 9;
 /** The first entry of the change log of a new tournament (M2-04-R1: the default structure). */
-const DEFAULT_STRUCTURE_LOG_TEXT = 'Default structure used';
 
 // ---- The list of the tournaments --------------------------------------------
 
@@ -370,7 +371,7 @@ export function deleteTournament(data, tournamentId) {
  * @returns {object} the changed tournament
  */
 export function changeDetails(tournament, { name, date, currency, startChips, anteType }) {
-  return withStartChips(withAnteType({ ...tournament, name, date, currency }, anteType), startChips);
+  return withStartChips(changeAnteType({ ...tournament, name, date, currency }, anteType), startChips);
 }
 
 /**

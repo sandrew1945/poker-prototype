@@ -12,7 +12,7 @@
  * The position zone shows "MP" for UTG+1, UTG+2, and UTG+3. The calibration
  * bar lists all positions with MP1 to MP3 (Part 1, section 4.3, P1-C17).
  */
-import { formatChips } from './amount.js';
+import { formatBlinds, formatChips } from './amount.js';
 import { balanceOf } from './chip-balance.js';
 import { depthText } from './chips-labels.js';
 import { formatTimeLeft, isUndoBarShown, timeLeftMs } from './clock.js';
@@ -66,15 +66,6 @@ export function buildStatusBar(tournament, nowMs = null) {
     ...chipsZone(tournament),
     notice: undoLevelNotice(tournament, nowMs) ?? calibrationNotice(tournament) ?? setupNotice(tournament),
   };
-}
-
-/**
- * Formats the blinds with thousands separators, for example "800/1,600/1,600".
- * @param {{ smallBlind: number, bigBlind: number, ante: number }} blinds - the blinds
- * @returns {string} the text
- */
-export function formatBlinds(blinds) {
-  return [blinds.smallBlind, blinds.bigBlind, blinds.ante].map(formatChips).join('/');
 }
 
 /**

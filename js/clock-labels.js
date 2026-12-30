@@ -1,11 +1,15 @@
 /**
  * The English texts of the page P04 (Clock and structure). The texts come
- * from the tables of the texts below the new drafts P04-clock-sync-v2-1 to -3
- * and P04-structure-v2-1 to -4 ("Poker PRD Part 1", section 7.3). The drafts
- * give no text for some messages and for the simulated system pages; the card
- * POKER-31 records these texts. All functions are pure.
+ * from the tables of the texts below the new drafts P04-clock-sync-v2-1 to -4
+ * and P04-structure-v2-1 to -6 ("Poker PRD Part 1", section 7.3). The drafts
+ * give no text for some messages and for the simulated system pages; the cards
+ * POKER-31 and POKER-70 record these texts. All functions are pure.
  */
+import { formatBlinds } from './amount.js';
 import { MILESTONE } from './milestones.js';
+
+/** The number of the new Levels that a preview shows (draft P04-V: "L8 becomes L7, L9 becomes L8, ..."). */
+const PREVIEW_LEVELS = 2;
 
 export const CLOCK_TEXT = Object.freeze({
   TITLE: 'Clock and structure',
@@ -37,6 +41,8 @@ export const CLOCK_TEXT = Object.freeze({
   SUGGESTED_NOTE: 'Suggested value. You can change it.',
   SUGGESTED_BIG_BLIND_TAG: '2 × SB',
   PRESET_ANTE_TAG: '= BB',
+  EACH_PLAYER_NOTE: 'Each player: type the Ante.',
+  OLD_SCAN_LINES: Object.freeze(['The scan is older than your input.', 'The App did not use it.']),
   NO_NETWORK_TITLE: 'No network',
   NO_NETWORK_LINES: Object.freeze(['The clock scan is not available.', 'Enter the values manually.']),
   FAILED_TITLE: 'The scan failed',
@@ -67,12 +73,18 @@ export const REQUIRED_TAGS = Object.freeze({ smallBlind: 'Enter the SB', bigBlin
 export const STRUCTURE_TEXT = Object.freeze({
   SOURCE: 'Source',
   SOURCE_NAMES: Object.freeze({ default: 'Default structure', sheet: 'Structure sheet', past: 'Past tournament' }),
+  CUSTOM_NAMES: Object.freeze({
+    default: 'Custom (changed from the default)',
+    sheet: 'Custom (changed from the structure sheet)',
+    past: 'Custom (changed from a past tournament)',
+  }),
   DEFAULT_NOTE: 'The default structure is not the official structure.',
   SCAN_SHEET: 'Scan sheet',
   CHOOSE_IMAGE: 'Choose image',
   USE_PAST: 'Use a past structure',
   COLUMNS: Object.freeze(['Level', 'SB', 'BB', 'Ante', 'Min']),
   NOW: 'Now',
+  UNKNOWN: 'Unknown',
   BREAK: 'Break',
   ADD_LEVEL: '+ Level',
   ADD_BREAK: '+ Break',
@@ -83,7 +95,6 @@ export const STRUCTURE_TEXT = Object.freeze({
   EDIT: 'Edit',
   NOT_RECORDED: 'Not recorded',
   NOT_LATER: 'Not later than this time',
-  HISTORY: 'History',
   CHANGE_LOG: 'Change log',
   DURATION: 'Duration (min)',
   SAVE: 'Save',
@@ -91,11 +102,15 @@ export const STRUCTURE_TEXT = Object.freeze({
   CLOSE: 'Close',
   APPLY: 'Apply',
   CHANGE_OF_STRUCTURE: 'Change of the structure',
-  SKIP: 'Skip this level',
+  ADD_BEFORE: 'Add a level before',
   DELETE: 'Delete this level',
   DELETE_LATER: 'Delete this level and all later levels',
   THIS_TOURNAMENT_ONLY: 'Changes apply to this tournament only.',
   HANDS_DO_NOT_CHANGE: 'Hands that you recorded do not change.',
+  VALUES_DO_NOT_CHANGE: 'Blinds, durations, and breaks do not change.',
+  CURRENT_LEVEL_TITLE: 'Confirm the Level now',
+  CONFIRM: 'Confirm',
+  LOG_NOTE: 'Each change shows the numbers from before the change.',
   ADD_BREAK_TITLE: 'Add a break',
   AFTER: 'After',
   DELETE_BREAK: 'Delete this break',
@@ -115,11 +130,10 @@ export const STRUCTURE_TEXT = Object.freeze({
   DISCARD: 'Discard',
   DELETE_ROW: 'Delete this row',
   PAST_LIST_LABEL: 'Your tournaments with a structure',
-  PAST_KINDS: Object.freeze({ sheet: 'Structure sheet', changed: 'Changed structure' }),
+  PAST_KINDS: Object.freeze({ sheet: 'Structure sheet', changed: 'Custom' }),
   PAST_NOTES: Object.freeze(['The App copies the structure of the tournament.', 'The past tournament does not change.']),
-  NO_PAST: 'No past tournament has a structure sheet or a changed structure.',
+  NO_PAST: 'No past tournament has a structure sheet or a custom structure.',
   NO_CHANGES: 'No changes yet.',
-  SKIPPED: 'Skipped',
   DELETED: 'Deleted',
   CAMERA_TOOL: 'Simulated camera of the phone',
   CAMERA_HINT: 'Point at the structure sheet',
@@ -145,13 +159,53 @@ export function photoTakenText(timeMs) {
 }
 
 /**
- * Gives the title of the edit of a Level: "Edit L7", or "Add L11" for "+ Level".
- * @param {string} levelId - the Level
- * @param {boolean} isNew - true for "+ Level"
+ * Gives the title of the edit of a Level: "Edit L7", "New L7" for a new Level before L7 (draft P04-Y), or "Add L11"
+ * for "+ Level".
+ * @param {{ levelId: string | null, beforeLevelId: string | null }} levelEdit - the edit (clock-view.js)
+ * @param {string} lastNewId - the ID of a new last Level
  * @returns {string} the title
  */
-export function levelEditTitle(levelId, isNew) {
-  return isNew ? `Add ${levelId}` : `Edit ${levelId}`;
+export function levelEditTitle({ levelId, beforeLevelId }, lastNewId) {
+  if (levelId !== null) {
+    return `Edit ${levelId}`;
+  }
+  return beforeLevelId === null ? `Add ${lastNewId}` : `New ${beforeLevelId}`;
+}
+
+/**
+ * Gives the preview of the new numbers (M2-06-R2; draft P04-V).
+ * @param {{ from: string, to: string }[]} newNumbers - the old and the new IDs (newNumbersOf() in structure-edit.js)
+ * @returns {string} for example "Preview: L8 becomes L7, L9 becomes L8, ..."
+ */
+export function previewText(newNumbers) {
+  if (newNumbers.length === 0) {
+    return 'Preview: the numbers of the levels do not change.';
+  }
+  const parts = newNumbers.slice(0, PREVIEW_LEVELS).map(({ from, to }) => `${from} becomes ${to}`);
+  return `Preview: ${parts.join(', ')}${newNumbers.length > PREVIEW_LEVELS ? ', ...' : ''}`;
+}
+
+/**
+ * Gives the position of a new Level (draft P04-Y), for example "After the break, before 400/800/800".
+ * @param {{ isAfterBreak: boolean, levelBefore: object | null, levelAfter: object }} position - the Levels before and
+ *   after the new Level, and if a break is before it
+ * @returns {string} the text
+ */
+export function newLevelPositionText({ isAfterBreak, levelBefore, levelAfter }) {
+  const nextBlinds = formatBlinds(levelAfter);
+  if (levelBefore === null) {
+    return `Before ${nextBlinds}`;
+  }
+  return `After ${isAfterBreak ? 'the break' : formatBlinds(levelBefore)}, before ${nextBlinds}`;
+}
+
+/**
+ * The note that a change of a later Level does not start the clock again (M2-05-R10).
+ * @param {string | null} levelId - the Level now, or null during a break
+ * @returns {string} for example "The clock of L5 does not start again."
+ */
+export function clockContinuesText(levelId) {
+  return `The clock of ${levelId ?? 'the break'} does not start again.`;
 }
 
 /**

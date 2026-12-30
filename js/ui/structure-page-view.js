@@ -1,9 +1,10 @@
 /**
  * Shows the segment "Structure" of the page P04 from its model
- * (structure-page-model.js): P04-C with its panels, the edit of a Level,
- * the change log, the past structures, the simulated camera and photo
- * library, and the structure sheet. It also reads the typed texts, and
- * updates the messages of the edit of a Level while the player types (P04-Q).
+ * (structure-page-model.js): the structure with its panels, the edit of a
+ * Level, a new Level before a Level, the change log, the past structures, the
+ * simulated camera and photo library, and the structure sheet. It also reads
+ * the typed texts, and updates the messages of the edit of a Level while the
+ * player types (P04-Q).
  * Text goes into the page only as text.
  */
 import { CLOCK_PANEL } from '../clock-view.js';
@@ -23,8 +24,20 @@ export const STRUCTURE_INPUT_ID = Object.freeze({
   PANEL_MINUTES: 'p04-panel-minutes',
   PANEL_AFTER: 'p04-panel-after',
   PANEL_TIME: 'p04-panel-time',
+  CURRENT: Object.freeze({
+    level: 'p04-current-level',
+    timeText: 'p04-current-time',
+    smallBlind: 'p04-current-small-blind',
+    bigBlind: 'p04-current-big-blind',
+    ante: 'p04-current-ante',
+  }),
   SHEET_CELL: 'p04-sheet-input',
 });
+
+/** The SB, the BB, and the Ante are in the first row of the edit of a Level; the duration is below them. */
+const BLIND_FIELD_COUNT = 3;
+/** The place of the Ante in the values of a row, after the Level. */
+const ANTE_COLUMN = 2;
 
 const BUILDERS = Object.freeze({
   [STRUCTURE_PAGE_KIND.MAIN]: buildStructureMain,
@@ -54,11 +67,21 @@ export function readLevelTexts() {
 }
 
 /**
+ * Reads the typed texts of the panel "Confirm the Level now" (P04-W).
+ * @returns {{ timeText: string, smallBlindText: string, bigBlindText: string, anteText: string }} the texts
+ */
+export function readCurrentLevelTexts() {
+  const { timeText, smallBlind, bigBlind, ante } = STRUCTURE_INPUT_ID.CURRENT;
+  return { timeText: readInput(timeText), smallBlindText: readInput(smallBlind), bigBlindText: readInput(bigBlind), anteText: readInput(ante) };
+}
+
+/**
  * Shows the messages of the edit of a Level for the typed texts, and makes "Save" available or not (P04-Q).
  * @param {HTMLElement} section - the section of P04
+ * @param {string} anteType - the ANTE_TYPE value of the tournament: with "Each player", the Ante can be empty
  */
-export function refreshLevelMessages(section) {
-  const { messages, isSaveAvailable } = levelTextMessages(readLevelTexts());
+export function refreshLevelMessages(section, anteType) {
+  const { messages, isSaveAvailable } = levelTextMessages(readLevelTexts(), anteType);
   for (const holder of section.querySelectorAll('[data-message-for]')) {
     const text = messages[holder.dataset.messageFor] ?? null;
     holder.replaceChildren(...(text ? [buildFieldMessage(text)] : []));
@@ -73,7 +96,7 @@ export function refreshLevelMessages(section) {
   }
 }
 
-// ---- P04-C, P04-M, P04-S ----------------------------------------------------------
+// ---- P04-C, P04-S, P04-U, P04-X ----------------------------------------------------------
 
 function buildStructureMain(model) {
   return [
@@ -100,10 +123,9 @@ function buildStructureMain(model) {
         buildButton(model.actions.sameDurationText, { className: 'button button-small', data: { control: 'same-duration' }, isDisabled: !model.actions.isSameDurationAvailable }),
       ]),
       buildMilestones(model.milestones),
-      buildElement('h2', { className: 'p04-label', text: model.history.label }),
       buildElement('button', { className: 'value-row is-control', attributes: { type: 'button' }, data: { control: 'change-log' } }, [
-        buildElement('span', { className: 'p04-row-text', text: model.history.rowLabel }),
-        buildElement('span', { className: 'p04-row-detail', text: model.history.countText }),
+        buildElement('span', { className: 'p04-row-text', text: model.changeLog.label }),
+        buildElement('span', { className: 'p04-row-detail', text: model.changeLog.countText }),
         buildElement('span', { className: 'row-arrow', text: '›', attributes: { 'aria-hidden': 'true' } }),
       ]),
     ]),
@@ -114,6 +136,7 @@ function buildStructureMain(model) {
 function buildLevelTable(model) {
   const head = buildElement('div', { className: 'p04-table-row is-head' }, model.columns.map((column, index) =>
     buildElement('span', { className: index === 0 ? 'p04-cell p04-cell-level' : 'p04-cell', text: column })));
+  head.append(buildElement('span'));
   const rows = model.rows.map((row) => {
     const classes = ['p04-table-row'];
     if (row.kind === 'break') {
@@ -130,21 +153,29 @@ function buildLevelTable(model) {
       buildElement('span', { text: first }),
       row.isNow ? buildElement('span', { className: 'p04-tag is-check', text: model.nowText }) : null,
     ]);
-    const cells = [firstCell, ...rest.map((text) => buildElement('span', { className: 'p04-cell', text }))];
+    const arrow = buildElement('span', { className: 'row-arrow', text: row.isTappable ? '›' : '', attributes: { 'aria-hidden': 'true' } });
+    const cells = [firstCell, ...rest.map((text, index) => buildValueCell(text, row.isAnteUnknown && index === ANTE_COLUMN)), arrow];
     if (!row.isTappable) {
       return buildElement('div', { className: classes.join(' ') }, cells);
     }
     return buildElement('button', {
       className: `${classes.join(' ')} is-control`,
       attributes: { type: 'button' },
-      data: { control: 'structure-row', kind: row.kind, level: row.levelId },
+      data: { control: 'structure-row', kind: row.isNow ? 'now' : row.kind, level: row.levelId },
     }, cells);
   });
   return buildElement('div', { className: 'p04-table', attributes: { role: 'table' } }, [head, ...rows]);
 }
 
+/** A value of a row. An Ante that is not known has the dashed box of the structure sheet (M2-04-R9). */
+function buildValueCell(text, isUnknown) {
+  return isUnknown
+    ? buildElement('span', { className: 'p04-cell' }, [buildElement('span', { className: 'p04-cell-value is-unknown', text })])
+    : buildElement('span', { className: 'p04-cell', text });
+}
+
 function buildMilestones(milestones) {
-  return buildElement('div', { className: 'p04-milestones', attributes: { id: 'p04-milestones' } }, [
+  return buildElement('div', { className: 'p04-milestones' }, [
     buildElement('h2', { className: 'p04-label', text: milestones.label }),
     buildElement('button', { className: 'value-row is-control', attributes: { type: 'button' }, data: { control: 'registration-closes' } }, [
       buildElement('span', { className: 'p04-row-text', text: milestones.registrationCloses.label }),
@@ -206,6 +237,9 @@ function panelChildren(panel) {
       buildTwoButtons(panel.cancelText, 'panel-close', panel.applyText, 'panel-save'),
     ];
   }
+  if (panel.kind === CLOCK_PANEL.CURRENT_LEVEL) {
+    return currentLevelChildren(panel, error);
+  }
   if (panel.kind === CLOCK_PANEL.REGISTRATION) {
     return [
       buildElement('div', { className: 'select-list', attributes: { role: 'listbox' } }, panel.options.map((option) =>
@@ -220,6 +254,20 @@ function panelChildren(panel) {
     buildNumberField(panel.fieldLabel, STRUCTURE_INPUT_ID.PANEL_TIME, panel.timeText, 'decimal'),
     error,
     buildTwoButtons(panel.cancelText, 'panel-close', panel.saveText, 'panel-save'),
+  ];
+}
+
+/** "Confirm the Level now" (draft P04-W): the Level, the time left, and the blinds. */
+function currentLevelChildren(panel, error) {
+  const ids = STRUCTURE_INPUT_ID.CURRENT;
+  const time = buildNumberField(panel.timeLabel, ids.timeText, panel.timeText, 'decimal');
+  time.querySelector('input').placeholder = panel.timePlaceholder;
+  return [
+    buildElement('div', { className: 'form-columns' }, [buildSelectField(panel.levelLabel, ids.level, panel.options), time]),
+    buildElement('div', { className: 'p04-blinds-row' }, panel.blinds.map(({ field, label, text }) => buildNumberField(label, ids[field], text))),
+    buildElement('p', { className: 'form-hint', text: panel.note }),
+    error,
+    buildTwoButtons(panel.cancelText, 'panel-close', panel.confirmText, 'current-confirm'),
   ];
 }
 
@@ -255,7 +303,7 @@ function buildNumberField(label, inputId, text, inputMode = 'numeric') {
   ]);
 }
 
-// ---- P04-D, P04-Q --------------------------------------------------------------------
+// ---- P04-V, P04-Q, P04-Y --------------------------------------------------------------------
 
 function buildLevelEdit(model) {
   const fields = model.fields.map((field) => {
@@ -271,26 +319,49 @@ function buildLevelEdit(model) {
       buildElement('div', { data: { messageFor: field.field } }, field.message ? [buildFieldMessage(field.message)] : []),
     ]);
   });
-  const changes = model.changes
-    ? [
-        buildElement('h2', { className: 'p04-label', text: model.changes.label }),
-        ...model.changes.items.map((item) =>
-          buildButton(item.label, { className: 'button button-block', data: { control: 'level-change', change: item.change } })),
-      ]
-    : [];
   return [
     buildTitleBar({ title: model.title, backControl: 'page-back' }),
     buildElement('div', { className: 'p04-body' }, [
-      buildElement('div', { className: 'form-columns' }, fields.slice(0, 2)),
-      buildElement('div', { className: 'form-columns' }, fields.slice(2)),
-      buildBlockButton(model.saveText, 'level-save', { isMain: true, isDisabled: !model.isSaveAvailable }),
-      ...changes,
+      model.insert ? buildElement('p', { className: 'p04-insert-position', text: model.insert.positionText }) : null,
+      buildElement('div', { className: 'p04-blinds-row' }, fields.slice(0, BLIND_FIELD_COUNT)),
+      buildElement('div', { className: 'form-columns' }, fields.slice(BLIND_FIELD_COUNT)),
+      ...(model.insert ? insertChildren(model) : [buildLevelSave(model)]),
+      ...(model.changes ? changesChildren(model.changes) : []),
       ...model.notes.map((note) => buildElement('p', { className: 'p04-note', text: note })),
     ]),
   ];
 }
 
-// ---- P04-N, P04-T --------------------------------------------------------------------
+function buildLevelSave(model) {
+  return buildBlockButton(model.saveText, 'level-save', { isMain: true, isDisabled: !model.isSaveAvailable });
+}
+
+/** The preview, "Cancel", and "Save" of a new Level before a Level (draft P04-Y). */
+function insertChildren(model) {
+  return [
+    buildElement('div', { className: 'p04-preview-box' }, [
+      buildElement('p', { className: 'p04-preview', text: model.insert.preview }),
+      ...model.insert.notes.map((note) => buildElement('p', { className: 'p04-note', text: note })),
+    ]),
+    buildElement('div', { className: 'p04-two-buttons' }, [
+      buildButton(model.insert.cancelText, { className: 'button', data: { control: 'level-cancel' } }),
+      buildButton(model.saveText, { className: 'button button-accent', data: { control: 'level-save' }, isDisabled: !model.isSaveAvailable }),
+    ]),
+  ];
+}
+
+/** The keys that change the structure, each with the preview of the new numbers below it (draft P04-V). */
+function changesChildren(changes) {
+  return [
+    buildElement('h2', { className: 'p04-label p04-changes', text: changes.label }),
+    ...changes.items.flatMap((item) => [
+      buildButton(item.label, { className: 'button button-block', data: { control: 'level-change', change: item.change } }),
+      item.preview ? buildElement('p', { className: 'p04-preview', text: item.preview }) : null,
+    ]),
+  ];
+}
+
+// ---- P04-Z, P04-T --------------------------------------------------------------------
 
 function buildChangeLog(model) {
   const entries = model.entries.map((entry) =>
@@ -303,7 +374,10 @@ function buildChangeLog(model) {
     ]));
   return [
     buildTitleBar({ title: model.title, backControl: 'page-back' }),
-    buildElement('div', { className: 'p04-body' }, entries.length > 0 ? entries : [buildElement('p', { className: 'p04-note', text: model.emptyText })]),
+    buildElement('div', { className: 'p04-body' }, [
+      buildElement('p', { className: 'p04-note', text: model.note }),
+      ...(entries.length > 0 ? entries : [buildElement('p', { className: 'p04-note', text: model.emptyText })]),
+    ]),
   ];
 }
 

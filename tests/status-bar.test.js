@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { formatBlinds } from '../js/amount.js';
 import { openListedState } from '../js/app-state.js';
 import { activeTournament } from '../js/situations.js';
 import { findListedState } from '../js/state-list.js';
-import { buildStatusBar, formatBlinds, NOTICE_ACTION } from '../js/status-bar.js';
+import { buildStatusBar, NOTICE_ACTION } from '../js/status-bar.js';
 
 /** The status bar of a state of the tool "State list". */
 function statusBarOf(stateId) {

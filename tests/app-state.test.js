@@ -221,11 +221,10 @@ function doNextLevelTask(state, clock) {
   return tap(opened, clock, tapNextLevel);
 }
 
-/** Does the task T04 after the end of the structure: the clock zone, "Next level", the SB 1000, then the confirmation. */
+/** Does the task T04 after the end of the structure: the clock zone, the SB 1000, then the confirmation (M2-08-A12). */
 function doAfterEndTask(state, clock) {
   const opened = openClockPage(beginCurrentTask(state, clock.next()), clock);
-  const manual = tap(opened, clock, tapNextLevel);
-  const typed = typeInBox(manual, clock, 'p04-small-blind', '1000');
+  const typed = typeInBox(opened, clock, 'p04-small-blind', '1000');
   return tap(typed, clock, (current, nowMs) => confirmManual(current, typedSmallBlindTexts(1000), nowMs));
 }
 
@@ -504,7 +503,7 @@ describe('a full test session with the set "All tasks"', () => {
       ['T03-structure', 3, 0, 0],
       ['T03-not-in-structure', 3, 1, 4],
       ['T04-next-level', 2, 0, 0],
-      ['T04-after-end', 4, 1, 4],
+      ['T04-after-end', 3, 1, 4],
       ['M2-10-sheet', 5, 0, 0],
     ]);
     for (const id of ids) {

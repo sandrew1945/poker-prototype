@@ -1,40 +1,41 @@
 /**
  * The transitions of the segment "Structure" of the page P04 ("Poker PRD
  * Part 1", M2-04 to M2-06, M2-08-R16, R17, and M2-10; drafts
- * P04-structure-v2-1 to -4): the edit of a Level, the breaks, "Same
- * duration", the milestones, the change log, the simulated scan of a
- * structure sheet, and the use of a past structure.
+ * P04-structure-v2-1 to -6): the edit of a Level, a new Level before a Level,
+ * the breaks, "Same duration", the milestones, the change log, the simulated
+ * scan of a structure sheet, and the use of a past structure.
  *
- * The skip and the delete of a Level have no confirmation (P1-Q32). Each
- * function gets the state after the tap and returns the new state. All functions are pure.
+ * The delete of a Level has no confirmation (P1-Q32): the page shows a preview
+ * of the new numbers (M2-06-R2). Each function gets the state after the tap and
+ * returns the new state. All functions are pure.
  */
 import { APP_EVENT, createAppEvent } from './app-events.js';
 import { reportEvent } from './app-state.js';
 import { clockTournament, withClockTournament, withClockView } from './clock-page-state.js';
 import { CLOCK_PANEL, CLOCK_SCREEN, CLOCK_SEGMENT, clockViewOf, SCAN_PHASE, SHEET_READING_MS } from './clock-view.js';
 import { isNetworkOn } from './conditions.js';
+import { anteTypeOf } from './forced-bets.js';
 import {
   changeMilestoneTime, MILESTONE, milestonesOf, readDayTime, recordInTheMoney, recordRegistrationClosed, setRegistrationCloses,
 } from './milestones.js';
 import { breakAfter, findLevel, levelMinutesOf } from './structure.js';
 import {
   addBreak, addLevel, changeBreak, changeLevel, checkLevelTexts, checkMinutesText, deleteBreak, deleteLevel,
-  deleteLevelAndLater, firstLaterLevelId, isLaterBreak, isLaterLevel, levelsForNewBreak, pastStructureTournaments,
-  replaceStructure, setSameDuration, skipLevel, SOURCE_KIND,
+  deleteLevelAndLater, firstLaterLevelId, insertLevelBefore, isLaterBreak, isLaterLevel, isSheetStructure,
+  levelsForNewBreak, pastStructureTournaments, replaceStructure, setSameDuration, SOURCE_KIND, structureForAnteType,
 } from './structure-edit.js';
 import { addSheetRow, canUseSheet, deleteSheetRow, editSheetValue, SHEET_TEXT, structureOfSheet } from './structure-sheet.js';
 import { upcomingLevel } from './tournament.js';
 
-/** The changes of a Level of the draft P04-D. */
-export const LEVEL_CHANGE = Object.freeze({ SKIP: 'skip', DELETE: 'delete', DELETE_LATER: 'deleteLater' });
+/** The changes of the structure of the draft P04-V. "Add before" opens the page of draft P04-Y. */
+export const LEVEL_CHANGE = Object.freeze({ ADD_BEFORE: 'addBefore', DELETE: 'delete', DELETE_LATER: 'deleteLater' });
 
 /** The default duration in "Add a break" (draft P04-O). */
 const DEFAULT_BREAK_MINUTES_TEXT = '15';
 /** The message of a wrong time of a milestone. */
 export const MILESTONE_TIME_TEXT = 'Type the time as hh:mm, for example 15:32.';
 
-const LEVEL_CHANGES = Object.freeze({
-  [LEVEL_CHANGE.SKIP]: skipLevel,
+const LEVEL_DELETES = Object.freeze({
   [LEVEL_CHANGE.DELETE]: deleteLevel,
   [LEVEL_CHANGE.DELETE_LATER]: deleteLevelAndLater,
 });
@@ -42,8 +43,8 @@ const LEVEL_CHANGES = Object.freeze({
 // ---- Levels ----------------------------------------------------------------
 
 /**
- * A tap on a row of a later Level: the edit of the Level (draft P04-D). A Level that is over, and the
- * current Level, do not open (M2-05-R4).
+ * A tap on a row of a later Level: the edit of the Level (draft P04-V). A Level that is over does not open
+ * (M2-05-R4). The current Level has its own panel (openCurrentLevel() in clock-page-state.js).
  * @param {object} state - the state
  * @param {string} levelId - the Level
  * @returns {object} the new state
@@ -57,14 +58,14 @@ export function openLevelEdit(state, levelId) {
   const texts = {
     smallBlind: String(level.smallBlind),
     bigBlind: String(level.bigBlind),
-    ante: String(level.ante),
+    ante: level.ante === null ? '' : String(level.ante),
     minutes: String(levelMinutesOf(tournament.structure, level)),
   };
-  return withClockView(state, { screen: CLOCK_SCREEN.LEVEL_EDIT, levelEdit: { levelId, texts }, panel: null });
+  return withLevelEdit(state, { levelId, beforeLevelId: null, texts });
 }
 
 /**
- * "+ Level": the same boxes as the edit, with no changes of the structure (draft P04-C note). The
+ * "+ Level": the same boxes as the edit, with no changes of the structure (draft P04-U). The
  * duration is the duration of the last Level.
  * @param {object} state - the state
  * @returns {object} the new state
@@ -76,12 +77,39 @@ export function openAddLevel(state) {
   }
   const last = tournament.structure.levels.at(-1);
   const minutes = last ? levelMinutesOf(tournament.structure, last) : tournament.structure.levelMinutes;
-  const texts = { smallBlind: '', bigBlind: '', ante: '', minutes: String(minutes) };
-  return withClockView(state, { screen: CLOCK_SCREEN.LEVEL_EDIT, levelEdit: { levelId: null, texts }, panel: null });
+  return withLevelEdit(state, { levelId: null, beforeLevelId: null, texts: newLevelTexts(minutes) });
 }
 
 /**
- * "Save" of the edit of a Level or of "+ Level" (M2-05-R2, R5, R7). A wrong value shows its message (P04-Q).
+ * "Add a level before" of the edit of a Level: the page of a new Level (draft P04-Y). The duration is the duration of
+ * the Level after it.
+ * @param {object} state - the state
+ * @returns {object} the new state; the same state if the page does not show the edit of a later Level
+ */
+export function openInsertLevel(state) {
+  const tournament = clockTournament(state);
+  const { levelEdit } = clockViewOf(state.clockView);
+  if (!tournament || !levelEdit || !isLaterLevel(tournament, levelEdit.levelId)) {
+    return state;
+  }
+  const { structure } = tournament;
+  const minutes = levelMinutesOf(structure, findLevel(structure, levelEdit.levelId));
+  return withLevelEdit(state, { levelId: null, beforeLevelId: levelEdit.levelId, texts: newLevelTexts(minutes) });
+}
+
+/**
+ * "Cancel" and the back control of an edit of a Level. From the page of a new Level before L7 (P04-Y), the edit of L7
+ * shows again. From the other pages, the structure shows.
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+export function closeLevelEdit(state) {
+  const { levelEdit } = clockViewOf(state.clockView);
+  return levelEdit && levelEdit.beforeLevelId !== null ? openLevelEdit(state, levelEdit.beforeLevelId) : backToStructure(state);
+}
+
+/**
+ * "Save" of the edit of a Level or of a new Level (M2-05-R2, R5, R7). A wrong value shows its message (P04-Q).
  * @param {object} state - the state
  * @param {{ smallBlind: string, bigBlind: string, ante: string, minutes: string }} texts - the typed texts
  * @param {number} nowMs - the time of the tap
@@ -93,16 +121,16 @@ export function saveLevelEdit(state, texts, nowMs) {
   if (!tournament || !levelEdit) {
     return state;
   }
-  const { values } = checkLevelTexts(texts);
+  const { values } = checkLevelTexts(texts, anteTypeOf(tournament));
   if (!values) {
     return withClockView(state, { levelEdit: { ...levelEdit, texts } });
   }
-  const changed = levelEdit.levelId === null ? addLevel(tournament, values, nowMs) : changeLevel(tournament, levelEdit.levelId, values, nowMs);
-  return backToStructure(withClockTournament(state, changed));
+  return backToStructure(withClockTournament(state, withSavedLevel(tournament, levelEdit, values, nowMs)));
 }
 
 /**
- * "Skip this level", "Delete this level", or "Delete this level and all later levels" (M2-06-R1, R2). No confirmation.
+ * "Add a level before", "Delete this level", or "Delete this level and all later levels" (M2-05-R2, M2-06-R2). A delete
+ * has no confirmation.
  * @param {object} state - the state
  * @param {string} change - a LEVEL_CHANGE value
  * @param {number} nowMs - the time of the tap
@@ -111,7 +139,10 @@ export function saveLevelEdit(state, texts, nowMs) {
 export function changeStructureLevel(state, change, nowMs) {
   const tournament = clockTournament(state);
   const { levelEdit } = clockViewOf(state.clockView);
-  const transition = LEVEL_CHANGES[change];
+  if (change === LEVEL_CHANGE.ADD_BEFORE) {
+    return openInsertLevel(state);
+  }
+  const transition = LEVEL_DELETES[change];
   if (!tournament || !levelEdit || levelEdit.levelId === null || !transition) {
     return state;
   }
@@ -119,12 +150,12 @@ export function changeStructureLevel(state, change, nowMs) {
 }
 
 /**
- * Goes back from a page of the segment "Structure" (P04-D, P04-N, P04-T, the simulated camera) to P04-C.
+ * Goes back from a page of the segment "Structure" (P04-V, P04-Z, P04-T, the simulated camera) to the structure.
  * @param {object} state - the state
  * @returns {object} the new state
  */
 export function backToStructure(state) {
-  return withClockView(state, { segment: CLOCK_SEGMENT.STRUCTURE, screen: CLOCK_SCREEN.MAIN, levelEdit: null, panel: null, scrollTarget: null });
+  return withClockView(state, { segment: CLOCK_SEGMENT.STRUCTURE, screen: CLOCK_SCREEN.MAIN, levelEdit: null, panel: null });
 }
 
 // ---- Breaks and "Same duration" ------------------------------------------------
@@ -332,7 +363,7 @@ export function saveMilestoneTime(state, timeText) {
 // ---- Change log and past structures -------------------------------------------
 
 /**
- * The row "Change log": the page of draft P04-N.
+ * The row "Change log": the page of draft P04-Z.
  * @param {object} state - the state
  * @returns {object} the new state
  */
@@ -364,7 +395,8 @@ export function copyPastStructure(state, tournamentId, nowMs) {
     return state;
   }
   const source = { kind: SOURCE_KIND.PAST, copiedFromName: past.name, copiedFromDate: past.date };
-  const copied = replaceStructure(tournament, past.structure, source, nowMs);
+  const structure = structureForAnteType(past.structure, anteTypeOf(tournament), isSheetStructure(past));
+  const copied = replaceStructure(tournament, structure, source, nowMs);
   return reportReplaced(backToStructure(withClockTournament(state, copied)), SOURCE_KIND.PAST, nowMs);
 }
 
@@ -487,7 +519,7 @@ export function useSheetStructure(state, editingText, nowMs) {
   if (!canUseSheet(committed.rows)) {
     return withClockView(state, { sheet: { ...committed, error: SHEET_TEXT.MISSING_BLINDS } });
   }
-  const replaced = replaceStructure(tournament, structureOfSheet(committed.rows), { kind: SOURCE_KIND.SHEET }, nowMs);
+  const replaced = replaceStructure(tournament, structureOfSheet(committed.rows, anteTypeOf(tournament)), { kind: SOURCE_KIND.SHEET }, nowMs);
   const shown = backToStructure(withClockView(withClockTournament(state, replaced), { sheet: null }));
   return reportReplaced(shown, SOURCE_KIND.SHEET, nowMs);
 }
@@ -503,8 +535,24 @@ export function discardSheet(state) {
 
 // ---- Helpers ---------------------------------------------------------------
 
+function withLevelEdit(state, levelEdit) {
+  return withClockView(state, { screen: CLOCK_SCREEN.LEVEL_EDIT, levelEdit, panel: null });
+}
+
+function newLevelTexts(minutes) {
+  return { smallBlind: '', bigBlind: '', ante: '', minutes: String(minutes) };
+}
+
+/** Saves the values of an edit: a change of a Level, a new Level before a Level, or a new last Level. */
+function withSavedLevel(tournament, { levelId, beforeLevelId }, values, nowMs) {
+  if (levelId !== null) {
+    return changeLevel(tournament, levelId, values, nowMs);
+  }
+  return beforeLevelId === null ? addLevel(tournament, values, nowMs) : insertLevelBefore(tournament, beforeLevelId, values, nowMs);
+}
+
 function withPanel(state, kind, fields) {
-  const panel = { kind, afterLevelId: null, minutesText: '', milestone: null, timeText: '', error: null, ...fields };
+  const panel = { kind, afterLevelId: null, minutesText: '', milestone: null, timeText: '', manual: null, error: null, ...fields };
   return withClockView(state, { panel });
 }
 

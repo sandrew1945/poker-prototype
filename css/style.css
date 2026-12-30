@@ -3698,6 +3698,20 @@ button.card:active {
   color: var(--color-muted);
 }
 
+/* The App did not use an old scan (P04-AA). */
+.p04-old-scan {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-accent-light);
+  font-size: 13px;
+  font-weight: bold;
+}
+
 .p04-retake {
   margin-top: 10px;
   min-width: 96px;
@@ -3859,8 +3873,16 @@ button.card:active {
   font-size: 12px;
 }
 
-.p04-suggested-note[hidden] {
+.p04-suggested-note[hidden],
+.p04-ante-note[hidden] {
   display: none;
+}
+
+/* The note of the type "Each player" is below the box of the Ante (P04-AC). */
+.p04-ante-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  text-align: right;
 }
 
 .p04-suggested-mark {
@@ -4023,7 +4045,7 @@ button.card:active {
   padding: 0 4px;
 }
 
-/* The structure (P04-C, P04-M, P04-S) */
+/* The structure (P04-C, P04-S, P04-U, P04-X) */
 
 .p04-source {
   margin-top: 12px;
@@ -4058,7 +4080,7 @@ button.card:active {
 .p04-table-row,
 .p04-sheet-row {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 1fr 0.7fr;
+  grid-template-columns: 1.4fr 1fr 1fr 1.1fr 0.7fr 0.4fr;
   align-items: center;
   width: 100%;
   min-height: 30px;
@@ -4152,7 +4174,39 @@ button.card:active {
   border: 2px solid var(--color-accent);
 }
 
-/* The change log (P04-N) and the past structures (P04-T) */
+/* The edit of a Level and a new Level, with the previews of the new numbers (P04-V, P04-Y) */
+
+.p04-insert-position {
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.p04-changes {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-line);
+}
+
+.p04-preview {
+  margin: 6px 0 10px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.p04-preview-box {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+}
+
+.p04-preview-box .p04-preview {
+  margin: 0;
+}
+
+/* The change log (P04-Z) and the past structures (P04-T) */
 
 .p04-log-entry {
   padding: 10px 0;

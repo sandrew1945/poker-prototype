@@ -70,15 +70,8 @@ export const PART1 = {
     levels: LEVELS_L1_TO_L10,
     breaks: [{ afterLevelId: 'L6', minutes: 15 }],
   },
-  /**
-   * The change log of the sample tournament before the start and in progress (card POKER-31). The drafts
-   * P04-M and P04-N give "3 changes" and the texts. The times agree with the clock of the sample situation.
-   */
-  changeLog: [
-    { time: '14:00', text: 'Default structure used', mark: null },
-    { time: '15:20', text: 'L3 confirmed by a clock sync', mark: null },
-    { time: '16:04', text: 'L5 confirmed by a clock sync', mark: null },
-  ],
+  /** The change log of the sample tournament before the start and in progress: no change yet (draft P04-Z). */
+  changeLog: [{ time: '14:00', text: 'Default structure used', mark: null }],
   /**
    * The milestones of the sample tournament in progress (draft P04-C): the registration closes at the end of
    * L4. The App saved the time automatically. L4 ends at 16:00 in the sample structure (the draft shows 15:32).
