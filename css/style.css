@@ -5116,6 +5116,7 @@ button.card:active {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   min-height: 44px;
   padding: 0;
   border: 0;
@@ -7625,7 +7626,9 @@ button.card:active {
 
 .post-key-tags {
   display: inline-flex;
+  flex-direction: column;
   flex-shrink: 0;
+  align-items: flex-end;
   gap: 4px;
 }
 

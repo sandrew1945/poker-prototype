@@ -177,7 +177,8 @@ function isValidEntry(entry, kind) {
   const { result } = entry;
   return (
     result === null ||
-    (isObject(result) && typeof result.generatedAt === 'string' && isValidBasis(result.basis) && isOptionalRating(result.rating) && hasValidText(result, kind))
+    (isObject(result) && typeof result.generatedAt === 'string' && isValidBasis(result.basis) &&
+      isOptionalRating(result.rating) && hasValidText(result, kind))
   );
 }
 

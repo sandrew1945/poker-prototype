@@ -288,7 +288,7 @@ export function recordedAtText(time) {
 }
 
 /**
- * A label of an amount with the currency of the tournament (P03-D, P03-F, P03-I).
+ * A label of an amount with the currency of the tournament (P03-D, P03-M, P03-I).
  * @param {string} label - "Amount" or "Prize"
  * @param {string} currency - the currency
  * @returns {string} for example "Amount (USD)"

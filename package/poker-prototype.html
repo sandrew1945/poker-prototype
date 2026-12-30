@@ -5129,6 +5129,7 @@ button.card:active {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   min-height: 44px;
   padding: 0;
   border: 0;
@@ -7638,7 +7639,9 @@ button.card:active {
 
 .post-key-tags {
   display: inline-flex;
+  flex-direction: column;
   flex-shrink: 0;
+  align-items: flex-end;
   gap: 4px;
 }
 
@@ -24296,7 +24299,9 @@ function messageTextOf(tournament) {
 }
 
 function sentencesOfFacts(facts) {
-  const changes = facts.keyHands.filter((hand) => hand.settlement.net).sort((first, second) => second.settlement.net - first.settlement.net);
+  const changes = facts.keyHands
+    .filter((hand) => hand.settlement.net)
+    .sort((first, second) => second.settlement.net - first.settlement.net);
   const [best = null] = changes;
   const worst = changes.at(-1) ?? null;
   const sentences = [
@@ -24513,7 +24518,8 @@ function isValidEntry(entry, kind) {
   const { result } = entry;
   return (
     result === null ||
-    (isObject(result) && typeof result.generatedAt === 'string' && isValidBasis(result.basis) && isOptionalRating(result.rating) && hasValidText(result, kind))
+    (isObject(result) && typeof result.generatedAt === 'string' && isValidBasis(result.basis) &&
+      isOptionalRating(result.rating) && hasValidText(result, kind))
   );
 }
 
@@ -26489,7 +26495,7 @@ function findSavedReview(tournament, reviewId) {
  * the page shows, and the time of the review at the start of the stage.
  *
  * "Since last review" (M6-02-R2): the stage starts after the newest review, or at the start of the tournament.
- * A review of this stage that the player made at the current Level or break shows again (P12-B, P12-J): the
+ * A review of this stage that the player made at the current Level or break shows again (P12-O, P12-Q): the
  * stage then starts where that review started.
  * @param {object} tournament - the tournament
  * @param {{ kind: string, levelId: string | null }} selection - the selection of the page
@@ -31995,7 +32001,7 @@ function recordedAtText(time) {
 }
 
 /**
- * A label of an amount with the currency of the tournament (P03-D, P03-F, P03-I).
+ * A label of an amount with the currency of the tournament (P03-D, P03-M, P03-I).
  * @param {string} label - "Amount" or "Prize"
  * @param {string} currency - the currency
  * @returns {string} for example "Amount (USD)"
@@ -35300,7 +35306,7 @@ function buildValueRow(row, data = null) {
 }
 
 /**
- * Makes a panel at the bottom of the page over the dark page (drafts P02-C, P03-D, P03-F).
+ * Makes a panel at the bottom of the page over the dark page (drafts P02-C, P03-D, P03-L, P03-M).
  * @param {{ title: string, closeText: string, closeControl: string }} header - the title and the close control
  * @param {(Node | null)[]} children - the content of the panel
  * @returns {HTMLElement} the dark layer with the panel
@@ -45096,8 +45102,8 @@ const { buildElement } = __builtModules.get("js/ui/dom.js");
 const STATUS_BOX_KIND = Object.freeze({ PROGRESS: 'progress', NOTICE: 'notice' });
 
 /**
- * Makes the box of the state of a request: the wait with a spinner (P11-M, P12-A), or a notice with the mark
- * "!" (P11-D to P11-G, P12-F to P12-I). An action is the main control of the state, for example "Retry".
+ * Makes the box of the state of a request: the wait with a spinner (P11-M, P12-N), or a notice with the mark
+ * "!" (P11-D to P11-G, P12-R, P12-G to P12-I). An action is the main control of the state, for example "Retry".
  * @param {{ kind: string, title: string, lines: string[], action?: { control: string, text: string } | null }} box
  *   the box
  * @returns {HTMLElement} the box

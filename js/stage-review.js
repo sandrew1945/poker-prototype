@@ -64,7 +64,7 @@ export function findSavedReview(tournament, reviewId) {
  * the page shows, and the time of the review at the start of the stage.
  *
  * "Since last review" (M6-02-R2): the stage starts after the newest review, or at the start of the tournament.
- * A review of this stage that the player made at the current Level or break shows again (P12-B, P12-J): the
+ * A review of this stage that the player made at the current Level or break shows again (P12-O, P12-Q): the
  * stage then starts where that review started.
  * @param {object} tournament - the tournament
  * @param {{ kind: string, levelId: string | null }} selection - the selection of the page

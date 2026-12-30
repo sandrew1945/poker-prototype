@@ -32,7 +32,9 @@ export function messageTextOf(tournament) {
 }
 
 function sentencesOfFacts(facts) {
-  const changes = facts.keyHands.filter((hand) => hand.settlement.net).sort((first, second) => second.settlement.net - first.settlement.net);
+  const changes = facts.keyHands
+    .filter((hand) => hand.settlement.net)
+    .sort((first, second) => second.settlement.net - first.settlement.net);
   const [best = null] = changes;
   const worst = changes.at(-1) ?? null;
   const sentences = [

@@ -158,7 +158,7 @@ export function buildValueRow(row, data = null) {
 }
 
 /**
- * Makes a panel at the bottom of the page over the dark page (drafts P02-C, P03-D, P03-F).
+ * Makes a panel at the bottom of the page over the dark page (drafts P02-C, P03-D, P03-L, P03-M).
  * @param {{ title: string, closeText: string, closeControl: string }} header - the title and the close control
  * @param {(Node | null)[]} children - the content of the panel
  * @returns {HTMLElement} the dark layer with the panel
