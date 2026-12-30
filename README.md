@@ -727,7 +727,7 @@ The page uses the revised "Poker PRD Part 1" and its new drafts `P04-clock-sync-
 - The scan result is the sample state of Part 1: L5, 12:34, 200/400, next blinds 300/600/600, average stack 31,200, 148 players left, 412 entries, 54 places paid, next break 42:34.
 - In the situation "In progress", "now" is 16:17:26 of the sample day: L5 with 12:34 left, from the start at 14:00. The change log has the entry "Default structure used", and the registration closed at the end of L4 (16:00). The draft shows 15:32.
 - The structure sheet has two sample images: L1 to L10 with the break after L6, and L9 to L12.
-- Three ended tournaments have a structure for "Use a past structure": "Main Event Day 1" (structure sheet), "2026-11-09 MTT NLH" (changed structure), and "Deep Stack" (structure sheet).
+- Three ended tournaments have a structure for "Use a past structure": "Main Event Day 1" (structure sheet), "2026-11-09 MTT NLH" (custom structure), and "Deep Stack" (structure sheet).
 
 ### Limits of P04
 
