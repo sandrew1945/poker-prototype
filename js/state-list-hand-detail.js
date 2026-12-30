@@ -127,6 +127,6 @@ export const HAND_DETAIL_STATES = deepFreeze([
   }),
   p08State('P08-AB', 'Hero folded after a raise', 23),
   p08State('P08-AC', 'The App is not sure who V is', 28, {
-    changes: [tournamentChange(tournamentWithHand28({ text: STATE_RECORDS.unsureOpponentText, isDraft: true })), timeLeft(10, 34)],
+    changes: [tournamentChange(tournamentWithHand28({ text: STATE_RECORDS.unsureOpponent28.text, isDraft: true })), timeLeft(10, 34)],
   }),
 ]);

@@ -4,10 +4,12 @@ import { describe, test } from 'node:test';
 import { readTypedAmount, readTypedNet, readTypedWholeNumber } from '../js/amount.js';
 import { CARD_SHAPE, formatCard, isCard, parseCard } from '../js/cards.js';
 import {
-  ACTION_TYPE, editsOf, findField, findStandardRecord, isHandOver, MISSING_ITEM, missingItemsOf, OUTCOME,
-  resolveStandardRecord, withActionEdit, withCardEdit, withContextEdit, withNet, withReading, withResult,
+  ACTION_TYPE, editsOf, findField, findStandardRecord, MISSING_ITEM, missingItemsOf, OUTCOME,
+  resolveStandardRecord, standardRecordOf, withActionEdit, withCardEdit, withContextEdit, withNet, withReading, withResult,
 } from '../js/hand-record.js';
 import { SAMPLE_DATA } from '../js/sample-data/index.js';
+import { settledRecordOf } from '../js/settled-record.js';
+import { settleRecord } from '../js/settlement.js';
 import { createSessionData } from '../js/situations.js';
 import { findRecord, RECORD_KIND } from '../js/tournament.js';
 
@@ -262,29 +264,64 @@ describe('the record that P08 shows, with the changes of the player', () => {
       actions: {},
       readings: {},
       cards: {},
+      opponents: [],
       result: null,
       net: null,
     });
   });
 });
 
-describe('a hand that is over (Part 3, M6-01-R20)', () => {
-  test('a newer record, a fold of Hero, a showdown, or a result shows that the hand is over', () => {
-    const { tournament, record } = earlierRecord(DRAFT_26);
-    assert.equal(isHandOver(record, tournament), true, 'a newer record (#27)');
-    const newest = { ...tournament, records: tournament.records.slice(0, 26) };
-    assert.equal(isHandOver(record, newest), false);
-    assert.equal(isHandOver(withResult(record, OUTCOME.WON), newest), true);
-    assert.equal(isHandOver({ ...record, isHandOverConfirmed: true }, newest), true);
-    assert.equal(isHandOver({ ...record, text: '72o f' }, newest), true, 'Hero folds');
-    assert.equal(isHandOver({ ...record, text: EXAMPLE_HAND_3 }, newest), true, 'a showdown');
-    assert.equal(isHandOver({ ...record, text: 'KK r' }, newest), false, 'no standard record');
-    assert.equal(isHandOver(record, { ...newest, status: 'ended' }), true, 'the tournament is ended');
+describe('a change of an earlier action to "Fold" (review finding F5 of POKER-65)', () => {
+  const ACTIONS_OF = (resolved) => resolved.streets.map((street) => street.actions.map((action) => `${action.actor} ${action.type}`));
+
+  test('the later actions of the player do not count; a change back shows them again', () => {
+    const { record } = sessionRecord(19);
+    const standard = standardRecordOf(record);
+    const folded = withActionEdit(record, 'flop-0', { type: ACTION_TYPE.FOLD });
+    assert.deepEqual(ACTIONS_OF(resolveStandardRecord(standard, folded)), [
+      ['Hero raiseTo', 'BTN call'], ['Hero fold', 'BTN call'], ['BTN call'], ['BTN check'],
+    ]);
+    const back = withActionEdit(folded, 'flop-0', { type: ACTION_TYPE.BET, chips: 1200 });
+    assert.deepEqual(ACTIONS_OF(resolveStandardRecord(standard, back)), ACTIONS_OF(resolveStandardRecord(standard, record)));
   });
 
-  test('a fold is over', () => {
-    const { tournament, record } = sessionRecord(27);
-    assert.equal(isHandOver(record, tournament), true);
+  test('the net has only the chips before the fold', () => {
+    const { record } = sessionRecord(19);
+    const heroFolds = withActionEdit(record, 'flop-0', { type: ACTION_TYPE.FOLD });
+    assert.equal(settleRecord(heroFolds, { startChips: 18400 }).net, -1000);
+    const buttonFolds = withActionEdit(record, 'preflop-1', { type: ACTION_TYPE.FOLD });
+    assert.equal(settleRecord(buttonFolds, { startChips: 18400 }).net, 1000);
+  });
+});
+
+describe('the keys H and V in a text (M4-03-R18, A13)', () => {
+  function resolvedOf(text) {
+    const standard = findStandardRecord(text);
+    return resolveStandardRecord(standard, { ...sessionRecord(26).record, text });
+  }
+
+  test('V with no position shows as "V"; the net waits for the position of V', () => {
+    const text = 'AKo r2.5bb V c / K72 b1200 V f';
+    const resolved = resolvedOf(text);
+    assert.deepEqual(resolved.streets.map((street) => street.actions[1].actor), ['V', 'V']);
+    assert.deepEqual([resolved.result, resolved.missingItems], ['Hero wins, no showdown', []]);
+    assert.deepEqual(settleRecord({ ...sessionRecord(26).record, text }).missing, ['position of V']);
+  });
+
+  test('V with a position is that opponent, with no highlight', () => {
+    const actors = resolvedOf('AKo r2.5bb BTN c / K72 b1200 V f').streets.map((street) => street.actions[1]);
+    assert.deepEqual(actors.map((action) => [action.actor, Boolean(action.isActorUnsure)]), [['BTN', false], ['BTN', false]]);
+  });
+});
+
+describe('the all-in of Hero with no amount (M4-07-R6, A4)', () => {
+  test('the start chips give the amount and the call after it', () => {
+    const { record } = sessionRecord(22);
+    const called = { ...record, text: 'QQ ai BB c lose', context: { ...record.context, heroPosition: 'CO' } };
+    const standard = settledRecordOf(called, settleRecord(called, { startChips: 24400 }), 24400);
+    assert.deepEqual(standard.streets[0].actions.map((action) => action.chips), [24400, 24400]);
+    const unknown = settledRecordOf(called, settleRecord(called), null);
+    assert.deepEqual(unknown.streets[0].actions.map((action) => action.chips), [null, null]);
   });
 });
 

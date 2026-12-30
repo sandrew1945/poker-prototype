@@ -20,7 +20,7 @@ import { openSheetCapture, takeSheetImage, useSheetStructure } from '../js/struc
 import { calibrateFromBar, calibrateOnPage, finishSetup, selectSeatEvent, tapSetupSeat, tapTableSeat } from '../js/table-page-state.js';
 import { CONDITION_ID, NETWORK } from '../js/conditions.js';
 import { AI_WAIT_MS } from '../js/ai-request.js';
-import { addResult, confirmHandOver, openMissingItem, requestReview } from '../js/hand-detail-state.js';
+import { addResult, requestReview, toggleMissingItem } from '../js/hand-request-state.js';
 import { REVIEW_TARGET } from '../js/hand-detail-view.js';
 import { requestStageReview } from '../js/stage-review-state.js';
 import { requestPostMessage, requestTournamentSummary } from '../js/post-tournament-state.js';
@@ -113,7 +113,7 @@ function doInPlaceTask(state, clock) {
   const started = beginCurrentTask(state, clock.next());
   const list = tap(started, clock, (current) => openHandList(current, null));
   const detail = tap(list, clock, (current) => navigateTo(current, createRoute('P08', 26)));
-  const opened = tap(detail, clock, (current) => openMissingItem(current, 26, 'result'));
+  const opened = tap(detail, clock, (current) => toggleMissingItem(current, 26, 'result'));
   return tap(opened, clock, (current, nowMs) => addResult(current, 26, 'lost', nowMs));
 }
 
@@ -243,8 +243,8 @@ const TASK_DOERS = Object.freeze({
   'T06-seat-filled': doSeatFilledTask,
   'T07-bar': doCalibrationBarTask,
   'T07-page': doCalibrationPageTask,
-  'T12-hand-over': (state, clock) => doAiReviewTask(state, clock, 19, false),
-  'T12-question': (state, clock) => doAiReviewTask(state, clock, 28, true),
+  'T12-review': (state, clock) => doAiReviewTask(state, clock, 19, false),
+  'T12-missing': (state, clock) => doAiReviewTask(state, clock, 28, true),
   'T13-generate': doStageReviewTask,
   'M7-01-nickname': doFriendRequestTask,
   'M7-02-message': doTextMessageTask,
@@ -268,7 +268,7 @@ function doPostTournamentTask(state, clock, routeOf, request) {
 /** Does the task T14 (M7-04-A1): "Share" on P08 of hand 19, then "Send to Mika". */
 function doSendCardTask(state, clock) {
   const started = beginCurrentTask(state, clock.next());
-  const shared = tap(started, clock, (current, nowMs) => requestReview(current, 19, REVIEW_TARGET.SHARE, nowMs));
+  const shared = tap(started, clock, (current, nowMs) => requestReview(current, 19, REVIEW_TARGET.SEND_TO_FRIEND, nowMs));
   return tap(shared, clock, (current, nowMs) => sendHandCard(current, '', nowMs));
 }
 
@@ -278,7 +278,7 @@ function doSendCardTask(state, clock) {
  */
 function doSystemShareTask(state, clock) {
   const started = beginCurrentTask(state, clock.next());
-  const shared = tap(started, clock, (current, nowMs) => requestReview(current, 19, REVIEW_TARGET.SHARE, nowMs));
+  const shared = tap(started, clock, (current, nowMs) => requestReview(current, 19, REVIEW_TARGET.SEND_TO_FRIEND, nowMs));
   let waiting = tap(shared, clock, (current, nowMs) => startSystemShare(current, 'Test01', nowMs));
   for (let elapsed = 0; elapsed <= SHARE_PROGRESS_MS; elapsed += 250) {
     waiting = tickAppState(waiting, clock.next());
@@ -313,12 +313,15 @@ function waitForAiResult(state, clock) {
   return tickAppState(state, clock.now());
 }
 
-/** Does the task T12: "AI review" on P08, and "Hand is over" for the newest record (M6-01-A1, A15). */
-function doAiReviewTask(state, clock, recordId, isQuestion) {
+/** Does the task T12: "AI review" on P08, and the missing result in the pop-up (M6-01-A1, A17). */
+function doAiReviewTask(state, clock, recordId, isResultMissing) {
   const started = beginCurrentTask(state, clock.next());
   const tapped = tap(started, clock, (current, nowMs) => requestReview(current, recordId, REVIEW_TARGET.AI_REVIEW, nowMs));
-  const opened = isQuestion ? tap(tapped, clock, (current, nowMs) => confirmHandOver(current, recordId, nowMs)) : tapped;
-  return waitForAiResult(opened, clock);
+  if (!isResultMissing) {
+    return waitForAiResult(tapped, clock);
+  }
+  const opened = tap(tapped, clock, (current) => toggleMissingItem(current, recordId, 'result'));
+  return waitForAiResult(tap(opened, clock, (current, nowMs) => addResult(current, recordId, 'lost', nowMs)), clock);
 }
 
 /** Does the task T13: the back control of P06, "Stage review" on P03, then "Generate review" (M6-02-A13). */
@@ -394,7 +397,7 @@ describe('a full test session with the set "All tasks"', () => {
       'T01-default', 'T01-buy-in-chips', 'T02-scan', 'T03-structure', 'T03-not-in-structure', 'T04-next-level',
       'T04-after-end', 'T05-setup', 'T06-bust', 'T06-seat-filled', 'T07-bar', 'T07-page', 'T08-fold',
       'T09-example-1', 'T09-example-2', 'T09-example-3', 'T10-continue', 'T10-in-place',
-      'T10-shorthand', 'T10-past-hand', 'T11-snapshot', 'T12-hand-over', 'T12-question', 'T13-generate',
+      'T10-shorthand', 'T10-past-hand', 'T11-snapshot', 'T12-review', 'T12-missing', 'T13-generate',
       'T14-send', 'T15-system-share', 'T16-generate', 'T17-generate',
       'M2-10-sheet', 'M7-01-nickname', 'M7-02-message', 'T08-cards',
     ]);
@@ -432,10 +435,10 @@ describe('a full test session with the set "All tasks"', () => {
   });
 
   test('T12 and T13 give the numbers of Part 3, section 5.2, and the time includes the simulated wait', () => {
-    const ids = ['T12-hand-over', 'T12-question', 'T13-generate'];
+    const ids = ['T12-review', 'T12-missing', 'T13-generate'];
     assert.deepEqual(ids.map((id) => [id, ...rowNumbers(rowOf(id))]), [
-      ['T12-hand-over', 1, 0, 0],
-      ['T12-question', 2, 0, 0],
+      ['T12-review', 1, 0, 0],
+      ['T12-missing', 3, 0, 0],
       ['T13-generate', 3, 0, 0],
     ]);
     for (const id of ids) {
@@ -563,7 +566,7 @@ describe('a full test session with the set "All tasks"', () => {
   test('T10 in place gives 4/0/0 (Part 2, section 4.3) and the result of hand 26', () => {
     const row = rowOf('T10-in-place');
     assert.deepEqual(rowNumbers(row), [4, 0, 0]);
-    assert.equal(row.resultText, 'Hand 26: Lost');
+    assert.equal(row.resultText, 'Hand 26: Lose');
     assert.equal(row.matchesExpected, true);
     assert.equal(row.isWithinLimit, null);
   });
@@ -745,7 +748,7 @@ describe('the text of a result names the display number of now (M4-10-R19)', () 
     const tournament = savePastHand(started.data.tournament, past);
     const opened = navigateTo({ ...started, data: { ...started.data, tournament } }, createRoute('P08', 26));
     const done = tap(opened, clock, (current, nowMs) => addResult(current, 26, 'lost', nowMs));
-    assert.deepEqual([done.test.rows.at(-1).resultText, done.test.rows.at(-1).matchesExpected], ['Hand 27: Lost', true]);
+    assert.deepEqual([done.test.rows.at(-1).resultText, done.test.rows.at(-1).matchesExpected], ['Hand 27: Lose', true]);
   });
 });
 

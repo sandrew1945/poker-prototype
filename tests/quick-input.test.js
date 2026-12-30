@@ -10,7 +10,7 @@ import { balanceOf } from '../js/chip-balance.js';
 import { buildChipNoticeModel } from '../js/chips-model.js';
 import { endTournamentFromQuestion, pressChipsKey, reBuyFromStrip, saveSnapshot } from '../js/chips-state.js';
 import { CONDITION_ID, NETWORK, STORAGE } from '../js/conditions.js';
-import { confirmDelete, openDeleteDialog, stopCompleting, toggleRecordKeyHand } from '../js/hand-detail-state.js';
+import { confirmDelete, openDeleteDialog, stopCompleting, toggleRecordTag } from '../js/hand-detail-state.js';
 import { createRoute } from '../js/navigation.js';
 import { P06_PAGE } from '../js/pages/p06-live-main.js';
 import { currentDraftOf, currentInputOf, lastHandOf } from '../js/quick-input.js';
@@ -342,7 +342,7 @@ describe('the current Draft (M4-09-R15)', () => {
     const typed = press(continueHand(withCurrentDraft(), NOW), ['BB', 'c']);
     const onDetail = navigateTo(openHandList(typed, null), createRoute('P08', 28));
     assert.equal(findRecord(tournamentOf(onDetail), 28).text, 'AKo r2.5bb BB c');
-    const starred = toggleRecordKeyHand(onDetail, 28);
+    const starred = toggleRecordTag(onDetail, 28, 'keyHand');
     const completing = openRecordInput(starred, 28);
     assert.equal(pageOf(completing), 'P06');
     assert.deepEqual(shownHand(completing), ['HAND 28', 'AKo r2.5bb BB c', ['keyHand', 'question'], 'HJ']);

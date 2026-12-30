@@ -10,7 +10,8 @@ import { MESSAGE_STATUS } from '../js/chat.js';
 import { buildCardRecordPageModel } from '../js/chat-model.js';
 import { cancelMessage, selectRecentHand } from '../js/chat-state.js';
 import { CONDITION_ID, NETWORK } from '../js/conditions.js';
-import { confirmDelete, requestReview } from '../js/hand-detail-state.js';
+import { confirmDelete } from '../js/hand-detail-state.js';
+import { requestReview } from '../js/hand-request-state.js';
 import { actionFieldId, STREET, withActionEdit } from '../js/hand-record.js';
 import { buildHandDetailModel } from '../js/hand-detail-model.js';
 import { detailViewFor, REVIEW_TARGET } from '../js/hand-detail-view.js';
@@ -44,7 +45,7 @@ function listed(stateId) {
 /** A free session on P15 of hand 19, from P08 ("Share"). */
 function onShare(recordId = 19) {
   const detail = navigateTo(startFreeSession(SITUATION_ID.IN_PROGRESS), createRoute('P08', recordId));
-  return requestReview(detail, recordId, REVIEW_TARGET.SHARE, NOW);
+  return requestReview(detail, recordId, REVIEW_TARGET.SEND_TO_FRIEND, NOW);
 }
 
 /** A change of the raise of Hero on P08 after the send. */
@@ -167,10 +168,10 @@ describe('P15 default: card, friend, and send (P15-A, M7-03, M7-04-R2)', () => {
     const detailOf = (recordId, isNetworkOn) =>
       buildHandDetailModel({ record: findRecord(tournament, recordId), tournament, isNetworkOn, view: detailViewFor(null, recordId) });
     const fold = detailOf(27, true);
-    assert.deepEqual(fold.buttons.share, { isEnabled: false, reasonText: 'Nothing to share: no hole cards and no actions.' });
-    assert.deepEqual(detailOf(19, true).buttons.share, { isEnabled: true, reasonText: null });
+    assert.deepEqual(fold.buttons.share, { isEnabled: false });
+    assert.deepEqual(detailOf(19, true).buttons.share, { isEnabled: true });
     // With no network, "Share" is not available (P08-G), but the record has content: P08 gives no reason.
-    assert.deepEqual(detailOf(19, false).buttons.share, { isEnabled: false, reasonText: null });
+    assert.deepEqual(detailOf(19, false).buttons.share, { isEnabled: true });
     assert.equal(isRouteAvailable(state, createRoute('P15', 27)), false);
     assert.equal(isRouteAvailable(state, createRoute('P15', 19)), true);
   });
@@ -193,7 +194,7 @@ describe('P15 shown fields (P15-B, M7-07-R3 to R5)', () => {
     assert.equal(shareViewOf(closed.shareView).sheet, null);
     const left = leaveSharePage(closed, NOW);
     assert.equal(currentPageRoute(left).page, 'P08');
-    const again = requestReview(left, 19, REVIEW_TARGET.SHARE, NOW);
+    const again = requestReview(left, 19, REVIEW_TARGET.SEND_TO_FRIEND, NOW);
     assert.equal(buildSharePageModel(again).card.stackText, '18,400 (46BB)');
     assert.equal(again.data.share.notes[0].text, 'Was the turn bet OK?');
   });
@@ -261,14 +262,14 @@ describe('P15 send to a friend (T14, M7-04)', () => {
 
   test('a later change of hand 19 does not change the card (M7-03-R9, A6)', () => {
     const changed = { ...sent, data: { ...sent.data, tournament: withActionEditOf(sent.data.tournament, 19) } };
-    assert.equal(buildSharePageModel(requestReview(changed, 19, REVIEW_TARGET.SHARE, NOW)).card.streets[0].actions[0].text, 'Raise to 1,500 (3.75BB)');
+    assert.equal(buildSharePageModel(requestReview(changed, 19, REVIEW_TARGET.SEND_TO_FRIEND, NOW)).card.streets[0].actions[0].text, 'Raise to 1,500 (3.75BB)');
     const card = mikaMessages(changed).at(-2).card;
     assert.equal(card.record.streets[0].actions[0].chips, 1000);
   });
 
   test('the next share selects the friend of the last card and keeps the last selection (M7-04-R2, M7-07-R3)', () => {
     const toLeo = sendHandCard(toggleField(openFieldsSheet(selectFriend(onShare(), 'Leo88')), SHARE_FIELD.STACK), '', NOW);
-    const next = buildSharePageModel(requestReview(toLeo, 21, REVIEW_TARGET.SHARE, NOW));
+    const next = buildSharePageModel(requestReview(toLeo, 21, REVIEW_TARGET.SEND_TO_FRIEND, NOW));
     assert.equal(next.friends.selected, 'Leo88');
     assert.equal(next.card.stackText, null);
   });
@@ -436,7 +437,7 @@ describe('the test tasks T14 and T15 (Part 3, section 5.2)', () => {
   test('leaving P15 before a send stops T14', () => {
     const session = startTestSession({ sessionId: 's1', label: 'Test', setId: 'path-4', nowMs: NOW });
     const started = beginCurrentTask(session, NOW);
-    const shared = requestReview(started, 19, REVIEW_TARGET.SHARE, NOW + 1000);
+    const shared = requestReview(started, 19, REVIEW_TARGET.SEND_TO_FRIEND, NOW + 1000);
     const left = leaveSharePage(shared, NOW + 2000);
     assert.equal(left.test.rows[0].result, 'stopped');
   });

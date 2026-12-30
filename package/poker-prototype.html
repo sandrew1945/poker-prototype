@@ -10414,9 +10414,9 @@ const HAND_DETAIL_STATE_RECORDS = {
   hand7: { recordId: 7, time: '14:52', level: 'L2', position: 'BB', chips: 20000, text: HAND_7_ONE_CARD_UNKNOWN.text, isDraft: true },
   pastHand: { afterRecordId: 12, savedAt: '16:17', level: 'L3', text: PAST_HAND.text, isDraft: true },
   hand29: { recordId: 29, time: '16:20', level: 'L5', position: 'HJ', text: HAND_29_HERO_NOT_IN.text },
-  /** The text of hand 28 of P08-AC, and the text of the current Draft of P11-P. */
-  unsureOpponentText: MAIN_OPPONENT_NOT_SURE.text,
-  currentDraftText: RAISE_ONLY.text,
+  /** Hand 28 is a different example in P08-AC and in P11-P (the current Draft). */
+  unsureOpponent28: { recordId: 28, text: MAIN_OPPONENT_NOT_SURE.text },
+  currentDraft28: { recordId: 28, text: RAISE_ONLY.text },
 };
 return Object.freeze({ STANDARD_RECORDS, HAND_DETAIL_STATE_RECORDS });
 })());
@@ -25231,7 +25231,7 @@ const HAND_REVIEW_STATES = [
     changes: [reviewChange(HAND_22, waitingEntry(AI_REQUEST_STATUS.MISSING_ITEMS))],
   }),
   p11State('P11-P', 'Current Draft: the keys are not available (on P08)', createRoute('P08', HAND_28), {
-    changes: [tournamentChange(tournamentWithCurrentDraft(STATE_RECORDS.currentDraftText))],
+    changes: [tournamentChange(tournamentWithCurrentDraft(STATE_RECORDS.currentDraft28.text))],
   }),
   p11State('P11-Q', 'Hero did not play: no AI review (on P08)', createRoute('P08', HAND_29), {
     changes: [tournamentChange(tournamentWithHand29()), timeLeft(8, 34)],
@@ -26155,7 +26155,7 @@ const HAND_DETAIL_STATES = deepFreeze([
   }),
   p08State('P08-AB', 'Hero folded after a raise', 23),
   p08State('P08-AC', 'The App is not sure who V is', 28, {
-    changes: [tournamentChange(tournamentWithHand28({ text: STATE_RECORDS.unsureOpponentText, isDraft: true })), timeLeft(10, 34)],
+    changes: [tournamentChange(tournamentWithHand28({ text: STATE_RECORDS.unsureOpponent28.text, isDraft: true })), timeLeft(10, 34)],
   }),
 ]);
 return Object.freeze({ HAND_DETAIL_STATES });
@@ -27492,7 +27492,7 @@ function buildButtons({ record, tournament, content, isNetworkOn, isHeroIn }) {
         text: AI_REVIEW_KEY_TEXTS[keyState],
         state: keyState,
         isEnabled: isEnded && canReview,
-        isAccent: !isComplete && !hasReview && content === DETAIL_CONTENT.RECORD,
+        isAccent: isEnded && canReview && !isComplete && !hasReview && content === DETAIL_CONTENT.RECORD,
       },
       share: { isEnabled: isEnded && hasContent },
     },
@@ -28975,7 +28975,7 @@ const { findTournament, NEW_TOURNAMENT_PARAM } = __builtModules.get("js/tourname
 
 /**
  * Version 16 (card POKER-67): a record can have "startChips", and its edits can have "opponents". The page state of P08 has
- * the panels "result", "missing", and "tags", and no question "Is this hand over?".
+ * the panels "result", "missing", and "tags", and no question about the end of a hand.
  * Version 15 (card POKER-66): the input of the current hand is in the tournament ("currentInput"), "otherInput" takes
  * the place of "draft", and P07 is not a page.
  * Version 14 (card POKER-65): a record has a fixed internal number and tags, the balance is not a stored value, and
@@ -46639,8 +46639,8 @@ const { buildSharePage, NOTE_INPUT_ID, SHARE_BODY_ID, SHARE_CONTROL } = __builtM
  * number of the hand, for example "#/P15/19". It is an on-site page: it shows the status bar
  * while a tournament is in progress.
  *
- * Entries: "Share" on P08 (after the question "Is this hand over?" of P08-Q,
- * if necessary) and a hand of "Recent hands" after "+ Hand" on P14.
+ * Entries: "Send to friend" and "Share outside" on P08 (after the pop-up
+ * "Missing information" of P08-V, if necessary) and a hand of "Recent hands" after "+ Hand" on P14.
  *
  * Each tap on a control of the App is a user action. A key press in the box
  * of the note counts in its typed field. A tap on the example of the system

@@ -183,7 +183,7 @@ function buildButtons({ record, tournament, content, isNetworkOn, isHeroIn }) {
         text: AI_REVIEW_KEY_TEXTS[keyState],
         state: keyState,
         isEnabled: isEnded && canReview,
-        isAccent: !isComplete && !hasReview && content === DETAIL_CONTENT.RECORD,
+        isAccent: isEnded && canReview && !isComplete && !hasReview && content === DETAIL_CONTENT.RECORD,
       },
       share: { isEnabled: isEnded && hasContent },
     },

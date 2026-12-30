@@ -707,7 +707,7 @@ export const HAND_DETAIL_STATE_RECORDS = {
   hand7: { recordId: 7, time: '14:52', level: 'L2', position: 'BB', chips: 20000, text: HAND_7_ONE_CARD_UNKNOWN.text, isDraft: true },
   pastHand: { afterRecordId: 12, savedAt: '16:17', level: 'L3', text: PAST_HAND.text, isDraft: true },
   hand29: { recordId: 29, time: '16:20', level: 'L5', position: 'HJ', text: HAND_29_HERO_NOT_IN.text },
-  /** The text of hand 28 of P08-AC, and the text of the current Draft of P11-P. */
-  unsureOpponentText: MAIN_OPPONENT_NOT_SURE.text,
-  currentDraftText: RAISE_ONLY.text,
+  /** Hand 28 is a different example in P08-AC and in P11-P (the current Draft). */
+  unsureOpponent28: { recordId: 28, text: MAIN_OPPONENT_NOT_SURE.text },
+  currentDraft28: { recordId: 28, text: RAISE_ONLY.text },
 };

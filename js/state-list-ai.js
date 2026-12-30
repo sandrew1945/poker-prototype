@@ -99,7 +99,7 @@ const HAND_REVIEW_STATES = [
     changes: [reviewChange(HAND_22, waitingEntry(AI_REQUEST_STATUS.MISSING_ITEMS))],
   }),
   p11State('P11-P', 'Current Draft: the keys are not available (on P08)', createRoute('P08', HAND_28), {
-    changes: [tournamentChange(tournamentWithCurrentDraft(STATE_RECORDS.currentDraftText))],
+    changes: [tournamentChange(tournamentWithCurrentDraft(STATE_RECORDS.currentDraft28.text))],
   }),
   p11State('P11-Q', 'Hero did not play: no AI review (on P08)', createRoute('P08', HAND_29), {
     changes: [tournamentChange(tournamentWithHand29()), timeLeft(8, 34)],

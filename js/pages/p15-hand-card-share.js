@@ -4,8 +4,8 @@
  * number of the hand, for example "#/P15/19". It is an on-site page: it shows the status bar
  * while a tournament is in progress.
  *
- * Entries: "Share" on P08 (after the question "Is this hand over?" of P08-Q,
- * if necessary) and a hand of "Recent hands" after "+ Hand" on P14.
+ * Entries: "Send to friend" and "Share outside" on P08 (after the pop-up
+ * "Missing information" of P08-V, if necessary) and a hand of "Recent hands" after "+ Hand" on P14.
  *
  * Each tap on a control of the App is a user action. A key press in the box
  * of the note counts in its typed field. A tap on the example of the system

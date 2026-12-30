@@ -87,7 +87,7 @@ import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
 
 /**
  * Version 16 (card POKER-67): a record can have "startChips", and its edits can have "opponents". The page state of P08 has
- * the panels "result", "missing", and "tags", and no question "Is this hand over?".
+ * the panels "result", "missing", and "tags", and no question about the end of a hand.
  * Version 15 (card POKER-66): the input of the current hand is in the tournament ("currentInput"), "otherInput" takes
  * the place of "draft", and P07 is not a page.
  * Version 14 (card POKER-65): a record has a fixed internal number and tags, the balance is not a stored value, and
