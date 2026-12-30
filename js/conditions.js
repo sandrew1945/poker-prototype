@@ -16,6 +16,7 @@ export const CONDITION_ID = Object.freeze({
   CLOCK_SCAN: 'clockScan',
   AI_RESULT: 'aiResult',
   CAMERA: 'camera',
+  OUTSIDE_SHARE: 'outsideShare',
 });
 export const NETWORK = Object.freeze({ ON: 'on', OFF: 'off' });
 /** The values of the condition "Phone storage" (card POKER-29; "Poker PRD Part 3", M8-01-R7). */
@@ -37,6 +38,11 @@ export const AI_RESULT = Object.freeze({ RESULT: 'result', NOT_ENOUGH_DATA: 'not
  * The prototype does not use the camera and does not ask for the permission: the condition gives the answer of the phone.
  */
 export const CAMERA = Object.freeze({ ALLOWED: 'allowed', NONE: 'none' });
+/**
+ * The values of the condition "Share outside" (card POKER-71; "Poker PRD Part 3", M7-05-R12, draft P15-X). The prototype
+ * makes no real link and saves no real image: the condition gives the result of the service and of the phone.
+ */
+export const OUTSIDE_SHARE = Object.freeze({ SUCCEEDS: 'succeeds', FAILS: 'fails' });
 
 export const CONDITIONS = deepFreeze([
   {
@@ -109,6 +115,18 @@ export const CONDITIONS = deepFreeze([
       { id: CAMERA.NONE, label: 'None' },
     ],
     defaultValue: CAMERA.ALLOWED,
+  },
+  {
+    id: CONDITION_ID.OUTSIDE_SHARE,
+    name: 'Share outside',
+    description:
+      'Simulates the result of "Share outside" on P15. With "Fails", the service makes no link, and the App has no access ' +
+      'to the photos: P15 shows "Failed" and "Retry" (P15-X).',
+    values: [
+      { id: OUTSIDE_SHARE.SUCCEEDS, label: 'Succeeds' },
+      { id: OUTSIDE_SHARE.FAILS, label: 'Fails' },
+    ],
+    defaultValue: OUTSIDE_SHARE.SUCCEEDS,
   },
 ]);
 

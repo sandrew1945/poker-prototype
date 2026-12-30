@@ -12,6 +12,7 @@
 import { MAX_MESSAGE_LENGTH, MESSAGE_STATUS } from '../chat.js';
 import { CHAT_TEXT, FRIENDS_TEXT } from '../social-labels.js';
 import { SHEET_KIND } from '../social-view.js';
+import { renderDetailPanel } from './detail-panels.js';
 import { buildButton, buildElement } from './dom.js';
 import { buildCardRecordBody, buildHandCard } from './hand-card-view.js';
 import { buildTitleBar } from './part1-view.js';
@@ -23,15 +24,20 @@ export const MESSAGE_INPUT_ID = 'chat-input';
 /** The ID of the scroll area of the messages. */
 export const CHAT_BODY_ID = 'chat-body';
 
+/** The ID of the layer of the pop-up "Missing information" (M7-03-R16). */
+export const CHAT_MISSING_LAYER_ID = 'chat-missing-layer';
+
 /**
  * Makes the parts of the chat.
  * @param {object} model - the model of the chat
  * @param {string} unsentText - the text that the player did not send (M7-02-R10)
- * @returns {HTMLElement[]} the parts: the title bar, the notice, the messages, the input bar, and the layer
+ * @returns {HTMLElement[]} the parts: the title bar, the notice, the messages, the input bar, and the two layers
  */
 export function buildChatPage(model, unsentText) {
   const layer = buildElement('div', { className: 'social-layer', attributes: { id: 'chat-layer' } });
   renderSocialLayer(layer, model.sheet, buildHandsSheet);
+  const missingLayer = buildElement('div', { className: 'detail-layer', attributes: { id: CHAT_MISSING_LAYER_ID } });
+  renderDetailPanel(missingLayer, model.missing, { bigBlind: null });
   return [
     buildElement('div', { className: 'title-bar' }, [
       buildElement('button', {
@@ -54,6 +60,7 @@ export function buildChatPage(model, unsentText) {
     buildElement('div', { className: 'chat-messages', attributes: { id: CHAT_BODY_ID } }, model.messages.map(buildMessage)),
     buildInputBar(unsentText),
     layer,
+    missingLayer,
   ].filter((part) => part !== null);
 }
 

@@ -1,8 +1,6 @@
 /**
- * Shows the result strip on P08 after a send or a system share (drafts P15-N
- * and P15-O of "Poker PRD Part 3"): "Sent to Mika" with "Go to chat", or
- * "Shared". The strip is below the title bar of P08. It does not block the
- * next action, and it makes no sound (the notes below the draft).
+ * Shows the result strip on P08 after a send (draft P15-AD of "Poker PRD Part 3"): "Sent to Mika" with "Go to chat". The
+ * strip is above the buttons of P08. It does not block the next action, and it makes no sound (the notes below the draft).
  */
 import { SHARE_TEXT } from '../share-labels.js';
 import { buildButton, buildElement } from './dom.js';
@@ -15,24 +13,24 @@ export const GO_TO_CHAT_CONTROL = 'share-go-to-chat';
 /**
  * Shows the strip, or hides it.
  * @param {HTMLElement} section - the section of P08
- * @param {{ text: string, hasChatControl: boolean } | null} model - the model of buildShareStripModel(), or null
+ * @param {{ text: string, simulationText: string } | null} model - the model of buildShareStripModel(), or null
  */
 export function renderShareStrip(section, model) {
   let strip = section.querySelector(`#${STRIP_ID}`);
   if (!strip) {
     strip = buildElement('div', { className: 'share-strip', attributes: { id: STRIP_ID, role: 'status' } });
-    section.querySelector('.title-bar').after(strip);
+    section.querySelector('#detail-actions').before(strip);
   }
   strip.hidden = model === null;
   if (!model) {
     strip.replaceChildren();
     return;
   }
-  const text = buildElement('span', { className: 'share-strip-text', text: model.text });
-  if (!model.hasChatControl) {
-    strip.replaceChildren(text);
-    return;
-  }
-  const chat = buildButton(SHARE_TEXT.GO_TO_CHAT, { className: 'button button-accent button-small', data: { control: GO_TO_CHAT_CONTROL } });
-  strip.replaceChildren(text, chat);
+  strip.replaceChildren(
+    buildElement('span', { className: 'share-strip-text' }, [
+      buildElement('span', { text: model.text }),
+      buildElement('span', { className: 'share-simulated', text: model.simulationText }),
+    ]),
+    buildButton(SHARE_TEXT.GO_TO_CHAT, { className: 'button button-accent button-small', data: { control: GO_TO_CHAT_CONTROL } }),
+  );
 }

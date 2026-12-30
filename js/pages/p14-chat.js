@@ -7,23 +7,29 @@
  * The route "#/P14/Mika" is the chat with a friend. The route
  * "#/P14/card-Mika-5" is the full record of a hand card that the player
  * cannot change (P14-E, P14-F). "+ Hand" shows the list "Recent hands" (P14-D);
- * a hand opens the route of P15. A press and hold on a message of the friend
+ * a hand opens "Send to friend" of P15, or first the pop-up "Missing information"
+ * of P08-V (M7-03-R16). A press and hold on a message of the friend
  * opens "Report this message" (P14-G; P3-Q37).
  *
  * The prototype has no chat server and no second user: the friend does not
  * answer. Each tap on a control is a user action. A key press in the box of the
  * message counts in its typed field, and the App keeps the text (M7-02-R10).
  */
-import { goBack } from '../app-state.js';
+import { goBack, registerTap } from '../app-state.js';
 import { findFriend } from '../chat.js';
 import { buildCardRecordPageModel, buildChatModel } from '../chat-model.js';
 import {
   cancelMessage, openCardRecord, openRecentHands, selectRecentHand, sendMessage, sendMessageAgain, typeMessage,
 } from '../chat-state.js';
+import { PANEL_KIND } from '../hand-detail-view.js';
+import { addOpponent, addResult, cancelRequest, shareAnyway, toggleMissingItem } from '../hand-request-state.js';
 import { PAGE_ID } from '../page-map.js';
+import { openRecordInput } from '../quick-input-state.js';
 import { closeSocialSheet, isSocialNetworkOn, openPersonMenu, openReport } from '../social-state.js';
 import { cardMessageIdOf, MENU_SOURCE, socialViewOf } from '../social-view.js';
-import { buildCardRecordPage, buildChatPage, CHAT_BODY_ID, MESSAGE_INPUT_ID } from '../ui/chat-page-view.js';
+import {
+  buildCardRecordPage, buildChatPage, CHAT_BODY_ID, CHAT_MISSING_LAYER_ID, MESSAGE_INPUT_ID,
+} from '../ui/chat-page-view.js';
 import { onDataClick } from '../ui/dom.js';
 import { readInput, renderWhenChanged } from '../ui/part1-view.js';
 import { onPressHold } from '../ui/press-hold.js';
@@ -39,6 +45,12 @@ const CONTROLS = Object.freeze({
   send: (state, nickname, nowMs) => sendMessage(state, nickname, readInput(MESSAGE_INPUT_ID), nowMs),
 });
 
+/** The two keys of the pop-up "Missing information" (P08-V). Each gets the internal number of the hand. */
+const MISSING_CONTROLS = Object.freeze({
+  complete: openRecordInput,
+  'share-anyway': shareAnyway,
+});
+
 export const P14_PAGE = Object.freeze({
   id: PAGE_ID.CHAT,
   sectionId: SECTION_ID,
@@ -51,7 +63,8 @@ export const P14_PAGE = Object.freeze({
     onDataClick(section, 'cardRecord', onTap((state, nickname, messageId) => openCardRecord(state, messageId)));
     onDataClick(section, 'cancelMessage', onTap(cancelMessage));
     onDataClick(section, 'sendAgain', onTap(sendMessageAgain));
-    onDataClick(section, 'hand', onTap((state, nickname, recordId) => selectRecentHand(state, Number(recordId))));
+    onDataClick(section, 'hand', onTap((state, nickname, recordId, nowMs) => selectRecentHand(state, Number(recordId), nowMs)));
+    bindMissingPopUp(context, section);
     onPressHold(section, 'friendMessage', onTap((state, nickname, messageId) => openReport(state, nickname, messageId)));
     bindSocialSheets(context, section);
     section.addEventListener('input', context.safely((event) => keepTypedText(context, event.target)));
@@ -78,11 +91,37 @@ export const P14_PAGE = Object.freeze({
     renderChat(context, section, route.param, isEntering);
   },
 
-  /** The back control closes a panel first. */
-  back(state) {
+  /** The back control closes a panel or the pop-up first. */
+  back(state, nowMs) {
+    if (state.handDetail?.panel?.kind === PANEL_KIND.MISSING) {
+      return cancelRequest(state, state.handDetail.recordId, nowMs);
+    }
     return socialViewOf(state.socialView).sheet ? closeSocialSheet(state) : goBack(state);
   },
 });
+
+/** The pop-up "Missing information" of a hand of "Recent hands" (M7-03-R16). A tap outside it closes it, as on P08. */
+function bindMissingPopUp(context, section) {
+  const onTap = (transition) => context.safely((value) => tapMissing(context, (state, recordId, nowMs) => transition(state, recordId, value, nowMs)));
+  onDataClick(section, 'missing', onTap(toggleMissingItem));
+  onDataClick(section, 'opponent', onTap(addOpponent));
+  onDataClick(section, 'outcome', onTap(addResult));
+  section.addEventListener('click', context.safely((event) => {
+    if (event.target.id === CHAT_MISSING_LAYER_ID) {
+      tapMissing(context, cancelRequest);
+    }
+  }));
+}
+
+/** Runs a transition of the pop-up after the tap counts as a user action. */
+function tapMissing(context, transition) {
+  const state = context.getState();
+  if (!state.handDetail) {
+    return;
+  }
+  const nowMs = context.now();
+  context.commit(transition(registerTap(state, nowMs), state.handDetail.recordId, nowMs));
+}
 
 /**
  * Shows the chat. The box of the message keeps its text: the page shows a new content only when the messages or
@@ -97,6 +136,7 @@ function renderChat(context, section, nickname, isEntering) {
     view: state.socialView,
     isNetworkOn: isSocialNetworkOn(state),
     tournament: state.data.tournament,
+    handDetail: state.handDetail,
   });
   const friend = findFriend(social, nickname);
   if (!model || !friend) {
@@ -119,6 +159,10 @@ function renderChat(context, section, nickname, isEntering) {
 function handleControl(context, control) {
   if (control === 'chat-back') {
     context.goBackFromPage();
+    return;
+  }
+  if (MISSING_CONTROLS[control]) {
+    tapMissing(context, MISSING_CONTROLS[control]);
     return;
   }
   const transition = CONTROLS[control];

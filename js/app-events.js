@@ -76,11 +76,20 @@ export const APP_EVENT = Object.freeze({
    * ("sent" or "queued"), hasNote, text.
    */
   HAND_CARD_SENT: 'handCardSent',
-  /** P15: a target of the example of the system share sheet completed the system share (T15; M7-05-R7). Details: recordId, text. */
+  /**
+   * P15: a share outside is complete (T15, G4; M7-05-R12). Details: recordId, method (SHARE_METHOD), result (SHARE_RESULT:
+   * "linkCopied", "imageSaved", or "handedToSystem"), text.
+   */
   HAND_CARD_SHARED: 'handCardShared',
-  /** P15: the player closed the example of the system share sheet with no share (G4 "Share cancelled"). Details: recordId, text (""). */
-  SYSTEM_SHARE_CLOSED: 'systemShareClosed',
-  /** P15: the player left the page before a send or a system share (T14, T15). Details: recordId, text (""). */
+  /**
+   * P15: the player canceled the progress, or closed the example of the system share sheet with no target (G4 "Share
+   * cancelled"). It does not end T15. Details: recordId, method, text ("").
+   */
+  SHARE_CANCELED: 'shareCanceled',
+  /**
+   * P15, or the pop-up "Missing information" of a share: the player left before a complete share (T14, T15, abandon).
+   * Details: recordId, text ("").
+   */
   SHARE_PAGE_LEFT: 'sharePageLeft',
   /** P18: the AI summary of the tournament shows on the page (T16). Details: text. */
   TOURNAMENT_REVIEW_SHOWN: 'tournamentReviewShown',

@@ -1,10 +1,8 @@
 /**
- * Shows the page P15 (Hand card and share) from its model (share-model.js):
- * the card, the line of the shown fields, the friends, the note, "Send to
- * Mika", "System share (image and link)", "Stop sharing", and the panels and
- * the dialogs (P15-B, P15-F, P15-J, P15-K, P15-M). Layout: the drafts
- * P15-card-share-v2-1 to -5 of "Poker PRD Part 3". The friends and the send
- * controls are in the lower half of the page.
+ * Shows the two pages of P15 (Hand card and share) from their model (share-model.js): "Send to friend" (P15-Q) with the
+ * friends and "Send to Mika", and "Share outside" (P15-S) with the link, the three methods, and the status line. Both have
+ * the card, the line of the selection, the note, and the panels and the dialogs (P15-F, P15-J, P15-K, P15-M, P15-Z).
+ * Layout: the drafts P15-card-share-v2-4 to -10 of "Poker PRD Part 3". The controls are in the lower half of the page.
  *
  * The example of the system share sheet (P15-K) is not a page of the App: it
  * has the mark "System screen (example)". Each control has a data attribute
@@ -30,7 +28,6 @@ export const SHARE_CONTROL = Object.freeze({
   ALL_FRIENDS: 'share-all-friends',
   ADD_FRIEND: 'share-add-friend',
   SEND: 'share-send',
-  SYSTEM_SHARE: 'share-system',
   STOP: 'share-stop',
   SHEET_DONE: 'share-sheet-done',
   SHEET_CLOSE: 'share-sheet-close',
@@ -42,22 +39,24 @@ export const SHARE_CONTROL = Object.freeze({
 });
 
 /**
- * Makes the parts of P15.
+ * Makes the parts of a page of P15.
  * @param {object} model - the model of buildSharePageModel()
  * @param {string} noteText - the note that the player typed (it is not in the model, so a key press does not make
  *   the page again)
- * @returns {HTMLElement[]} the parts: the title bar, the card, the controls, and the layer
+ * @returns {HTMLElement[]} the parts: the title bar, the friends (only "Send to friend"), the card, the controls, and
+ *   the layer
  */
 export function buildSharePage(model, noteText) {
   return [
     buildTitleBar({ title: model.title, backControl: SHARE_CONTROL.BACK }),
+    model.friend ? buildRecipients(model.friend) : null,
     buildElement('div', { className: 'share-body', attributes: { id: SHARE_BODY_ID } }, [
       buildShareCard(model.card),
       model.hasHandContent ? null : buildNothingToSend(),
     ]),
-    buildControls(model, noteText),
+    model.friend ? buildFriendControls(model, noteText) : buildOutsideControls(model, noteText),
     buildLayer(model.sheet, model.card),
-  ];
+  ].filter((part) => part !== null);
 }
 
 function buildNothingToSend() {
@@ -71,29 +70,98 @@ function buildNothingToSend() {
   ]);
 }
 
-function buildControls(model, noteText) {
+// ---- "Send to friend" ------------------------------------------------------
+
+/** The friends are above the card (P15-Q). With no friend, "Add friend" is there (P15-AB). */
+function buildRecipients(friend) {
+  return friend.hasFriends ? buildFriends(friend) : buildNoFriends();
+}
+
+/** P15-Q, P15-AC: the notice of the network, the selection, the note, and "Send to Mika". */
+function buildFriendControls(model, noteText) {
+  const { send } = model.friend;
   return buildElement('div', { className: 'share-controls' }, [
-    buildElement('div', { className: 'share-selection' }, [
-      buildElement('div', { className: 'share-selection-text' }, [
-        buildElement('span', { className: 'share-selection-shown', text: model.selection.shownText }),
-        model.selection.hiddenText ? buildElement('span', { className: 'share-selection-hidden', text: model.selection.hiddenText }) : null,
-      ]),
-      buildButton(SHARE_TEXT.EDIT, { className: 'button button-small', data: { control: SHARE_CONTROL.EDIT } }),
-    ]),
-    model.friends ? buildFriends(model.friends) : buildNoFriends(),
-    model.friends ? buildNoteInput(model.note, noteText) : null,
-    buildButton(model.send.text, {
-      className: model.send.isMain ? 'button button-accent button-block button-tall' : 'button button-block button-tall',
-      data: { control: SHARE_CONTROL.SEND },
-      isDisabled: !model.send.isEnabled,
-    }),
-    buildButton(SHARE_TEXT.SYSTEM_SHARE, {
-      className: model.systemShare.isMain ? 'button button-accent button-block' : 'button button-block',
-      data: { control: SHARE_CONTROL.SYSTEM_SHARE },
-      isDisabled: !model.systemShare.isEnabled,
-    }),
-    model.link ? buildLinkRow(model.link) : null,
     model.networkNotice ? buildNetworkNotice(model.networkNotice) : null,
+    buildSelection(model.selectionText),
+    buildNote(model.note, noteText),
+    buildButton(send.text, {
+      className: 'button button-accent button-block button-tall',
+      data: { control: SHARE_CONTROL.SEND },
+      isDisabled: !send.isEnabled,
+    }),
+  ]);
+}
+
+// ---- "Share outside" -------------------------------------------------------
+
+/** P15-S to P15-Y: the link, the selection, the note, the three methods, and the status line. */
+function buildOutsideControls(model, noteText) {
+  const { methods, status, hasLink } = model.outside;
+  const mainMethod = methods.find((method) => method.isMain);
+  return buildElement('div', { className: 'share-controls' }, [
+    model.networkNotice ? buildNetworkNotice(model.networkNotice) : null,
+    buildLinkRow(model.outside),
+    buildSelection(model.selectionText),
+    buildNote(model.note, noteText),
+    buildElement('div', { className: 'share-methods' }, methods.filter((method) => !method.isMain).map(buildMethodButton)),
+    buildMethodButton(mainMethod),
+    status ? buildStatus(status) : null,
+    hasLink ? buildLinkTool() : null,
+  ]);
+}
+
+function buildMethodButton({ method, text, isEnabled, isMain }) {
+  return buildButton(text, {
+    className: isMain ? 'button button-accent button-block button-tall' : 'button',
+    data: { shareMethod: method },
+    isDisabled: !isEnabled,
+  });
+}
+
+function buildLinkRow({ linkText, hasLink }) {
+  return buildElement('div', { className: 'share-link-row' }, [
+    buildElement('span', { className: 'share-link-text', text: linkText }),
+    hasLink ? buildButton(SHARE_TEXT.STOP_SHARING, { className: 'button button-small', data: { control: SHARE_CONTROL.STOP } }) : null,
+  ]);
+}
+
+/** One result (P15-T to P15-X). A failure has "Retry" for the same method. */
+function buildStatus(status) {
+  return buildElement('div', { className: status.isFailed ? 'share-status is-failed' : 'share-status', attributes: { role: 'status' } }, [
+    buildElement('div', { className: 'share-status-row' }, [
+      buildElement('span', { className: 'share-status-text', text: status.text }),
+      status.isFailed
+        ? buildButton(SHARE_TEXT.RETRY, { className: 'button button-accent button-small', data: { shareMethod: status.retryMethod } })
+        : null,
+    ]),
+    buildElement('span', { className: 'share-simulated', text: status.simulationText }),
+  ]);
+}
+
+/** The control of the prototype that opens the share page of the link, because a simulated link does not open. */
+function buildLinkTool() {
+  return buildElement('div', { className: 'tool-box share-tool-box' }, [
+    buildElement('span', { className: 'tool-mark', text: SHARE_TEXT.TOOL_MARK }),
+    buildButton(SHARE_TEXT.OPEN_SHARE_PAGE, { className: 'tools-strip-button', data: { control: SHARE_CONTROL.OPEN_PAGE } }),
+  ]);
+}
+
+// ---- The parts of the two pages --------------------------------------------
+
+/** The line of the selection with "Edit" (M7-07-R4). */
+function buildSelection(selectionText) {
+  return buildElement('div', { className: 'share-selection' }, [
+    buildElement('span', { className: 'share-selection-text', text: selectionText }),
+    buildButton(SHARE_TEXT.EDIT, { className: 'button button-small', data: { control: SHARE_CONTROL.EDIT } }),
+  ]);
+}
+
+/** The label, the box, and on "Share outside" the line below the box (M7-05-R14). */
+function buildNote(note, noteText) {
+  return buildElement('div', { className: 'share-note-row' }, [
+    buildElement('label', { className: 'share-note-label', text: SHARE_TEXT.NOTE, attributes: { for: NOTE_INPUT_ID } }),
+    buildNoteInput(note, noteText),
+    note.line ? buildElement('span', { className: 'share-note-line', text: note.line }) : null,
   ]);
 }
 
@@ -125,7 +193,7 @@ function buildNoFriends() {
       buildElement('span', { className: 'share-no-friends-title', text: SHARE_TEXT.NO_FRIENDS_TITLE }),
       buildElement('span', { className: 'muted', text: SHARE_TEXT.NO_FRIENDS_LINE }),
     ]),
-    buildButton(SHARE_TEXT.ADD_FRIEND, { className: 'button button-small', data: { control: SHARE_CONTROL.ADD_FRIEND } }),
+    buildButton(SHARE_TEXT.ADD_FRIEND, { className: 'button button-accent button-small', data: { control: SHARE_CONTROL.ADD_FRIEND } }),
   ]);
 }
 
@@ -137,7 +205,6 @@ function buildNoteInput(note, noteText) {
       type: 'text',
       maxlength: String(note.maxLength),
       placeholder: SHARE_TEXT.NOTE_PLACEHOLDER,
-      'aria-label': SHARE_TEXT.NOTE_PLACEHOLDER,
       autocomplete: 'off',
       enterkeyhint: 'done',
     },
@@ -146,20 +213,10 @@ function buildNoteInput(note, noteText) {
   return input;
 }
 
-function buildLinkRow(link) {
-  return buildElement('div', { className: 'share-link-row' }, [
-    buildElement('div', { className: 'share-link-text' }, [
-      buildElement('span', { className: 'share-link-title', text: SHARE_TEXT.LINK_ACTIVE }),
-      buildElement('span', { className: 'muted', text: link.madeAtText }),
-    ]),
-    buildButton(SHARE_TEXT.STOP_SHARING, { className: 'button button-small', data: { control: SHARE_CONTROL.STOP } }),
-  ]);
-}
-
 function buildNetworkNotice(notice) {
   return buildElement('div', { className: 'share-network', attributes: { role: 'status' } }, [
     buildElement('span', { className: 'share-network-title', text: notice.title }),
-    ...notice.lines.map((line) => buildElement('span', { className: 'muted', text: line })),
+    buildElement('span', { className: 'muted', text: notice.line }),
   ]);
 }
 
@@ -204,7 +261,7 @@ function buildImageCard(card) {
   ]);
 }
 
-/** P15-B: the 10 switches. The card above the panel changes at each tap (M7-07-R5). */
+/** P15-Z: the switches of the fields of the hand. The card above the panel changes at each tap (M7-07-R5). */
 function buildFieldsSheet(sheet) {
   return buildElement('div', { className: 'social-sheet share-fields-sheet', attributes: { role: 'dialog', 'aria-label': sheet.title } }, [
     buildElement('div', { className: 'sheet-handle' }),
@@ -213,12 +270,12 @@ function buildFieldsSheet(sheet) {
       buildElement('span', { className: 'muted', text: sheet.countText }),
     ]),
     ...sheet.rows.map((row) =>
-      buildElement('div', { className: 'switch-row' }, [
+      buildElement('div', { className: row.isEnabled ? 'switch-row' : 'switch-row is-disabled' }, [
         buildElement('span', { className: 'switch-text' }, [
           buildElement('span', { text: row.label }),
           row.subtext ? buildElement('span', { className: 'switch-subtext', text: row.subtext }) : null,
         ]),
-        buildSwitch(row.isOn, row.label, { field: row.field }, true),
+        buildSwitch(row.isOn, row.label, { field: row.field }, row.isEnabled),
       ]),
     ),
     buildButton(SHARE_TEXT.DONE, {
@@ -257,7 +314,7 @@ function buildProgressDialog(sheet) {
   ]);
 }
 
-/** P15-K: an example of the system share sheet with the image card and the link. It is not a page of the App. */
+/** P15-K: an example of the system share sheet with the image card, the link, and the note. It is not a page of the App. */
 function buildSystemShareSheet(sheet) {
   return buildElement('div', { className: 'social-sheet system-screen share-system-sheet' }, [
     buildSystemScreenMark(),
@@ -266,6 +323,7 @@ function buildSystemShareSheet(sheet) {
       buildElement('span', { className: 'share-system-text' }, [
         buildElement('span', { className: 'share-item-title', text: sheet.title }),
         buildElement('span', { className: 'share-item-link', text: sheet.linkText }),
+        sheet.noteText ? buildElement('span', { className: 'share-item-note', text: sheet.noteText }) : null,
       ]),
       buildElement('button', {
         className: 'social-sheet-close',
@@ -276,11 +334,6 @@ function buildSystemShareSheet(sheet) {
     ]),
     buildElement('div', { className: 'share-targets' }, sheet.targets.map((target) =>
       buildButton(target, { className: 'share-target', data: { shareTarget: target } }))),
-    buildButton(sheet.saveImageText, { className: 'share-target share-target-wide', data: { shareTarget: sheet.saveImageText } }),
-    buildElement('div', { className: 'tool-box share-tool-box' }, [
-      buildElement('span', { className: 'tool-mark', text: 'Prototype tool' }),
-      buildButton(sheet.openPageText, { className: 'tools-strip-button', data: { control: SHARE_CONTROL.OPEN_PAGE } }),
-    ]),
   ]);
 }
 

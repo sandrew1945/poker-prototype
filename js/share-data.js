@@ -3,14 +3,17 @@
  * The pages P15 (Hand card and share) and P17 (Read-only share page) use them.
  *
  * Shape: { fields, cardRecipients, notes, links }
- * - fields: the shown fields of the last share (M7-07-R3), or null before the
- *   first share. Then the default of M7-07-R2 applies.
+ * - fields: { friend, outside }: the selection of the last share of each channel
+ *   (share-route.js; M7-07-R3), or null before the first share of the channel.
+ *   Then the default of M7-07-R2 applies. A share of a channel does not change
+ *   the selection of the other channel.
  * - cardRecipients: the nicknames of the friends that got a hand card, the
  *   friend that got the last card first (M7-04-R2).
  * - notes: the notes that the player typed on P15 and did not send:
- *   [{ tournamentId, recordId, text }]. A note stays when the player goes
- *   back (Part 3, section 5.2, the interruptions of T14).
- * - links: the share links of the system share (M7-05, M7-06):
+ *   [{ channel, tournamentId, recordId, text }]. A note stays when the player
+ *   goes back (Part 3, section 5.2, the interruptions of T14). The two pages of
+ *   P15 do not have the same note: the note of "Send to friend" goes into the chat.
+ * - links: the share links of "Share outside" (M7-05, M7-06):
  *   [{ id, tournamentId, recordId, madeAt, isStopped, card }]. "card" is the
  *   card of the share with only the shown fields (share-fields.js). After "Stop
  *   sharing", isStopped is true and card is null: the App deletes the copy.
@@ -22,6 +25,7 @@ import { MESSAGE_FROM } from './chat.js';
 import { isObject } from './data-utils.js';
 import { isValidHandCard } from './hand-card.js';
 import { DEFAULT_SHOWN_FIELDS, isValidShownFields } from './share-fields.js';
+import { SHARE_CHANNEL } from './share-route.js';
 import { findRecord } from './tournament.js';
 import { findTournament } from './tournaments.js';
 
@@ -34,6 +38,7 @@ export const MAX_NOTE_LENGTH = 200;
 /** An ID of a link: letters and digits, so it is a valid route parameter. */
 const LINK_ID_PATTERN = /^[A-Za-z0-9]{4,16}$/;
 const CLOCK_TIME_PATTERN = /^\d{2}:\d{2}$/;
+const CHANNELS = Object.freeze(Object.values(SHARE_CHANNEL));
 
 /**
  * Makes the share data of a session. The friends that got a hand card come from the own cards of the sample chats,
@@ -46,26 +51,29 @@ export function createShareData(social) {
     .map((friend) => ({ nickname: friend.nickname, time: lastOwnCardTime(friend) }))
     .filter((entry) => entry.time !== null)
     .sort((first, second) => second.time.localeCompare(first.time));
-  return { fields: null, cardRecipients: lastOwnCards.map((entry) => entry.nickname), notes: [], links: [] };
+  const fields = Object.fromEntries(CHANNELS.map((channel) => [channel, null]));
+  return { fields, cardRecipients: lastOwnCards.map((entry) => entry.nickname), notes: [], links: [] };
 }
 
 /**
- * Gives the shown fields of the next share: the last selection, or the default of the first share (M7-07-R2, R3).
+ * Gives the selection of the next share of a channel: the last selection, or the default of the first share (M7-07-R2, R3).
  * @param {object} share - the share data
- * @returns {string[]} the shown fields
+ * @param {string} channel - a SHARE_CHANNEL value
+ * @returns {string[]} the fields of the selection
  */
-export function rememberedFieldsOf(share) {
-  return share.fields ? [...share.fields] : [...DEFAULT_SHOWN_FIELDS];
+export function rememberedFieldsOf(share, channel) {
+  return [...(share.fields[channel] ?? DEFAULT_SHOWN_FIELDS)];
 }
 
 /**
- * Keeps the selection of a share as the default of the next share (M7-07-R3).
+ * Keeps the selection of a share as the default of the next share of the same channel (M7-07-R3, A10).
  * @param {object} share - the share data
- * @param {string[]} fields - the shown fields of the share
+ * @param {string} channel - a SHARE_CHANNEL value
+ * @param {string[]} fields - the selection of the share
  * @returns {object} the new share data
  */
-export function withRememberedFields(share, fields) {
-  return { ...share, fields: [...fields] };
+export function withRememberedFields(share, channel, fields) {
+  return { ...share, fields: { ...share.fields, [channel]: [...fields] } };
 }
 
 /**
@@ -94,30 +102,31 @@ export function cardFriendChoices(social, share) {
 /**
  * Gives the note that the player typed for a hand and did not send.
  * @param {object} share - the share data
- * @param {string} tournamentId - the ID of the tournament
- * @param {number} recordId - the internal number of the hand
+ * @param {{ channel: string, tournamentId: string, recordId: number }} place - the channel, the ID of the tournament, and the
+ *   internal number of the hand
  * @returns {string} the note, or ""
  */
-export function noteOf(share, tournamentId, recordId) {
-  const entry = share.notes.find((candidate) => candidate.tournamentId === tournamentId && candidate.recordId === recordId);
+export function noteOf(share, place) {
+  const entry = share.notes.find((candidate) => isNoteOf(candidate, place));
   return entry ? entry.text : '';
 }
 
 /**
  * Keeps the note of a hand. The text is not trusted: it is cut at the limit. An empty text removes the note.
  * @param {object} share - the share data
- * @param {string} tournamentId - the ID of the tournament
- * @param {number} recordId - the internal number of the hand
+ * @param {{ channel: string, tournamentId: string, recordId: number }} place - the channel, the ID of the tournament, and the
+ *   internal number of the hand
  * @param {unknown} text - the typed text
  * @returns {object} the new share data; the same data if the note did not change
  */
-export function withNote(share, tournamentId, recordId, text) {
+export function withNote(share, place, text) {
   const kept = String(text ?? '').slice(0, MAX_NOTE_LENGTH);
-  if (kept === noteOf(share, tournamentId, recordId)) {
+  if (kept === noteOf(share, place)) {
     return share;
   }
-  const others = share.notes.filter((entry) => !(entry.tournamentId === tournamentId && entry.recordId === recordId));
-  return { ...share, notes: kept === '' ? others : [...others, { tournamentId, recordId, text: kept }] };
+  const { channel, tournamentId, recordId } = place;
+  const others = share.notes.filter((entry) => !isNoteOf(entry, place));
+  return { ...share, notes: kept === '' ? others : [...others, { channel, tournamentId, recordId, text: kept }] };
 }
 
 /**
@@ -131,7 +140,7 @@ export function noteTextOf(text) {
 }
 
 /**
- * Adds a share link (M7-05-R2). A new system share of the same hand makes a new link (M7-05-R9).
+ * Adds a share link (M7-05-R2). A new share of the same hand makes a new link (M7-05-R9).
  * @param {object} share - the share data
  * @param {{ id: string, tournamentId: string, recordId: number, madeAt: string, card: object }} link - the link
  * @returns {object} the new share data
@@ -219,7 +228,7 @@ export function isValidLinkId(value) {
  * @returns {boolean} true if the data can be used
  */
 export function isValidShareData(value) {
-  if (!isObject(value) || !(value.fields === null || isValidShownFields(value.fields))) {
+  if (!isObject(value) || !isObject(value.fields) || !CHANNELS.every((channel) => isValidSelection(value.fields[channel]))) {
     return false;
   }
   const areRecipientsValid =
@@ -233,9 +242,19 @@ function lastOwnCardTime(friend) {
   return cards.length > 0 ? cards.at(-1).time : null;
 }
 
+function isNoteOf(entry, { channel, tournamentId, recordId }) {
+  return entry.channel === channel && entry.tournamentId === tournamentId && entry.recordId === recordId;
+}
+
+/** The selection of a channel: null before the first share. */
+function isValidSelection(value) {
+  return value === null || isValidShownFields(value);
+}
+
 function isValidNote(value) {
   return (
     isObject(value) &&
+    CHANNELS.includes(value.channel) &&
     typeof value.tournamentId === 'string' &&
     Number.isInteger(value.recordId) &&
     typeof value.text === 'string' &&

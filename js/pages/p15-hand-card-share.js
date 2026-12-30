@@ -1,8 +1,7 @@
 /**
- * The page P15 (Hand card and share): the drafts P15-card-share-v2-1 to -5
- * of "Poker PRD Part 3", section 5.3. The route has the internal
- * number of the hand, for example "#/P15/19". It is an on-site page: it shows the status bar
- * while a tournament is in progress.
+ * The page P15 (Hand card and share): the drafts P15-card-share-v2-1 to -10 of "Poker PRD Part 3", section 5.3. It has two
+ * pages (share-route.js): "Send to friend" ("#/P15/19") and "Share outside" ("#/P15/19-outside"). The route has the internal
+ * number of the hand. It is an on-site page: it shows the status bar while a tournament is in progress.
  *
  * Entries: "Send to friend" and "Share outside" on P08 (after the pop-up
  * "Missing information" of P08-V, if necessary) and a hand of "Recent hands" after "+ Hand" on P14.
@@ -16,9 +15,8 @@ import { registerTap } from '../app-state.js';
 import { PAGE_ID } from '../page-map.js';
 import { buildSharePageModel } from '../share-model.js';
 import {
-  closeShareSheet, closeSystemShare, confirmStopSharing, leaveSharePage, openAddFriend, openAllFriends,
-  openFieldsSheet, openSharePage, openStopConfirm, pageNoteOf, selectFriend, sendHandCard, shareToTarget,
-  startSystemShare, toggleField, typeNote,
+  closeShareSheet, confirmStopSharing, leaveSharePage, openAddFriend, openAllFriends, openFieldsSheet, openSharePage,
+  openStopConfirm, pageNoteOf, selectFriend, sendHandCard, shareOutside, shareToTarget, toggleField, typeNote,
 } from '../share-state.js';
 import { openShareSheetOf, SHARE_SHEET } from '../share-view.js';
 import { onDataClick } from '../ui/dom.js';
@@ -38,17 +36,16 @@ const APP_CONTROLS = Object.freeze({
   [SHARE_CONTROL.ALL_FRIENDS]: openAllFriends,
   [SHARE_CONTROL.ADD_FRIEND]: openAddFriend,
   [SHARE_CONTROL.SEND]: (state, nowMs) => sendHandCard(state, readInput(NOTE_INPUT_ID), nowMs),
-  [SHARE_CONTROL.SYSTEM_SHARE]: (state, nowMs) => startSystemShare(state, newLinkId(), nowMs),
   [SHARE_CONTROL.STOP]: openStopConfirm,
   [SHARE_CONTROL.SHEET_DONE]: closeShareSheet,
   [SHARE_CONTROL.SHEET_CLOSE]: closeShareSheet,
   [SHARE_CONTROL.STOP_CONFIRM]: confirmStopSharing,
 });
 
-/** The controls of the example of the system share sheet. They are not user actions of the App. */
+/** The controls that are not user actions of the App: the example of the system share sheet, and the tool of the prototype. */
 const SYSTEM_CONTROLS = Object.freeze({
-  [SHARE_CONTROL.SYSTEM_CLOSE]: closeSystemShare,
-  [SHARE_CONTROL.OPEN_PAGE]: (state) => openSharePage(state),
+  [SHARE_CONTROL.SYSTEM_CLOSE]: closeShareSheet,
+  [SHARE_CONTROL.OPEN_PAGE]: openSharePage,
 });
 
 export const P15_PAGE = Object.freeze({
@@ -62,6 +59,8 @@ export const P15_PAGE = Object.freeze({
     onDataClick(section, 'friend', onTap(selectFriend));
     onDataClick(section, 'pickFriend', onTap(selectFriend));
     onDataClick(section, 'field', onTap(toggleField));
+    // The three methods of "Share outside", and "Retry" of the same method (M7-05-R1, R12).
+    onDataClick(section, 'shareMethod', onTap((state, method, nowMs) => shareOutside(state, { method, linkId: newLinkId() }, nowMs)));
     onDataClick(section, 'shareTarget', context.safely(() => commitSystemTap(context, shareToTarget)));
     section.addEventListener('input', context.safely((event) => keepNote(context, event.target)));
   },
@@ -105,7 +104,7 @@ function handleControl(context, control) {
     // The close control of the system screen mark is not a user action; the "×" of "All friends" is one.
     const isSystemScreen = Boolean(openShareSheetOf(context.getState().shareView, SHARE_SHEET.SYSTEM_SHARE));
     if (isSystemScreen) {
-      commitSystemTap(context, closeSystemShare);
+      commitSystemTap(context, closeShareSheet);
     } else {
       tap(context, closeShareSheet);
     }

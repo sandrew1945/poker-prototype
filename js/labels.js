@@ -121,7 +121,7 @@ export function recordContextParts(context) {
   const [level, blinds] = contextParts(context, null);
   const position = context.heroPosition === null
     ? UNKNOWN.POSITION
-    : `${optionNameOf(context)}${context.isPositionToCalibrate ? TO_CALIBRATE_MARK : ''}`;
+    : `${positionOptionName(context.heroPosition, context.playerCount)}${context.isPositionToCalibrate ? TO_CALIBRATE_MARK : ''}`;
   return { time: context.time, level, blinds, position, players: playersText(context.playerCount) };
 }
 
@@ -214,8 +214,13 @@ function positionText(position, isToCalibrate) {
   return `${shortPositionName(position)}${isToCalibrate ? TO_CALIBRATE_MARK : ''}`;
 }
 
-/** The name with MP1 to MP3, as the position keys show it (draft P06-X). */
-function optionNameOf({ heroPosition, playerCount }) {
+/**
+ * Gives the name of a position with MP1 to MP3, as the position keys show it (drafts P06-X, P15-R).
+ * @param {string} heroPosition - the position of Hero, for example "UTG+2"
+ * @param {number | null | undefined} playerCount - the number of players of the hand (default: 9)
+ * @returns {string} for example "MP2"
+ */
+export function positionOptionName(heroPosition, playerCount) {
   return heroKeyId(heroPosition, playerCount ?? DEFAULT_PLAYER_COUNT) ?? shortPositionName(heroPosition);
 }
 

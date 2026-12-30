@@ -22,6 +22,7 @@ import { openHandReview, requestNewHandReview } from './hand-review-state.js';
 import { knownMissingItemsOf, opponentPositions } from './missing-information.js';
 import { createRoute, currentRoute } from './navigation.js';
 import { PAGE_ID } from './page-map.js';
+import { SHARE_CHANNEL, shareRouteParam } from './share-route.js';
 import { findRecord } from './tournament.js';
 
 // ---- Missing items ---------------------------------------------------------
@@ -115,18 +116,21 @@ export function shareAnyway(state, recordId, nowMs) {
 }
 
 /**
- * "Cancel" of the pop-up, a tap outside it, or the back control: the player stays on P08. For the AI review, the player
- * left the task T12 (Part 3, section 5.2, usage data).
+ * "Cancel" of the pop-up, a tap outside it, or the back control: the player stays on the page. For the AI review, the
+ * player left the task T12. For a share, the player left the task T14 or T15 (Part 3, section 5.2, usage data).
  * @param {object} state - the state
  * @param {number} recordId - the internal number of the hand
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
  */
 export function cancelRequest(state, recordId, nowMs) {
+  const target = popUpTargetOf(state, recordId);
   const closed = closePanel(state, recordId);
-  return popUpTargetOf(state, recordId) === REVIEW_TARGET.AI_REVIEW
-    ? reportEvent(closed, createAppEvent(APP_EVENT.AI_REVIEW_LEFT, { recordId, text: '' }), nowMs)
-    : closed;
+  if (target === null) {
+    return closed;
+  }
+  const type = target === REVIEW_TARGET.AI_REVIEW ? APP_EVENT.AI_REVIEW_LEFT : APP_EVENT.SHARE_PAGE_LEFT;
+  return reportEvent(closed, createAppEvent(type, { recordId, text: '' }), nowMs);
 }
 
 /**
@@ -158,12 +162,14 @@ function continueRequest(state, recordId, nowMs) {
   return target === null ? state : openTarget(state, recordId, target, nowMs);
 }
 
-/** P11 starts the review of the hand (M6-01-R9). The two shares open P15 until the card POKER-71 divides it. */
+/** P11 starts the review of the hand (M6-01-R9). Each of the two shares opens its own page of P15 (O18). */
 function openTarget(state, recordId, target, nowMs) {
   const closed = closePanel(state, recordId);
-  return target === REVIEW_TARGET.AI_REVIEW
-    ? openHandReview(closed, recordId, nowMs)
-    : navigateTo(closed, createRoute(PAGE_ID.HAND_CARD_SHARE, recordId));
+  if (target === REVIEW_TARGET.AI_REVIEW) {
+    return openHandReview(closed, recordId, nowMs);
+  }
+  const channel = target === REVIEW_TARGET.SHARE_OUTSIDE ? SHARE_CHANNEL.OUTSIDE : SHARE_CHANNEL.FRIEND;
+  return navigateTo(closed, createRoute(PAGE_ID.HAND_CARD_SHARE, shareRouteParam(recordId, channel)));
 }
 
 /** The conditions of the three controls of P08 (hand-detail-model.js, buildButtons). */
