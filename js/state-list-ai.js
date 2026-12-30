@@ -2,8 +2,8 @@
  * The states of the pages P11 (AI hand review) and P12 (Stage review) for the
  * tool "State list": the 13 states of the drafts P11-ai-hand-review-v2-1 to -6 that apply (P11-L to P11-N replace P11-A,
  * P11-B, P11-C, and P11-I)
- * and the 12 states of the drafts P12-stage-review-v2-1 to -4 ("Poker PRD
- * Part 3", section 5.3). Each state is data (see state-list.js). A state of
+ * and the 13 states of the drafts P12-stage-review-v2-1 to -6 that apply (P12-M to P12-R replace P12-A, P12-B, P12-C,
+ * P12-F, and P12-J) ("Poker PRD Part 3", section 5.3). Each state is data (see state-list.js). A state of
  * P12 can also have "stageView": the page state of P12 (stage-view.js).
  *
  * The states put an AI result into the tournament: an entry of
@@ -17,7 +17,6 @@
  * situation "Ended" until that time (POKER-22, F10).
  */
 import { AI_REQUEST_STATUS } from './ai-request.js';
-import { addSnapshot } from './chips.js';
 import { notSyncedClock, sampleClock } from './clock.js';
 import { CONDITION_ID, NETWORK } from './conditions.js';
 import { deepCopy, deepFreeze } from './data-utils.js';
@@ -29,9 +28,10 @@ import { createSessionData, recordFields, sampleClockStats, SITUATION_ID } from 
 import { createStage, STAGE_KIND } from './stage-data.js';
 import { blindsOf, findLevel, minutesOf } from './structure.js';
 import {
-  sampleTournament, timeLeft, tournamentChange, tournamentWithCurrentDraft, tournamentWithHand29,
+  sampleTournament, timeLeft, tournamentBeforeHand, tournamentChange, tournamentWithCurrentDraft, tournamentWithHand29,
+  withRecordToParse,
 } from './state-list-records.js';
-import { findRecord, savePastHand } from './tournament.js';
+import { findRecord } from './tournament.js';
 import { CLOCK_STATUS, TOURNAMENT_STATUS } from './tournament-status.js';
 
 /** A request that waits in a listed state waits for one minute (see above). */
@@ -126,8 +126,8 @@ const HAND_REVIEW_STATES = [
 
 // ---- P12: stages and their reviews -----------------------------------------
 
-/** The default stage at the break after L6: since the first review of 15:30 (hands after #18, snapshots after 2). */
-const DEFAULT_BREAK_STAGE = createStage({
+/** The default stage at 16:17 and at the break after L6: since the first review of 15:30 (after #18, after 2 snapshots). */
+const DEFAULT_STAGE = createStage({
   kind: STAGE_KIND.SINCE_LAST_REVIEW,
   from: SAVED.first.generatedAt,
   fromRecordId: SAVED.first.basis.lastRecordId,
@@ -135,7 +135,7 @@ const DEFAULT_BREAK_STAGE = createStage({
 });
 
 function stageRequestChange(status) {
-  return { path: 'tournament.stageRequest', value: { stage: DEFAULT_BREAK_STAGE, request: request(status) } };
+  return { path: 'tournament.stageRequest', value: { stage: DEFAULT_STAGE, request: request(status) } };
 }
 
 function stageReviewsChange(...reviews) {
@@ -143,15 +143,13 @@ function stageReviewsChange(...reviews) {
 }
 
 /**
- * P12-J: after the review of 16:17, one new hand and one new chip snapshot. The new hand is a past hand after hand 27
- * (M4-10-R15); the new snapshot keeps the balance. The drafts give no values.
+ * P12-P: 16:14, hand 27 is the current hand, and hand 26 waits for its parse. The balance is "Pending". The state has no
+ * network, as P06-L and P10-K: with a network, the App parses the hand at once.
  */
-const NEW_DATA_CHANGES = deepFreeze([tournamentChange(newDataTournament()), stageReviewsChange(SAVED.first, SAVED.second)]);
-
-function newDataTournament() {
-  const hand = { text: 'QQ r1k BTN c', tags: [], afterRecordId: HAND_27, isDraft: false, isToParse: false, time: '16:19' };
-  return addSnapshot(savePastHand(sampleTournament(), hand), { chips: 24400, time: '16:20' });
-}
+const PENDING_HAND_26_CHANGES = deepFreeze([
+  tournamentChange(withRecordToParse(tournamentBeforeHand(HAND_27), HAND_26)),
+  timeLeft(15, 34),
+]);
 
 /**
  * A later time of the sample tournament in progress (P12-E, P12-L): the records and the chip snapshots of the
@@ -192,7 +190,7 @@ function afterItmTournament() {
     structure: ended.structure,
     level: findLevel(ended.structure, 'L14'),
     clock: sampleClock(CLOCK_STATUS.RUNNING, 10 * MS_PER_MINUTE),
-    milestones: { ...SAMPLE_DATA.part1.milestones, inTheMoneyAt: '21:10', inTheMoneyLevelId: 'L14', isInTheMoneyEstimated: false },
+    milestones: ended.milestones,
     clockStats: sampleClockStats(SAMPLE_DATA.part3.clockSyncs.afterItm),
     stageReviews: [SAVED.first, SAVED.second],
   });
@@ -220,9 +218,12 @@ function p12State(stateId, name, options = {}) {
 const SHEET_OPEN = Object.freeze({ selection: { kind: STAGE_KIND.SINCE_LAST_REVIEW, levelId: null }, isSheetOpen: true });
 
 const STAGE_REVIEW_STATES = [
-  p12State('P12-C', 'Data and the key "Generate review"'),
-  p12State('P12-A', 'Data and wait', { changes: [stageRequestChange(AI_REQUEST_STATUS.IN_PROGRESS)] }),
-  p12State('P12-B', 'AI summary and advice', {
+  p12State('P12-M', 'Data and the key "Generate review"', { situationId: SITUATION_ID.IN_PROGRESS }),
+  p12State('P12-N', 'Data and wait', {
+    situationId: SITUATION_ID.IN_PROGRESS,
+    changes: [stageRequestChange(AI_REQUEST_STATUS.IN_PROGRESS)],
+  }),
+  p12State('P12-O', 'AI summary and advice', {
     situationId: SITUATION_ID.IN_PROGRESS,
     changes: [stageReviewsChange(SAVED.first, SAVED.second)],
   }),
@@ -232,8 +233,18 @@ const STAGE_REVIEW_STATES = [
     changes: [{ path: 'tournament', value: afterItmTournament() }],
     stageView: { selection: { kind: STAGE_KIND.AFTER_ITM, levelId: null }, isSheetOpen: true },
   }),
-  p12State('P12-F', 'Stage L4: not sufficient data', {
-    stageView: { selection: { kind: STAGE_KIND.LEVEL, levelId: 'L4' }, isSheetOpen: false },
+  p12State('P12-P', 'Hand 26 is pending: the last confirmed balance', {
+    situationId: SITUATION_ID.IN_PROGRESS,
+    conditions: { [CONDITION_ID.NETWORK]: NETWORK.OFF },
+    changes: PENDING_HAND_26_CHANGES,
+  }),
+  p12State('P12-Q', 'Saved result with new data', {
+    situationId: SITUATION_ID.IN_PROGRESS,
+    changes: [stageReviewsChange(SAVED.first, SAVED.secondWithPendingHand)],
+  }),
+  p12State('P12-R', 'Stage L1: no hands to analyze', {
+    situationId: SITUATION_ID.IN_PROGRESS,
+    stageView: { selection: { kind: STAGE_KIND.LEVEL, levelId: 'L1' }, isSheetOpen: false },
   }),
   p12State('P12-G', 'No network: the request is kept', {
     conditions: { [CONDITION_ID.NETWORK]: NETWORK.OFF },
@@ -241,7 +252,6 @@ const STAGE_REVIEW_STATES = [
   }),
   p12State('P12-H', 'Limit of the wait: timed out', { changes: [stageRequestChange(AI_REQUEST_STATUS.TIMED_OUT)] }),
   p12State('P12-I', 'Failure', { changes: [stageRequestChange(AI_REQUEST_STATUS.FAILED)] }),
-  p12State('P12-J', 'Saved result with new data', { situationId: SITUATION_ID.IN_PROGRESS, changes: NEW_DATA_CHANGES }),
   p12State('P12-K', 'An earlier review, opened', { route: createRoute('P12', SAVED.first.id) }),
   p12State('P12-L', 'Next level unknown, no chip snapshot (19:16, L10)', {
     situationId: SITUATION_ID.IN_PROGRESS,

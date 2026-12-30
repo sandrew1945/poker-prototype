@@ -87,9 +87,11 @@ export const PART1 = {
     registrationClosesAfter: 'L4',
     registrationClosedAt: '16:00',
     isRegistrationAuto: true,
+    registrationSaved: { time: '16:00', bigBlind: 300 },
     inTheMoneyAt: null,
     inTheMoneyLevelId: null,
     isInTheMoneyEstimated: false,
+    inTheMoneySaved: null,
   },
   /** The result of the simulated scan of the tournament clock (draft P04-B). The photo has no Ante. */
   clockScan: {
@@ -157,7 +159,7 @@ export const PART1 = {
    * give no date for "Side Event": 2026-11-14 is the choice of the card POKER-30.
    */
   endedTournaments: [
-    endedTournament('2026-11-24 MTT NLH', '2026-11-24', 'USD', 500, null),
+    endedTournament('2026-11-24 MTT NLH', '2026-11-24', 'USD', 500, null, null),
     endedTournament('2026-11-20 MTT NLH', '2026-11-20', 'USD', 500, 0),
     endedTournament('Main Event Day 1', '2026-11-16', 'USD', 1000, 2400, 'Final table'),
     endedTournament('Side Event', '2026-11-14', 'EUR', 300, 0),

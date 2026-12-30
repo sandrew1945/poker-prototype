@@ -8,7 +8,7 @@
  */
 import { buildElement, setVisible } from './dom.js';
 import { renderHandListPanel } from './hand-list-panels.js';
-import { buildStar, buildStars } from './tag-sheet-view.js';
+import { buildHandMark, buildStars } from './tag-sheet-view.js';
 
 /**
  * Makes the fixed parts of the page one time: the title bar, the statistics and the segments at the top, the list that
@@ -144,5 +144,5 @@ function buildRowHead({ number, time, level, isLevelUnsure, position }) {
 
 /** The star and its text: the color is not sufficient (M4-11-R12). */
 function buildTag({ label, color }) {
-  return buildElement('span', { className: 'hand-row-tag' }, [buildStar(color), buildElement('span', { text: label })]);
+  return buildHandMark({ text: label, color });
 }

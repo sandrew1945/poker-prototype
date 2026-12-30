@@ -271,7 +271,7 @@ function endedData() {
     heroPosition: null,
     chipSnapshots: withPlaces(deepCopy(part3.endedTournament.chipSnapshots), records),
     ...recordFields(records),
-    ...endedReviewFacts(),
+    ...endedReviewFacts(structure),
   });
 }
 
@@ -279,7 +279,7 @@ function endedData() {
  * The facts of the ended tournament that P18 and P19 show (card POKER-36; POKER-22, "Sample data of Part 3"): ITM at
  * 21:10 in L14, the last clock sync of 23:02, and the two stage reviews that the player made on-site (15:30 and 16:17).
  */
-function endedReviewFacts() {
+function endedReviewFacts(structure) {
   const { part1, part3 } = SAMPLE_DATA;
   const { lastClockSync } = part3.endedTournament;
   const { savedStageReviews } = part3.aiReviews;
@@ -288,6 +288,7 @@ function endedReviewFacts() {
       ...deepCopy(part1.milestones),
       inTheMoneyAt: part3.milestones.itmAt,
       inTheMoneyLevelId: part3.milestones.itmLevelId,
+      inTheMoneySaved: { time: part3.milestones.itmAt, bigBlind: findLevel(structure, part3.milestones.itmLevelId).bigBlind },
     },
     clockStats: sampleClockStats({ ...part3.clockSyncs.beforeHand19, ...lastClockSync }),
     stageReviews: [deepCopy(savedStageReviews.first), deepCopy(savedStageReviews.second)],
@@ -321,8 +322,8 @@ function inProgressTournament() {
  * of the sync ("time") and no time stamp.
  */
 export function sampleClockStats(sync) {
-  const { time, playersLeft, entries, placesPaid, averageStack } = sync;
-  return { averageStack, playersLeft, entries, placesPaid, time, atMs: null };
+  const { time, playersLeft, entries, placesPaid, averageStack, bigBlind } = sync;
+  return { averageStack, playersLeft, entries, placesPaid, bigBlind, time, atMs: null };
 }
 
 function baseTournament(structure) {

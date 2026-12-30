@@ -68,7 +68,7 @@ function tournamentInfoModel(state) {
 }
 
 function actionsOf(model) {
-  return [...model.actions.main, ...model.actions.pairs.flat(), ...(model.actions.link ? [model.actions.link] : [])];
+  return [model.actions.main, model.actions.link];
 }
 
 describe('no route, no link, and no state opens P16 (POKER-47, O2)', () => {
@@ -109,15 +109,15 @@ describe('no route, no link, and no state opens P16 (POKER-47, O2)', () => {
 });
 
 describe('P03 and P09 have no control "Export" (POKER-47, O2)', () => {
-  test('P03 of a tournament in progress: "End tournament", "Stage review", and "Delete tournament" (P03-B)', () => {
+  test('P03 of a tournament in progress: "End tournament" and "Delete tournament" (P03-J)', () => {
     const actions = actionsOf(tournamentInfoModel(onTournamentInfo(SITUATION_ID.IN_PROGRESS)));
-    assert.deepEqual(actions.map((action) => action.control), ['end', 'stage-review', 'delete']);
-    assert.deepEqual(actions.map((action) => action.label), ['End tournament', 'Stage review', 'Delete tournament']);
+    assert.deepEqual(actions.map((action) => action.control), ['end', 'delete']);
+    assert.deepEqual(actions.map((action) => action.label), ['End tournament', 'Delete tournament']);
   });
 
-  test('P03 of an ended tournament: P18, P19, "Open again", and the delete (P03-C)', () => {
+  test('P03 of an ended tournament: "Open again" and the delete (P03-O)', () => {
     const actions = actionsOf(tournamentInfoModel(onTournamentInfo(SITUATION_ID.ENDED)));
-    assert.deepEqual(actions.map((action) => action.control), ['review', 'result-card', 'open-again', 'delete']);
+    assert.deepEqual(actions.map((action) => action.control), ['open-again', 'delete']);
     assert.equal(actions.some((action) => action.label === 'Export'), false);
   });
 

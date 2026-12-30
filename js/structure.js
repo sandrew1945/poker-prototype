@@ -9,6 +9,7 @@
  */
 
 const MINUTES_PER_HOUR = 60;
+const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 const CLOCK_TIME_PATTERN = /^(\d{1,2}):(\d{2})$/;
 const LEVEL_ID_PATTERN = /^L(\d+)$/;
 const BREAK_KEY_PREFIX = 'break:';
@@ -40,6 +41,17 @@ export function clockTimeOf(minutes) {
   const hours = Math.floor(rounded / MINUTES_PER_HOUR);
   const rest = rounded % MINUTES_PER_HOUR;
   return `${String(hours).padStart(2, '0')}:${String(rest).padStart(2, '0')}`;
+}
+
+/**
+ * Gives the minutes from the start of a tournament to a clock time. A clock time has no date: a time before the start
+ * is a time after midnight.
+ * @param {string} startTime - the start of the tournament, for example "20:00"
+ * @param {string} time - the clock time, for example "00:30"
+ * @returns {number} the minutes, for example 270
+ */
+export function minutesFromStart(startTime, time) {
+  return (minutesOf(time) - minutesOf(startTime) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
 }
 
 /**

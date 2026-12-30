@@ -3489,17 +3489,6 @@ button.card:active {
 
 /* P03 */
 
-.buy-ins-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.add-buy-in {
-  border-radius: 16px;
-  padding: 0 12px;
-}
-
 .financial-box {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -3529,26 +3518,14 @@ button.card:active {
   margin-top: 14px;
 }
 
-.info-pair {
-  margin-top: 10px;
-}
-
-.info-pair .button {
-  min-height: 46px;
-}
-
-/* A control that is alone in its row uses the full width, for example "Delete tournament" of P03-B (card POKER-53). */
-.info-pair > .button:only-child {
-  grid-column: 1 / -1;
-}
-
 .info-delete-link {
   display: block;
   margin: 12px auto 0;
   font-size: 14px;
 }
 
-.result-options .chip {
+.result-options .chip,
+.ante-type-options .chip {
   flex: 1;
   padding: 0 8px;
 }
@@ -3576,6 +3553,21 @@ button.card:active {
 
 .value-row.is-link .value-row-label {
   color: var(--color-text);
+}
+
+/* "Tournament review" and "Result card" during the tournament: the rows do not open (draft P03-J). */
+.value-row.is-unavailable .value-row-label,
+.value-row.is-unavailable .value-row-value {
+  color: var(--color-faint);
+  font-weight: normal;
+}
+
+.history-row {
+  margin-top: 10px;
+}
+
+.ante-type-options {
+  margin-bottom: 6px;
 }
 
 /* P04 Clock and structure (drafts P04-clock-sync-v2-1 to -3 and P04-structure-v2-1 to -4 of "Poker PRD Part 1").
@@ -5106,6 +5098,15 @@ button.card:active {
   margin: 0;
 }
 
+.stage-data-value.is-pending {
+  font-weight: bold;
+}
+
+.stage-data-detail {
+  display: block;
+  font-weight: normal;
+}
+
 .stage-key-hands {
   display: grid;
 }
@@ -5115,6 +5116,7 @@ button.card:active {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   min-height: 44px;
   padding: 0;
   border: 0;
@@ -5123,19 +5125,38 @@ button.card:active {
   text-align: left;
 }
 
+.stage-key-hand {
+  gap: 6px;
+}
+
 .stage-key-number {
-  width: 34px;
+  width: 28px;
+  flex-shrink: 0;
   color: var(--color-muted);
   font-size: 13px;
 }
 
 .stage-key-line {
-  flex: 1;
-  min-width: 0;
+  flex-shrink: 0;
+  font-size: 13px;
   font-weight: bold;
 }
 
-.stage-key-reason,
+.stage-key-marks {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  min-width: 0;
+}
+
+.stage-key-status {
+  flex-shrink: 0;
+  max-width: 128px;
+  font-size: 12px;
+  text-align: right;
+}
+
 .stage-earlier-view {
   font-size: 13px;
   white-space: nowrap;
@@ -7458,35 +7479,29 @@ button.card:active {
   font-weight: bold;
 }
 
-.post-stats {
-  margin-top: 10px;
+.post-end-balance {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
   padding: 8px 10px;
   border-radius: var(--radius);
   background: var(--color-panel);
 }
 
-.post-stats-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.post-stats-label,
-.post-stats-line {
-  color: var(--color-muted);
-  font-size: 12px;
-}
-
-.post-stats-value {
-  font-size: 22px;
+.post-end-balance-value {
   font-weight: bold;
+  text-align: right;
 }
 
-.post-stats-kinds {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--color-line);
-  font-size: 12px;
+.post-counts {
+  margin-top: 8px;
+}
+
+.post-counts-line {
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .post-unexplained {
@@ -7611,7 +7626,9 @@ button.card:active {
 
 .post-key-tags {
   display: inline-flex;
+  flex-direction: column;
   flex-shrink: 0;
+  align-items: flex-end;
   gap: 4px;
 }
 
@@ -7764,7 +7781,7 @@ button.card:active {
   font-size: 12px;
 }
 
-/* P18-J: a saved stage review as a page that the player cannot change. */
+/* P18-P: a saved stage review as a page that the player cannot change. */
 .post-read-only {
   display: flex;
   align-items: center;
@@ -7876,8 +7893,48 @@ button.card:active {
   font-weight: bold;
 }
 
-.post-message-text {
+/* The text size of 16px keeps the zoom of iOS off when the player taps the box. */
+.post-message-box {
+  display: block;
+  width: 100%;
   margin-top: 6px;
+  padding: 10px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  resize: none;
+}
+
+.post-message-box:read-only {
+  background: var(--color-panel);
+  color: var(--color-muted);
+}
+
+.post-message-note {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.post-message-keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.post-message-copied {
+  grid-column: 1 / -1;
+  min-height: 18px;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  text-align: right;
 }
 
 .post-message-basis {

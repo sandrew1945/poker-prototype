@@ -7,8 +7,8 @@
  *
  * A chip count shows the chips and the number of BB (M5-02-R11). A change
  * shows the chips and the number of BB with one decimal (M5-02-R12), for
- * example "-2,700 (-6.8BB)", as the status of a hand does. The functions with
- * the sign "−" are for P12 and P18. All functions are pure.
+ * example "-2,700 (-6.8BB)", as the status of a hand does. All functions are
+ * pure.
  */
 import { formatChips } from './amount.js';
 import { BALANCE_PART } from './balance-parts.js';
@@ -67,7 +67,6 @@ const SEPARATOR = ' · ';
 const PART_SEPARATOR = ' - ';
 const UNKNOWN = '—';
 const BIG_BLIND_POSITION = 'BB';
-const MINUS = '−';
 const ARROW = ' → ';
 
 /**
@@ -93,30 +92,6 @@ export function depthText(chips, bigBlind) {
  */
 export function chipsWithDepthText(chips, bigBlind) {
   return `${formatChips(chips)} (${depthText(chips, bigBlind)})`;
-}
-
-/**
- * Formats a change of chips with a sign, for example "+5,600" or "−2,700".
- * @param {number} chips - the change
- * @returns {string} the text
- */
-export function signedChipsText(chips) {
-  return `${signOf(chips)}${formatChips(Math.abs(chips))}`;
-}
-
-/**
- * Formats a change as a number of BB with one decimal, for example "−6.8BB" (M5-02-R12).
- * @param {number} chips - the change
- * @param {number | null} bigBlind - the BB of the later snapshot (P2-Q26)
- * @returns {string} the text, or "—" if the BB is not known
- */
-export function signedBigBlindsText(chips, bigBlind) {
-  const value = bigBlindsOf(chips, bigBlind);
-  if (value === null) {
-    return UNKNOWN;
-  }
-  const rounded = Number(Math.abs(value).toFixed(1));
-  return `${rounded === 0 ? '' : signOf(value)}${rounded}BB`;
 }
 
 /**
@@ -333,11 +308,4 @@ export function resultStripLines({ chips, bigBlind, interval }) {
  */
 export function reBuyText(buyIn) {
   return buyIn ? `Adds a Buy-in of ${buyIn.currency} ${formatChips(buyIn.amount)}` : 'Adds a Buy-in';
-}
-
-function signOf(value) {
-  if (value > 0) {
-    return '+';
-  }
-  return value < 0 ? MINUS : '';
 }

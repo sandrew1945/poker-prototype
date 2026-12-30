@@ -1,13 +1,13 @@
 /**
  * Shows the page P18 (Tournament review) from its model
  * (tournament-review-model.js): the data of the full tournament, the clock
- * sync, the key hands, the AI part, the saved stage reviews, and the fixed bar
- * with "Generate review". It also shows a saved stage review (P18-J). Layout:
- * the drafts P18-tournament-review-v2-1 to -4 of "Poker PRD Part 3".
+ * sync, the notable hands, the AI part, the saved stage reviews, and the fixed bar
+ * with "Generate review". It also shows a saved stage review (P18-P). Layout:
+ * the drafts P18-tournament-review-v2-1 to -6 of "Poker PRD Part 3".
  *
  * Text goes into the page only as text. Each control has a data attribute that
  * pages/p18-tournament-review.js reads: data-control for a tap, data-key-hand
- * for a key hand, data-stage-review for a saved stage review, and data-rating.
+ * for a notable hand, data-stage-review for a saved stage review, and data-rating.
  */
 import { POST_AI_KIND } from '../post-tournament-model.js';
 import { buildAccentButton, buildConditionsBox, buildGeneratedLine, buildRatingRow } from './ai-result-view.js';
@@ -59,11 +59,12 @@ export function renderTournamentReviewPage(section, model) {
   const parts = [
     buildElement('h2', { className: 'post-name', text: model.name }),
     buildSummaryBox(model.summary),
+    buildEndBalance(model.endBalance),
+    buildRecordCounts(model.recordLines),
     buildElement('h3', { className: 'post-section-title', text: model.curveTitle }),
     model.curve
       ? buildElement('div', { className: 'post-curve' }, [buildTournamentCurveSvg(model.curve, model.curveTitle)])
       : buildElement('div', { className: 'post-curve is-empty', text: model.curveEmptyText }),
-    buildStatsBox(model.stats),
     model.unexplained ? buildUnexplainedBox(model.unexplained) : null,
     ...(model.milestones ? buildMilestones(model.milestones) : []),
     buildClockSync(model.clockSync),
@@ -77,7 +78,7 @@ export function renderTournamentReviewPage(section, model) {
 }
 
 /**
- * Shows a saved stage review that P18 opened (P18-J): the read-only strip, the saved data, and the result.
+ * Shows a saved stage review that P18 opened (P18-P): the read-only strip, the saved data, and the result.
  * @param {HTMLElement} section - the section of the page
  * @param {object} model - the model of buildSavedStageReviewModel
  */
@@ -100,7 +101,7 @@ export function renderSavedStageReview(section, model) {
 
 // ---- Data part ---------------------------------------------------------------
 
-/** The result, the duration, and the Levels played in one box (draft P18-A). */
+/** The result, the duration, and the Levels played in one box (draft P18-K). */
 function buildSummaryBox(items) {
   return buildElement(
     'div',
@@ -114,20 +115,17 @@ function buildSummaryBox(items) {
   );
 }
 
-function buildStatsBox(stats) {
-  const cell = (label, value, line) =>
-    buildElement('div', { className: 'post-stats-cell' }, [
-      buildElement('div', { className: 'post-stats-label', text: label }),
-      buildElement('div', { className: 'post-stats-value', text: value }),
-      buildElement('div', { className: 'post-stats-line', text: line }),
-    ]);
-  return buildElement('div', { className: 'post-stats' }, [
-    buildElement('div', { className: 'post-stats-row' }, [
-      cell(stats.coverageLabel, stats.coverage, stats.recordedLine),
-      cell(stats.completenessLabel, stats.completeness, stats.completenessLine),
-    ]),
-    buildElement('div', { className: 'post-stats-kinds', text: stats.kindsLine }),
+/** The balance at the end of the tournament (M6-04-R2). */
+function buildEndBalance({ label, value }) {
+  return buildElement('div', { className: 'post-end-balance' }, [
+    buildElement('span', { className: 'post-end-balance-label', text: label }),
+    buildElement('span', { className: 'post-end-balance-value', text: value }),
   ]);
+}
+
+/** The counts of the hands, the coverage, and the completeness: one line for each. */
+function buildRecordCounts(lines) {
+  return buildElement('div', { className: 'post-counts' }, lines.map((text) => buildElement('div', { className: 'post-counts-line', text })));
 }
 
 function buildUnexplainedBox(unexplained) {

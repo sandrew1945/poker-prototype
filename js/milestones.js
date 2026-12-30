@@ -5,24 +5,31 @@
  * not known, and the App does not tell the player.
  *
  * Shape of "tournament.milestones":
- * { registrationClosesAfter, registrationClosedAt, isRegistrationAuto, inTheMoneyAt, inTheMoneyLevelId, isInTheMoneyEstimated }
+ * { registrationClosesAfter, registrationClosedAt, isRegistrationAuto, registrationSaved, inTheMoneyAt,
+ *   inTheMoneyLevelId, isInTheMoneyEstimated, inTheMoneySaved }
  * - registrationClosesAfter: the key of the Level or the break at whose end the
  *   registration closes (see structure.js: "L4" or "break:L6"), or null.
  * - registrationClosedAt: the clock time "HH:MM", or null. isRegistrationAuto: the App saved it at the end of the item.
  * - inTheMoneyAt, inTheMoneyLevelId: the clock time and the Level, or null.
  *   isInTheMoneyEstimated: the App saved it after a clock sync; the actual time is not later (M2-08-R17).
+ * - registrationSaved, inTheMoneySaved: { time, bigBlind }, the time and the BB of the status bar (null before the clock
+ *   sync) when the App saved the milestone, or null. "Edit" of the time does not change them. The result card uses them
+ *   for the balance in BB (M6-05-R2): a clock sync can change the Level at any time, so a clock time does not give the BB.
  *
  * All functions are pure: each returns a new tournament.
  */
 import { clockTimeText, minutesOf } from './structure.js';
+import { upcomingLevel } from './tournament.js';
 
 const EMPTY_MILESTONES = Object.freeze({
   registrationClosesAfter: null,
   registrationClosedAt: null,
   isRegistrationAuto: false,
+  registrationSaved: null,
   inTheMoneyAt: null,
   inTheMoneyLevelId: null,
   isInTheMoneyEstimated: false,
+  inTheMoneySaved: null,
 });
 
 /** The two milestones that have a time. */
@@ -55,7 +62,11 @@ export function setRegistrationCloses(tournament, itemKey) {
  * @returns {object} the new tournament
  */
 export function recordRegistrationClosed(tournament, nowMs) {
-  return withMilestones(tournament, { registrationClosedAt: clockTimeText(nowMs), isRegistrationAuto: false });
+  return withMilestones(tournament, {
+    registrationClosedAt: clockTimeText(nowMs),
+    isRegistrationAuto: false,
+    registrationSaved: savedAt(tournament, nowMs),
+  });
 }
 
 /**
@@ -66,7 +77,12 @@ export function recordRegistrationClosed(tournament, nowMs) {
  * @returns {object} the new tournament
  */
 export function recordInTheMoney(tournament, nowMs, levelId) {
-  return withMilestones(tournament, { inTheMoneyAt: clockTimeText(nowMs), inTheMoneyLevelId: levelId, isInTheMoneyEstimated: false });
+  return withMilestones(tournament, {
+    inTheMoneyAt: clockTimeText(nowMs),
+    inTheMoneyLevelId: levelId,
+    isInTheMoneyEstimated: false,
+    inTheMoneySaved: savedAt(tournament, nowMs),
+  });
 }
 
 /**
@@ -108,7 +124,7 @@ export function readDayTime(text) {
 /**
  * The automatic time of the close of the registration: at the end of the item
  * of "Registration closes", if the player did not record it (M2-08-R16).
- * @param {object} tournament - the tournament
+ * @param {object} tournament - the tournament before the next item starts
  * @param {string} endedItemKey - the key of the item that ended
  * @param {number} endedAtMs - the time of the end
  * @returns {object} the new tournament; the same tournament if nothing changed
@@ -118,13 +134,17 @@ export function withAutomaticRegistration(tournament, endedItemKey, endedAtMs) {
   if (milestones.registrationClosesAfter !== endedItemKey || milestones.registrationClosedAt !== null) {
     return tournament;
   }
-  return withMilestones(tournament, { registrationClosedAt: clockTimeText(endedAtMs), isRegistrationAuto: true });
+  return withMilestones(tournament, {
+    registrationClosedAt: clockTimeText(endedAtMs),
+    isRegistrationAuto: true,
+    registrationSaved: savedAt(tournament, endedAtMs),
+  });
 }
 
 /**
  * The automatic time "In the money" after a clock sync: the players left are
  * not more than the places paid, and no time is recorded (M2-08-R17).
- * @param {object} tournament - the tournament
+ * @param {object} tournament - the tournament with the Level of the sync
  * @param {{ playersLeft: number | null, placesPaid: number | null, atMs: number, levelId: string }} sync - the values of the sync
  * @returns {object} the new tournament; the same tournament if nothing changed
  */
@@ -134,7 +154,17 @@ export function withAutomaticInTheMoney(tournament, { playersLeft, placesPaid, a
   if (!isInTheMoney || milestones.inTheMoneyAt !== null) {
     return tournament;
   }
-  return withMilestones(tournament, { inTheMoneyAt: clockTimeText(atMs), inTheMoneyLevelId: levelId, isInTheMoneyEstimated: true });
+  return withMilestones(tournament, {
+    inTheMoneyAt: clockTimeText(atMs),
+    inTheMoneyLevelId: levelId,
+    isInTheMoneyEstimated: true,
+    inTheMoneySaved: savedAt(tournament, atMs),
+  });
+}
+
+/** The time and the BB of the status bar when the App saves a milestone. */
+function savedAt(tournament, timeMs) {
+  return { time: clockTimeText(timeMs), bigBlind: upcomingLevel(tournament).blinds?.bigBlind ?? null };
 }
 
 function withMilestones(tournament, changes) {

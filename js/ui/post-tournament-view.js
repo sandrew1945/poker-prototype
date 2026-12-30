@@ -1,7 +1,7 @@
 /**
  * The parts that the pages P18 (Tournament review) and P19 (Result card)
  * share on the screen: the chip curve of the full tournament as an SVG line
- * chart (no chart package), the rows of the key hands with the card graphics,
+ * chart (no chart package), the rows of the notable hands with the card graphics,
  * and the boxes of the AI part before a result. Text goes into the page only as
  * text. A row of a key hand has data-key-hand; a control has data-control.
  */
@@ -9,6 +9,7 @@ import { POST_AI_KIND } from '../post-tournament-model.js';
 import { buildAccentButton, buildStatusBox, STATUS_BOX_KIND } from './ai-result-view.js';
 import { buildCard } from './card-view.js';
 import { buildElement } from './dom.js';
+import { buildHandMark } from './tag-sheet-view.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const POINT_SIZE = 6;
@@ -24,7 +25,7 @@ const CHIPS_LABEL_BELOW_GAP = 18;
 const TOP_GAP = 8;
 
 /**
- * Makes the chip curve of the full tournament (drafts P18-A and P19-A).
+ * Makes the chip curve of the full tournament (drafts P18-K and P19-J).
  * @param {object} curve - the curve of post-tournament-model.js
  * @param {string} label - the name of the chart for a screen reader
  * @returns {SVGElement} the chart
@@ -67,7 +68,7 @@ export function buildTournamentCurveSvg(curve, label) {
 }
 
 /**
- * Makes the list of the key hands, or the text of an empty list.
+ * Makes the list of the notable hands, or the text of an empty list.
  * @param {object[]} rows - the rows of post-tournament-model.js
  * @param {string} emptyText - the text of an empty list
  * @param {{ isCompact: boolean }} options - true for the result card (P19)
@@ -105,8 +106,9 @@ export function buildPostStatus(ai, { hasInlineKey }) {
 }
 
 /**
- * Makes the bar "Record changed" with "Regenerate" above a saved result (P18-I, P19-I).
- * @param {{ title: string, text: string, actionText: string }} changed - the bar
+ * Makes the bar "Record changed" above a saved result: with "Regenerate" on P18 (P18-I), and with no key on P19, where
+ * "Generate again" is below the message (P19-R).
+ * @param {{ title: string, text: string, actionText: string | null }} changed - the bar
  * @returns {HTMLElement} the bar
  */
 export function buildChangedBar(changed) {
@@ -115,7 +117,7 @@ export function buildChangedBar(changed) {
       buildElement('div', { className: 'post-changed-title', text: changed.title }),
       buildElement('p', { className: 'post-changed-line', text: changed.text }),
     ]),
-    buildAccentButton(changed.actionText, 'regenerate', 'post-changed-action'),
+    changed.actionText ? buildAccentButton(changed.actionText, 'regenerate', 'post-changed-action') : null,
   ]);
 }
 
@@ -165,12 +167,10 @@ function buildKeyHandRow(row, isCompact) {
     buildElement('span', { className: 'post-key-cards' }, row.cards.map((card) => buildCard({ card, fieldId: null, isControl: false }))),
     buildElement('span', { className: 'post-key-text' }, [
       buildElement('span', { className: 'post-key-line', text: row.line }),
-      isCompact ? null : buildElement('span', { className: 'post-key-net', text: row.netText }),
+      isCompact ? null : buildElement('span', { className: 'post-key-net', text: row.status }),
     ]),
-    row.tags.length > 0
-      ? buildElement('span', { className: 'post-key-tags' }, row.tags.map((tag) => buildElement('span', { className: 'post-tag', text: tag })))
-      : null,
-    isCompact ? buildElement('span', { className: 'post-key-net', text: row.netText }) : null,
+    row.marks.length > 0 ? buildElement('span', { className: 'post-key-tags' }, row.marks.map(buildHandMark)) : null,
+    isCompact ? buildElement('span', { className: 'post-key-net', text: row.status }) : null,
     isCompact ? null : buildElement('span', { className: 'post-chevron', text: '›', attributes: { 'aria-hidden': 'true' } }),
   ]);
 }

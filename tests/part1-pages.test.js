@@ -13,13 +13,18 @@ import { buildChipNoticeModel } from '../js/chips-model.js';
 import { endTournamentFromQuestion, reBuy } from '../js/chips-state.js';
 import { CONDITION_ID, NETWORK, SIGN_IN } from '../js/conditions.js';
 import { createRoute } from '../js/navigation.js';
-import { ACCOUNT_ERROR, ACCOUNT_SEGMENT, isValidPartOneViews, PANEL_KIND, PERIOD_OPTION } from '../js/part1-views.js';
+import {
+  ACCOUNT_ERROR, ACCOUNT_SEGMENT, createInfoPanel, isValidPartOneViews, PANEL_KIND, PERIOD_OPTION,
+} from '../js/part1-views.js';
+import { leaveResultCard } from '../js/post-tournament-state.js';
+import { currentInputOf } from '../js/quick-input.js';
+import { continueHand, leaveQuickInput, pressInputKey, tapFold } from '../js/quick-input-state.js';
 import { activeTournament, SITUATION_ID } from '../js/situations.js';
 import { findListedState } from '../js/state-list.js';
 import {
-  closeDeleteDialog, confirmDelete, deleteBuyInOfPanel, endWithoutPrize, endWithPrize, leaveNewTournament, openAddBuyIn,
-  openAgain, openBuyIn, openDeleteDialog, openEndPanel, openPrizePanel, routeTournament, saveBuyIn, saveEdit, savePrize,
-  saveReBuyAmount, selectCurrency, selectPanelResult, startTournament, toggleCurrencyList,
+  closeDeleteDialog, closePanel, confirmDelete, deleteBuyInOfPanel, endWithoutPrize, endWithPrize, leaveNewTournament,
+  openAddBuyIn, openAgain, openBuyIn, openDeleteDialog, openEdit, openEndPanel, openMoneyPanel, openPrizePanel,
+  routeTournament, saveBuyIn, saveEdit, savePrize, saveReBuyAmount, selectAnteType, selectCurrency, selectPanelResult, startTournament, toggleCurrencyList,
 } from '../js/tournament-info-state.js';
 import { buildTournamentInfoModel, defaultNewForm, editFormOf } from '../js/tournament-info-model.js';
 import {
@@ -53,6 +58,12 @@ function infoModel(state) {
 
 function onSample(situationId) {
   return navigateTo(startFreeSession(situationId), SAMPLE_ROUTE);
+}
+
+/** Types one key of the poker keyboard at the end of the text. */
+function pressKey(state, keyId) {
+  const caret = currentInputOf(state.data.tournament).text.length;
+  return pressInputKey(state, keyId, { start: caret, end: caret }, NOW);
 }
 
 const EMPTY_FORM = Object.freeze({ name: '', date: '', currency: 'USD', buyIn: '', startChips: '' });
@@ -217,7 +228,7 @@ describe('P03-A: the new tournament (T01)', () => {
     assert.equal(routeOf(form), 'P03/new');
     assert.equal(isRouteAvailable(form, createRoute('P03', 'new')), true);
     assert.deepEqual(defaultNewForm(form.data, '2026-12-02'),
-      { name: '2026-12-02 MTT NLH', date: '2026-12-02', currency: 'USD', buyIn: '', startChips: '' });
+      { name: '2026-12-02 MTT NLH', date: '2026-12-02', currency: 'USD', buyIn: '', startChips: '', anteType: 'bbAnte' });
     const model = infoModel(form);
     assert.equal(model.kind, 'new');
     assert.equal(model.fields.game.text, 'NLH MTT');
@@ -261,29 +272,65 @@ describe('P03-A: the new tournament (T01)', () => {
 });
 
 describe('P03: a tournament in progress and an ended tournament', () => {
-  test('P03-B: the basic record, the Buy-ins, the prize, the financial summary, and the controls', () => {
+  const rowTexts = (rows) => rows.map((row) => `${row.label}: ${row.value}`);
+
+  test('P03-K: the current hand, the section "Review", the history, the basic record, and the controls (M1-01-R17 to R21)', () => {
     const model = infoModel(onSample(SITUATION_ID.IN_PROGRESS));
-    assert.deepEqual(model.basicRows.map((row) => `${row.label}: ${row.value}`), [
-      'Date · Game: 2026-11-28 · NLH MTT', 'Status: In progress', 'Start time: 14:00', 'Hands: 27', 'Entries: 412',
-      'Starting chips: 20,000 (200BB)',
-    ]);
-    assert.deepEqual(model.buyIns.rows.map((row) => `${row.label}: ${row.value}`), ['Buy-in 1 · 14:02: USD 500', 'Buy-in 2 · 14:05: USD 500']);
-    assert.deepEqual(model.financial.map((cell) => cell.value), ['USD 1,000', 'Not recorded', 'Unknown']);
-    assert.deepEqual(model.actions.main.map((action) => action.label), ['End tournament']);
-    // "Stage review" is a temporary entry of P12 until the card POKER-69.
-    assert.deepEqual(model.actions.pairs.map((pair) => pair.map((action) => action.label)), [['Stage review', 'Delete tournament']]);
     assert.deepEqual(model.currentHand, { title: 'Hand 28', isDraft: false, text: '', continueText: 'Continue' });
+    assert.deepEqual(model.review.rows, [
+      { label: 'Stage review', value: 'L4 to now', control: 'stage-review' },
+      { label: 'Tournament review', value: 'after the end', control: null, isUnavailable: true },
+      { label: 'Result card', value: 'after the end', control: null, isUnavailable: true },
+    ]);
+    assert.deepEqual(model.historyRow, { label: 'History', value: '27 hands', control: 'history' });
+    assert.deepEqual(rowTexts(model.basicRows), [
+      'Date - Game: 2026-11-28 - NLH MTT', 'Status: In progress', 'Start time: 14:00', 'Entries: 412',
+      'Starting chips: 20,000 (200BB)', 'Ante type: BB Ante', 'Buy-ins: USD 1,000',
+    ]);
+    assert.equal(model.financial, null);
+    assert.deepEqual([model.actions.main.label, model.actions.link.label], ['End tournament', 'Delete tournament']);
   });
 
-  test('P03-C: the result and the entries to P18 and P19 show only for an ended tournament (M1-01-R16)', () => {
+  test('P03-J: after the exit from the quick input page, the row shows the Draft; "Continue" opens it again (M1-01-A16, A17)', () => {
+    const typed = ['A', 'K', 'o', 'space', 'r', '2', '.', '5', 'bb'];
+    const page = startFreeSession(SITUATION_ID.IN_PROGRESS);
+    const state = openListedState(findListedState('P03-J'));
+    assert.deepEqual(infoModel(state).currentHand, { title: 'Hand 28', isDraft: true, text: 'AKo r2.5bb', continueText: 'Continue' });
+    assert.equal(infoModel(state).historyRow.value, '28 hands');
+    const continued = continueHand(state, NOW);
+    assert.deepEqual([pageOf(continued), currentInputOf(continued.data.tournament).text], ['P06', 'AKo r2.5bb']);
+    const left = leaveQuickInput(typed.reduce(pressKey, page), NOW);
+    assert.deepEqual([routeOf(left), infoModel(left).currentHand.isDraft], [`P03/${SAMPLE_ID}`, true]);
+  });
+
+  test('P03-O: the entries to P18 and P19, the result, and the financial summary of an ended tournament (M1-01-R16, R18)', () => {
     const model = infoModel(onSample(SITUATION_ID.ENDED));
-    assert.equal(model.basicRows.at(-1).value, 'Final table');
-    assert.deepEqual(model.financial.map((cell) => cell.value), ['USD 1,000', 'USD 2,400', 'USD +1,400']);
-    assert.deepEqual(model.actions.pairs.map((pair) => pair.map((action) => action.label)), [
-      ['Tournament review', 'Result card'], ['Open again'],
-    ]);
-    assert.equal(model.actions.link.label, 'Delete tournament');
     assert.equal(model.currentHand, null);
+    assert.deepEqual(model.review.rows.map((row) => [row.label, row.control]), [['Tournament review', 'review'], ['Result card', 'result-card']]);
+    assert.equal(model.historyRow.value, '87 hands');
+    assert.deepEqual(rowTexts(model.basicRows).slice(-3), ['Buy-ins: USD 1,000', 'Result: Final table', 'Prize: USD 2,400']);
+    assert.deepEqual(model.financial.cells.map((cell) => cell.value), ['USD 1,000', 'USD 2,400', 'USD +1,400']);
+    assert.deepEqual([model.actions.main.label, model.actions.link.label], ['Open again', 'Delete tournament']);
+  });
+
+  test('the history of a tournament that the App pages do not use has no control', () => {
+    const past = navigateTo(startFreeSession(SITUATION_ID.IN_PROGRESS), createRoute('P03', 'past-2026-11-16-3'));
+    assert.equal(infoModel(past).historyRow.control, null);
+  });
+
+  test('P03-L: the row "Buy-ins" opens the Buy-ins, the prize, and the financial summary; their panels go back to it', () => {
+    const money = openMoneyPanel(onSample(SITUATION_ID.IN_PROGRESS));
+    const { panel } = infoModel(money);
+    assert.equal(panel.title, 'Buy-ins and prize');
+    assert.deepEqual(rowTexts(panel.buyIns.rows), ['Buy-in 1 - 14:02: USD 500', 'Buy-in 2 - 14:05: USD 500']);
+    assert.deepEqual([panel.prizeRow.value, panel.financial.cells.map((cell) => cell.value)], ['Not recorded', ['USD 1,000', 'Not recorded', 'Unknown']]);
+    const isMoneyShown = (state) => state.tournamentInfoView.panel?.kind === PANEL_KIND.MONEY;
+    assert.equal(isMoneyShown(saveBuyIn(openBuyIn(money, 1, '500'), '300', NOW)), true);
+    assert.equal(isMoneyShown(deleteBuyInOfPanel(openBuyIn(money, 1, '500'))), true);
+    assert.equal(isMoneyShown(closePanel(openAddBuyIn(money))), true);
+    assert.equal(isMoneyShown(savePrize(openPrizePanel(money, ''), '100')), true);
+    assert.equal(closePanel(money).tournamentInfoView.panel, null);
+    assert.equal(savePrize(openPrizePanel(onSample(SITUATION_ID.ENDED), ''), '100').tournamentInfoView.panel, null);
   });
 
   test('P03-D: change and delete of a Buy-in; "+ Add a Buy-in" has no delete key', () => {
@@ -300,17 +347,48 @@ describe('P03: a tournament in progress and an ended tournament', () => {
     assert.equal(routeTournament(saveBuyIn(adding, '500', NOW)).buyIns.length, 3);
   });
 
-  test('P03-F: the end with the prize and the result, or with "Skip" (M1-03-R2, R7)', () => {
+  test('P03-M: "End tournament" ends the tournament with the prize and the result, and P19 opens (M1-01-R21, A19)', () => {
     const panel = openEndPanel(onSample(SITUATION_ID.IN_PROGRESS));
     const model = infoModel(panel).panel;
     assert.deepEqual(model.results.map((result) => [result.value, result.isSelected]),
       [['No final table', true], ['Final table', false], ['Winner', false]]);
+    assert.deepEqual([model.note, model.endNote], ['Type 0 if you got no prize.', 'The clock and the quick input stop.']);
     const ended = endWithPrize(selectPanelResult(panel, TOURNAMENT_RESULT.WINNER, '5000'), '5000', NOW);
-    assert.deepEqual([routeTournament(ended).prize, routeTournament(ended).result, routeTournament(ended).status], [5000, 'Winner', 'ended']);
-    assert.equal(routeOf(ended), `P03/${SAMPLE_ID}`);
-    const skipped = endWithoutPrize(panel, NOW);
-    assert.deepEqual([routeTournament(skipped).prize, routeTournament(skipped).status], [null, 'ended']);
+    const tournament = findTournament(ended.data, SAMPLE_ID);
+    assert.deepEqual([tournament.prize, tournament.result, tournament.status], [5000, 'Winner', 'ended']);
+    assert.equal(routeOf(ended), `P19/${SAMPLE_ID}`);
+    const usual = findTournament(endWithPrize(panel, '', NOW).data, SAMPLE_ID);
+    assert.deepEqual([usual.prize, usual.result], [null, TOURNAMENT_RESULT.NO_FINAL_TABLE]);
     assert.equal(endWithPrize(panel, '-1', NOW).tournamentInfoView.panel.hasError, true);
+  });
+
+  test('"Skip" records no prize and no result, and P19 opens; its back control shows P03 of the ended tournament (A19)', () => {
+    const skipped = endWithoutPrize(openEndPanel(onSample(SITUATION_ID.IN_PROGRESS)), NOW);
+    assert.equal(routeOf(skipped), `P19/${SAMPLE_ID}`);
+    const back = leaveResultCard(skipped, NOW);
+    assert.equal(routeOf(back), `P03/${SAMPLE_ID}`);
+    assert.deepEqual(rowTexts(infoModel(back).basicRows).slice(-2), ['Result: Not recorded', 'Prize: Not recorded']);
+    assert.deepEqual(infoModel(openPrizePanel(back, '')).panel.results.map((result) => result.isSelected), [false, false, false]);
+    assert.equal(findTournament(savePrize(openPrizePanel(back, ''), '100').data, SAMPLE_ID).result, null);
+    assert.equal(isValidAppState(JSON.parse(JSON.stringify(openPrizePanel(back, '')))), true);
+  });
+
+  test('after the end, no page and no back control shows the quick input of the tournament (M1-01-R23)', () => {
+    const typed = pressKey(startFreeSession(SITUATION_ID.IN_PROGRESS), 'K');
+    const ended = endWithoutPrize(endTournamentFromQuestion(typed), NOW);
+    const tournament = findTournament(ended.data, SAMPLE_ID);
+    assert.deepEqual([tournament.records.length, tournament.records.at(-1).text, tournament.records.at(-1).isDraft], [28, 'K', true]);
+    assert.deepEqual(ended.trail.map((route) => route.page), ['P02', 'P03', 'P19']);
+    assert.equal(isRouteAvailable(ended, createRoute('P06')), false);
+    assert.equal(continueHand(ended, NOW), ended);
+    assert.equal(buildTournamentListModel({ data: ended.data, view: null }).inProgress, null);
+    assert.deepEqual([ended.data.tournament.endTime !== null, activeTournament(ended.data)], [true, null]);
+  });
+
+  test('the close control of the end panel changes nothing (A20)', () => {
+    const start = onSample(SITUATION_ID.IN_PROGRESS);
+    const closed = closePanel(openEndPanel(start));
+    assert.deepEqual([closed.data, closed.trail, closed.tournamentInfoView.panel], [start.data, start.trail, null]);
   });
 
   test('the prize and the result change later with the same fields (M1-03-R3)', () => {
@@ -325,7 +403,22 @@ describe('P03: a tournament in progress and an ended tournament', () => {
     assert.deepEqual([infoModel(during).panel.title, infoModel(during).panel.results], ['Prize', []]);
   });
 
-  test('P03-H: the edit changes the name, the date, the starting chips, and the currency', () => {
+  test('P03-N: the type of the Ante applies to the hands that start after the change (M1-01-R20, A18)', () => {
+    const start = onSample(SITUATION_ID.IN_PROGRESS);
+    const editing = openEdit(start, editFormOf(routeTournament(start)));
+    const { anteType } = infoModel(editing);
+    assert.deepEqual(anteType.options.map((option) => [option.label, option.isSelected]), [['BB Ante', true], ['Each player', false]]);
+    assert.equal(anteType.notes.at(-1), 'A change applies to the hands that start after it.');
+    const selected = selectAnteType(editing, 'eachPlayer', { ...editFormOf(routeTournament(start)), name: 'Main day' });
+    assert.deepEqual([selected.tournamentInfoView.form.name, routeTournament(selected).anteType], ['Main day', 'bbAnte']);
+    assert.equal(selectAnteType(editing, 'other', EMPTY_FORM), editing);
+    const saved = saveEdit(selected, selected.tournamentInfoView.form);
+    assert.equal(rowTexts(infoModel(saved).basicRows).includes('Ante type: Each player'), true);
+    const next = tapFold(continueHand(saved, NOW), NOW).data.tournament.records;
+    assert.deepEqual([next.at(-2).context.anteType, next.at(-1).context.anteType], ['bbAnte', 'eachPlayer']);
+  });
+
+  test('P03-N: the edit changes the name, the date, the starting chips, and the currency', () => {
     const start = onSample(SITUATION_ID.ENDED);
     const form = { ...editFormOf(routeTournament(start)), name: 'Main day', currency: 'EUR', startChips: '30,000' };
     const saved = saveEdit(start, form);
@@ -403,9 +496,9 @@ describe('the question "You are out of chips" (P03-E, P03-I, P10-G)', () => {
 });
 
 describe('the states of P01, P02, and P03 in the tool "State list"', () => {
-  test('the 21 states of the drafts open their pages with states that the browser can keep', () => {
+  test('the states of the drafts open their pages with states that the browser can keep', () => {
     const ids = ['P01-A', 'P01-C', 'P01-F', 'P01-B', 'P01-D', 'P01-E', 'P02-A', 'P02-B', 'P02-C', 'P02-D', 'P02-E', 'P02-F',
-      'P03-A', 'P03-B', 'P03-C', 'P03-H', 'P03-D', 'P03-F', 'P03-E', 'P03-I', 'P03-G'];
+      'P03-A', 'P03-J', 'P03-K', 'P03-L', 'P03-M', 'P03-N', 'P03-O', 'P03-H', 'P03-D', 'P03-E', 'P03-I', 'P03-G'];
     for (const stateId of ids) {
       const state = openListedState(findListedState(stateId));
       assert.equal(isValidAppState(JSON.parse(JSON.stringify(state))), true, stateId);
@@ -427,10 +520,12 @@ describe('the states of P01, P02, and P03 in the tool "State list"', () => {
     assert.equal(isValidPartOneViews(valid), true);
     assert.equal(isValidPartOneViews({ ...valid, accountView: { segment: 'other' } }), false);
     assert.equal(isValidPartOneViews({ ...valid, tournamentListView: { period: 'x', sheet: null, isSecondDialogOpen: false } }), false);
-    const panel = { kind: 'end', index: null, text: '', result: 'Maybe', hasError: false };
+    const panel = createInfoPanel(PANEL_KIND.END, { result: 'Maybe' });
     const info = openEndPanel(onSample(SITUATION_ID.IN_PROGRESS)).tournamentInfoView;
     assert.equal(isValidPartOneViews({ ...valid, tournamentInfoView: info }), true);
     assert.equal(isValidPartOneViews({ ...valid, tournamentInfoView: { ...info, panel } }), false);
+    assert.equal(isValidPartOneViews({ ...valid, tournamentInfoView: { ...info, panel: { ...panel, result: null } } }), false);
+    assert.equal(isValidPartOneViews({ ...valid, tournamentInfoView: { ...info, form: EMPTY_FORM } }), false);
   });
 });
 

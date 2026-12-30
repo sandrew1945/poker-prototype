@@ -20,7 +20,7 @@
  * the last break, the close of the registration, and ITM. A node with a time
  * that is not known gives no option, and the App does not guess it (P3-Q32).
  */
-import { reconcile, snapshotBigBlind } from './chips.js';
+import { currentBigBlind, reconcile, snapshotBigBlind } from './chips.js';
 import { isObject } from './data-utils.js';
 import { balanceOf, settleTournament } from './chip-balance.js';
 import { percentOf } from './hand-list-model.js';
@@ -47,7 +47,7 @@ export const STAGE_KIND = Object.freeze({
   AFTER_ITM: 'afterItm',
 });
 
-/** The maximum number of key hands (recommended answer of P3-Q21: 5). */
+/** The maximum number of notable hands (recommended answer of P3-Q21: 5). */
 export const KEY_HAND_LIMIT = 5;
 
 const MAX_LEVEL_FRACTION = 0.95;
@@ -202,8 +202,8 @@ export function stageSnapshots(tournament, stage) {
  * Gives the data of a stage (M6-02-R3, R4, R6; M6-03-R3, R4).
  * @param {object} tournament - the tournament
  * @param {object} stage - the stage
- * @returns {object} { levels, counts, coverage, completeness, intervals, snapshots, nextLevel, stats, keyHands,
- *   curve }
+ * @returns {object} { levels, counts, coverage, completeness, balance, intervals, snapshots, nextLevel, stats,
+ *   keyHands, curve }
  */
 export function buildStageData(tournament, stage) {
   const records = stageRecords(tournament, stage);
@@ -215,9 +215,10 @@ export function buildStageData(tournament, stage) {
     counts,
     coverage: percentOf(counts.recorded, counts.all),
     completeness: percentOf(counts.complete, counts.recorded),
+    balance: stageBalanceOf(tournament),
     intervals: intervalsInside(tournament, snapshots),
     snapshots: snapshots.map((item) => ({ ...item.snapshot, bigBlind: snapshotBigBlind(item.snapshot, tournament.structure) })),
-    nextLevel: nextLevelInfo(tournament),
+    nextLevel: nextLevelOf(tournament),
     stats: isObject(tournament.clockStats) ? tournament.clockStats : null,
     keyHands: keyHandsOf(tournament, records),
     curve: stageCurve(tournament, levels, snapshots.map((item) => item.snapshot), hasBreakColumn(tournament, stage, levels)),
@@ -225,47 +226,62 @@ export function buildStageData(tournament, stage) {
 }
 
 /**
- * Gives the next Level and the balance of now, or the last confirmed balance (M6-03-R3): during a break the Level after the break; else the Level
- * after the current Level. After the end of the structure, the next Level is not known (M6-03-R4).
+ * Gives the balance of now (M6-02-R3): the settled balance, or the last confirmed balance while a hand is pending. It
+ * agrees with "Balance now" of P10.
  * @param {object} tournament - the tournament
- * @returns {{ level: object, chips: number | null } | null} the next Level, or null if it is not known
+ * @param {number | null} [bigBlind] - the BB for the depth; as standard, the BB of now
+ * @returns {{ chips: number | null, bigBlind: number | null, isPending: boolean, confirmedAfterId: number | null,
+ *   pendingIds: number[] }} the chips (null with no snapshot), the BB of now, the last hand in the chips, and the hands
+ *   that wait
  */
-export function nextLevelInfo(tournament) {
+export function stageBalanceOf(tournament, bigBlind = currentBigBlind(tournament)) {
+  const { chips, isPending, confirmedAfterId, waitsFor } = balanceOf(tournament);
+  return {
+    chips,
+    bigBlind,
+    isPending,
+    confirmedAfterId,
+    pendingIds: waitsFor.map((waiting) => waiting.recordId),
+  };
+}
+
+/**
+ * Gives the next Level (M6-03-R3): during a break the Level after the break; else the Level after the current Level.
+ * After the end of the structure, the next Level is not known (M6-03-R4).
+ * @param {object} tournament - the tournament
+ * @returns {object | null} the Level, or null if it is not known
+ */
+export function nextLevelOf(tournament) {
   const { clock, structure } = tournament;
   if (clock.status === CLOCK_STATUS.STRUCTURE_ENDED) {
     return null;
   }
-  const level =
-    clock.status === CLOCK_STATUS.BREAK
-      ? clock.nextLevelId && hasStructureLevel(structure, clock.nextLevelId)
-        ? findLevel(structure, clock.nextLevelId)
-        : null
-      : hasStructureLevel(structure, tournament.level)
-        ? nextLevel(structure, tournament.level)
-        : null;
-  return level ? { level, chips: balanceOf(tournament).chips } : null;
+  if (clock.status === CLOCK_STATUS.BREAK) {
+    return hasStructureLevel(structure, clock.nextLevelId) ? findLevel(structure, clock.nextLevelId) : null;
+  }
+  return hasStructureLevel(structure, tournament.level) ? nextLevel(structure, tournament.level) : null;
 }
 
 /**
- * Selects the key hands of a stage (M6-02-R6): the hands with the gold star or with an all-in, then the
- * hands with a known net result, the largest absolute value first. A maximum of KEY_HAND_LIMIT hands.
+ * Selects the notable hands of a stage (M6-02-R6): the hands with the gold star, the hands with an all-in, and the hand
+ * with the largest known chip change. A maximum of KEY_HAND_LIMIT hands: the gold stars come first, then the all-ins,
+ * then the largest chip change (recommended answer of P3-Q58). The list shows the newest hand first.
  * @param {object} tournament - the tournament
  * @param {object[]} records - the records of the stage
- * @returns {{ record: object, hasGoldStar: boolean, isAllIn: boolean, net: number | null }[]} the key hands
+ * @returns {{ record: object, isAllIn: boolean, settlement: { status: string, net: number | null } }[]} the hands
  */
 export function keyHandsOf(tournament, records) {
-  const nets = new Map(settleTournament(tournament).entries.map((entry) => [entry.record.id, entry.settlement.net]));
-  const hands = records.filter(hasContent).map((record) => ({
-    record,
-    hasGoldStar: hasGoldStar(record),
-    isAllIn: hasAllIn(record),
-    net: nets.get(record.id) ?? null,
-  }));
-  const marked = hands.filter((hand) => hand.hasGoldStar || hand.isAllIn).sort(newestFirst);
-  const byNet = hands
-    .filter((hand) => !hand.hasGoldStar && !hand.isAllIn && hand.net !== null && hand.net !== 0)
-    .sort((first, second) => Math.abs(second.net) - Math.abs(first.net));
-  return [...marked, ...byNet].slice(0, KEY_HAND_LIMIT);
+  const settlements = new Map(settleTournament(tournament).entries.map((entry) => [entry.record.id, entry.settlement]));
+  const hands = records
+    .filter(hasContent)
+    .map((record) => ({ record, isAllIn: hasAllIn(record), settlement: settlements.get(record.id) }))
+    .sort(newestFirst);
+  const inOrder = new Set([
+    ...hands.filter((hand) => hasGoldStar(hand.record)),
+    ...hands.filter((hand) => hand.isAllIn),
+    ...largestChangeOf(hands),
+  ]);
+  return [...inOrder].slice(0, KEY_HAND_LIMIT).sort(newestFirst);
 }
 
 /**
@@ -399,6 +415,13 @@ function hasAllIn(record) {
     return resolved.streets.some((street) => street.actions.some((action) => action.type === ACTION_TYPE.ALL_IN));
   }
   return ALL_IN_PATTERN.test(String(record.text ?? ''));
+}
+
+/** The hand with the largest known chip change as a list; an empty list if no hand has a chip change. */
+function largestChangeOf(hands) {
+  const sizeOf = (hand) => Math.abs(hand.settlement.net ?? 0);
+  const largest = hands.reduce((best, hand) => (best === null || sizeOf(hand) > sizeOf(best) ? hand : best), null);
+  return largest && sizeOf(largest) > 0 ? [largest] : [];
 }
 
 function newestFirst(first, second) {

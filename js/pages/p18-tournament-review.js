@@ -3,7 +3,7 @@
  * the full ended tournament, the AI summary after "Generate review", the saved
  * stage reviews, and the key hands. The route has the ID of the tournament, for
  * example "#/P18/tournament-2026-11-28". A saved stage review has the route of
- * P18-J, for example "#/P18/tournament-2026-11-28__review-1". P18 is a page
+ * P18-P, for example "#/P18/tournament-2026-11-28__review-1". P18 is a page
  * after the tournament: it has no status bar (M6-04-R12).
  */
 import { readCondition, registerTap } from '../app-state.js';
@@ -81,8 +81,8 @@ export const P18_PAGE = Object.freeze({
 });
 
 /**
- * The scroll of the page: a listed state can show the lower part (P18-C). When the page opens with a request or a
- * result, it shows the AI part (P18-B, P18-D to P18-G, P18-I). After "Generate review", the page shows the wait.
+ * The scroll of the page: a listed state can show the lower part (P18-L). When the page opens with a request or a
+ * result, it shows the AI part (P18-M, P18-D to P18-G, P18-I). After "Generate review", the page shows the wait.
  */
 function placeScroll(section, { model, state, isEntering, scrollTop, previousKind }) {
   if (isEntering) {

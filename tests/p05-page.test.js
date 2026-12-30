@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { currentPageRoute, isValidAppState, navigateTo, openListedState, registerTap, startFreeSession } from '../js/app-state.js';
-import { closeOutOfChips, endTournamentFromQuestion, reBuy } from '../js/chips-state.js';
+import {
+  closeOutOfChips, endTournamentFromQuestion, leaveChips, openChipsAfterReBuy, reBuy, saveSnapshot,
+} from '../js/chips-state.js';
+import { CHIP_NOTICE_REASON } from '../js/chips-view.js';
 import { keyboardRows } from '../js/keyboard.js';
 import { createRoute } from '../js/navigation.js';
 import { activeTournament, SITUATION_ID } from '../js/situations.js';
@@ -13,7 +16,7 @@ import { TABLE_EVENT_KIND } from '../js/table-events.js';
 import { buildTablePageModel, SEAT_LOOK, TABLE_PAGE_KIND } from '../js/table-page-model.js';
 import {
   bustHero, calibrateFromBar, calibrateOnPage, cancelChangeSeat, deleteEventInEdit, finishSetup, holdTableSeat,
-  isEventEditValid, leaveTablePage, moveTable, openEventEdit, openSetupAfterReBuy, saveEventEdit, selectSeatCount,
+  isEventEditValid, leaveTablePage, moveTable, openEventEdit, saveEventEdit, selectSeatCount,
   selectSeatEvent, selectSetupPosition, selectSetupStep, setUpLater, startChangeSeat, tapSetupSeat, tapTableSeat,
   undoTableEvent,
 } from '../js/table-page-state.js';
@@ -271,22 +274,45 @@ describe('Hero seat (P05-D, P05-H, P03-E)', () => {
     assert.deepEqual(tournamentOf(closed).buyIns, tournamentOf(heroMenu()).buyIns);
   });
 
-  test('"Re-buy" adds a Buy-in and opens the set-up of P05-A with the same table size', () => {
+  /** The answer "Re-buy" to the question of the bust: P10 opens. */
+  const reBuyAfterBust = (state) => openChipsAfterReBuy(taps(state, reBuy), CHIP_NOTICE_REASON.BUST);
+
+  test('"Re-buy" adds a Buy-in and opens P10 first, then the set-up of P05-A with the same table size (M1-01-R11, A8)', () => {
     const question = taps(heroMenu(), bustHero);
-    const state = openSetupAfterReBuy(taps(question, reBuy));
-    assert.equal(tournamentOf(state).buyIns.length, tournamentOf(question).buyIns.length + 1);
+    const chips = reBuyAfterBust(question);
+    assert.equal(tournamentOf(chips).buyIns.length, tournamentOf(question).buyIns.length + 1);
+    assert.deepEqual([pageOf(chips), chips.chipsInput.text], ['P10', '20000']);
+    const state = taps(chips, saveSnapshot);
+    assert.equal(tournamentOf(state).chipSnapshots.at(-1).chips, 20000);
+    assert.deepEqual(state.chipNotice, { isDialogOpen: false });
     assert.equal(pageOf(state), 'P05');
     assert.equal(modelOf(state).kind, TABLE_PAGE_KIND.SETUP);
     assert.equal(modelOf(state).sizes.find((size) => size.isSelected).value, 9);
+    assert.equal(isValidAppState(JSON.parse(JSON.stringify(state))), true);
   });
 
-  test('with no earlier Buy-in, "Re-buy" shows P03-I first, then the set-up', () => {
+  test('after a bust, the player can leave P10 with no snapshot; then "Set up later" keeps no table (M1-01-R11)', () => {
+    const setup = taps(reBuyAfterBust(taps(heroMenu(), bustHero)), leaveChips);
+    assert.deepEqual([pageOf(setup), modelOf(setup).kind], ['P05', TABLE_PAGE_KIND.SETUP]);
+    assert.equal(tournamentOf(setup).chipSnapshots.length, tournamentOf(heroMenu()).chipSnapshots.length);
+    const later = taps(setup, setUpLater);
+    assert.deepEqual([pageOf(later), tournamentOf(later).table.isSet], ['P06', false]);
+  });
+
+  test('after a bust, the back control of the set-up shows the table of P05, the page before P10', () => {
+    const left = taps(reBuyAfterBust(taps(heroMenu(), bustHero)), leaveChips, leaveTablePage);
+    assert.deepEqual([pageOf(left), modelOf(left).kind], ['P05', TABLE_PAGE_KIND.MAIN]);
+  });
+
+  test('with no earlier Buy-in, "Re-buy" shows P03-I first, then P10, then the set-up', () => {
     const noBuyIn = { ...heroMenu(), data: { ...heroMenu().data, tournament: { ...tournamentOf(heroMenu()), buyIns: [] } } };
-    const amount = openSetupAfterReBuy(taps(taps(noBuyIn, bustHero), reBuy));
+    const amount = reBuyAfterBust(taps(noBuyIn, bustHero));
     assert.equal(amount.chipNotice.isAmountOpen, true);
     assert.equal(modelOf(amount).kind, TABLE_PAGE_KIND.MAIN);
-    const state = openSetupAfterReBuy(taps(amount, (current, nowMs) => saveReBuyAmount(current, '300', nowMs)));
-    assert.equal(modelOf(state).kind, TABLE_PAGE_KIND.SETUP);
+    const saved = taps(amount, (current, nowMs) => saveReBuyAmount(current, '300', nowMs));
+    const chips = openChipsAfterReBuy(saved, CHIP_NOTICE_REASON.BUST);
+    assert.equal(pageOf(chips), 'P10');
+    assert.equal(modelOf(taps(chips, leaveChips)).kind, TABLE_PAGE_KIND.SETUP);
   });
 
   test('"End tournament" shows the end panel of P03-F', () => {
@@ -319,7 +345,7 @@ describe('Hero seat (P05-D, P05-H, P03-E)', () => {
   });
 
   test('the set-up after "Re-buy" also keeps the earlier table', () => {
-    const setup = openSetupAfterReBuy(taps(heroMenu(), bustHero, reBuy));
+    const setup = taps(reBuyAfterBust(taps(heroMenu(), bustHero)), leaveChips);
     const state = taps(setup, (current) => tapSetupSeat(current, 5), (current) => tapSetupSeat(current, 6), finishSetup);
     assert.equal(tournamentOf(state).earlierTables.length, 1);
     assert.equal(tournamentOf(state).earlierTables[0].table.events.length, 2);

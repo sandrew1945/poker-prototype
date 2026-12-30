@@ -167,7 +167,8 @@ export function finishSetup(state, nowMs) {
 
 /**
  * "Set up later": the App saves no table, and the position is "Unknown" (M3-01-R6, A4). After "Move table"
- * or "Re-buy", the earlier table and its events stay in the data (M3-02-R7).
+ * or a bust with "Re-buy", the earlier table and its events stay in the data (M3-02-R7). After a Re-buy with a balance
+ * of 0, the seat of Hero did not change: the table stays (Part 1, M1-01-R11, A23).
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
@@ -178,7 +179,8 @@ export function setUpLater(state, nowMs) {
     return state;
   }
   const seatCount = tournament.table ? tournament.table.seatCount : undefined;
-  const changed = tournament.table && tournament.table.isSet
+  const { isTableKept } = tableViewOf(state.tableView);
+  const changed = tournament.table && tournament.table.isSet && !isTableKept
     ? withTablePositions({ ...keepEarlierTable(tournament, moveOf(tournament, nowMs)), table: createEmptyTable(seatCount) })
     : tournament;
   return reportEvent(goBack(withTournament(state, changed)), createAppEvent(APP_EVENT.TABLE_PAGE_LEFT, { text: 'Set up later' }), nowMs);
@@ -378,19 +380,21 @@ export function bustHero(state) {
 }
 
 /**
- * After the answer "Re-buy" to the question of a bust of Hero: the set-up of a table (P05-A) with the
- * same table size (M1-01-R11). If the question shows the amount of the Re-buy (P03-I), the set-up comes
- * after "Save" or "Skip" of the amount.
- * @param {object} state - the state after the answer
+ * After a Re-buy and P10: the set-up of a table (P05-A) with the same table size (Part 1, M1-01-R11). The back
+ * control or "Done" shows the page before P10.
+ * @param {object} state - the state after P10 closed
+ * @param {{ isTableKept: boolean }} options - true when "Set up later" keeps the table and the seat of Hero
  * @returns {object} the new state
  */
-export function openSetupAfterReBuy(state) {
+export function openSetupAfterReBuy(state, { isTableKept }) {
   const tournament = tableTournament(state);
-  if (!tournament || (state.chipNotice && state.chipNotice.isDialogOpen)) {
+  if (!tournament) {
     return state;
   }
-  const onTablePage = currentRoute(state.trail).page === PAGE_ID.TABLE ? state : navigateTo(state, TABLE_ROUTE);
-  return { ...onTablePage, tableView: { ...tableViewOf(null), setup: createSetup(tournament.table.seatCount) } };
+  const isOpenedForSetup = currentRoute(state.trail).page !== PAGE_ID.TABLE;
+  const onTablePage = isOpenedForSetup ? navigateTo(state, TABLE_ROUTE) : state;
+  const setup = createSetup(tournament.table.seatCount);
+  return { ...onTablePage, tableView: { ...tableViewOf(null), setup, isTableKept, isOpenedForSetup } };
 }
 
 // ---- Calibration (M3-04) ------------------------------------------------------------
@@ -424,7 +428,8 @@ export function calibrateFromBar(state, position, nowMs) {
 
 /**
  * The back control of P05: the edit panel, the menu, or "Change seat" closes first. The set-up after
- * "Move table" goes back to the table. Else the page before P05 shows.
+ * "Move table" goes back to the table. Else the page before P05 shows, also when P05 opened only for the set-up
+ * after a Re-buy.
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
@@ -438,8 +443,8 @@ export function leaveTablePage(state, nowMs) {
   if (view.menu || view.isChangingSeat) {
     return withView(state, { menu: null, isChangingSeat: false });
   }
-  if (view.setup && tournament && tournament.table.isSet) {
-    return withView(state, { setup: null });
+  if (view.setup && !view.isOpenedForSetup && tournament && tournament.table.isSet) {
+    return withView(state, { setup: null, isTableKept: false });
   }
   return reportEvent(goBack(state), createAppEvent(APP_EVENT.TABLE_PAGE_LEFT, { text: '' }), nowMs);
 }

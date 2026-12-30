@@ -2,11 +2,12 @@
  * The English text of the pages P01 (Account), P02 (Tournament list), and P03
  * (Tournament information), and the formats of their values. The text comes
  * from the tables of the texts below the new drafts P01-account-v2-1 and -2,
- * P02-tournament-list-v2-1 and -2, and P03-tournament-info-v2-1 to -3
+ * P02-tournament-list-v2-1 and -2, and P03-tournament-info-v2-1 to -5
  * ("Poker PRD Part 1", section 7.3). The messages that the drafts do not give
  * are the choice of the card POKER-30. All functions are pure.
  */
 import { formatChipsWithBigBlinds } from './amount.js';
+import { ANTE_TYPE } from './forced-bets.js';
 
 export const ACCOUNT_TEXT = Object.freeze({
   TITLE: 'Account',
@@ -84,17 +85,21 @@ export const INFO_TEXT = Object.freeze({
   START_CHIPS_PLACEHOLDER: 'For example 20,000',
   START_TOURNAMENT: 'Start tournament',
   EDIT: 'Edit',
+  REVIEW: 'Review',
+  AFTER_THE_END: 'after the end',
+  HISTORY: 'History',
   BASIC_RECORD: 'Basic record',
-  DATE_GAME: 'Date · Game',
+  DATE_GAME: 'Date - Game',
   STATUS: 'Status',
   IN_PROGRESS: 'In progress',
   ENDED: 'Ended',
   START_TIME: 'Start time',
-  HANDS: 'Hands',
   ENTRIES: 'Entries',
   STARTING_CHIPS: 'Starting chips',
+  ANTE_TYPE: 'Ante type',
   RESULT: 'Result',
   BUY_INS: 'Buy-ins',
+  BUY_INS_AND_PRIZE: 'Buy-ins and prize',
   ADD_BUY_IN: '+ Add a Buy-in',
   PRIZE: 'Prize',
   FINANCIAL_SUMMARY: 'Financial summary',
@@ -111,11 +116,15 @@ export const INFO_TEXT = Object.freeze({
   OPEN_AGAIN: 'Open again',
   EDIT_TOURNAMENT: 'Edit tournament',
   CURRENCY_NOTE: 'A change of the currency does not convert the amounts.',
+  BB_ANTE_NOTE: 'BB Ante: only the BB pays one Ante.',
+  EACH_PLAYER_NOTE: 'Each player: each player at the table pays an Ante.',
+  ANTE_CHANGE_NOTE: 'A change applies to the hands that start after it.',
   CANCEL: 'Cancel',
   SAVE: 'Save',
   CLOSE: 'Close',
   DELETE_THIS_BUY_IN: 'Delete this Buy-in',
   PRIZE_HINT: 'Type 0 if you got no prize.',
+  END_NOTE: 'The clock and the quick input stop.',
   SKIP: 'Skip',
   PRIZE_AND_RESULT: 'Prize and result',
   DELETE_QUESTION: 'Delete this tournament?',
@@ -130,7 +139,15 @@ export const INFO_TEXT = Object.freeze({
   ONLY_ONE_IN_PROGRESS: 'Only one tournament can be in progress.',
 });
 
+/** The names of the two types of the Ante (M1-01-R20). */
+const ANTE_TYPE_TEXT = Object.freeze({
+  [ANTE_TYPE.BB_ANTE]: 'BB Ante',
+  [ANTE_TYPE.EACH_PLAYER]: 'Each player',
+});
+
 const SEPARATOR = ' · ';
+/** The separator of the drafts P03-J to P03-O. */
+const PART_SEPARATOR = ' - ';
 const RANGE_DASH = ' – ';
 const UNKNOWN_VALUE = '—';
 
@@ -243,13 +260,13 @@ export function endQuestionText(name) {
 }
 
 /**
- * The label of a Buy-in row (P03-B).
+ * The label of a Buy-in row (P03-L).
  * @param {number} index - the index of the Buy-in
  * @param {string} time - the time of the record
- * @returns {string} for example "Buy-in 1 · 14:02"
+ * @returns {string} for example "Buy-in 1 - 14:02"
  */
 export function buyInRowText(index, time) {
-  return `${buyInTitleText(index)}${SEPARATOR}${time}`;
+  return `${buyInTitleText(index)}${PART_SEPARATOR}${time}`;
 }
 
 /**
@@ -271,7 +288,7 @@ export function recordedAtText(time) {
 }
 
 /**
- * A label of an amount with the currency of the tournament (P03-D, P03-F, P03-I).
+ * A label of an amount with the currency of the tournament (P03-D, P03-M, P03-I).
  * @param {string} label - "Amount" or "Prize"
  * @param {string} currency - the currency
  * @returns {string} for example "Amount (USD)"
@@ -284,10 +301,28 @@ export function withCurrencyText(label, currency) {
  * The date and the game of the basic record.
  * @param {string} date - the date
  * @param {string} game - the game
- * @returns {string} for example "2026-11-28 · NLH MTT"
+ * @returns {string} for example "2026-11-28 - NLH MTT"
  */
 export function dateGameText(date, game) {
-  return `${date}${SEPARATOR}${game}`;
+  return `${date}${PART_SEPARATOR}${game}`;
+}
+
+/**
+ * The name of a type of the Ante.
+ * @param {string} anteType - an ANTE_TYPE value
+ * @returns {string} "BB Ante" or "Each player"
+ */
+export function anteTypeText(anteType) {
+  return ANTE_TYPE_TEXT[anteType];
+}
+
+/**
+ * The default stage of the stage review on the row "Stage review" of P03 (M1-01-R18).
+ * @param {string | null} levelId - the first Level of the stage, or null if it is not known
+ * @returns {string} for example "L4 to now", or "" with no Level
+ */
+export function stageToNowText(levelId) {
+  return levelId === null ? '' : `${levelId} to now`;
 }
 
 /**

@@ -11,19 +11,22 @@
  * different total. The card POKER-36 says that the values of the data part of
  * this tournament are sample data. Thus the sample tournament uses the
  * unexplained difference of the drafts while its chip snapshots do not change.
+ *
+ * The Level and the BB come from the values that the App saved: a clock sync can change the Level at any time, so a
+ * clock time does not give the Level. A clock time has no date: the order of two times is their order from the start of
+ * the tournament, also after midnight.
  * All functions are pure.
  */
-import { reconcile, snapshotBigBlind } from './chips.js';
+import { currentBigBlind, reconcile, snapshotBigBlind } from './chips.js';
 import { isObject } from './data-utils.js';
 import { recordSignature } from './hand-review.js';
 import { percentOf } from './hand-list-model.js';
 import { milestonesOf } from './milestones.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
-import { keyHandsOf } from './stage-data.js';
-import { findLevel, hasLevel, levelAtTime, levelNumberOf, minutesOf } from './structure.js';
+import { keyHandsOf, stageBalanceOf } from './stage-data.js';
+import { clockTimeText, findLevel, hasLevel, minutesFromStart, minutesOf } from './structure.js';
 import { countHands } from './tournament.js';
-
-const MINUTES_PER_DAY = 24 * 60;
+import { CLOCK_STATUS } from './tournament-status.js';
 
 /** The two milestones of the important stages, in the order of their time (M6-05-R2). */
 export const MILESTONE_KIND = Object.freeze({ REGISTRATION: 'registration', ITM: 'itm' });
@@ -47,7 +50,8 @@ export function isSampleEndedTournament(tournament) {
  * Gives the facts of an ended tournament.
  * @param {object} tournament - the tournament; a past sample tournament can have no records and no structure
  * @returns {object} { counts, coverage, completeness, startTime, endTime, durationMinutes, levels, snapshots,
- *   milestones, clockSync, keyHands, unexplained, chipTrend, importantStages, entries, hasContent, hasSnapshot }
+ *   milestones, clockSync, keyHands, unexplained, chipTrend, endBalance, importantStages, entries, hasContent,
+ *   hasSnapshot }
  */
 export function buildTournamentFacts(tournament) {
   const records = recordsOf(tournament);
@@ -61,7 +65,7 @@ export function buildTournamentFacts(tournament) {
     startTime: tournament.startTime ?? null,
     endTime: tournament.endTime ?? null,
     durationMinutes: durationMinutesOf(tournament),
-    levels: levelsPlayedOf(tournament, records, snapshots),
+    levels: levelsPlayedOf(tournament),
     snapshots,
     milestones,
     clockSync: clockSyncOf(tournament),
@@ -69,7 +73,8 @@ export function buildTournamentFacts(tournament) {
     keyHands: keyHandsOf(tournament, records),
     unexplained: unexplainedOf(tournament, snapshots),
     chipTrend: chipTrendOf(tournament, snapshots),
-    importantStages: importantStagesOf(milestones, snapshots),
+    endBalance: stageBalanceOf(tournament, endBigBlindOf(tournament)),
+    importantStages: importantStagesOf(tournament, milestones),
     hasContent: counts.recorded > 0,
     hasSnapshot: snapshots.length > 0,
   };
@@ -123,19 +128,6 @@ export function isValidBasis(value) {
   );
 }
 
-/**
- * Gives the BB at a clock time of the tournament: the BB of the Level that runs at that time.
- * @param {object} tournament - the tournament
- * @param {string | null} time - the clock time "HH:MM"
- * @returns {number | null} the BB, or null if the structure or the time is not known
- */
-export function bigBlindAt(tournament, time) {
-  if (!time || !hasStructure(tournament) || !tournament.startTime) {
-    return null;
-  }
-  return levelAtTime(tournament.structure, tournament.startTime, time).bigBlind;
-}
-
 // ---- Helpers ---------------------------------------------------------------
 
 function recordsOf(tournament) {
@@ -154,6 +146,16 @@ function hasStructure(tournament) {
   return isObject(tournament.structure) && Array.isArray(tournament.structure.levels) && tournament.structure.levels.length > 0;
 }
 
+/** Before the first clock sync, the Level is not known. A past sample tournament has no clock. */
+function isClockSynced(tournament) {
+  return isObject(tournament.clock) && tournament.clock.status !== CLOCK_STATUS.NOT_SYNCED;
+}
+
+/** The BB at the end: the clock stops at the end, so it is the last BB of the status bar and of P10 (M6-05-A2). */
+function endBigBlindOf(tournament) {
+  return isClockSynced(tournament) ? currentBigBlind(tournament) : null;
+}
+
 function firstKnown(...values) {
   return values.find((value) => Number.isFinite(value)) ?? null;
 }
@@ -167,32 +169,16 @@ function snapshotsWithBigBlind(tournament) {
   }));
 }
 
-/** The duration from the start to the end (M6-04-R2). A tournament that ends after midnight adds one day. */
+/** The duration from the start to the end (M6-04-R2). */
 function durationMinutesOf(tournament) {
-  if (!tournament.startTime || !tournament.endTime) {
-    return null;
-  }
-  const minutes = minutesOf(tournament.endTime) - minutesOf(tournament.startTime);
-  return minutes < 0 ? minutes + MINUTES_PER_DAY : minutes;
+  return tournament.startTime && tournament.endTime ? minutesFromStart(tournament.startTime, tournament.endTime) : null;
 }
 
-/**
- * The Levels played: from the first Level to the Level at the end time of the structure. Without a structure or
- * an end time, the Levels of the records and of the snapshots. Null if no Level is known.
- */
-function levelsPlayedOf(tournament, records, snapshots) {
-  if (hasStructure(tournament) && tournament.startTime && tournament.endTime) {
-    const { structure } = tournament;
-    return { first: structure.levels[0].id, last: levelAtTime(structure, tournament.startTime, tournament.endTime).id };
-  }
-  const ids = [...records.map((record) => record.context.level), ...snapshots.map((snapshot) => snapshot.levelId)].filter(
-    (id) => typeof id === 'string' && /^L\d+$/.test(id),
-  );
-  if (ids.length === 0) {
-    return null;
-  }
-  const sorted = [...ids].sort((first, second) => levelNumberOf(first) - levelNumberOf(second));
-  return { first: sorted[0], last: sorted.at(-1) };
+/** The Levels played: from the first Level to the Level of the clock at the end. Null if the Level is not known. */
+function levelsPlayedOf(tournament) {
+  return hasStructure(tournament) && isClockSynced(tournament)
+    ? { first: tournament.structure.levels[0].id, last: tournament.level }
+    : null;
 }
 
 /** The milestones with a known time (M2-08-R16, R17). The App does not guess a time. */
@@ -200,9 +186,11 @@ function knownMilestones(tournament) {
   const milestones = milestonesOf(tournament);
   return {
     registration: milestones.registrationClosedAt
-      ? { time: milestones.registrationClosedAt, itemKey: milestones.registrationClosesAfter }
+      ? { time: milestones.registrationClosedAt, itemKey: milestones.registrationClosesAfter, saved: milestones.registrationSaved }
       : null,
-    itm: milestones.inTheMoneyAt ? { time: milestones.inTheMoneyAt, levelId: milestones.inTheMoneyLevelId } : null,
+    itm: milestones.inTheMoneyAt
+      ? { time: milestones.inTheMoneyAt, levelId: milestones.inTheMoneyLevelId, saved: milestones.inTheMoneySaved }
+      : null,
   };
 }
 
@@ -213,12 +201,12 @@ function clockSyncOf(tournament) {
     return null;
   }
   return {
-    time: stats.time ?? null,
+    time: stats.time ?? (Number.isFinite(stats.atMs) ? clockTimeText(stats.atMs) : null),
     entries: firstKnown(stats.entries, tournament.entries),
     placesPaid: firstKnown(stats.placesPaid, tournament.placesPaid),
     playersLeft: firstKnown(stats.playersLeft),
     averageStack: firstKnown(stats.averageStack),
-    bigBlind: bigBlindAt(tournament, stats.time ?? null),
+    bigBlind: firstKnown(stats.bigBlind),
   };
 }
 
@@ -266,17 +254,17 @@ function hasSampleSnapshots(snapshots, samples) {
 }
 
 /**
- * The chip trend of the result card (M6-05-R2): the starting chips, the highest snapshot, and the last snapshot,
- * each with its BB. The starting chips are the first snapshot "Starting chips", or the starting chips of P03.
+ * The chip trend of the result card (M6-05-R2): the starting chips and the highest snapshot, each with its BB. The end
+ * of the trend is the balance at the end (endBalance). The starting chips are the first snapshot "Starting chips", or the starting chips of P03.
  */
 function chipTrendOf(tournament, snapshots) {
   const first = snapshots[0];
   const start = first && first.isStartingChips ? first : startChipsItem(tournament);
   if (snapshots.length === 0) {
-    return { start, highest: null, last: null };
+    return { start, highest: null };
   }
   const highest = snapshots.reduce((best, snapshot) => (snapshot.chips > best.chips ? snapshot : best));
-  return { start, highest, last: snapshots.at(-1) };
+  return { start, highest };
 }
 
 function startChipsItem(tournament) {
@@ -287,16 +275,57 @@ function startChipsItem(tournament) {
   return { time: tournament.startTime ?? null, chips: tournament.startChips, bigBlind };
 }
 
-/** The important stages (M6-05-R2): each known milestone and the last snapshot before its time. */
-function importantStagesOf(milestones, snapshots) {
+/** The important stages (M6-05-R2): each known milestone and the balance at its time. */
+function importantStagesOf(tournament, milestones) {
   const items = [
-    milestones.registration ? { kind: MILESTONE_KIND.REGISTRATION, time: milestones.registration.time } : null,
-    milestones.itm ? { kind: MILESTONE_KIND.ITM, time: milestones.itm.time } : null,
+    milestones.registration ? { kind: MILESTONE_KIND.REGISTRATION, ...milestones.registration } : null,
+    milestones.itm ? { kind: MILESTONE_KIND.ITM, ...milestones.itm } : null,
   ].filter((item) => item !== null);
   return items
-    .sort((first, second) => minutesOf(first.time) - minutesOf(second.time))
-    .map((item) => {
-      const before = snapshots.filter((snapshot) => minutesOf(snapshot.time) < minutesOf(item.time));
-      return { ...item, snapshot: before.at(-1) ?? null };
-    });
+    .sort((first, second) => orderOf(tournament, first.time) - orderOf(tournament, second.time))
+    .map(({ kind, time, saved }) => ({ kind, time, balance: balanceAt(tournament, time, saved) }));
+}
+
+/**
+ * The balance after the hands and the snapshots before the time of a milestone (stageBalanceOf), with the BB at that time.
+ * "saved" is the time and the BB when the App saved the milestone (milestones.js). After "Edit" of the time, the hands,
+ * the snapshots, and the saved BB around the new time give the BB.
+ */
+function balanceAt(tournament, time, saved) {
+  const isBefore = (itemTime) => orderOf(tournament, itemTime) < orderOf(tournament, time);
+  const records = recordsOf(tournament);
+  // The order of the hands is the rule: a past hand can have the later time of its input.
+  const lastIndex = records.findLastIndex((record) => isBefore(record.context.time));
+  const before = { ...tournament, records: records.slice(0, lastIndex + 1), chipSnapshots: snapshotsOf(tournament).filter((snapshot) => isBefore(snapshot.time)) };
+  if (saved?.time === time) {
+    return stageBalanceOf(before, saved.bigBlind);
+  }
+  const after = { ...tournament, records: records.slice(lastIndex + 1), chipSnapshots: snapshotsOf(tournament).filter((snapshot) => !isBefore(snapshot.time)) };
+  const isSavedBefore = saved ? isBefore(saved.time) : false;
+  const bigBlindsBefore = [...bigBlindsOf(before), isSavedBefore ? saved.bigBlind : null];
+  const bigBlindsAfter = [...bigBlindsOf(after), isSavedBefore ? null : saved?.bigBlind, endBigBlindOf(tournament)];
+  return stageBalanceOf(before, bigBlindBetween(bigBlindsBefore, bigBlindsAfter));
+}
+
+/** The BB of each hand and of each snapshot of a part of a tournament. */
+function bigBlindsOf(part) {
+  return [
+    ...recordsOf(part).map((record) => record.context.blinds?.bigBlind),
+    ...snapshotsWithBigBlind(part).map((snapshot) => snapshot.bigBlind),
+  ];
+}
+
+/**
+ * The BB between two parts of a tournament. The BB goes up from Level to Level: if the highest BB before is also the
+ * lowest BB after, it is the BB between them. Else the BB is not known, and the App does not guess it (M6-05-R4).
+ */
+function bigBlindBetween(bigBlindsBefore, bigBlindsAfter) {
+  const highestBefore = Math.max(...bigBlindsBefore.filter(Number.isFinite));
+  const lowestAfter = Math.min(...bigBlindsAfter.filter(Number.isFinite));
+  return highestBefore === lowestAfter ? highestBefore : null;
+}
+
+/** The place of a clock time in the tournament, in minutes from its start. */
+function orderOf(tournament, time) {
+  return tournament.startTime ? minutesFromStart(tournament.startTime, time) : minutesOf(time);
 }

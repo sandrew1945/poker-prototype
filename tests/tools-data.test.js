@@ -48,23 +48,23 @@ describe('the tool "State list"', () => {
     assert.deepEqual(groups[5].states.map((state) => state.stateId), ['SF-1', 'SF-2']);
   });
 
-  test('has the 25 states of the new drafts of P11 and P12 (Part 3, section 5.3)', () => {
+  test('has the 26 states of the new drafts of P11 and P12 (Part 3, section 5.3)', () => {
     const [p11, p12] = groupStates().slice(11);
     assert.deepEqual(p11.states.map((state) => state.stateId), [
       'P11-L', 'P11-M', 'P11-N', 'P11-O', 'P11-P', 'P11-Q', 'P11-D', 'P11-E', 'P11-F', 'P11-G', 'P11-H', 'P11-J', 'P11-K',
     ]);
     assert.deepEqual(p12.states.map((state) => state.stateId), [
-      'P12-C', 'P12-A', 'P12-B', 'P12-D', 'P12-E', 'P12-F', 'P12-G', 'P12-H', 'P12-I', 'P12-J', 'P12-K', 'P12-L',
+      'P12-M', 'P12-N', 'P12-O', 'P12-D', 'P12-E', 'P12-P', 'P12-Q', 'P12-R', 'P12-G', 'P12-H', 'P12-I', 'P12-K', 'P12-L',
     ]);
   });
 
-  test('has the 21 states of the new drafts of P01, P02, and P03 (Part 1, section 7.3)', () => {
+  test('has the 24 states of the new drafts of P01, P02, and P03 (Part 1, section 7.3)', () => {
     const [p01, p02, p03] = groupStates();
     assert.deepEqual([p01.title, p02.title, p03.title], ['P01 Account', 'P02 Tournament list', 'P03 Tournament information']);
     assert.deepEqual(p01.states.map((state) => state.stateId), ['P01-A', 'P01-C', 'P01-F', 'P01-B', 'P01-D', 'P01-E']);
     assert.deepEqual(p02.states.map((state) => state.stateId), ['P02-A', 'P02-B', 'P02-C', 'P02-D', 'P02-E', 'P02-F']);
     assert.deepEqual(p03.states.map((state) => state.stateId), [
-      'P03-A', 'P03-B', 'P03-C', 'P03-H', 'P03-D', 'P03-F', 'P03-E', 'P03-I', 'P03-G',
+      'P03-A', 'P03-J', 'P03-K', 'P03-L', 'P03-D', 'P03-M', 'P03-N', 'P03-H', 'P03-O', 'P03-E', 'P03-I', 'P03-G',
     ]);
   });
 
@@ -85,12 +85,14 @@ describe('the tool "State list"', () => {
     }
   });
 
-  test('has the 19 states of the new drafts of P18 and P19 (Part 3, section 5.3)', () => {
+  test('has the 25 states of the drafts of P18 and P19 that apply (Part 3, section 5.3)', () => {
     const [p18, p19] = groupStates().slice(17);
     assert.deepEqual(p18.states.map((state) => state.stateId), [
-      'P18-A', 'P18-C', 'P18-D', 'P18-B', 'P18-E', 'P18-F', 'P18-G', 'P18-H', 'P18-I', 'P18-J',
+      'P18-K', 'P18-L', 'P18-D', 'P18-M', 'P18-E', 'P18-F', 'P18-G', 'P18-N', 'P18-O', 'P18-I', 'P18-P',
     ]);
-    assert.deepEqual(p19.states.map((state) => state.stateId), ['P19-A', 'P19-C', 'P19-D', 'P19-B', 'P19-E', 'P19-F', 'P19-G', 'P19-H', 'P19-I']);
+    assert.deepEqual(p19.states.map((state) => state.stateId), [
+      'P19-J', 'P19-C', 'P19-P', 'P19-D', 'P19-K', 'P19-M', 'P19-N', 'P19-O', 'P19-E', 'P19-L', 'P19-Q', 'P19-G', 'P19-H', 'P19-R',
+    ]);
   });
 
   test('has the 20 states of the drafts of P15 and P17 (Part 3, section 5.3), and no state of P16 (POKER-47)', () => {

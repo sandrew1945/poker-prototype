@@ -363,7 +363,7 @@ function sameBlinds(level, blinds) {
 
 /**
  * The values of the clock that the App keeps for the stage review (M2-02-R12):
- * the average stack, the players left, the entries, the places paid, and
+ * the average stack, the players left, the entries, the places paid, the BB, and
  * their time. The entries and the places paid also go to the tournament (P1-Q3).
  */
 function withSyncStats(tournament, sync, nowMs) {
@@ -373,7 +373,7 @@ function withSyncStats(tournament, sync, nowMs) {
   }
   const changed = {
     ...tournament,
-    clockStats: { ...stats, atMs: nowMs },
+    clockStats: { ...stats, bigBlind: sync.blinds.bigBlind, atMs: nowMs },
     entries: Number.isInteger(stats.entries) ? stats.entries : tournament.entries,
     placesPaid: Number.isInteger(stats.placesPaid) ? stats.placesPaid : tournament.placesPaid ?? null,
   };

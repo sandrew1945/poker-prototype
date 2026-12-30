@@ -11,7 +11,7 @@ import { navigateTo } from './app-state.js';
 import { createRoute } from './navigation.js';
 import { PAGE_ID } from './page-map.js';
 import {
-  DEFAULT_RESULT, MAX_TEXT_LENGTH, PANEL_KIND, PERIOD_OPTION, tournamentInfoViewOf, tournamentListViewOf,
+  createInfoPanel, MAX_TEXT_LENGTH, PANEL_KIND, PERIOD_OPTION, tournamentInfoViewOf, tournamentListViewOf,
 } from './part1-views.js';
 import { activeTournament } from './situations.js';
 import { readPeriod } from './summary.js';
@@ -53,7 +53,7 @@ export function cancelSecondTournament(state) {
 
 /**
  * "End it and start a new one" (P02-F): the App shows the prize and the result
- * of the tournament in progress (P03-F), then the new tournament (P03-A) (P1-Q31).
+ * of the tournament in progress (P03-M), then the new tournament (P03-A) (P1-Q31).
  * @param {object} state - the state
  * @returns {object} the new state
  */
@@ -63,7 +63,7 @@ export function endAndStartNew(state) {
     return navigateTo(state, NEW_TOURNAMENT_ROUTE);
   }
   const opened = navigateTo(state, createRoute(PAGE_ID.TOURNAMENT_INFO, tournament.id));
-  const panel = { kind: PANEL_KIND.END, index: null, text: '', result: DEFAULT_RESULT, hasError: false };
+  const panel = createInfoPanel(PANEL_KIND.END);
   return { ...opened, tournamentInfoView: { ...tournamentInfoViewOf(opened.tournamentInfoView), panel, endThenNew: true } };
 }
 

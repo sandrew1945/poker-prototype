@@ -30,19 +30,19 @@ const POST_TOURNAMENT_TEXTS = {
     stages: [
       {
         title: 'Before registration closed',
-        line: 'L1 to L4 · 14:00 to 16:00 · 20,000 (200BB) to 18,400 (61BB)',
+        line: 'L1 to L4 - 20,000 (200BB) to 18,400 (61BB)',
         text: '2 recorded hands: #7 and #13. No clear problem. The depth went down, because the blinds went up.',
       },
       {
         title: 'After registration closed, before ITM',
-        line: 'L5 to L14 · 16:00 to 21:10 · 18,400 (61BB) to 150,000 (25BB)',
+        line: 'L5 to L14 - 18,400 (61BB) to 150,000 (25BB)',
         text:
           '#19 (L5, CO): two bets with top pair got calls, and you won. #59 (L12, BB) and #68 (L14, SB): you called large ' +
           'river bets with one pair and lost 7BB and 6.3BB.',
       },
       {
         title: 'After ITM',
-        line: 'L14 to L18 · 21:10 to 23:20 · 150,000 (25BB) to 0, highest 612,000 (51BB)',
+        line: 'L14 to L18 - 150,000 (25BB) to 0, highest 612,000 (51BB)',
         text:
           '#81 (L17, CO): all-in with A♣K♣, and you won. #85 (L18, BB): a third call of a large river bet lost 3BB. ' +
           '#87 (L18, HJ): all-in with A♦J♦ and 19BB. This is a usual all-in at this depth.',
@@ -54,9 +54,17 @@ const POST_TOURNAMENT_TEXTS = {
   },
   message: {
     generatedAt: '23:44',
-    text:
+    /** The sentences after the result: the App writes the result only if it is known (post-message.js). */
+    sentences: [
+      '412 entries, 9 h 20 min of play.',
+      'The stack went from 20,000 (200BB) to a peak of 612,000 (51BB).',
+      '#81: an all-in with A♣K♣ won 24.8BB.',
+      'To improve: #68, a call of a large river bet with JJ, lost 6.3BB.',
+    ],
+    /** The message of P19-M after the changes of the player: a sentence is gone, and "Thanks to all." is new. */
+    editedText:
       'Final table today. 412 entries, 9 h 20 min of play. The stack went from 20,000 (200BB) to a peak of 612,000 (51BB). ' +
-      '#81: an all-in with A♣K♣ won 24.8BB. To improve: #68, a call of a large river bet with JJ, lost 6.3BB.',
+      '#81: an all-in with A♣K♣ won 24.8BB. Thanks to all.',
   },
 };
 
@@ -64,7 +72,7 @@ const POST_TOURNAMENT_TEXTS = {
  * Two ended tournaments of the list of P02 with the values of the drafts (POKER-22, "Sample data of Part 3"). The
  * prototype has no records for them (sample-data/part1.js). The tool "State list" gives them these records for the
  * states of their drafts (state-list-post.js).
- * - "2026-11-20 MTT NLH" (P18-O): 17 hands that are not recorded, no chip snapshot, no clock sync.
+ * - "2026-11-20 MTT NLH" (P18-O, P19-H): 17 hands that are not recorded, no chip snapshot, no clock sync.
  * - "Main Event Day 1" (P19-C): entries unknown, registration close unknown, ITM at 20:15. The Levels after L10, the
  *   records, and the snapshots are examples that give the values of the draft.
  */
@@ -189,7 +197,7 @@ const HAND_REVIEWS = [
  */
 const STAGE_REVIEW_TEXTS = [
   {
-    key: '14:00|L1–L3',
+    key: '14:00|L1 to L3',
     summary: [
       'Chips went from 20,000 (200BB) to 21,500 (143BB) at the snapshot of 14:58.',
       '2 recorded hands: #7 (BB, fold) and #13 (JJ, you won 4BB). No clear problem in these hands.',
@@ -197,13 +205,13 @@ const STAGE_REVIEW_TEXTS = [
     advice: [
       {
         text: 'At 72BB there is no pressure from the blinds. Usually you can wait for good positions.',
-        basis: 'Basis: balance 21,700 · L4 150/300/300',
+        basis: 'Basis: balance 21,700 - L4 150/300/300',
       },
     ],
     limits: [NO_RECORD_LIMIT, 'Small sample: 2 hands.'],
   },
   {
-    key: '15:30|L4–L5',
+    key: '15:30|L4 to L5',
     summary: [
       'Chips went from 18,400 (61BB) to 24,400 (61BB). The depth in BB stayed the same, because the blinds went up.',
       '#19: top pair, two bets got calls, and you won 15.5BB.',
@@ -213,11 +221,36 @@ const STAGE_REVIEW_TEXTS = [
     advice: [
       {
         text: 'At 41BB in L6, plan your answer to a re-raise before you open.',
-        basis: 'Basis: #21 and #23 (folds to a re-raise) · 24,400 = 41BB',
+        basis: 'Basis: #21 and #23 (folds to a re-raise) - 24,400 = 41BB',
       },
       {
         text: 'The ante of 600 makes each pot larger. Opens from late position are usually worth more.',
-        basis: 'Basis: L6 300/600/600 · #19 (open from CO)',
+        basis: 'Basis: L6 300/600/600 - #19 (open from CO)',
+      },
+    ],
+    limits: [
+      NO_RECORD_LIMIT,
+      'Small sample: 7 hands. #20 and #22 have missing items.',
+      'The stacks of the opponents are not in the record.',
+    ],
+  },
+  // The review of 16:14, when hand 26 waits for its parse (P12-Q): the balance is the last confirmed balance.
+  {
+    key: '15:30|L4 to L5|pending',
+    summary: [
+      'Chips went from 18,400 (61BB) to 23,200 (58BB) after #25.',
+      '#19: top pair, two bets got calls, and you won 15.5BB.',
+      '#21, #23: two opens folded to a re-raise of the BB.',
+      '#20 and #22 are Drafts. Their results are not known.',
+    ],
+    advice: [
+      {
+        text: 'At 39BB in L6, plan your answer to a re-raise before you open.',
+        basis: 'Basis: #21 and #23 (folds to a re-raise) - 23,200 = 39BB',
+      },
+      {
+        text: 'The ante of 600 makes each pot larger. Opens from late position are usually worth more.',
+        basis: 'Basis: L6 300/600/600 - #19 (open from CO)',
       },
     ],
     limits: [
@@ -229,7 +262,7 @@ const STAGE_REVIEW_TEXTS = [
   // The review at the break after L6 (the test task T13). The drafts of POKER-63 have no break: the Developer of
   // POKER-65 changed the numbers of the text above for L6 and L7.
   {
-    key: '15:30|L4–L6',
+    key: '15:30|L4 to L6',
     summary: [
       'Chips went from 18,400 (61BB) to 24,400 (41BB). The depth in BB went down, because the blinds went up.',
       '#19: top pair, two bets got calls, and you won 15.5BB.',
@@ -239,11 +272,11 @@ const STAGE_REVIEW_TEXTS = [
     advice: [
       {
         text: 'At 31BB in L7, decide before you open if you can call an all-in.',
-        basis: 'Basis: #21 and #23 (folds to a re-raise) · 24,400 = 31BB at L7',
+        basis: 'Basis: #21 and #23 (folds to a re-raise) - 24,400 = 31BB at L7',
       },
       {
         text: 'The ante of 800 makes each pot larger. Opens from late position are usually worth more.',
-        basis: 'Basis: L7 400/800/800 · #19 (open from CO)',
+        basis: 'Basis: L7 400/800/800 - #19 (open from CO)',
       },
     ],
     limits: [
@@ -261,7 +294,7 @@ const STAGE_REVIEW_TEXTS = [
     advice: [
       {
         text: 'At about 26BB, a re-raise usually commits a large part of the stack. Plan the hand before you open.',
-        basis: 'Basis: snapshot 18:20 (before this stage) · #50',
+        basis: 'Basis: snapshot 18:20 (before this stage) - #50',
       },
     ],
     limits: [NO_RECORD_LIMIT, 'Small sample: 2 hands. The chip count is from 18:20.', 'The next Level is unknown.'],
@@ -281,6 +314,11 @@ function stage({ kind, levelId = null, from, to, fromRecordId = null, toRecordId
   return { kind, levelId, from, to, fromRecordId, toRecordId, fromSnapshot, toSnapshot };
 }
 
+/** The balance of a saved review (stageBalanceOf in stage-data.js). A pending balance has the hands that wait. */
+function balance(chips, bigBlind, confirmedAfterId, pendingIds = []) {
+  return { chips, bigBlind, isPending: pendingIds.length > 0, confirmedAfterId, pendingIds };
+}
+
 /** The content of a saved stage review: the AI part of its sample. */
 function sampleContent(key) {
   const { summary, advice, limits } = STAGE_REVIEW_TEXTS.find((candidate) => candidate.key === key);
@@ -289,37 +327,55 @@ function sampleContent(key) {
 
 /**
  * The saved stage reviews of the drafts (M6-02-R15): the first review at 15:30 for L1 to L3 (P18-P), the second
- * review at 16:17 for L4 to L5 (P12-O, P12-Q), and the review of L10 at 19:17 (P12-L). A saved review keeps the
- * values of the time of its generation: the next Level and the chips (M6-03-R3), the last snapshot (M6-03-R9),
- * the conditions (M6-02-R8), and the records and snapshots that it used ("basis", for "New data", M6-02-R12).
+ * review at 16:17 for L4 to L5 (P12-O), the same review at 16:14 with the pending hand 26 (P12-Q), and the review of
+ * L10 at 19:17 (P12-L). A saved review keeps the values of the time of its generation: the balance (M6-02-R3), the next
+ * Level (M6-03-R3), the last snapshot (M6-03-R9), the conditions (M6-02-R8), and the records and snapshots that it used
+ * ("basis", for "New data", M6-02-R12).
  */
 const SAVED_STAGE_REVIEWS = {
   first: {
     id: 'review-1',
     stage: stage({ kind: 'sinceLastReview', from: '14:00', to: '15:30', toRecordId: 18, toSnapshot: 2 }),
-    levelsText: 'L1–L3',
+    levelsText: 'L1 to L3',
     generatedAt: '15:30',
     itemKey: 'L3',
-    basis: { recordIds: recordIdsTo(18), lastRecordId: 18, snapshotCount: 2 },
-    nextLevel: { levelId: 'L4', blinds: blinds(150, 300), chips: 21700 },
+    basis: { recordIds: recordIdsTo(18), lastRecordId: 18, pendingIds: [], snapshotCount: 2 },
+    balance: balance(21700, 200, 18),
+    nextLevel: { levelId: 'L4', blinds: blinds(150, 300) },
     lastSnapshot: { time: '14:58', chips: 21500, bigBlind: 150 },
     stageSnapshotCount: 2,
-    conditions: ['18 hands · 2 recorded · 0 Drafts', '2 chip snapshots'],
-    content: sampleContent('14:00|L1–L3'),
+    conditions: ['18 hands - 2 recorded - 0 Drafts - 2 chip snapshots', 'Balance 21,700 (109BB)'],
+    content: sampleContent('14:00|L1 to L3'),
     rating: 'useful',
   },
   second: {
     id: 'review-2',
     stage: stage({ kind: 'sinceLastReview', from: '15:30', to: '16:17', fromRecordId: 18, toRecordId: 27, fromSnapshot: 2, toSnapshot: 4 }),
-    levelsText: 'L4–L5',
+    levelsText: 'L4 to L5',
     generatedAt: '16:17',
     itemKey: 'L5',
-    basis: { recordIds: recordIdsTo(27), lastRecordId: 27, snapshotCount: 4 },
-    nextLevel: { levelId: 'L6', blinds: blinds(300, 600), chips: 24400 },
+    basis: { recordIds: recordIdsTo(27), lastRecordId: 27, pendingIds: [], snapshotCount: 4 },
+    balance: balance(24400, 400, 27),
+    nextLevel: { levelId: 'L6', blinds: blinds(300, 600) },
     lastSnapshot: { time: '16:08', chips: 24000, bigBlind: 400 },
     stageSnapshotCount: 2,
-    conditions: ['9 hands · 7 recorded · 2 Drafts', '2 chip snapshots · 148 players left (synced 15:58)'],
-    content: sampleContent('15:30|L4–L5'),
+    conditions: ['9 hands - 7 recorded - 2 Drafts - 2 chip snapshots', 'Balance 24,400 (61BB) - 148 players left (synced 15:58)'],
+    content: sampleContent('15:30|L4 to L5'),
+    rating: null,
+  },
+  secondWithPendingHand: {
+    id: 'review-2',
+    stage: stage({ kind: 'sinceLastReview', from: '15:30', to: '16:14', fromRecordId: 18, toRecordId: 26, fromSnapshot: 2, toSnapshot: 4 }),
+    levelsText: 'L4 to L5',
+    generatedAt: '16:14',
+    itemKey: 'L5',
+    basis: { recordIds: recordIdsTo(26), lastRecordId: 26, pendingIds: [26], snapshotCount: 4 },
+    balance: balance(23200, 400, 25, [26]),
+    nextLevel: { levelId: 'L6', blinds: blinds(300, 600) },
+    lastSnapshot: { time: '16:08', chips: 24000, bigBlind: 400 },
+    stageSnapshotCount: 2,
+    conditions: ['8 hands - 7 recorded - 2 Drafts - 2 chip snapshots', 'Last confirmed 23,200 (58BB), after #25 - 1 hand pending'],
+    content: sampleContent('15:30|L4 to L5|pending'),
     rating: null,
   },
   levelTen: {
@@ -328,11 +384,12 @@ const SAVED_STAGE_REVIEWS = {
     levelsText: 'L10',
     generatedAt: '19:17',
     itemKey: 'L10',
-    basis: { recordIds: recordIdsTo(52), lastRecordId: 52, snapshotCount: 6 },
+    basis: { recordIds: recordIdsTo(52), lastRecordId: 52, pendingIds: [45, 48, 50, 52], snapshotCount: 6 },
+    balance: balance(41000, 1600, 44, [45, 48, 50, 52]),
     nextLevel: null,
     lastSnapshot: { time: '18:20', chips: 41000, bigBlind: 1600 },
     stageSnapshotCount: 0,
-    conditions: ['4 hands · 2 recorded · 0 Drafts', '0 chip snapshots in this stage'],
+    conditions: ['4 hands - 2 recorded - 0 Drafts - 0 chip snapshots in this stage', 'Last confirmed 41,000 (26BB), after #44 - 4 hands pending'],
     content: sampleContent('18:45|L10'),
     rating: null,
   },
@@ -374,11 +431,11 @@ export const PART3 = {
   },
   /**
    * The clock syncs of the samples (M2-02-R12): 15:58 before hand 19 (P12-C), and 21:12 after ITM (P12-E).
-   * "time" is the clock time of the sync.
+   * "time" is the clock time of the sync, and "bigBlind" is the BB of its Level.
    */
   clockSyncs: {
-    beforeHand19: { time: '15:58', playersLeft: 148, entries: 412, placesPaid: 54, averageStack: 31200 },
-    afterItm: { time: '21:12', playersLeft: 52, entries: 412, placesPaid: 54, averageStack: 158500 },
+    beforeHand19: { time: '15:58', playersLeft: 148, entries: 412, placesPaid: 54, averageStack: 31200, bigBlind: 300 },
+    afterItm: { time: '21:12', playersLeft: 52, entries: 412, placesPaid: 54, averageStack: 158500, bigBlind: 6000 },
   },
   /** The player added these Levels after the structure ended at L10. Ante = BB. */
   levelsAfterL10: [
@@ -397,7 +454,7 @@ export const PART3 = {
     durationText: '9 h 20 min',
     breakAfterLevelIds: ['L6', 'L12'],
     result: 'Final table',
-    lastClockSync: { time: '23:02', playersLeft: 9, averageStack: 915556 },
+    lastClockSync: { time: '23:02', playersLeft: 9, averageStack: 915556, bigBlind: 16000 },
     /** The counts of the card POKER-63. The App calculates them; the tests compare. */
     records: {
       all: 87,
@@ -440,6 +497,6 @@ export const PART3 = {
   },
   /** The AI results of P18 and P19 (card POKER-36): the texts of the drafts with no change. */
   postTournament: POST_TOURNAMENT_TEXTS,
-  /** The other ended tournaments of the drafts P18-H, P19-H, and P19-C (card POKER-36). */
+  /** The other ended tournaments of the drafts P18-O, P19-H, and P19-C (card POKER-36). */
   otherEndedTournaments: OTHER_ENDED_TOURNAMENTS,
 };

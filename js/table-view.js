@@ -2,7 +2,7 @@
  * The page state of P05 (Table and position) in the state of the prototype:
  * "tableView". The browser keeps it, so it is not trusted: it has a check.
  *
- * Shape: { setup, menu, lastEventId, editEventId, isChangingSeat }
+ * Shape: { setup, isTableKept, isOpenedForSetup, menu, lastEventId, editEventId, isChangingSeat }
  * - setup: the set-up of a table (P05-A, P05-C), or null for the events and
  *   the calibration (P05-B): { seatCount, step, heroSeat, buttonSeat,
  *   selectedPosition, emptySeats, sitOutSeats }. step is 1 ("Your seat"), 2
@@ -10,6 +10,8 @@
  *   Button seat, the position of Hero gives the Button seat (M3-01-R4, P05-C).
  *   selectedPosition keeps that position (a name of positionsFor()), or null
  *   when the player selected the Button seat.
+ * - isTableKept: after a Re-buy with a balance of 0, "Set up later" keeps the table (Part 1, M1-01-R11).
+ * - isOpenedForSetup: P05 opened only for the set-up after a Re-buy, so the back control shows the page before P05.
  * - menu: the menu of a seat, or null: { kind, seat }. kind is "seat" (P05-B),
  *   "hero" (P05-D), or "all" (press and hold, P05-F).
  * - lastEventId: the event after which the page shows "Undo" and the hints (P05-E), or null.
@@ -23,7 +25,15 @@ import { DEFAULT_SEAT_COUNT, isSeatCount } from './table-rules.js';
 export const SETUP_STEP = Object.freeze({ YOUR_SEAT: 1, BUTTON_SEAT: 2, SEAT_STATES: 3 });
 export const MENU_KIND = Object.freeze({ SEAT: 'seat', HERO: 'hero', ALL: 'all' });
 
-const EMPTY_VIEW = Object.freeze({ setup: null, menu: null, lastEventId: null, editEventId: null, isChangingSeat: false });
+const EMPTY_VIEW = Object.freeze({
+  setup: null,
+  isTableKept: false,
+  isOpenedForSetup: false,
+  menu: null,
+  lastEventId: null,
+  editEventId: null,
+  isChangingSeat: false,
+});
 
 /**
  * Gives the page state of P05 with a value for each field.
@@ -83,6 +93,8 @@ export function isValidTableView(value) {
     (view.menu === null || isValidMenu(view.menu)) &&
     isIdOrNull(view.lastEventId) &&
     isIdOrNull(view.editEventId) &&
+    typeof view.isTableKept === 'boolean' &&
+    typeof view.isOpenedForSetup === 'boolean' &&
     typeof view.isChangingSeat === 'boolean'
   );
 }

@@ -25,15 +25,17 @@
  * { form, formErrors, isEditing, isCurrencyListOpen, panel, isDeleteDialogOpen, endThenNew }
  * - form: the texts of the new tournament (P03-A) or of the edit (P03-H), or null for the default values.
  * - formErrors: the IDs of the fields with an error.
- * - panel: null, or { kind, index, text, result, hasError }: "buyIn" (P03-D and
- *   "+ Add a Buy-in"; index null adds), "end" (P03-F), or "prize" (the later
- *   change of the prize and the result).
+ * - panel: null, or { kind, index, text, result, hasError, isFromMoney }: "money" (P03-L, the
+ *   Buy-ins and the prize), "buyIn" (P03-D and "+ Add a Buy-in"; index null adds), "end" (P03-M), or
+ *   "prize" (the later change of the prize and the result; the result is null when it is not recorded).
+ *   isFromMoney: the panel opened from P03-L, and P03-L shows again after it.
  * - isDeleteDialogOpen: the confirmation of the delete (P03-G).
  * - endThenNew: after the end, the App shows P03-A (P02-F, P1-Q31).
  *
  * All functions are pure.
  */
 import { isObject } from './data-utils.js';
+import { ANTE_TYPE } from './forced-bets.js';
 import { CURRENCIES, TOURNAMENT_RESULT, TOURNAMENT_RESULTS } from './tournaments.js';
 
 export const ACCOUNT_SEGMENT = Object.freeze({ SIGN_UP: 'signUp', SIGN_IN: 'signIn' });
@@ -44,14 +46,15 @@ export const ACCOUNT_ERROR = Object.freeze({
   NO_NETWORK: 'noNetwork',
 });
 export const PERIOD_OPTION = Object.freeze({ ALL: 'all', RANGE: 'range' });
-export const PANEL_KIND = Object.freeze({ BUY_IN: 'buyIn', END: 'end', PRIZE: 'prize' });
-/** The IDs of the fields of the forms of P03-A and P03-H. */
+export const PANEL_KIND = Object.freeze({ MONEY: 'money', BUY_IN: 'buyIn', END: 'end', PRIZE: 'prize' });
+/** The IDs of the fields of the forms of P03-A and P03-N. */
 export const FORM_FIELD = Object.freeze({
   NAME: 'name',
   DATE: 'date',
   CURRENCY: 'currency',
   BUY_IN: 'buyIn',
   START_CHIPS: 'startChips',
+  ANTE_TYPE: 'anteType',
 });
 
 /** The maximum length of a text that the page state keeps. */
@@ -106,6 +109,16 @@ export function tournamentListViewOf(view) {
  */
 export function tournamentInfoViewOf(view) {
   return isObject(view) ? { ...EMPTY_INFO_VIEW, ...view } : { ...EMPTY_INFO_VIEW };
+}
+
+/**
+ * Makes a panel of P03 with a value for each field.
+ * @param {string} kind - a PANEL_KIND value
+ * @param {object} [fields] - the fields that are not the default values
+ * @returns {object} the panel
+ */
+export function createInfoPanel(kind, fields = {}) {
+  return { kind, index: null, text: '', result: DEFAULT_RESULT, hasError: false, isFromMoney: false, ...fields };
 }
 
 /**
@@ -201,18 +214,22 @@ function isValidForm(form) {
   return (
     isObject(form) &&
     [form.name, form.date, form.startChips, form.buyIn].every(isText) &&
-    CURRENCIES.includes(form.currency)
+    CURRENCIES.includes(form.currency) &&
+    Object.values(ANTE_TYPE).includes(form.anteType)
   );
 }
 
 function isValidPanel(panel) {
-  if (!isObject(panel) || !Object.values(PANEL_KIND).includes(panel.kind) || !isText(panel.text) || typeof panel.hasError !== 'boolean') {
+  if (!isObject(panel) || !Object.values(PANEL_KIND).includes(panel.kind) || !isText(panel.text)) {
+    return false;
+  }
+  if (typeof panel.hasError !== 'boolean' || typeof panel.isFromMoney !== 'boolean') {
     return false;
   }
   if (panel.kind === PANEL_KIND.BUY_IN) {
     return panel.index === null || (Number.isInteger(panel.index) && panel.index >= 0);
   }
-  return TOURNAMENT_RESULTS.includes(panel.result);
+  return TOURNAMENT_RESULTS.includes(panel.result) || (panel.kind === PANEL_KIND.PRIZE && panel.result === null);
 }
 
 function isText(value) {

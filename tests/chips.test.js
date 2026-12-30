@@ -8,14 +8,14 @@ import {
 import {
   addSnapshot, applyChipsKey, buildCurve, changeSnapshot, readChipsText, reconcile, removeSnapshot, withReBuySnapshotDue,
 } from '../js/chips.js';
-import { changeText, depthText, signedBigBlindsText } from '../js/chips-labels.js';
+import { changeText, depthText } from '../js/chips-labels.js';
 import { buildChipNoticeModel, buildChipsModel } from '../js/chips-model.js';
 import {
   closeOutOfChips, closeSnapshotEdit, deleteSnapshotInEdit, endTournamentFromQuestion, leaveChips, openChipsAfterReBuy,
   openPendingHand, openSnapshotEdit, pressChipsKey, reBuy, reBuyFromStrip, saveSnapshot, saveSnapshotEdit, showChipsInput,
   showChipsReview,
 } from '../js/chips-state.js';
-import { isValidChipsInput } from '../js/chips-view.js';
+import { CHIP_NOTICE_REASON, isValidChipsInput } from '../js/chips-view.js';
 import { balanceOf } from '../js/chip-balance.js';
 import { CONDITION_ID, NETWORK, STORAGE } from '../js/conditions.js';
 import { createRoute } from '../js/navigation.js';
@@ -23,6 +23,7 @@ import { tapFold } from '../js/quick-input-state.js';
 import { SITUATION_ID } from '../js/situations.js';
 import { findListedState } from '../js/state-list.js';
 import { buildStatusBar } from '../js/status-bar.js';
+import { leaveTablePage, moveTable, setUpLater } from '../js/table-page-state.js';
 import { deleteRecord, findRecord, replaceRecord } from '../js/tournament.js';
 
 const START = 1_700_000_000_000;
@@ -85,8 +86,6 @@ describe('P10: the texts with chips and BB (M5-02-R11, R12)', () => {
     assert.equal(changeText(5600, 400), '+5,600 (+14BB)');
     assert.equal(changeText(0, 400), '0');
     assert.equal(changeText(100, null), '+100 (—)');
-    // P12 and P18 have the sign of their drafts.
-    assert.equal(signedBigBlindsText(-1900, 150), '−12.7BB');
   });
 });
 
@@ -347,9 +346,12 @@ describe('P10: the transitions', () => {
   });
 
   test('the page state has a check', () => {
-    assert.equal(isValidChipsInput({ text: '21', isNotSavedLastTime: true, hasSaveFailed: false, isReviewShown: false, edit: null }), true);
-    assert.equal(isValidChipsInput({ text: 21, isNotSavedLastTime: true, hasSaveFailed: false, isReviewShown: false, edit: null }), false);
-    assert.equal(isValidChipsInput({ text: '', isNotSavedLastTime: false, hasSaveFailed: false, isReviewShown: true, edit: { index: '1', text: '' } }), false);
+    const valid = { text: '21', isNotSavedLastTime: true, hasSaveFailed: false, isReviewShown: false, edit: null, setupNext: null };
+    assert.equal(isValidChipsInput(valid), true);
+    assert.equal(isValidChipsInput({ ...valid, text: 21 }), false);
+    assert.equal(isValidChipsInput({ ...valid, isReviewShown: true, edit: { index: '1', text: '' } }), false);
+    assert.equal(isValidChipsInput({ ...valid, setupNext: 'sameTable' }), true);
+    assert.equal(isValidChipsInput({ ...valid, setupNext: 'other' }), false);
   });
 });
 
@@ -399,6 +401,8 @@ describe('P10: the snapshot after a Re-buy (M5-01-R16, draft P10-N)', () => {
     const opened = reBuyFromStrip(lostAllIn(), START);
     assert.deepEqual([currentPageRoute(opened).page, opened.chipsInput.text], ['P10', '20000']);
     const saved = saveSnapshot(opened, START + 10);
+    // Then the set-up of the table shows (Part 1, M1-01-R11, A23).
+    assert.deepEqual([currentPageRoute(saved).page, saved.tableView.setup.heroSeat], ['P05', null]);
     const { tournament } = saved.data;
     assert.deepEqual([tournament.chipSnapshots.at(-1).isReBuy, tournament.isReBuySnapshotDue], [true, false]);
     assert.equal(balanceOf(tournament).chips, 20000);
@@ -413,9 +417,34 @@ describe('P10: the snapshot after a Re-buy (M5-01-R16, draft P10-N)', () => {
     assert.deepEqual([next.chipSnapshots.at(-1).isReBuy, reconcile(next).at(-1).measured], [undefined, 1000]);
   });
 
+  test('after "Re-buy" of the strip, "Set up later" keeps the table and the position of Hero (Part 1, M1-01-R11, A23)', () => {
+    const before = lostAllIn().data.tournament;
+    for (const leave of [saveSnapshot, leaveChips]) {
+      const setup = leave(reBuyFromStrip(lostAllIn(), START), START + 10);
+      const later = setUpLater(setup, START + 20);
+      assert.deepEqual([currentPageRoute(later).page, later.data.tournament.table], ['P06', before.table]);
+      assert.equal(later.data.tournament.heroPosition, before.heroPosition);
+    }
+  });
+
+  test('the back control of the set-up after "Re-buy" of the strip shows P06 and keeps the table', () => {
+    const { table } = lostAllIn().data.tournament;
+    const left = leaveTablePage(leaveChips(reBuyFromStrip(lostAllIn(), START), START + 10), START + 20);
+    assert.deepEqual([currentPageRoute(left).page, left.data.tournament.table], ['P06', table]);
+    // After it, "Move table" with "Set up later" keeps no table, as before.
+    const moved = moveTable(navigateTo(left, createRoute('P05')));
+    assert.equal(setUpLater(moved, START + 30).data.tournament.table.isSet, false);
+  });
+
+  test('a second snapshot of 0 after a Re-buy asks again, and the set-up does not show (M5-01-R15)', () => {
+    const cleared = ['delete', 'delete', 'delete', 'delete', 'delete', '0'];
+    const asked = saveSnapshot(pressKeys(reBuyFromStrip(lostAllIn(), START), cleared), START + 10);
+    assert.deepEqual([currentPageRoute(asked).page, asked.chipNotice.isDialogOpen], ['P06', true]);
+  });
+
   test('"Re-buy" after a snapshot of 0 also opens P10 with the start chips (M5-01-R15, R16)', () => {
     const asked = saveSnapshot(pressKeys(openChips(), ['0']), START);
-    const opened = openChipsAfterReBuy(reBuy(asked, START + 10));
+    const opened = openChipsAfterReBuy(reBuy(asked, START + 10), CHIP_NOTICE_REASON.SNAPSHOT);
     assert.deepEqual([currentPageRoute(opened).page, opened.chipsInput.text, opened.chipNotice], ['P10', '20000', null]);
   });
 

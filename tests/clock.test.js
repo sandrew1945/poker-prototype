@@ -5,7 +5,7 @@ import {
   advanceClock, anchorClock, applyClockSync, formatTimeLeft, goToNextItem, isUndoBarShown, keepClockCurrent, nextItemOf,
   SYNC_METHOD, timeLeftMs, UNDO_BAR_MS, undoNextItem,
 } from '../js/clock.js';
-import { changeMilestoneTime, MILESTONE, milestonesOf, readDayTime, recordInTheMoney } from '../js/milestones.js';
+import { changeMilestoneTime, MILESTONE, milestonesOf, readDayTime, recordInTheMoney, recordRegistrationClosed } from '../js/milestones.js';
 import { createSessionData, SITUATION_ID } from '../js/situations.js';
 import { buildStatusBar } from '../js/status-bar.js';
 import { buildHandContext } from '../js/tournament.js';
@@ -191,6 +191,7 @@ describe('the result of a clock sync (M2-02, M2-03, M2-09)', () => {
     assert.deepEqual([synced.entries, synced.placesPaid, synced.clockStats.playersLeft], [412, 54, 50]);
     const milestones = milestonesOf(synced);
     assert.deepEqual([milestones.inTheMoneyAt, milestones.inTheMoneyLevelId, milestones.isInTheMoneyEstimated], ['16:17', 'L5', true]);
+    assert.deepEqual([synced.clockStats.bigBlind, milestones.inTheMoneySaved], [400, { time: '16:17', bigBlind: 400 }]);
   });
 
   test('a hand keeps the Level and the blinds of the time of its record (M2-08-R10)', () => {
@@ -208,6 +209,26 @@ describe('the milestones (M2-08-R16, R17)', () => {
     assert.deepEqual([milestonesOf(recorded).inTheMoneyAt, milestonesOf(recorded).inTheMoneyLevelId], ['16:17', 'L5']);
     assert.equal(milestonesOf(changeMilestoneTime(recorded, MILESTONE.IN_THE_MONEY, '16:30')).inTheMoneyAt, '16:30');
     assert.throws(() => changeMilestoneTime(recorded, MILESTONE.IN_THE_MONEY, '25:00'), RangeError);
+  });
+
+  test('each milestone keeps the BB of the status bar when the App saved it; "Edit" of the time does not change it', () => {
+    const saved = { time: '16:17', bigBlind: 400 };
+    const inTheMoney = recordInTheMoney(started(), NOW, 'L5');
+    assert.deepEqual(milestonesOf(inTheMoney).inTheMoneySaved, saved);
+    assert.deepEqual(milestonesOf(changeMilestoneTime(inTheMoney, MILESTONE.IN_THE_MONEY, '16:30')).inTheMoneySaved, saved);
+    const closed = recordRegistrationClosed(started(), NOW);
+    assert.deepEqual(milestonesOf(closed).registrationSaved, saved);
+    assert.deepEqual(milestonesOf(changeMilestoneTime(closed, MILESTONE.REGISTRATION, '16:00')).registrationSaved, saved);
+    const beforeSync = recordRegistrationClosed(started(SITUATION_ID.BEFORE_START), NOW);
+    assert.deepEqual(milestonesOf(beforeSync).registrationSaved, { time: '16:17', bigBlind: null });
+  });
+
+  test('the automatic close of the registration keeps the BB of the item that ends', () => {
+    const closesAfter = (itemKey) => ({ ...started(), milestones: { ...milestonesOf({}), registrationClosesAfter: itemKey } });
+    const endOfL5 = NOW + 754 * SECOND;
+    assert.equal(milestonesOf(advanceClock(closesAfter('L5'), endOfL5)).registrationSaved.bigBlind, 400);
+    // During the break after L6, the status bar shows the blinds of L7 (400/800/800).
+    assert.equal(milestonesOf(advanceClock(closesAfter('break:L6'), endOfL5 + 60 * MINUTE)).registrationSaved.bigBlind, 800);
   });
 
   test('reads a typed clock time', () => {

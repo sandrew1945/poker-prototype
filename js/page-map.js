@@ -125,7 +125,7 @@ export const APP_PAGES = deepFreeze([
   page('P17', 'Read-only share page'),
   page('P18', 'Tournament review', {
     parentId: 'P03',
-    // A saved stage review opens in P18 as a page that the player cannot change (P18-J, M6-04-R11).
+    // A saved stage review opens in P18 as a page that the player cannot change (P18-P, M6-04-R11).
     links: [link('P19', 'Result card'), link('P08', 'Key hand (hand 89)', { param: SAMPLE_KEY_HAND })],
   }),
   page('P19', 'Result card and message', {

@@ -464,7 +464,7 @@ describe('a full test session with the set "All tasks"', () => {
       assert.equal(rowOf(id).isWithinLimit, null, id);
       assert.ok(rowOf(id).timeMs >= AI_WAIT_MS, id);
     }
-    assert.deepEqual(ids.map((id) => rowOf(id).resultText), ['AI review of hand 19', 'AI review of hand 28', 'Stage review L4–L6']);
+    assert.deepEqual(ids.map((id) => rowOf(id).resultText), ['AI review of hand 19', 'AI review of hand 28', 'Stage review L4 to L6']);
   });
 
   test('the tasks of P13 and P14 give the numbers of the flows of the card POKER-34 (M7-01-A1, M7-02-A1)', () => {

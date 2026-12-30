@@ -1,14 +1,14 @@
 /**
  * Shows the page P12 (Stage review) from its model (stage-review-model.js):
  * the bar of new data or of an earlier review, the stage control, the data of
- * the stage, the key hands, the AI part, the keys, the earlier reviews, and
- * the sheet "Select a stage". Layout: the drafts P12-stage-review-v2-1 to -4
+ * the stage, the notable hands, the AI part, the keys, the earlier reviews, and
+ * the sheet "Select a stage". Layout: the drafts P12-stage-review-v2-1 to -6
  * of "Poker PRD Part 3".
  *
  * Text goes into the page only as text. Each control has a data attribute
  * that pages/p12-stage-review.js reads: data-control for a tap, data-segment
  * for the stage control, data-stage-level and data-stage-node for the sheet,
- * data-key-hand for a key hand, data-review for "View", and data-rating.
+ * data-key-hand for a notable hand, data-review for "View", and data-rating.
  */
 import { STAGE_AI_KIND } from '../stage-review-model.js';
 import {
@@ -16,6 +16,7 @@ import {
 } from './ai-result-view.js';
 import { buildCurveSvg } from './chips-page-view.js';
 import { buildElement } from './dom.js';
+import { buildHandMark } from './tag-sheet-view.js';
 
 /**
  * The chip curve of P12 is as low as the chart of the draft P12-C (about 104 units), so that the key of the AI part
@@ -58,6 +59,7 @@ export function renderStageReviewPage(section, model) {
     ...(model.curve ? [buildElement('div', { className: 'chips-curve stage-curve' }, [buildCurveSvg(model.curve, STAGE_CURVE)])] : []),
     buildDataTable(model.rows),
     ...(model.keyHands ? buildKeyHands(model.keyHands) : []),
+    ...(model.chipsPrompt ? [buildChipsPrompt(model.chipsPrompt)] : []),
     ...buildAiPart(model.ai),
     ...(model.recordKeys ? [buildRecordKeys(model.recordKeys)] : []),
     ...(model.earlierReviews ? buildEarlierReviews(model.earlierReviews) : []),
@@ -66,7 +68,7 @@ export function renderStageReviewPage(section, model) {
   renderSheet(section.querySelector('#stage-layer'), model.sheet);
 }
 
-/** The bar "New data" with "Regenerate" (P12-J), or the title strip of an earlier review (P12-K). */
+/** The bar "New data" with "Regenerate" (P12-Q), or the title strip of an earlier review (P12-K). */
 function renderBar(bar, model) {
   bar.hidden = !model.newDataBar && !model.readOnlyBar;
   bar.className = model.readOnlyBar ? 'stage-bar is-read-only' : 'stage-bar';
@@ -107,8 +109,9 @@ function buildSegments(segments) {
 }
 
 /**
- * The rows of the data of a stage, for example "Blinds", "Chips", and "Records" (P12, P18-J).
- * @param {{ label: string, value: string }[]} rows - the rows
+ * The rows of the data of a stage, for example "Balance now", "Blinds", and "Hands" (P12, P18-P).
+ * @param {{ label: string, value: string, detail?: string | null, isPending?: boolean }[]} rows - the rows; "detail" is
+ *   a second line, for example the last confirmed balance
  * @returns {HTMLElement} the list
  */
 export function buildDataTable(rows) {
@@ -117,12 +120,15 @@ export function buildDataTable(rows) {
     { className: 'stage-data' },
     rows.flatMap((row) => [
       buildElement('dt', { className: 'stage-data-label', text: row.label }),
-      buildElement('dd', { className: 'stage-data-value', text: row.value }),
+      buildElement('dd', { className: row.isPending ? 'stage-data-value is-pending' : 'stage-data-value' }, [
+        buildElement('span', { text: row.value }),
+        row.detail ? buildElement('span', { className: 'stage-data-detail', text: row.detail }) : null,
+      ]),
     ]),
   );
 }
 
-/** The key hands (M6-02-R6). A tap on a row opens P08. */
+/** The notable hands (M6-02-R6): the number, the cards and the position, the marks, and the status. A tap opens P08. */
 function buildKeyHands(keyHands) {
   const title = buildElement('h3', { className: 'stage-section-title', text: keyHands.title });
   if (keyHands.rows.length === 0) {
@@ -132,7 +138,8 @@ function buildKeyHands(keyHands) {
     buildElement('button', { className: 'stage-key-hand', attributes: { type: 'button' }, data: { keyHand: String(row.recordId) } }, [
       buildElement('span', { className: 'stage-key-number', text: row.numberText }),
       buildElement('span', { className: 'stage-key-line', text: row.line }),
-      buildElement('span', { className: 'stage-key-reason', text: row.reason }),
+      buildElement('span', { className: 'stage-key-marks' }, row.marks.map(buildHandMark)),
+      buildElement('span', { className: 'stage-key-status', text: row.status }),
       buildElement('span', { className: 'stage-chevron', text: '›', attributes: { 'aria-hidden': 'true' } }),
     ]),
   );
@@ -176,7 +183,7 @@ function buildNetworkNote(note) {
 }
 
 /**
- * The result (P12-B, P12-J, P12-K, P12-L, and P18-J): the AI summary, the advice, the conditions and limits, the
+ * The result (P12-O, P12-Q, P12-K, P12-L, and P18-P): the AI summary, the advice, the conditions and limits, the
  * time, and the rating.
  * @param {object} result - the AI part of a model with a result
  * @returns {HTMLElement[]} the elements
@@ -192,7 +199,7 @@ export function buildResult(result) {
     ),
     buildElement('h3', { className: 'stage-section-title', text: result.adviceTitle }),
     buildNextLevel(result.nextLevel),
-    result.noSnapshot ? buildNoSnapshot(result.noSnapshot) : null,
+    result.chipsPrompt ? buildChipsPrompt(result.chipsPrompt) : null,
     ...result.advice.map((item) =>
       buildElement('div', { className: 'stage-advice' }, [
         buildElement('p', { className: 'stage-advice-text', text: item.text }),
@@ -201,7 +208,7 @@ export function buildResult(result) {
     ),
     buildConditionsBox(result),
     result.generatedText ? buildGeneratedLine(result.generatedText) : null,
-    // A stage review that P18 opens (P18-J) shows its saved rating as text (card POKER-36).
+    // A stage review that P18 opens (P18-P) shows its saved rating as text (card POKER-36).
     result.ratingText
       ? buildElement('p', { className: 'stage-rating-text', text: result.ratingText })
       : buildElement('div', { attributes: { 'data-review-id': result.reviewId } }, [buildRatingRow(result.rating)]),
@@ -216,12 +223,12 @@ function buildNextLevel(next) {
   ]);
 }
 
-/** The prompt of a stage with no chip snapshot (M6-03-R9). It does not block the page. */
-function buildNoSnapshot(part) {
+/** The prompt "You can record chips first." (M6-03-R9, P12-P, P12-L). It does not block the page. */
+function buildChipsPrompt(part) {
   return buildElement('div', { className: 'stage-no-snapshot' }, [
     buildElement('div', { className: 'stage-no-snapshot-text' }, [
       buildElement('div', { className: 'stage-no-snapshot-title', text: part.title }),
-      buildElement('div', { className: 'stage-no-snapshot-line', text: part.lastText }),
+      part.lastText ? buildElement('div', { className: 'stage-no-snapshot-line', text: part.lastText }) : null,
       buildElement('div', { className: 'stage-no-snapshot-line', text: part.text }),
     ]),
     buildAccentButton(part.actionText, 'record-chips', 'stage-no-snapshot-action'),

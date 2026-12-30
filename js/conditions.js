@@ -88,8 +88,8 @@ export const CONDITIONS = deepFreeze([
     name: 'AI result',
     description:
       'Simulates the result of an AI request on P11, P12, P18, and P19 after the short wait: the sample result ' +
-      '(P11-N, P12-B, P18-B, P19-B), not sufficient data (P11-E, P12-F, P18-H, P19-H), a failure (P11-G, P12-I, ' +
-      'P18-F, P19-F), or the limit of the wait (P11-F, P12-H, P18-E, P19-E).',
+      '(P11-N, P12-O, P18-M, P19-K), not sufficient data (P11-E, P12-R, P18-O, P19-H), a failure (P11-G, P12-I, ' +
+      'P18-F, P19-L), or the limit of the wait (P11-F, P12-H, P18-E, P19-E).',
     values: [
       { id: AI_RESULT.RESULT, label: 'Result' },
       { id: AI_RESULT.NOT_ENOUGH_DATA, label: 'Not sufficient data' },

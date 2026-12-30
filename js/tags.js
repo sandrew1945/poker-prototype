@@ -22,9 +22,6 @@ export const TAGS = deepFreeze([
   { id: TAG_ID.REVIEW_LATER, color: 'purple', label: 'Review later' },
 ]);
 
-/** The text of the gold star: it also names the reason of a key hand on P12 and P18. */
-export const KEY_HAND_LABEL = TAGS[0].label;
-
 /**
  * Gives the tags of a hand in their fixed order. A record of the old form has the mark "isImportant" and no tags:
  * its mark becomes the gold star (O5). A value that is not a tag is left out.

@@ -134,8 +134,9 @@ export function buildCurrencyField(field) {
 }
 
 /**
- * Makes a row with a label and a value. A row with a control has the arrow ">".
- * @param {{ label: string, value: string, control?: string | null }} row - the row
+ * Makes a row with a label and a value. A row with a control has the arrow ">". A row that is not available now, for
+ * example "Result card" during the tournament (P03-J), is gray.
+ * @param {{ label: string, value: string, control?: string | null, isUnavailable?: boolean }} row - the row
  * @param {Record<string, string>} [data] - the data attributes of a row with a control
  * @returns {HTMLElement} the row
  */
@@ -146,7 +147,7 @@ export function buildValueRow(row, data = null) {
   ];
   const rowData = data ?? (row.control ? { control: row.control } : null);
   if (!rowData) {
-    return buildElement('div', { className: 'value-row' }, children);
+    return buildElement('div', { className: row.isUnavailable ? 'value-row is-unavailable' : 'value-row' }, children);
   }
   // A row with no value is a link, for example "Privacy notice" (draft P01-B): its label is not gray.
   const className = row.value === '' ? 'value-row is-control is-link' : 'value-row is-control';
@@ -157,7 +158,7 @@ export function buildValueRow(row, data = null) {
 }
 
 /**
- * Makes a panel at the bottom of the page over the dark page (drafts P02-C, P03-D, P03-F).
+ * Makes a panel at the bottom of the page over the dark page (drafts P02-C, P03-D, P03-L, P03-M).
  * @param {{ title: string, closeText: string, closeControl: string }} header - the title and the close control
  * @param {(Node | null)[]} children - the content of the panel
  * @returns {HTMLElement} the dark layer with the panel

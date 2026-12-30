@@ -3,30 +3,34 @@
  * ui/stage-review-view.js shows. All functions are pure.
  *
  * The page has the stage control, the data of the stage (no AI, no network;
- * M6-02-R5), the key hands, the AI part, "Record chips" and "Complete", the
- * earlier reviews, and "Back to quick input". The AI part is one of: "Not made
- * yet" with "Generate review" (P12-C), the wait (P12-A), the notices (P12-F to
- * P12-I), or the result with its conditions and limits (P12-B, P12-J, P12-L).
+ * M6-02-R5), the notable hands, the AI part, "Record chips" and "To complete",
+ * the earlier reviews, and "Back to quick input". The AI part is one of: "Not made
+ * yet" with "Generate review" (P12-M, P12-P), the wait (P12-N), the notices (P12-R,
+ * P12-G to P12-I), or the result with its conditions and limits (P12-O, P12-Q, P12-L).
+ * While the balance is pending, a prompt says that the player can record chips
+ * first (M6-03-R9). It does not block the page.
  * With no network, "Not made yet" also says that the AI part needs the network,
  * and "Generate review" stays available (the table of P12-stage-review-v2-3).
  * An earlier review opens as a page that the player cannot change (P12-K).
  *
  * Sources: "Poker PRD Part 3", M6-02-R1 to R19, M6-03-R1 to R11, and the drafts
- * P12-stage-review-v2-1 to -4.
+ * P12-stage-review-v2-1 to -6.
  */
 import { AI_REQUEST_STATUS } from './ai-request.js';
 import { AI_RESULT_TEXT, generatedText, timedOutText } from './ai-result-labels.js';
 import { withHandNumbersOfNow } from './hand-numbers.js';
+import { notableHandMarks, notableHandStatus } from './notable-hands.js';
 import { buildStageData, holeCardsTextOf, STAGE_KIND, stageLevels, stageOptions, timedStageOf } from './stage-data.js';
 import {
   DEFAULT_STAGE_LIMITS, DEFAULT_STAGE_SELECTION, findSavedReview, hasEnoughStageData, newDataOf, savedReviewsOf,
   stageFocus, stageRequestFor, syncTimeOf,
 } from './stage-review.js';
 import {
-  averageStackRowText, blindsRowText, chipsRowText, completeKeyText, completenessRowText, earlierReviewText,
-  keyHandLineText, keyHandReasonText, lastSnapshotLineText, levelBlindsText, levelsText, newDataText, nextDepthText,
-  nextLevelRowText, playersRowText, recordsRowText, resultHeadText, savedReviewTitleText, STAGE_REVIEW_TEXT,
-  stageLineText, stageNameText, stageTimeText, unexplainedRowText,
+  averageStackRowText, balanceNowTexts, blindsRowText, chipsRowText, completenessRowText, earlierBalanceText,
+  earlierReviewText,  handsRowText, lastSnapshotLineText, levelBlindsText, levelsText, newDataText, nextDepthText, nextLevelRowText,
+  notableHandLineText, percentText, playersRowText, recordedCountsText, resultHeadText,
+  savedReviewTitleText, STAGE_REVIEW_TEXT, stageLineText, stageNameText, stageTimeText, toCompleteText,
+  unexplainedRowText,
 } from './stage-review-labels.js';
 import { draftQueue } from './tournament.js';
 
@@ -70,17 +74,18 @@ export function buildStageReviewModel({ tournament, view, outcome, isNetworkOn, 
     segments: buildSegments(selection),
     stageLine: stageLineText(focus.stage, levels, focus.reviewTime),
     curve: buildCurve(data.curve),
-    rows: buildDataRows(data),
+    rows: buildDataRows(data, tournament),
     keyHands: buildKeyHands(data.keyHands),
+    chipsPrompt: ai.kind === STAGE_AI_KIND.NOT_MADE ? balancePrompt(data.balance) : null,
     ai: ai.kind === STAGE_AI_KIND.RESULT ? { ...ai, head: resultHeadOf(focus, newData, levels) } : ai,
     recordKeys:
       ai.kind === STAGE_AI_KIND.RESULT
         ? null
-        : { recordChipsText: STAGE_REVIEW_TEXT.RECORD_CHIPS, completeText: completeKeyText(draftQueue(tournament).length) },
+        : { recordChipsText: STAGE_REVIEW_TEXT.RECORD_CHIPS, completeText: toCompleteText(draftQueue(tournament).length) },
     earlierReviews: buildEarlierReviews(tournament, focus.shownReview),
     backToMain: {
       text: AI_RESULT_TEXT.BACK_TO_QUICK_INPUT,
-      isAccent: ai.kind === STAGE_AI_KIND.RESULT && !(newData && newData.hasNewData) && !ai.noSnapshot,
+      isAccent: ai.kind === STAGE_AI_KIND.RESULT && !(newData && newData.hasNewData) && !ai.chipsPrompt,
       isEnabled: canOpenMainScreen,
     },
     sheet: view.isSheetOpen ? buildSheet(tournament, selection) : null,
@@ -88,7 +93,7 @@ export function buildStageReviewModel({ tournament, view, outcome, isNetworkOn, 
 }
 
 /**
- * Builds the content of an earlier review that the player opened with "View" (P12-K): the saved data, the AI
+ * Builds the content of an earlier review that the player opened with "View" (P12-K, P18-P): the saved data, the AI
  * summary, the advice, the conditions and the limits, the time, and the rating. The player cannot change the
  * content, but can change the rating (M6-02-R16).
  * @param {{ tournament: object, reviewId: string, canOpenMainScreen: boolean }} input - the tournament, the ID
@@ -112,10 +117,13 @@ export function buildSavedReviewModel({ tournament, reviewId, canOpenMainScreen 
     rows: [
       { label: STAGE_REVIEW_TEXT.BLINDS, value: blindsRowText(data.levels) },
       { label: STAGE_REVIEW_TEXT.CHIPS, value: chipsRowText(data.snapshots) },
-      { label: STAGE_REVIEW_TEXT.RECORDS, value: recordsRowText(data.counts, data.coverage) },
+      { label: STAGE_REVIEW_TEXT.HANDS, value: recordedCountsText(data.counts) },
+      { label: STAGE_REVIEW_TEXT.COVERAGE, value: percentText(data.coverage) },
+      { label: STAGE_REVIEW_TEXT.BALANCE_THEN, value: withHandNumbersOfNow(earlierBalanceText(review.balance), tournament) },
     ],
     keyHands: null,
-    ai: { ...resultOf(tournament, review, { isCurrent: false }), head: null },
+    chipsPrompt: null,
+    ai: { ...resultOf(tournament, review), chipsPrompt: null, head: null },
     recordKeys: null,
     earlierReviews: null,
     backToMain: { text: AI_RESULT_TEXT.BACK_TO_QUICK_INPUT, isAccent: false, isEnabled: canOpenMainScreen },
@@ -156,7 +164,7 @@ function buildSheet(tournament, selection) {
     nodes: options.nodes.map((option) => ({
       kind: option.kind,
       label: stageNameText(option),
-      detail: `${stageTimeText(option.stage)} · ${levelsText(stageLevels(tournament, option.stage))}`,
+      detail: stageLineText(option.stage, levelsText(stageLevels(tournament, option.stage)), null),
       isSelected: selection.kind === option.kind,
     })),
   };
@@ -164,8 +172,9 @@ function buildSheet(tournament, selection) {
 
 // ---- Data of the stage -----------------------------------------------------
 
+/** The chip curve. One snapshot gives no curve: the row "Chips" shows it (P12-R). */
 function buildCurve(curve) {
-  if (!curve) {
+  if (!curve || curve.points.length < 2) {
     return null;
   }
   return {
@@ -174,12 +183,16 @@ function buildCurve(curve) {
   };
 }
 
-function buildDataRows(data) {
+function buildDataRows(data, tournament) {
   const syncTime = data.stats ? syncTimeOf(data.stats) : null;
+  const textOfNow = (text) => withHandNumbersOfNow(text, tournament);
+  const { value, detail } = balanceNowTexts(data.balance);
   return [
+    { label: STAGE_REVIEW_TEXT.BALANCE_NOW, value, detail: detail === null ? null : textOfNow(detail), isPending: data.balance.isPending },
+    ...(data.snapshots.length === 1 ? [{ label: STAGE_REVIEW_TEXT.CHIPS, value: chipsRowText(data.snapshots) }] : []),
     { label: STAGE_REVIEW_TEXT.BLINDS, value: blindsRowText(data.levels) },
-    { label: STAGE_REVIEW_TEXT.NEXT_LEVEL, value: nextLevelRowText(data.nextLevel) },
-    { label: STAGE_REVIEW_TEXT.RECORDS, value: recordsRowText(data.counts, data.coverage) },
+    { label: STAGE_REVIEW_TEXT.NEXT_LEVEL, value: textOfNow(nextLevelRowText(data.nextLevel, data.balance)) },
+    { label: STAGE_REVIEW_TEXT.HANDS, value: handsRowText(data.counts, data.coverage) },
     { label: STAGE_REVIEW_TEXT.COMPLETENESS, value: completenessRowText(data.counts, data.completeness) },
     { label: STAGE_REVIEW_TEXT.UNEXPLAINED, value: unexplainedRowText(data.intervals) },
     { label: STAGE_REVIEW_TEXT.PLAYERS, value: playersRowText(data.stats) },
@@ -187,21 +200,18 @@ function buildDataRows(data) {
   ];
 }
 
-/** The key hands (M6-02-R6). A tap on a row opens P08. */
+/** The notable hands (M6-02-R6). A tap on a row opens P08. */
 function buildKeyHands(keyHands) {
   return {
-    title: STAGE_REVIEW_TEXT.KEY_HANDS,
-    emptyText: STAGE_REVIEW_TEXT.NO_KEY_HANDS,
-    rows: keyHands.map((hand) => {
-      const { record } = hand;
-      const bigBlind = record.context.blinds ? record.context.blinds.bigBlind : null;
-      return {
-        recordId: record.id,
-        numberText: `#${record.handNumber}`,
-        line: keyHandLineText(holeCardsTextOf(record), record.context),
-        reason: keyHandReasonText(hand, bigBlind),
-      };
-    }),
+    title: STAGE_REVIEW_TEXT.NOTABLE_HANDS,
+    emptyText: STAGE_REVIEW_TEXT.NO_NOTABLE_HANDS,
+    rows: keyHands.map((hand) => ({
+      recordId: hand.record.id,
+      numberText: `#${hand.record.handNumber}`,
+      line: notableHandLineText(holeCardsTextOf(hand.record), hand.record.context),
+      marks: notableHandMarks(hand),
+      status: notableHandStatus(hand),
+    })),
   };
 }
 
@@ -244,7 +254,7 @@ function buildAiPart({ tournament, focus, data, outcome, isNetworkOn }) {
     return notice(AI_RESULT_TEXT.REVIEW_FAILED, [STAGE_REVIEW_TEXT.COULD_NOT_MAKE], retryAction());
   }
   if (focus.shownReview && status !== AI_REQUEST_STATUS.NOT_ENOUGH_DATA) {
-    return resultOf(tournament, focus.shownReview, { isCurrent: true });
+    return { ...resultOf(tournament, focus.shownReview), chipsPrompt: resultPrompt(focus.shownReview, data.balance) };
   }
   if (status === AI_REQUEST_STATUS.NOT_ENOUGH_DATA || !hasEnoughStageData(data, outcome)) {
     const reason = data.counts.all === 0 ? STAGE_REVIEW_TEXT.NO_HANDS : STAGE_REVIEW_TEXT.ONLY_NOT_RECORDED;
@@ -269,10 +279,10 @@ function retryAction() {
 }
 
 /**
- * The result of a saved review (P12-B, P12-J, P12-K, P12-L): the AI summary, the advice with the next Level,
+ * The result of a saved review (P12-O, P12-Q, P12-K, P12-L): the AI summary, the advice with the next Level,
  * the conditions and the limits, the time, and the rating. A stage with no sample has a line of the prototype.
  */
-function resultOf(tournament, review, { isCurrent }) {
+function resultOf(tournament, review) {
   const { content } = review;
   const textOfNow = (text) => withHandNumbersOfNow(text, tournament);
   return {
@@ -281,11 +291,10 @@ function resultOf(tournament, review, { isCurrent }) {
     summaryTitle: STAGE_REVIEW_TEXT.AI_SUMMARY,
     summary: content ? content.summary.map(textOfNow) : [STAGE_REVIEW_TEXT.NO_SAMPLE],
     adviceTitle: STAGE_REVIEW_TEXT.ADVICE,
-    nextLevel: nextLevelPart(review.nextLevel),
-    noSnapshot: isCurrent && review.stageSnapshotCount === 0 && review.lastSnapshot ? noSnapshotPart(review.lastSnapshot) : null,
+    nextLevel: nextLevelPart(review, textOfNow),
     advice: content ? content.advice.map((item) => ({ text: textOfNow(item.text), basis: textOfNow(item.basis) })) : [],
     conditionsTitle: AI_RESULT_TEXT.CONDITIONS,
-    conditions: [...review.conditions],
+    conditions: review.conditions.map(textOfNow),
     limitsTitle: AI_RESULT_TEXT.LIMITS,
     limits: content ? content.limits.map(textOfNow) : [...DEFAULT_STAGE_LIMITS],
     generatedText: generatedText(review.generatedAt),
@@ -294,7 +303,7 @@ function resultOf(tournament, review, { isCurrent }) {
 }
 
 /** The next Level of the advice (M6-03-R3, R4): its blinds and the BB depth, or "Next level: unknown". */
-function nextLevelPart(next) {
+function nextLevelPart({ nextLevel: next, balance }, textOfNow) {
   if (!next) {
     return { isUnknown: true, text: STAGE_REVIEW_TEXT.NEXT_LEVEL_UNKNOWN, detail: STAGE_REVIEW_TEXT.STRUCTURE_ENDED };
   }
@@ -302,23 +311,32 @@ function nextLevelPart(next) {
   return {
     isUnknown: false,
     text: `${STAGE_REVIEW_TEXT.NEXT_LEVEL} ${levelBlindsText(level)}`,
-    detail: Number.isFinite(next.chips) ? nextDepthText(next.chips, next.blinds.bigBlind) : null,
+    detail: balance.chips === null ? null : textOfNow(nextDepthText(balance, next.blinds.bigBlind)),
   };
 }
 
-/** The prompt of a stage with no snapshot (M6-03-R9): it does not block the page. */
-function noSnapshotPart(lastSnapshot) {
-  return {
-    title: STAGE_REVIEW_TEXT.NO_SNAPSHOT_IN_STAGE,
-    lastText: lastSnapshotLineText(lastSnapshot),
-    text: STAGE_REVIEW_TEXT.RECORD_CHIPS_FIRST,
-    actionText: STAGE_REVIEW_TEXT.RECORD_CHIPS,
-  };
+/** The prompt of a result: the stage had no snapshot (P12-L), or the balance of now is not settled. */
+function resultPrompt(review, balance) {
+  return review.stageSnapshotCount === 0 && review.lastSnapshot
+    ? chipsPrompt(STAGE_REVIEW_TEXT.NO_SNAPSHOT_IN_STAGE, lastSnapshotLineText(review.lastSnapshot))
+    : balancePrompt(balance);
+}
+
+/** The prompt while the tournament has no settled balance (M6-03-R9, P12-P), or null. It does not block the page. */
+function balancePrompt(balance) {
+  if (balance.chips === null) {
+    return chipsPrompt(STAGE_REVIEW_TEXT.NO_SNAPSHOT, null);
+  }
+  return balance.isPending ? chipsPrompt(STAGE_REVIEW_TEXT.BALANCE_IS_PENDING, null) : null;
+}
+
+function chipsPrompt(title, lastText) {
+  return { title, lastText, text: STAGE_REVIEW_TEXT.RECORD_CHIPS_FIRST, actionText: STAGE_REVIEW_TEXT.RECORD_CHIPS };
 }
 
 /**
- * The line above the result: the stage of the review. A review with new data after it shows its end time (P12-J);
- * else the stage is "to now" (P12-B).
+ * The line above the result: the stage of the review. A review with new data after it shows its end time (P12-Q);
+ * else the stage is "to now" (P12-O).
  */
 function resultHeadOf(focus, newData, levels) {
   const review = focus.shownReview;

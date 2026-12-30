@@ -1,16 +1,18 @@
 /**
  * The states of the pages P18 (Tournament review) and P19 (Result card) for
- * the tool "State list": the 10 states of the drafts P18-tournament-review-v2-1
- * to -4 and the 9 states of the drafts P19-result-card-v2-1 to -3 ("Poker PRD
- * Part 3", section 5.3). Each state is data (see state-list.js). A state of P18
- * can also have "postView": the part of the page at the top when it opens.
+ * the tool "State list": the 11 states of the drafts P18-tournament-review-v2-1
+ * to -6 that apply (P18-K to P18-P replace P18-A, P18-B, P18-C, P18-H, and P18-J) and the
+ * 14 states of the drafts P19-result-card-v2-1 to -6 that apply (P19-J to P19-R replace
+ * P19-A, P19-B, P19-F, and P19-I) ("Poker PRD Part 3", section 5.3). Each state is data (see
+ * state-list.js). A state can also have "postView": the page state of P18 and P19
+ * (post-tournament-route.js).
  *
  * The states use the situation "Ended" (the tournament "2026-11-28 MTT NLH").
  * They put an AI result into the tournament: "tournamentSummary" or
  * "postMessage" (post-tournament-ai.js). A request that waits in a listed state
  * waits for one minute, so the Human can compare it with its draft.
  *
- * P18-H, P19-H ("2026-11-20 MTT NLH") and P19-C ("Main Event Day 1") show a
+ * P18-O, P19-H ("2026-11-20 MTT NLH") and P19-C ("Main Event Day 1") show a
  * different ended tournament with the values of its draft. That tournament
  * becomes the tournament of the session, so that its key hands open P08; the
  * tournament "2026-11-28 MTT NLH" takes its place in the list of P02.
@@ -19,10 +21,11 @@ import { AI_REQUEST_STATUS } from './ai-request.js';
 import { CONDITION_ID, NETWORK } from './conditions.js';
 import { deepCopy, deepFreeze } from './data-utils.js';
 import { POST_RESULT_KIND } from './post-tournament-ai.js';
-import { resultCardRoute, tournamentReviewRoute } from './post-tournament-route.js';
+import { messageTextOf } from './post-message.js';
+import { COPY_RESULT, resultCardRoute, tournamentReviewRoute } from './post-tournament-route.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { buildRecord, createSessionData, recordFields, SITUATION_ID, withPlaces } from './situations.js';
-import { blindsOf, clockTimeOf, levelAtTime, levelIdOf, minutesOf } from './structure.js';
+import { blindsOf, clockTimeOf, findLevel, levelAtTime, levelIdOf, minutesOf } from './structure.js';
 import { RECORD_KIND } from './tournament.js';
 import { tournamentBasis } from './tournament-facts.js';
 
@@ -45,9 +48,17 @@ function waitingEntry(status) {
   return { request: request(status), result: null };
 }
 
-/** A saved result at the time of its draft: the summary of 23:41 (P18-B) or the message of 23:44 (P19-B). */
-function readyEntry(generatedAt) {
+/** The saved summary of 23:41 (P18-M). */
+function summaryEntry() {
+  const { generatedAt } = postTournament.summary;
   return { request: request(AI_REQUEST_STATUS.READY), result: { generatedAt, basis: tournamentBasis(ENDED), rating: null } };
+}
+
+/** The saved message of 23:44 (P19-K), or the message with the changes of the player (P19-M). */
+function messageEntry({ isEdited = false, status = AI_REQUEST_STATUS.READY } = {}) {
+  const { generatedAt, editedText } = postTournament.message;
+  const text = isEdited ? editedText : messageTextOf(ENDED);
+  return { request: request(status), result: { generatedAt, basis: tournamentBasis(ENDED), rating: null, text, isEdited } };
 }
 
 function resultChange(kind, entry) {
@@ -55,7 +66,7 @@ function resultChange(kind, entry) {
 }
 
 /**
- * P18-I and P19-I: the player corrected hand #68 on P08 after the result. The net that the player typed is the net of
+ * P18-I and P19-R: the player corrected hand #68 on P08 after the result. The net that the player typed is the net of
  * the draft, so the key hand does not change; the record changed.
  */
 const HAND_68_CHANGED = Object.freeze({
@@ -102,7 +113,7 @@ function endedBase(name) {
   };
 }
 
-/** "2026-11-20 MTT NLH" (P18-H, P19-H): 17 hands that are not recorded, no chip snapshot, no clock sync. */
+/** "2026-11-20 MTT NLH" (P18-O, P19-H): 17 hands that are not recorded, no chip snapshot, no clock sync. */
 function noHandsTournament() {
   const sample = otherEndedTournaments.noHands;
   const structure = deepCopy(SAMPLE_DATA.part1.structure);
@@ -176,6 +187,7 @@ function mainEventTournament() {
       inTheMoneyAt: sample.itmAt,
       inTheMoneyLevelId: sample.itmLevelId,
       isInTheMoneyEstimated: false,
+      inTheMoneySaved: { time: sample.itmAt, bigBlind: findLevel(structure, sample.itmLevelId).bigBlind },
     },
     chipSnapshots: withPlaces(deepCopy(sample.chipSnapshots), records),
     ...recordFields(records),
@@ -199,6 +211,8 @@ function timeOf(anchors, recordId) {
 const NO_HANDS = noHandsTournament();
 const MAIN_EVENT = mainEventTournament();
 const NO_HANDS_CHANGES = otherTournamentChanges(NO_HANDS, otherEndedTournaments.noHands.name);
+/** P18-N and P19-P: the player tapped "Skip" on the end panel, so the result and the prize are not recorded (O17). */
+const SKIPPED_CHANGES = Object.freeze([{ path: 'tournament.result', value: null }, { path: 'tournament.prize', value: null }]);
 const NETWORK_OFF = Object.freeze({ [CONDITION_ID.NETWORK]: NETWORK.OFF });
 
 function postState(stateId, name, route, { conditions = {}, changes = [], postView = null } = {}) {
@@ -211,35 +225,45 @@ const summaryChange = (entry) => resultChange(POST_RESULT_KIND.SUMMARY, entry);
 const messageChange = (entry) => resultChange(POST_RESULT_KIND.MESSAGE, entry);
 
 export const POST_TOURNAMENT_STATES = deepFreeze([
-  postState('P18-A', 'Data, upper part', P18_ENDED),
-  postState('P18-C', 'Data, lower part: before the request', P18_ENDED, { postView: { scrollTo: 'clockSync' } }),
+  postState('P18-K', 'Data, upper part', P18_ENDED),
+  postState('P18-L', 'Data, lower part: before the request', P18_ENDED, { postView: { scrollTo: 'clockSync' } }),
   postState('P18-D', 'Wait for the AI summary', P18_ENDED, { changes: [summaryChange(waitingEntry(AI_REQUEST_STATUS.IN_PROGRESS))] }),
-  postState('P18-B', 'AI summary', P18_ENDED, { changes: [summaryChange(readyEntry(postTournament.summary.generatedAt))] }),
+  postState('P18-M', 'AI summary', P18_ENDED, { changes: [summaryChange(summaryEntry())] }),
   postState('P18-E', 'Timed out', P18_ENDED, { changes: [summaryChange(waitingEntry(AI_REQUEST_STATUS.TIMED_OUT))] }),
   postState('P18-F', 'Failure', P18_ENDED, { changes: [summaryChange(waitingEntry(AI_REQUEST_STATUS.FAILED))] }),
   postState('P18-G', 'No network, after the request', P18_ENDED, {
     conditions: NETWORK_OFF,
     changes: [summaryChange(waitingEntry(AI_REQUEST_STATUS.WAITING_NETWORK))],
   }),
-  postState('P18-H', 'Not sufficient data', tournamentReviewRoute(NO_HANDS.id), { changes: NO_HANDS_CHANGES }),
-  postState('P18-I', 'Record changed', P18_ENDED, {
-    changes: [summaryChange(readyEntry(postTournament.summary.generatedAt)), HAND_68_CHANGED],
-  }),
-  postState('P18-J', 'Saved stage review', tournamentReviewRoute(ENDED.id, ENDED.stageReviews[0].id)),
-  postState('P19-A', 'Result card, before the request', P19_ENDED),
+  postState('P18-N', 'After "Skip": the result is unknown', P18_ENDED, { changes: SKIPPED_CHANGES }),
+  postState('P18-O', 'No hands to analyze', tournamentReviewRoute(NO_HANDS.id), { changes: NO_HANDS_CHANGES }),
+  postState('P18-I', 'Record changed', P18_ENDED, { changes: [summaryChange(summaryEntry()), HAND_68_CHANGED] }),
+  postState('P18-P', 'Saved stage review', tournamentReviewRoute(ENDED.id, ENDED.stageReviews[0].id)),
+  postState('P19-J', 'Result card, before the request', P19_ENDED),
   postState('P19-C', 'Card with unknown entries and one milestone', resultCardRoute(MAIN_EVENT.id), {
     changes: otherTournamentChanges(MAIN_EVENT, otherEndedTournaments.mainEvent.name),
   }),
+  postState('P19-P', 'After "Skip": the result is unknown', P19_ENDED, { changes: SKIPPED_CHANGES }),
   postState('P19-D', 'Wait for the message', P19_ENDED, { changes: [messageChange(waitingEntry(AI_REQUEST_STATUS.IN_PROGRESS))] }),
-  postState('P19-B', 'Message', P19_ENDED, { changes: [messageChange(readyEntry(postTournament.message.generatedAt))] }),
+  postState('P19-K', 'Message', P19_ENDED, { changes: [messageChange(messageEntry())] }),
+  postState('P19-M', 'Message with the changes of the player', P19_ENDED, { changes: [messageChange(messageEntry({ isEdited: true }))] }),
+  postState('P19-N', 'The message is copied', P19_ENDED, {
+    changes: [messageChange(messageEntry({ isEdited: true }))],
+    postView: { copyResult: COPY_RESULT.COPIED },
+  }),
+  postState('P19-O', 'Question: "Replace your text?"', P19_ENDED, {
+    changes: [messageChange(messageEntry({ isEdited: true }))],
+    postView: { isReplaceOpen: true },
+  }),
   postState('P19-E', 'Timed out', P19_ENDED, { changes: [messageChange(waitingEntry(AI_REQUEST_STATUS.TIMED_OUT))] }),
-  postState('P19-F', 'Failure', P19_ENDED, { changes: [messageChange(waitingEntry(AI_REQUEST_STATUS.FAILED))] }),
+  postState('P19-L', 'Failure of the first message', P19_ENDED, { changes: [messageChange(waitingEntry(AI_REQUEST_STATUS.FAILED))] }),
+  postState('P19-Q', 'Failure of a new message: the text stays', P19_ENDED, {
+    changes: [messageChange(messageEntry({ isEdited: true, status: AI_REQUEST_STATUS.FAILED }))],
+  }),
   postState('P19-G', 'No network, after the request', P19_ENDED, {
     conditions: NETWORK_OFF,
     changes: [messageChange(waitingEntry(AI_REQUEST_STATUS.WAITING_NETWORK))],
   }),
   postState('P19-H', 'Not sufficient data for a message', resultCardRoute(NO_HANDS.id), { changes: NO_HANDS_CHANGES }),
-  postState('P19-I', 'Record changed', P19_ENDED, {
-    changes: [messageChange(readyEntry(postTournament.message.generatedAt)), HAND_68_CHANGED],
-  }),
+  postState('P19-R', 'Record changed', P19_ENDED, { changes: [messageChange(messageEntry()), HAND_68_CHANGED] }),
 ]);

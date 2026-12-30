@@ -15,11 +15,12 @@ import { CHIPS_FIELD_ID, goBack, isStorageFull, navigateTo, registerKeyPress, re
 import {
   addSnapshot, applyChipsKey, changeSnapshot, readChipsText, reBuyAmount, reBuyPresetText, removeSnapshot, withReBuySnapshotDue,
 } from './chips.js';
-import { CHIP_NOTICE_REASON, chipsInputOf, leaveChipsInput } from './chips-view.js';
+import { CHIP_NOTICE_REASON, chipsInputOf, leaveChipsInput, RE_BUY_SETUP } from './chips-view.js';
 import { clockTimeText } from './labels.js';
 import { createRoute } from './navigation.js';
 import { PAGE_ID } from './page-map.js';
 import { closeZeroBalance } from './quick-input-state.js';
+import { openSetupAfterReBuy } from './table-page-state.js';
 import { openEndOfTournament } from './tournament-info-state.js';
 import { addBuyIn } from './tournaments.js';
 
@@ -47,7 +48,8 @@ export function pressChipsKey(state, keyId, nowMs) {
 /**
  * Saves the typed value as a snapshot ("Save snapshot", M5-01-R6). The App goes
  * back to the page before P10. That page shows the result strip (P10-C), and
- * after a snapshot of 0 the question "Re-buy" or "End tournament" (P10-G).
+ * after a snapshot of 0 the question "Re-buy" or "End tournament" (P10-G). After a Re-buy, the set-up of the table
+ * shows next, with the result strip (Part 1, M1-01-R11).
  * A value that is not a number is not saved (M5-01-R8). With the condition
  * "Phone storage: Full", the save fails: the notice SF-2 shows, and the value stays.
  * @param {object} state - the state
@@ -65,22 +67,25 @@ export function saveSnapshot(state, nowMs) {
     return { ...state, chipsInput: { ...input, hasSaveFailed: true } };
   }
   const saved = { ...state, data: { ...state.data, tournament: addSnapshot(tournament, { chips, time: clockTimeText(nowMs) }) } };
-  const shown = { ...goBack({ ...saved, chipsInput: null }), chipNotice: { isDialogOpen: chips === 0 } };
+  const left = goBack({ ...saved, chipsInput: null });
+  const next = chips === 0 ? left : withSetupAfterChips(left, input.setupNext);
+  const shown = { ...next, chipNotice: { isDialogOpen: chips === 0 } };
   return reportEvent(shown, createAppEvent(APP_EVENT.SNAPSHOT_SAVED, { chips, text: formatChips(chips) }), nowMs);
 }
 
 /**
  * Leaves P10 with the back control. The App makes no snapshot. A typed value
- * stays, and P10 shows it again with the note "Not saved last time" (M5-01-R10, A6).
+ * stays, and P10 shows it again with the note "Not saved last time" (M5-01-R10, A6). After a Re-buy, the set-up of
+ * the table shows next (Part 1, M1-01-R11).
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
  */
 export function leaveChips(state, nowMs) {
-  const { text } = chipsInputOf(state.chipsInput);
+  const { text, setupNext } = chipsInputOf(state.chipsInput);
   const presetText = reBuyPresetText(state.data ? state.data.tournament : null);
   const left = { ...goBack(state), chipsInput: leaveChipsInput(state.chipsInput, presetText) };
-  return reportEvent(left, createAppEvent(APP_EVENT.CHIPS_INPUT_LEFT, { text }), nowMs);
+  return reportEvent(withSetupAfterChips(left, setupNext), createAppEvent(APP_EVENT.CHIPS_INPUT_LEFT, { text }), nowMs);
 }
 
 /**
@@ -217,27 +222,39 @@ export function reBuyFromStrip(state, nowMs) {
     const chipNotice = { isDialogOpen: true, reason: CHIP_NOTICE_REASON.BALANCE, isAmountOpen: true, hasAmountError: false };
     return { ...answered, chipNotice };
   }
-  return openChipsAfterReBuy(withBuyIn(answered, buyIn.amount, nowMs));
+  return openChipsAfterReBuy(withBuyIn(answered, buyIn.amount, nowMs), CHIP_NOTICE_REASON.BALANCE);
 }
 
 /**
- * Opens P10 after a Re-buy with a balance of 0 (the strip "Chips 0" of P06, or a snapshot of 0): the App does not know
- * the new chips (M5-01-R16). The box has the start chips of the tournament (draft P10-N).
- * @param {object} state - the state after an answer of the box of the amount
- * @returns {object} the new state; the same state while the box shows, for example after a wrong amount
+ * Opens P10 after each Re-buy: the App does not know the new chips (M5-01-R16). The box has the start chips of the
+ * tournament (draft P10-N). After P10, the set-up of the table shows (Part 1, M1-01-R11). The player can leave the two
+ * pages with no snapshot and with "Set up later".
+ * @param {object} state - the state after the answer "Re-buy", or after an answer of the box of the amount
+ * @param {string} reason - the CHIP_NOTICE_REASON value of the Re-buy
+ * @returns {object} the new state; the same state while the question shows, for example after a wrong amount
  */
-export function openChipsAfterReBuy(state) {
-  return state.chipNotice && state.chipNotice.isDialogOpen ? state : navigateTo(state, createRoute(PAGE_ID.CHIPS));
+export function openChipsAfterReBuy(state, reason) {
+  if (state.chipNotice && state.chipNotice.isDialogOpen) {
+    return state;
+  }
+  const opened = navigateTo(state, createRoute(PAGE_ID.CHIPS));
+  const setupNext = reason === CHIP_NOTICE_REASON.BUST ? RE_BUY_SETUP.NEW_TABLE : RE_BUY_SETUP.SAME_TABLE;
+  return { ...opened, chipsInput: { ...chipsInputOf(opened.chipsInput), setupNext } };
 }
 
 /**
  * "End tournament": opens P03 with the panel of the prize and the result
- * (P03-F; Part 1, M1-01-R12, M1-03-R2).
+ * (P03-M; Part 1, M1-01-R12, M1-03-R2).
  * @param {object} state - the state
  * @returns {object} the new state
  */
 export function endTournamentFromQuestion(state) {
   return openEndOfTournament(state);
+}
+
+/** The page after P10: the set-up of the table after a Re-buy, or the page before P10. */
+function withSetupAfterChips(state, setupNext) {
+  return setupNext ? openSetupAfterReBuy(state, { isTableKept: setupNext === RE_BUY_SETUP.SAME_TABLE }) : state;
 }
 
 function withBuyIn(state, amount, nowMs) {

@@ -16,8 +16,8 @@ import { buildElement } from './dom.js';
 export const STATUS_BOX_KIND = Object.freeze({ PROGRESS: 'progress', NOTICE: 'notice' });
 
 /**
- * Makes the box of the state of a request: the wait with a spinner (P11-M, P12-A), or a notice with the mark
- * "!" (P11-D to P11-G, P12-F to P12-I). An action is the main control of the state, for example "Retry".
+ * Makes the box of the state of a request: the wait with a spinner (P11-M, P12-N), or a notice with the mark
+ * "!" (P11-D to P11-G, P12-R, P12-G to P12-I). An action is the main control of the state, for example "Retry".
  * @param {{ kind: string, title: string, lines: string[], action?: { control: string, text: string } | null }} box
  *   the box
  * @returns {HTMLElement} the box
