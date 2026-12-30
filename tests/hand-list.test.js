@@ -23,6 +23,7 @@ import { SITUATION_ID } from '../js/situations.js';
 import { findListedState } from '../js/state-list.js';
 import { TAG_ID } from '../js/tags.js';
 import { countHands, findRecord } from '../js/tournament.js';
+import { endTournament } from '../js/tournaments.js';
 
 const START = 1_700_000_000_000;
 const PAST_HAND_KEYS = ['Q', 'Q', 'r', '1', 'k', 'BTN', 'c'];
@@ -309,6 +310,13 @@ describe('P09: "Add a past hand", the insert (M4-10-R15, R19, A12, A16, A17, lay
     assert.equal(insertAndWrite(opened, START), opened);
   });
 
+  test('after the end of the tournament, "Add a past hand" is not available', () => {
+    const history = openHistory();
+    assert.equal(modelOf(history).addPastHand.isEnabled, true);
+    const ended = endTournament(history.data.tournament, { prize: null, result: null, time: '23:20' });
+    assert.equal(buildHandListModel(ended, null).addPastHand.isEnabled, false);
+  });
+
   test('the list of "After hand" has all the hands, the newest first, with one selection', () => {
     const { records } = panelOf(openAfterHandList(openAddPastHand(openHistory())));
     assert.deepEqual([records.length, records[0]], [27, { recordId: 27, isSelected: true, head: '#27 · 16:15 · L5', main: 'Fold - not recorded' }]);
@@ -322,7 +330,7 @@ describe('P09: "Add a past hand", a hand that is not recorded (M4-10-R14, R20, A
     const shown = showNotRecordedHands(openAddPastHand(openHistory()));
     const model = modelOf(shown);
     assert.deepEqual([model.title, model.intro, model.rows.length], ['Not recorded', '18 hands. Tap a hand to complete it.', 18]);
-    assert.deepEqual([model.filter, model.statistics, model.segments, model.addPastHandText, model.panel], [null, null, null, null, null]);
+    assert.deepEqual([model.filter, model.statistics, model.segments, model.addPastHand, model.panel], [null, null, null, null, null]);
     assert.ok(model.rows.every((row) => row.isNotRecorded));
     assert.deepEqual([model.rows[1].number, model.rows[1].level, model.rows[1].position, model.rows[1].status], ['#25', 'L5', 'BB', 'Lose -2BB']);
   });

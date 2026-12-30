@@ -29,9 +29,12 @@ export function renderHandListPanel(layer, panel) {
     return;
   }
   layer.dataset.modelKey = key;
-  layer.replaceChildren(...(panel
-    ? [buildElement('div', { className: 'detail-sheet history-sheet', attributes: { role: 'dialog', 'aria-label': panel.title } }, PANEL_BUILDERS[panel.kind](panel))]
-    : []));
+  if (!panel) {
+    layer.replaceChildren();
+    return;
+  }
+  const attributes = { role: 'dialog', 'aria-label': panel.title };
+  layer.replaceChildren(buildElement('div', { className: 'detail-sheet history-sheet', attributes }, PANEL_BUILDERS[panel.kind](panel)));
 }
 
 /** The filter: "All hands" removes the selection; the four tags are a multiple selection (M4-10-R21). */

@@ -14,7 +14,7 @@ The card POKER-25 made the base of the full prototype:
 - The sample data of the three PRD parts in one place, and five sample situations.
 - The status bar with the states of the drafts of Part 1. The card POKER-66 replaced SB-6 with SB-9 and SB-7 with SB-11, and added SB-10.
 - The prototype tools: the home page, the state list, the conditions, and the results.
-- The general test mode. The card POKER-27 added three test tasks to the four test tasks of the card POKER-13. The card POKER-29 added four test tasks: three tasks T10 and the task T11. The card POKER-30 added two test tasks T01. The card POKER-31 added six test tasks of P04. The card POKER-32 added five test tasks of P05 and of the calibration bar. The card POKER-33 added two test tasks T12 and the task T13. The card POKER-34 added a friend request and a text message. The card POKER-35 added T14, T15, and the export of the records. The card POKER-36 added T16 and T17, and put the test tasks of "All tasks" in the order T01 to T17 (see "Test sets"). The card POKER-53 removed the export task. The card POKER-66 removed the test task T10 from the last records.
+- The general test mode. The card POKER-27 added three test tasks to the four test tasks of the card POKER-13. The card POKER-29 added four test tasks: three tasks T10 and the task T11. The card POKER-30 added two test tasks T01. The card POKER-31 added six test tasks of P04. The card POKER-32 added five test tasks of P05 and of the calibration bar. The card POKER-33 added two test tasks T12 and the task T13. The card POKER-34 added a friend request and a text message. The card POKER-35 added T14, T15, and the export of the records. The card POKER-36 added T16 and T17, and put the test tasks of "All tasks" in the order T01 to T17 (see "Test sets"). The card POKER-53 removed the export task. The card POKER-66 removed the test task T10 from the last records. The card POKER-68 added T10 for a hand that is not recorded.
 
 The card POKER-27 changed the pages P06 and P07 to the revised Part 2. The card POKER-66 replaced the two pages with one page (see "Page P06").
 
@@ -65,6 +65,13 @@ The card POKER-67 changed the hand detail (P08) and the AI hand review (P11) to 
 - "Edit context" has the number of players, the start chips with their source, and the choice of this hand or also the later hands.
 - The player can change the four tags and the result on P08.
 - "Send to friend" and "Share outside" open the current page P15 until the card POKER-71.
+
+The card POKER-68 changed the history (P09) and the chips (P10) to the layouts L8, L9, and L13:
+
+- Each row of the history has the status with the number of BB, for example "Win +3BB", and the tags with their texts. The filter selects the hands by their tags (see "Pages P09 and P10").
+- "Add a past hand" has two methods: complete a hand that is not recorded, or insert a hand that the player missed, with a preview of the new numbers. The control "Change" on P06 is gone.
+- P10 shows the balance and its parts. With a hand that waits, it shows "Pending" and the last confirmed balance.
+- After a "Re-buy" with a balance of 0, P10 asks for the new chips. The preset value is the start chips.
 
 The card POKER-26 made the start with no prerequisites (decision O1 of POKER-24, method 2):
 
@@ -203,8 +210,11 @@ Rules of the build:
 | `js/hand-detail-view.js`, `js/hand-detail-state.js` | The open panel of P08, and the transitions of its controls |
 | `js/hand-request-state.js` | The missing items that the player adds, and the requests "AI review", "Send to friend", and "Share outside" |
 | `js/record-facts.js` | The facts of a record: the content, the missing items, and the parse with the sample data |
-| `js/hand-list-model.js` | The content of P09: the statistics card, the segments, the rows, and the page state of P09 |
-| `js/chips.js` | The logic of P10: the typed value, the snapshots, the BB depth, the reconciliation, and the chip curve |
+| `js/hand-list-model.js`, `js/hand-list-labels.js` | The content of P09: the statistics, the segments, the filter, and the rows; and the English texts of P09 |
+| `js/hand-list-panels.js` | The panels of P09: the filter, "Add a past hand" with the preview of the new numbers, and the list for "After hand" |
+| `js/hand-list-view.js`, `js/hand-list-state.js` | The page state of P09, and the transitions of the filter, of "Add a past hand", and of the back control |
+| `js/chips.js` | The logic of P10: the typed value, the snapshots, the snapshot after a Re-buy, the BB depth, the reconciliation, and the chip curve |
+| `js/balance-parts.js` | The parts of the balance on P10: the hands after the last snapshot, or the hands after the last confirmed balance |
 | `js/chips-labels.js`, `js/chips-model.js` | The English texts of P10 and the content of P10, of its result strip, and of the question after a snapshot of 0 |
 | `js/chips-view.js`, `js/chips-state.js` | The page state of P10 and of its notice, and the transitions of the controls of P10 |
 | `js/account.js`, `js/account-model.js`, `js/account-state.js` | P01: the nickname rule, the content of the page, and the transitions of its controls |
@@ -230,7 +240,7 @@ Rules of the build:
 ### Add a page, a state, a test task, or a condition
 
 - Page: add a file in `js/pages/` and one line in `js/pages/index.js`. The page makes its section with `context.ensureSection()`. A page can hide the status bar or the tab bar in a state with `shellBars()`, for example P03 of an ended tournament. A page can give its own strip below the status bar with `strip()`, as P06 does.
-- State of the state list: add one entry in `STATE_LIST` of `js/state-list.js`. A state of P01, P02, or P03 can have `accountView`, `tournamentListView`, or `tournamentInfoView` (`js/part1-views.js`). A state of P06 can have `input` (the current hand) or `otherInput` (a different hand), with a kind of `LISTED_INPUT_KIND` (`js/state-list-quick-input.js`). A state of P08 can have `detail`: the panel or the dialog (`js/hand-detail-view.js`). A state of P09 can have `handList` (the segment), and a state of P10 can have `chipsInput` (the input) and `chipNotice` (the notice after "Save snapshot"). A state of P04 can have `clockView` (`js/clock-view.js`). A state of P05 can have `tableView` (`js/table-view.js`). A state of P12 can have `stageView` (`js/stage-view.js`). A state of P13 or P14 can have `socialView` (`js/social-view.js`). A state of P15 can have `shareView` (`js/share-view.js`). A state of P18 can have `postView`: the part of the page at the top when it opens (P18-C). A data change can set a field (`{ path, value }`), add an item to a list (`{ path, insertAt, value }`), or remove one (`{ path, removeAt }`).
+- State of the state list: add one entry in `STATE_LIST` of `js/state-list.js`. A state of P01, P02, or P03 can have `accountView`, `tournamentListView`, or `tournamentInfoView` (`js/part1-views.js`). A state of P06 can have `input` (the current hand) or `otherInput` (a different hand), with a kind of `LISTED_INPUT_KIND` (`js/state-list-quick-input.js`). A state of P08 can have `detail`: the panel or the dialog (`js/hand-detail-view.js`). A state of P09 can have `handList` (the segment, the filter, the list, and the panel; `js/hand-list-view.js`), and a state of P10 can have `chipsInput` (the input) and `chipNotice` (the notice after "Save snapshot"). A state of P04 can have `clockView` (`js/clock-view.js`). A state of P05 can have `tableView` (`js/table-view.js`). A state of P12 can have `stageView` (`js/stage-view.js`). A state of P13 or P14 can have `socialView` (`js/social-view.js`). A state of P15 can have `shareView` (`js/share-view.js`). A state of P18 can have `postView`: the part of the page at the top when it opens (P18-C). A data change can set a field (`{ path, value }`), add an item to a list (`{ path, insertAt, value }`), or remove one (`{ path, removeAt }`).
 - AI result: use the shared parts of `js/ai-request.js`, `js/ai-result-labels.js`, and `js/ui/ai-result-view.js`. Keep the requests in the tournament, and advance them in `tickAppState()` of `js/app-state.js`, as P11, P12, P18, and P19 do.
 - Test task: add one entry in `TEST_TASKS` of `js/session-plan.js`. If the page reports a new event, add it in `js/app-events.js` and call `reportEvent()` from the page. A test task can have `startHandList`: the segment that P09 showed last at the start of the task. It can also have `startChanges`: data changes of its sample situation, with the form of the tool "State list".
 - Condition: add one entry in `CONDITIONS` of `js/conditions.js`.
@@ -311,7 +321,7 @@ The prototype has all the pages of the page map (section 8 of the main page "Pok
 | P05 | Table and position | "Page P05" | No time rule for "to calibrate". No parse of the position in the text of a hand. |
 | P06 | Quick input | "Page P06" | No AI parse: only the sample texts have a standard record. The clock of the phone gives the time of a record. |
 | P08 | Hand detail | "Page P08" | No hand evaluator: the pots and the Showdown decisions are sample data. |
-| P09 | Hand list and queue | "Pages P09 and P10" | The time of a new record is the time of the phone. |
+| P09 | History | "Pages P09 and P10" | The time of a new record is the time of the phone. |
 | P10 | Chips | "Pages P09 and P10" | No photo of the chips. |
 | P11 | AI hand review | "Pages P11 and P12" | No AI service: a review is the sample text of a draft, after a wait of 3 seconds. |
 | P12 | Stage review | "Pages P11 and P12" | No AI service. An earlier review shows the data of now. |
@@ -363,7 +373,7 @@ The rules come from "Poker PRD Part 2" (M4-04, M4-10 to M4-12, M5-01 to M5-05) a
 
 - The prototype has no parse. The actions of a hand come from its standard record. A text with no standard record stays "Pending".
 - The setting "Ante type" has no control yet: the card POKER-69 adds it to P03. The default structure keeps its Antes when the type changes.
-- "Re-buy" of the question "You are out of chips" does not ask for a new snapshot yet (card POKER-68).
+- A start chips value that the player typed for a hand and the later hands is not a chip change of a hand. The reconciliation thus puts its difference in the unexplained difference.
 - An inserted hand goes directly after the selected hand. If a snapshot has its place after the selected hand, the inserted hand is after the snapshot.
 
 ## Page P06
@@ -403,22 +413,22 @@ A hand starts at its first key. At that moment, the App takes the Level, the bli
 - "+ Add cards" opens the card keys in the place of the strip: the 13 ranks, "s", "o", and the delete key. Each key saves the cards at once, for example "72o f". "Done", or a tap on a different control, closes the card keys. A save closes them also when it fails. The input of the current hand does not change.
 - "Tags" opens the panel with the four stars. Each star has a color and a text. The panel does not change the input, and it saves nothing.
 - One strip shows at a time, in this order: a save that failed, the undo of "Next level" (SB-11), "Chips 0", a new snapshot, the calibration of the position, the set-up before the start, no network, and the break.
-- The strip "Chips 0" shows when a settled hand makes the balance 0. "End tournament" opens the end panel of P03. "Re-buy" adds a Buy-in and opens P10. "Not now" closes the strip for this hand. A snapshot of 0 has its own question (P10-G).
+- The strip "Chips 0" shows when a settled hand makes the balance 0. "End tournament" opens the end panel of P03. "Re-buy" adds a Buy-in and opens P10 with the start chips in the box (P10-N). "Not now" closes the strip for this hand. A snapshot of 0 has its own question (P10-G).
 - The strip of a break shows the countdown and "To complete 2". It opens the segment "To complete" of P09.
 
 ### A hand of the history and a missed hand
 
-- "Complete" and "Edit text" on P08 open P06 with the text of that hand (`#/P06/22`, draft P06-X). "Add a past hand" on P09 opens P06 for a missed hand (`#/P06/past-hand`, draft P06-Y).
+- "Complete" and "Edit text" on P08 open P06 with the text of that hand (`#/P06/22`, draft P06-X). A tap on a hand of the list "Not recorded" of P09 opens P06 in the same way. "Insert and write" on P09 opens P06 for a missed hand (`#/P06/past-hand`, draft P06-Y).
 - The page then has only the key "Save", and no last-hand strip. "Save" goes back to P08, or to P09 for a missed hand. The Button does not move.
 - The input of the current hand stays. The two inputs do not change each other.
 - The back control keeps a typed text in the record of that hand. A missed hand with a text becomes a Draft. With no text, the App makes no record.
-- "Change" on the context line of a missed hand opens the list "Put this hand after". This control is temporary: the drafts do not have it. The card POKER-68 moves the selection to P09.
+- The player selects the place of a missed hand on P09, before P06 opens (draft P09-J).
 
 ### Limits of P06
 
 - The control "+ Add cards" shows only for a fold with no input. A different hand with no hole cards is not possible in the sample data, because each parsed text of a hand that Hero played has hole cards.
 - Four sample texts have "H" or "V": `AKo r2.5bb V c / K72 b1200 V f`, `AKo r2.5bb BTN c / K72 b1200 V f`, `AKo r1k BTN c BB c / K72 b1200 V f`, and `AQs BTN r2.5bb H c`. A different text with "H" or "V" stays "Pending".
-- "Re-buy" on the strip opens P10 with an empty box. The card POKER-68 adds the start chips and the text of the draft P10-N. The set-up of the table does not show after this "Re-buy".
+- The set-up of the table does not show after the "Re-buy" of the strip (Part 1, M1-01-R11).
 - After the end of a tournament, P06 does not show. Thus "Complete" on P08 is not available then.
 
 ### Records without a parse
@@ -521,33 +531,52 @@ With no network, the three requests stay available. P11 and P15 show what waits 
 
 ## Pages P09 and P10
 
-The pages use the revised "Poker PRD Part 2" and its new drafts `P09-hand-list-v2-1` and `-2`, and `P10-chips-v2-1` to `-3`. The save-failed notice uses the draft `M8-01-save-failed-v2-1` of "Poker PRD Part 3". The text of the pages comes from the tables of the texts below the drafts.
+The pages use the revised "Poker PRD Part 2" and its new drafts `P09-hand-list-v2-1` to `-5`, and `P10-chips-v2-1` to `-5`. The drafts of the card POKER-61 (`P09-hand-list-v2-3` to `-5`, `P10-chips-v2-4` and `-5`) replace the earlier states with the same content. The save-failed notice uses the draft `M8-01-save-failed-v2-1` of "Poker PRD Part 3". The text of the pages comes from the tables of the texts below the drafts.
 
-### P09 Hand list and queue
+### P09 History
 
 - Entries: "History" on P06 opens the segment that P09 showed last. "To complete" on the strip of a break opens the segment "To complete".
-- The statistics card and the segments stay at the top. The list scrolls below them. "Add a past hand" stays at the bottom.
-- The statistics card counts the records (M5-04): record coverage = recorded hands ÷ all hands, and information completeness = recorded hands with no missing items ÷ recorded hands. With no record, the two values show "—".
-- A recorded hand has a text or hole cards. A "Fold" with no input is not recorded. A hand has no missing items when it is not a Draft and its completion did not stop ("Stop completing").
-- "All" shows all records, the newest first. "To complete" shows all Drafts, the Drafts with the gold star first (M4-10-R1, R2). A hand that is not recorded is not in the queue. A row of the queue also shows the missing items.
-- The marks of a row are "Added later", the texts of the tags, "Draft", "To parse", and "To calibrate". A row has no completeness level and no verification state.
+- The statistics and the segments stay at the top. The list scrolls below them. "Add a past hand" stays at the bottom.
+- The statistics count the records (M5-04): coverage = recorded hands ÷ all hands, and completeness = recorded hands with no missing items ÷ recorded hands. With no record, the two values show "—".
+- A recorded hand has a text or hole cards. A "Fold" with no input is not recorded. After "Stop completing", a hand counts as complete only when it gets its last missing item.
+- "All" shows all the hands, the newest first. "To complete" shows all Drafts, the Drafts with the gold star first (M4-10-R1, R2). A hand that is not recorded is not in the queue. A row of the queue also shows the Level and the missing items.
+- A row has two lines: the number, the time, the position, and the status ("Win +3BB", "Lose -2BB", "Fold", or "Pending"); then the text or "not recorded", the marks, and the tag. The marks are "Added later", "Draft", "To parse", and "To calibrate". Two or more tags have their own line. Each star has its text.
 - A tap on a row opens P08. P09 has no "Export": the export is not in the product (card POKER-47).
-- "Add a past hand" opens P06 for a missed hand after the newest record. "Save" shows P09 with the new row. A past hand gets the display number after the record before it, and the later numbers move up. It has the marks "Added later" and "Draft", and the Level and the blinds of the record before it. Its position is not known.
-- "Add a past hand" is not available when the tournament has no record, because a past hand goes after a record.
+- "Filter" opens the panel with the four tags (P09-I). With one or more tags, the list shows the hands that have one of them. The filter does not change the numbers, the statistics, and the queue "To complete". Thus a tap on a tag shows the segment "All", and the segment "To complete" removes the filter. The filter stays after P08. A new entry of P09 shows all the hands.
 - "Delete" on P08 removes the record and shows P09 with the new statistics.
+
+"Add a past hand" opens a panel with two methods (P09-J):
+
+| Method | What occurs |
+|---|---|
+| "Complete a hand that is not recorded" | P09 shows only the hands that are not recorded (P09-K). A tap on a hand opens P06 with the key "Save". After "Save", P08 shows the hand. The number, the time, and the context stay. |
+| "Insert a hand that I missed" | "After hand" gives the place of the new hand. The preset place is after the last hand. The preview shows the new numbers. "Insert and write" opens P06 (P06-Y). After "Save", P09 shows the new row (P09-L). |
+
+- The preview changes no data. The numbers move only at "Save". "Cancel" and the back control with no input change nothing.
+- The preview does a real insert on a copy of the data. Thus it always agrees with the numbers after "Save".
+- An inserted hand has the marks "Added later" and "Draft", and the Level and the blinds of the hand before it. The Level has a highlight, because it is not sure. The row shows no time and "position unknown".
+- The tags, the shares, and the AI reviews stay with their hand. A sent card keeps its number.
+- With no hand, the panel opens, but the two methods are not available, because a missed hand goes after a hand.
 
 ### P10 Chips
 
-- Entries: the chip zone of the status bar on each on-site page, and "Re-buy" on the strip "Chips 0" of P06. P06 has no other entry (O3).
-- P10 opens with "Chips now" in the input state and the number pad: 1 to 9, 0, ".", "k ×1000", and the delete key. A key acts at the touch start, as the keys of P06.
-- During the input, the page shows the chips of the value ("= 21,300"), the BB depth ("= 53BB (BB 400)"), and the change from the last snapshot ("−2,700 (−6.8BB) from the last snapshot").
+- Entries: the chip zone of the status bar on each on-site page, "Re-buy" with a balance of 0, and "Record chips" on P12. P06 has no other entry (O3).
+- P10 opens with the balance at the top, "Correct the balance" in the input state, and the number pad: 1 to 9, 0, ".", "k ×1000", and the delete key. A key acts at the touch start, as the keys of P06.
+- "Balance now" shows the balance and its parts (P10-J): the last snapshot, then each later hand with its number, its kind, and its chip change, for example "#25 blind and ante -800 (-2BB)". The hands with no chip change are one line, for example "#24, #27 fold 0". The sum of the lines is the balance.
+- Start chips that the player typed on P08 for a hand and the later hands are one more line, for example "#26 start chips, typed +300 (+0.8BB)".
+- With a hand that waits, the page shows "Pending" (P10-K): the last confirmed balance and its last hand, the blind and the ante that Hero already paid in the later hands, and each hand that waits with the missing data. "Open" opens the hand on P08. A balance below 0 also shows "Pending" and asks for a snapshot (M5-05-R12).
+- A highlight shows a line and a balance that come from a field that is not sure (M5-05-R7).
+- A new Level changes only the number of BB of the balance. Each line keeps the BB of its hand.
+- During the input, the page shows the chips and the BB depth of the value ("= 24,400 (61BB)"), the difference to the balance ("From the balance now: 0"), and the change from the last snapshot ("From the last snapshot: +400 (+1BB)"). While a hand waits, the first line uses the last confirmed balance.
 - A value that is not a number shows "Not a number. The App did not save it.", and "Save snapshot" is not available (P10-E).
-- "Save snapshot" saves the snapshot and goes back to the page before P10. That page shows the result strip of P10-C. P06 shows it as its one strip (draft P10-L). It goes at the next key, at the next record, or at the next page.
-- The status bar shows the chip balance and the BB depth now (see "Data rules"). With no snapshot, it shows "--". The page P10 does not show the balance yet: the card POKER-68 adds it.
-- A snapshot of 0 shows the question "You are out of chips" on the page before P10 (P10-G). "Re-buy" adds a Buy-in with the amount of the last Buy-in. "End tournament" opens the route of P03. The close control keeps only the snapshot.
+- "Save snapshot" saves the snapshot and goes back to the page before P10. The snapshot is then the balance, and "Pending" goes. The difference goes into the unexplained difference. That page shows the result strip. P06 shows it as its one strip (draft P10-L). It goes at the next key, at the next record, or at the next page.
+- An earlier hand that settles after the snapshot changes only the reconciliation, not the balance (M5-05-A8).
+- The status bar shows the chip balance and the BB depth now (see "Data rules"). With no snapshot, it shows "--".
+- A snapshot of 0 shows the question "You are out of chips" on the page before P10 (P10-G). "Re-buy" adds a Buy-in with the amount of the last Buy-in and opens P10. "End tournament" opens the route of P03. The close control keeps only the snapshot.
+- After a "Re-buy", the box has the start chips and the mark "Re-buy" (P10-N). The player can change them. The mark stays until the next snapshot. That snapshot has the mark "Re-buy" in the list, and the reconciliation has no interval between it and the snapshot before it.
 - The back control makes no snapshot. A typed value stays. At the next entry, P10 shows it with the note "Not saved last time" (P10-H). The note goes at the next key press.
-- "Curve, BB depth, and reconciliation" shows the part below the input: the chip curve, the reconciliation table, and the snapshot list. "Record chips" goes back to the input.
-- The chip curve is a line chart of SVG elements. It has one column for each Level from the first snapshot to now, and one point for each snapshot.
+- "Curve, reconciliation, snapshots" shows the second part of the page (P10-M): the chip curve, the reconciliation table, and the snapshot list. "Record chips" goes back to the input.
+- The chip curve is a line chart of SVG elements. It has one column for each Level from the first snapshot to now, and one point for each snapshot. It uses only the snapshots.
 - The reconciliation table has one row for each interval between two snapshots, the newest first: measured change, ledger change, and unexplained difference, in chips and in BB. The BB of an interval is the BB of the later snapshot (P2-Q26).
 - The ledger change is the sum of the chip changes of the settled hands in the interval. It includes the blinds and the antes. A row gives the settled hands ("known") and the pending hands. A highlight shows a ledger that comes from a field that is not sure (M5-03-R7).
 - "Edit" opens the edit panel of a snapshot (P10-D): "Save" changes the chips, and "Delete snapshot" deletes it with no confirmation.
@@ -559,15 +588,17 @@ The pages use the revised "Poker PRD Part 2" and its new drafts `P09-hand-list-v
 
 ### Sample data of P09 and P10
 
-- The hands #1 to #27 and the 4 snapshots come from the card POKER-61. The statistics card gives the numbers of the layout L8: 9 recorded, 18 not recorded, 2 Drafts, coverage 33%, and completeness 78%.
+- The hands #1 to #27 and the 4 snapshots come from the card POKER-61. The statistics give the numbers of the layout L8: 9 recorded, 18 not recorded, 2 Drafts, coverage 33%, and completeness 78%.
 - The balance is 24,400 (61BB), as in the layout L13: 24,000 − 800 (#25) + 1,200 (#26).
 - The reconciliation gives the numbers of the draft P10-M.
-- The listed states have the names of the old drafts, but the numbers of the new sample data.
+- The states P09-G to P09-N and P10-J to P10-N have the numbers of their drafts. The states of the earlier drafts that still apply (P09-F, and P10-D to P10-I) have the numbers of the new sample data.
 
 ### Limits of P09 and P10
 
 - The prototype has no parse. The missing items of a Draft come from its standard record. Else the row shows "Missing: shows after the parse".
 - A new record and a new snapshot get the clock time of the phone. The reconciliation puts a record in an interval by the order of the records, not by the time.
+- "Re-buy" after a bust of Hero (P05) opens the set-up of the table, not P10. The next time that P10 opens, it has the start chips and the mark "Re-buy". The set-up of the table does not show after P10 (Part 1, M1-01-R11).
+- On a small phone, a long list of parts scrolls in the upper part of P10. The input is always visible.
 - A save that failed applies only to the saves of P06 ("Save + next", "Fold", "Save", and the back control with a text) and to "Save snapshot" on P10. The other saves do not fail.
 
 ## Pages P01, P02, and P03
@@ -1001,7 +1032,7 @@ A test set shows on the home page when the prototype has its test tasks.
 
 | Set | PRD tasks | Shows now |
 |---|---|---|
-| All tasks | T01 to T17, then each test task with an ID of the prototype | Yes: 32 test tasks |
+| All tasks | T01 to T17, then each test task with an ID of the prototype | Yes: 33 test tasks |
 | Path 1 | T01, T02, T05, T09 | Yes: T01 with the default values, T02, T05, and T09 with example hand 1 |
 | Path 2 | T08, T09 | Yes: T08 and T09 with example hand 1 |
 | Path 3 | T02, T04 | Yes: T02 and T04 with "Next level" |
@@ -1011,7 +1042,7 @@ A path has only the test tasks of section 4.3 of Part 2: T09 with example hand 1
 
 "All tasks" has a test task for each PRD task T01 to T17, in the order of the task numbers. The automatic change of the Level (T04) has no test task. The test tasks with an ID of the prototype come after T17.
 
-The 32 test tasks:
+The 33 test tasks:
 
 | No. | Test task | Flow | User actions / typed fields / key presses | Time limit |
 |---|---|---|---|---|
@@ -1034,19 +1065,20 @@ The 32 test tasks:
 | 17 | T10: complete the current Draft, from "Continue" | Preparation: type `AKo r2.5bb`, back control. Measured part: "Continue" on P03, type `BB c`, "Save + next" (M4-09-A9). | 3 / 1 / 2 (measured part) | None |
 | 18 | T10: complete one item in place | "History 27", the Draft #26 in "To complete", "+ Add" of the result, "Lose" (M4-10-A4). | 4 / 0 / 0 | None |
 | 19 | T10: complete a hand with shorthand | "History 27", the Draft #26, "Complete", type `/ K72 x BB b1200 f`, "Save" (M4-10-A5). | 5 / 1 / 12 | None |
-| 20 | T10: add a past hand | "History 27", "Add a past hand", type `QQ r1k BTN c`, "Save" (M4-10-A12). | 4 / 1 / 7 | None |
-| 21 | T11: record a chip snapshot | The chip zone of the status bar, type `21.3k`, "Save snapshot" (M5-01-A2). | 3 / 1 / 5 | 30 seconds |
-| 22 | T12: view the AI review of a hand | In progress, on P08 of hand 19: "AI review". The task ends when the review shows (M6-01-A1). | 1 / 0 / 0 | None |
-| 23 | T12 with missing information | In progress, hand 28 "AKo r2.5bb BB c" has no result: on P08 of hand 28, "AI review", "+ Add", "Lose" (M6-01-A17). | 3 / 0 / 0 | None |
-| 24 | T13: view the stage review and the advice | Break: the back control of P06, "Stage review" on P03, "Generate review". The task ends when the AI summary shows (M6-02-A13). | 3 / 0 / 0 | None |
-| 25 | T14: send a hand to a friend | In progress, on P08 of hand 19: "Send to friend", "Send to Mika" (M7-04-A1). | 2 / 0 / 0 | 30 seconds |
-| 26 | T15: share a hand outside the App | In progress, on P08 of hand 19: "Share outside", "System share (image and link)", then a target of the example of the system share sheet (M7-05-A1). The task ends when P08 shows "Shared". | 2 / 0 / 0 in the App | None |
-| 27 | T16: view the tournament review | Ended, on P03 of "2026-11-28 MTT NLH": "Tournament review", "Generate review". The task ends when the AI summary shows (M6-04-A4). | 2 / 0 / 0 | None |
-| 28 | T17: view the result card and the post-tournament message | Ended, on P03 of "2026-11-28 MTT NLH": "Result card", "Generate message". The task ends when the message shows (M6-07-A1). | 2 / 0 / 0 | None |
-| 29 | M2-10-sheet (ID of the prototype): use a structure sheet | Before the start: the clock zone, "Structure", "Scan sheet", the shutter key, "Use this structure". | 5 / 0 / 0 | None |
-| 30 | M7-01-nickname (ID of the prototype): add a friend by nickname | On P02 of the situation "Ended": the tab "Friends", "+ Add friend", type `Nina_P`, "Find", "Send friend request" (M7-01-A1). | 5 / 1 / 6 | None |
-| 31 | M7-02-message (ID of the prototype): send a text message | In progress, on P13: the row of Mika, type `I was afraid of a better king.`, "Send" (M7-02-A1). | 3 / 1 / 30 | None |
-| 32 | T08-cards (ID of the prototype): record a fold and add the hole cards | Tap "Fold", tap "+ Add cards", press 7, 2, o (M4-04-A9). | 3 / 1 / 3 | None |
+| 20 | T10: insert a missed hand | "History 27", "Add a past hand", "Insert and write", type `QQ r1k BTN c`, "Save" (M4-10-A12). | 5 / 1 / 7 | None |
+| 21 | T10: complete a hand that is not recorded | "History 27", "Add a past hand", "Complete a hand that is not recorded", hand 25, type `72o f`, "Save" (M4-10-R14). | 6 / 1 / 4 | None |
+| 22 | T11: record a chip snapshot | The chip zone of the status bar, type `21.3k`, "Save snapshot" (M5-01-A2). | 3 / 1 / 5 | 30 seconds |
+| 23 | T12: view the AI review of a hand | In progress, on P08 of hand 19: "AI review". The task ends when the review shows (M6-01-A1). | 1 / 0 / 0 | None |
+| 24 | T12 with missing information | In progress, hand 28 "AKo r2.5bb BB c" has no result: on P08 of hand 28, "AI review", "+ Add", "Lose" (M6-01-A17). | 3 / 0 / 0 | None |
+| 25 | T13: view the stage review and the advice | Break: the back control of P06, "Stage review" on P03, "Generate review". The task ends when the AI summary shows (M6-02-A13). | 3 / 0 / 0 | None |
+| 26 | T14: send a hand to a friend | In progress, on P08 of hand 19: "Send to friend", "Send to Mika" (M7-04-A1). | 2 / 0 / 0 | 30 seconds |
+| 27 | T15: share a hand outside the App | In progress, on P08 of hand 19: "Share outside", "System share (image and link)", then a target of the example of the system share sheet (M7-05-A1). The task ends when P08 shows "Shared". | 2 / 0 / 0 in the App | None |
+| 28 | T16: view the tournament review | Ended, on P03 of "2026-11-28 MTT NLH": "Tournament review", "Generate review". The task ends when the AI summary shows (M6-04-A4). | 2 / 0 / 0 | None |
+| 29 | T17: view the result card and the post-tournament message | Ended, on P03 of "2026-11-28 MTT NLH": "Result card", "Generate message". The task ends when the message shows (M6-07-A1). | 2 / 0 / 0 | None |
+| 30 | M2-10-sheet (ID of the prototype): use a structure sheet | Before the start: the clock zone, "Structure", "Scan sheet", the shutter key, "Use this structure". | 5 / 0 / 0 | None |
+| 31 | M7-01-nickname (ID of the prototype): add a friend by nickname | On P02 of the situation "Ended": the tab "Friends", "+ Add friend", type `Nina_P`, "Find", "Send friend request" (M7-01-A1). | 5 / 1 / 6 | None |
+| 32 | M7-02-message (ID of the prototype): send a text message | In progress, on P13: the row of Mika, type `I was afraid of a better king.`, "Send" (M7-02-A1). | 3 / 1 / 30 | None |
+| 33 | T08-cards (ID of the prototype): record a fold and add the hole cards | Tap "Fold", tap "+ Add cards", press 7, 2, o (M4-04-A9). | 3 / 1 / 3 | None |
 
 - The tasks T05 to T07 have the numbers of section 7.2 of Part 1, with the values of its acceptance examples. They have no time limit.
 - The tasks T01 to T04 and M2-10-sheet have the numbers of sections 7.2 and 3.10 of Part 1. A tap in a box to type is not a user action: the typed field is the user action. Part 1 gives no number of key presses.
@@ -1059,7 +1091,7 @@ The 32 test tasks:
 - Part 3 gives no task number and no numbers for a friend request and a text message (card POKER-34). They have IDs of the prototype, so they come after T17 in "All tasks". They have no time limit. The tap on the tab "Friends" is a user action. The results show "Message to Mika (30 characters)": the results keep no text of a chat (M7-02-R12).
 - At the start of the tasks T10 with the Draft #26, hand 26 is the earlier Draft "AKo r2.5bb BB c" (`EARLIER_SAMPLE_HANDS` in `js/sample-data/records.js`). In the sample data, hand 26 is a complete hand.
 - T10 in place: at the start of the task, "To complete" is the segment that P09 showed last. Thus "History 27" opens "To complete", and the player taps the Draft #26 in the queue. Part 2 (section 4.3) gives 1 more tap when the player changes the segment.
-- The tasks T10 from "Continue", in place, and with shorthand have the numbers of section 4.3 of Part 2. T10 for a past hand has 1 user action less, because P09 has no panel for the selection yet (card POKER-68).
+- The tasks T10 have the numbers of section 4.3 of Part 2. The preset place of the missed hand is after hand 27. The selection of a different hand adds 2 user actions.
 - The card POKER-66 removed the test task T10 from the last records, because P06 shows only the last hand (O2, O3). T09 has 2 user actions, because the player does not tap "Record hand".
 - The tasks T16 and T17 have the numbers of section 5.2 of Part 3 (M6-04-A4, M6-07-A1): they start on P03 of the ended tournament. They are tasks after the tournament, with no time limit. The time of the simulated wait of the prototype is a part of the task time. The results show "AI summary of 2026-11-28 MTT NLH" and "Message of 2026-11-28 MTT NLH".
 - Order of "All tasks" (card POKER-36): the test tasks of T01 to T17 in the order of the task numbers, then the test tasks with an ID of the prototype (M2-10-sheet, M7-01-nickname, M7-02-message, and T08-cards).

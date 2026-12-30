@@ -20,6 +20,7 @@ import { missingItemTextsOf } from './record-facts.js';
 import { optionNameOf } from './table-rules.js';
 import { TAGS, tagsOf } from './tags.js';
 import { countHands, draftQueue, isNotRecorded } from './tournament.js';
+import { isInProgress } from './tournaments.js';
 
 const TO_CALIBRATE_MARK = ' ?';
 const PERCENT = 100;
@@ -39,7 +40,7 @@ export function percentOf(part, whole) {
  * @param {object} tournament - the tournament
  * @param {object | null} handList - the page state
  * @returns {object} the model: { list, title, filter, statistics, segments, segment, intro, rows, emptyText,
- *   focusRecordId, addPastHandText, panel }. "filter", "statistics", "segments", and "addPastHandText" are null in the
+ *   focusRecordId, addPastHand, panel }. "filter", "statistics", "segments", and "addPastHand" are null in the
  *   list "Not recorded", and "intro" is null in the history
  */
 export function buildHandListModel(tournament, handList) {
@@ -63,7 +64,8 @@ function buildHistory(tournament, { segment, tagFilter }) {
     intro: null,
     rows: buildRows(tournament, records, { showsLevel: isQueue, showsMissing: isQueue }),
     emptyText: emptyTextOf(counts, isQueue),
-    addPastHandText: HAND_LIST_TEXT.ADD_PAST_HAND,
+    // After the end of the tournament, P06 cannot show a hand.
+    addPastHand: { text: HAND_LIST_TEXT.ADD_PAST_HAND, isEnabled: isInProgress(tournament) },
   };
 }
 
@@ -78,7 +80,7 @@ function buildNotRecordedList(tournament) {
     intro: notRecordedIntroText(records.length),
     rows: buildRows(tournament, records, { showsLevel: true, showsMissing: false }),
     emptyText: HAND_LIST_TEXT.NO_HANDS_TO_COMPLETE,
-    addPastHandText: null,
+    addPastHand: null,
   };
 }
 

@@ -16,9 +16,6 @@ import { currentInputOf, inputRecordId } from './quick-input.js';
 import { TAGS } from './tags.js';
 import { countHands, savePastHand } from './tournament.js';
 
-/** The ID of the row "All hands" of the filter. The other rows have the ID of their tag. */
-export const ALL_HANDS_ID = 'allHands';
-
 const PREVIEW_HAND = Object.freeze({ text: '', tags: Object.freeze([]), isDraft: true, time: '' });
 
 /**
@@ -66,7 +63,7 @@ function buildFilterPanel(tagFilter) {
   return {
     kind: HAND_LIST_PANEL.FILTER,
     title: HAND_LIST_TEXT.FILTER_TITLE,
-    allHands: { id: ALL_HANDS_ID, label: HAND_LIST_TEXT.ALL_HANDS, isSelected: tagFilter.length === 0 },
+    allHands: { label: HAND_LIST_TEXT.ALL_HANDS, isSelected: tagFilter.length === 0 },
     rows: TAGS.map((tag) => ({ ...tag, isSelected: tagFilter.includes(tag.id) })),
   };
 }

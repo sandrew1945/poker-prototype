@@ -48,8 +48,7 @@ export function buildHandListFrame(section) {
 export function renderHandListPage(section, model) {
   section.querySelector('#hands-title').textContent = model.title;
   renderFilterButton(section.querySelector('#hands-filter'), model.filter);
-  setVisible(section.querySelector('#hands-footer'), model.addPastHandText !== null);
-  section.querySelector('#hands-add-past').textContent = model.addPastHandText ?? '';
+  renderAddPastHand(section, model.addPastHand);
   section.querySelector('#hands-summary').replaceChildren(...buildSummary(model));
   section.querySelector('#hands-list').replaceChildren(
     model.rows.length > 0
@@ -57,6 +56,15 @@ export function renderHandListPage(section, model) {
       : buildElement('p', { className: 'hands-empty', text: model.emptyText }),
   );
   renderHandListPanel(section.querySelector('#hands-layer'), model.panel);
+}
+
+function renderAddPastHand(section, addPastHand) {
+  setVisible(section.querySelector('#hands-footer'), addPastHand !== null);
+  if (addPastHand) {
+    const button = section.querySelector('#hands-add-past');
+    button.textContent = addPastHand.text;
+    button.disabled = !addPastHand.isEnabled;
+  }
 }
 
 function renderFilterButton(button, filter) {

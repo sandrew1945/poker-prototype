@@ -2838,12 +2838,13 @@ button.card:active {
 .recon-table {
   display: grid;
   grid-template-columns: auto 1fr 1fr auto;
-  gap: 6px 6px;
+  gap: 6px 5px;
   font-size: 13px;
 }
 
 .recon-head {
   padding-bottom: 4px;
+  font-size: 12px;
   border-bottom: 1px solid var(--color-border);
   color: var(--color-muted);
   font-weight: bold;
@@ -22130,9 +22131,6 @@ const { countHands, savePastHand } = __builtModules.get("js/tournament.js");
  * Sources: "Poker PRD Part 2", M4-10-R14, R15, R19, R21, and the layouts L8 and L9. All functions are pure.
  */
 
-/** The ID of the row "All hands" of the filter. The other rows have the ID of their tag. */
-const ALL_HANDS_ID = 'allHands';
-
 const PREVIEW_HAND = Object.freeze({ text: '', tags: Object.freeze([]), isDraft: true, time: '' });
 
 /**
@@ -22180,7 +22178,7 @@ function buildFilterPanel(tagFilter) {
   return {
     kind: HAND_LIST_PANEL.FILTER,
     title: HAND_LIST_TEXT.FILTER_TITLE,
-    allHands: { id: ALL_HANDS_ID, label: HAND_LIST_TEXT.ALL_HANDS, isSelected: tagFilter.length === 0 },
+    allHands: { label: HAND_LIST_TEXT.ALL_HANDS, isSelected: tagFilter.length === 0 },
     rows: TAGS.map((tag) => ({ ...tag, isSelected: tagFilter.includes(tag.id) })),
   };
 }
@@ -22224,7 +22222,7 @@ function buildAfterHandPanel(tournament, afterRecordId) {
       .reverse(),
   };
 }
-return Object.freeze({ ALL_HANDS_ID, buildHandListPanel, insertPreview });
+return Object.freeze({ buildHandListPanel, insertPreview });
 })());
 
 // ---- js/hand-list-model.js
@@ -22238,6 +22236,7 @@ const { missingItemTextsOf } = __builtModules.get("js/record-facts.js");
 const { optionNameOf } = __builtModules.get("js/table-rules.js");
 const { TAGS, tagsOf } = __builtModules.get("js/tags.js");
 const { countHands, draftQueue, isNotRecorded } = __builtModules.get("js/tournament.js");
+const { isInProgress } = __builtModules.get("js/tournaments.js");
 /**
  * The content of the page P09 (History): the statistics, the two segments, the filter, and the rows of the hands. The
  * model that ui/hand-list-view.js shows. The page has a second list, "Not recorded", for the first method of "Add a past
@@ -22268,7 +22267,7 @@ function percentOf(part, whole) {
  * @param {object} tournament - the tournament
  * @param {object | null} handList - the page state
  * @returns {object} the model: { list, title, filter, statistics, segments, segment, intro, rows, emptyText,
- *   focusRecordId, addPastHandText, panel }. "filter", "statistics", "segments", and "addPastHandText" are null in the
+ *   focusRecordId, addPastHand, panel }. "filter", "statistics", "segments", and "addPastHand" are null in the
  *   list "Not recorded", and "intro" is null in the history
  */
 function buildHandListModel(tournament, handList) {
@@ -22292,7 +22291,8 @@ function buildHistory(tournament, { segment, tagFilter }) {
     intro: null,
     rows: buildRows(tournament, records, { showsLevel: isQueue, showsMissing: isQueue }),
     emptyText: emptyTextOf(counts, isQueue),
-    addPastHandText: HAND_LIST_TEXT.ADD_PAST_HAND,
+    // After the end of the tournament, P06 cannot show a hand.
+    addPastHand: { text: HAND_LIST_TEXT.ADD_PAST_HAND, isEnabled: isInProgress(tournament) },
   };
 }
 
@@ -22307,7 +22307,7 @@ function buildNotRecordedList(tournament) {
     intro: notRecordedIntroText(records.length),
     rows: buildRows(tournament, records, { showsLevel: true, showsMissing: false }),
     emptyText: HAND_LIST_TEXT.NO_HANDS_TO_COMPLETE,
-    addPastHandText: null,
+    addPastHand: null,
   };
 }
 
@@ -42877,9 +42877,12 @@ function renderHandListPanel(layer, panel) {
     return;
   }
   layer.dataset.modelKey = key;
-  layer.replaceChildren(...(panel
-    ? [buildElement('div', { className: 'detail-sheet history-sheet', attributes: { role: 'dialog', 'aria-label': panel.title } }, PANEL_BUILDERS[panel.kind](panel))]
-    : []));
+  if (!panel) {
+    layer.replaceChildren();
+    return;
+  }
+  const attributes = { role: 'dialog', 'aria-label': panel.title };
+  layer.replaceChildren(buildElement('div', { className: 'detail-sheet history-sheet', attributes }, PANEL_BUILDERS[panel.kind](panel)));
 }
 
 /** The filter: "All hands" removes the selection; the four tags are a multiple selection (M4-10-R21). */
@@ -43061,8 +43064,7 @@ function buildHandListFrame(section) {
 function renderHandListPage(section, model) {
   section.querySelector('#hands-title').textContent = model.title;
   renderFilterButton(section.querySelector('#hands-filter'), model.filter);
-  setVisible(section.querySelector('#hands-footer'), model.addPastHandText !== null);
-  section.querySelector('#hands-add-past').textContent = model.addPastHandText ?? '';
+  renderAddPastHand(section, model.addPastHand);
   section.querySelector('#hands-summary').replaceChildren(...buildSummary(model));
   section.querySelector('#hands-list').replaceChildren(
     model.rows.length > 0
@@ -43070,6 +43072,15 @@ function renderHandListPage(section, model) {
       : buildElement('p', { className: 'hands-empty', text: model.emptyText }),
   );
   renderHandListPanel(section.querySelector('#hands-layer'), model.panel);
+}
+
+function renderAddPastHand(section, addPastHand) {
+  setVisible(section.querySelector('#hands-footer'), addPastHand !== null);
+  if (addPastHand) {
+    const button = section.querySelector('#hands-add-past');
+    button.textContent = addPastHand.text;
+    button.disabled = !addPastHand.isEnabled;
+  }
 }
 
 function renderFilterButton(button, filter) {
