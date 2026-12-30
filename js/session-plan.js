@@ -97,18 +97,18 @@ const TABLE_EVENT_EVENTS = [APP_EVENT.TABLE_EVENT_RECORDED];
 const CALIBRATION_EVENTS = [APP_EVENT.POSITION_CALIBRATED];
 const MS_PER_MINUTE = 60 * 1000;
 const PRD_TASK_ID_PATTERN = /^T\d{2}$/;
-/** The start of T03 for a Level that is not in the structure: the structure ended, and the App runs L11 (drafts P04-L, SB-8). */
-const L11_STRUCTURE_ENDED = Object.freeze([
+/** The start of T03 for a Level that is not in the structure: the App runs L11 with 20 minutes left. */
+const L11_NOT_IN_STRUCTURE = Object.freeze([
   { path: 'tournament.level', value: 'L11' },
   { path: 'tournament.blinds', value: { smallBlind: 1000, bigBlind: 2000, ante: 2000 } },
-  { path: 'tournament.clock.status', value: CLOCK_STATUS.STRUCTURE_ENDED },
-  { path: 'tournament.clock.remainingMs', value: null },
+  { path: 'tournament.clock.remainingMs', value: 20 * MS_PER_MINUTE },
 ]);
-/** The start of T04 after the end of the structure: the App runs L10, the last Level, with 20 minutes left. */
-const L10_LAST_LEVEL = Object.freeze([
+/** The start of T04 after the end of the structure: L10, the last Level, ended (drafts SB-8, P04-AB). */
+const L10_STRUCTURE_ENDED = Object.freeze([
   { path: 'tournament.level', value: 'L10' },
   { path: 'tournament.blinds', value: { smallBlind: 800, bigBlind: 1600, ante: 1600 } },
-  { path: 'tournament.clock.remainingMs', value: 20 * MS_PER_MINUTE },
+  { path: 'tournament.clock.status', value: CLOCK_STATUS.STRUCTURE_ENDED },
+  { path: 'tournament.clock.remainingMs', value: null },
 ]);
 
 export const TEST_TASKS = deepFreeze([
@@ -364,11 +364,11 @@ export const TEST_TASKS = deepFreeze([
     name: T03_NAME,
     variant: 'Level not in the structure',
     instruction:
-      'The structure ended. The App shows L11 with 1,000/2,000/2,000, but the tournament clock shows L11 with the ' +
-      'blinds 1,200/2,400 and the Ante 2,400. Tap the clock zone of the status bar. Type the SB 1200. ' +
+      'L11 is not in the structure of the App. The App shows L11 with 1,000/2,000/2,000, but the tournament clock shows ' +
+      'L11 with the blinds 1,200/2,400 and the Ante 2,400. Tap the clock zone of the status bar. Type the SB 1200. ' +
       'Then tap "Confirm and start timer".',
     situationId: SITUATION_ID.IN_PROGRESS,
-    startChanges: L11_STRUCTURE_ENDED,
+    startChanges: L11_NOT_IN_STRUCTURE,
     keySequence: ['1', '2', '0', '0'],
     expected: { type: APP_EVENT.CLOCK_SYNCED, method: 'manual', level: 'L11', smallBlind: 1200, bigBlind: 2400, ante: 2400 },
   }),
@@ -388,11 +388,11 @@ export const TEST_TASKS = deepFreeze([
     name: T04_NAME,
     variant: 'After the end of the structure',
     instruction:
-      'The App shows L10, the last Level of its structure. The tournament clock changed to L11 with the blinds ' +
-      '1,000/2,000 and the Ante 2,000. Tap the clock zone of the status bar and "Next level". Type the SB 1000. ' +
+      'The App shows L10 and "Structure ended". The tournament clock changed to L11 with the blinds 1,000/2,000 and ' +
+      'the Ante 2,000. Tap the clock zone of the status bar. Type the SB 1000. ' +
       'Then tap "Confirm and start timer".',
     situationId: SITUATION_ID.IN_PROGRESS,
-    startChanges: L10_LAST_LEVEL,
+    startChanges: L10_STRUCTURE_ENDED,
     keySequence: ['1', '0', '0', '0'],
     expected: { type: APP_EVENT.CLOCK_SYNCED, method: 'manual', level: 'L11', smallBlind: 1000, bigBlind: 2000, ante: 2000 },
   }),
@@ -436,7 +436,9 @@ export const TEST_TASKS = deepFreeze([
     taskId: 'T06',
     name: T06_NAME,
     variant: 'Seat filled',
-    instruction: 'Seat 7 is empty. A new player sits down in seat 7. Tap the position zone of the status bar. Then tap seat 7.',
+    instruction:
+      'Seat 7 is empty. A new player sits down in seat 7. Tap the position zone of the status bar. Tap seat 7. ' +
+      'Then tap "Seat filled".',
     situationId: SITUATION_ID.IN_PROGRESS,
     startChanges: SEAT_7_EMPTY_CHANGES,
     endEvents: TABLE_EVENT_EVENTS,

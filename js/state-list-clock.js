@@ -1,22 +1,25 @@
 /**
  * The states of the page P04 (Clock and structure) for the tool "State list":
- * the 20 states of the drafts P04-clock-sync-v2-1 to -3 and P04-structure-v2-1
- * to -4 ("Poker PRD Part 1", section 7.3), and the entry "L5 with 5 seconds
+ * the 26 states of the drafts P04-clock-sync-v2-1 to -4 and P04-structure-v2-1
+ * to -6 ("Poker PRD Part 1", section 7.3), and the entry "L5 with 5 seconds
  * left" of the prototype: the Human sees the automatic change of the Level.
+ * P04-U, P04-V, and P04-Z replace P04-M, P04-D, and P04-N (card POKER-62).
  * Each state is data (see state-list.js). A state of P04 can have "clockView":
  * the page state of P04 (clock-view.js).
  *
  * A state of a reading (P04-F, P04-R) has no time of the result: it stays on
  * its page. A time of the photo that is null starts when the page shows.
  */
-import { scanResult } from './clock-sync.js';
-import { CLOCK_PANEL, CLOCK_SCREEN, CLOCK_SEGMENT, SCAN_PHASE, SCROLL_TARGET } from './clock-view.js';
+import { readTimeText, scanResult } from './clock-sync.js';
+import { CLOCK_PANEL, CLOCK_SCREEN, CLOCK_SEGMENT, SCAN_PHASE } from './clock-view.js';
 import { CLOCK_SCAN, CONDITION_ID, NETWORK } from './conditions.js';
 import { deepFreeze } from './data-utils.js';
+import { ANTE_TYPE } from './forced-bets.js';
 import { createRoute } from './navigation.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { CLOCK_STATUS, createSessionData, SITUATION_ID } from './situations.js';
-import { changeLevel, deleteLevel, skipLevel, SOURCE_KIND } from './structure-edit.js';
+import { blindsOf, findLevel } from './structure.js';
+import { changeAnteType, changeLevel, deleteLevel, SOURCE_KIND } from './structure-edit.js';
 import { sheetImageRows } from './structure-sheet.js';
 
 const P04 = createRoute('P04');
@@ -46,7 +49,11 @@ function clockScan(phase, outcome, details = {}) {
 }
 
 function panel(kind, fields) {
-  return { kind, afterLevelId: null, minutesText: '', milestone: null, timeText: '', error: null, ...fields };
+  return { kind, afterLevelId: null, minutesText: '', milestone: null, timeText: '', manual: null, error: null, ...fields };
+}
+
+function levelEditView(level, texts) {
+  return { screen: CLOCK_SCREEN.LEVEL_EDIT, levelEdit: { ...level, texts } };
 }
 
 function sheet(phase, rows) {
@@ -58,19 +65,41 @@ function sampleTime(hours, minutes) {
   return new Date(2026, 10, 28, hours, minutes).getTime();
 }
 
-/**
- * The change log of draft P04-N: L7 changed, L8 deleted, and L9 skipped. The times agree with the clock of
- * the sample situation "In progress" (L5 with 12:34 left at 16:17).
- */
-function changeLogChanges() {
+/** The sample tournament of the drafts P04-U to P04-Z: at 16:02, the player changed the duration of L9 (P04-U). */
+function customStructure() {
   const sample = createSessionData(SITUATION_ID.IN_PROGRESS).tournament;
-  const changedL7 = changeLevel(sample, 'L7', { smallBlind: 500, bigBlind: 1000, ante: 1000, minutes: 30 }, sampleTime(16, 8));
-  const edited = skipLevel(deleteLevel(changedL7, 'L8', sampleTime(16, 10)), 'L9', sampleTime(16, 12));
+  const { smallBlind, bigBlind, ante } = findLevel(STRUCTURE, 'L9');
+  return changeLevel(sample, 'L9', { smallBlind, bigBlind, ante, minutes: 20 }, sampleTime(16, 2));
+}
+
+/** The structure of a tournament with its source and its change log, as changes of a listed state. */
+function structureChanges({ structure, changeLog, isStructureChanged }) {
   return [
-    { path: 'tournament.structure', value: edited.structure },
-    { path: 'tournament.changeLog', value: edited.changeLog },
-    { path: 'tournament.isStructureChanged', value: true },
+    { path: 'tournament.structure', value: structure },
+    { path: 'tournament.changeLog', value: changeLog },
+    { path: 'tournament.isStructureChanged', value: isStructureChanged },
   ];
+}
+
+const CUSTOM_CHANGES = structureChanges(customStructure());
+
+/** 13 seconds after P04-V, the player deleted L7: the clock of L5 continued (drafts P04-X and P04-Z). */
+const DELETED_LEVEL_CHANGES = [
+  ...structureChanges(deleteLevel(customStructure(), 'L7', sampleTime(16, 17))),
+  { path: 'tournament.clock.remainingMs', value: readTimeText('12:21') },
+];
+
+/** L6 after a manual input of the player: an older scan returns (draft P04-AA). */
+const L6_CHANGES = [
+  { path: 'tournament.level', value: 'L6' },
+  { path: 'tournament.blinds', value: blindsOf(findLevel(STRUCTURE, 'L6')) },
+  { path: 'tournament.clock.remainingMs', value: readTimeText('19:52') },
+];
+
+/** The type of the Ante "Each player" after the end of the structure (draft P04-AC): the preset Antes are not known. */
+function eachPlayerChanges() {
+  const { anteType, structure } = changeAnteType(createSessionData(SITUATION_ID.IN_PROGRESS).tournament, ANTE_TYPE.EACH_PLAYER);
+  return [{ path: 'tournament.anteType', value: anteType }, { path: 'tournament.structure', value: structure }];
 }
 
 /** The manual input of L11 after "Next level" at the end of the structure, with the typed SB (draft P04-L). */
@@ -83,6 +112,21 @@ const L11_MANUAL = Object.freeze({
   anteText: '',
   isBigBlindSuggested: true,
   isAnteSuggested: true,
+});
+
+/** The same manual input with the type "Each player": the App does not suggest the Ante (draft P04-AC). */
+const L11_EACH_PLAYER_MANUAL = Object.freeze({ ...L11_MANUAL, isAnteSuggested: false });
+
+/** The values of L5 now in the panel "Confirm the Level now" (draft P04-W). */
+const L5_NOW_MANUAL = Object.freeze({
+  levelNumber: 5,
+  timeText: '12:34',
+  prefilledTimeText: '12:34',
+  smallBlindText: '200',
+  bigBlindText: '400',
+  anteText: '400',
+  isBigBlindSuggested: false,
+  isAnteSuggested: false,
 });
 
 /** The manual input after a failed scan: the values that the App found, and no time left (draft P04-H). */
@@ -122,18 +166,34 @@ export const CLOCK_PAGE_STATES = deepFreeze([
     clockView: { clockScan: clockScan(SCAN_PHASE.FAILED, CLOCK_SCAN.FAILED), manual: FAILED_SCAN_MANUAL },
   }),
   clockState('P04-I', 'No camera permission', { conditions: { [CONDITION_ID.CLOCK_SCAN]: CLOCK_SCAN.NO_CAMERA } }),
+  clockState('P04-AA', 'The App did not use an old scan', { changes: L6_CHANGES, clockView: { showsOldScanNotice: true } }),
+  clockState('P04-AB', 'Structure ended: manual input of the next Level', { changes: STRUCTURE_ENDED_CHANGES }),
+  clockState('P04-AC', 'Manual input with the Ante type "Each player"', {
+    changes: [...STRUCTURE_ENDED_CHANGES, ...eachPlayerChanges()],
+    clockView: { manual: L11_EACH_PLAYER_MANUAL, focusField: 'smallBlind' },
+  }),
 
   structureState('P04-C', 'Default structure and levels'),
-  structureState('P04-M', 'Milestones and change log', { clockView: { scrollTarget: SCROLL_TARGET.MILESTONES } }),
-  structureState('P04-D', 'Edit of a Level', {
-    clockView: { screen: CLOCK_SCREEN.LEVEL_EDIT, levelEdit: { levelId: 'L7', texts: { smallBlind: '500', bigBlind: '1000', ante: '1000', minutes: '30' } } },
+  structureState('P04-U', 'Custom structure after a change', { changes: CUSTOM_CHANGES }),
+  structureState('P04-V', 'Edit of a later Level, with the previews', {
+    changes: CUSTOM_CHANGES,
+    clockView: levelEditView({ levelId: 'L7', beforeLevelId: null }, { smallBlind: '400', bigBlind: '800', ante: '800', minutes: '30' }),
   }),
   structureState('P04-Q', 'Edit of a Level: error of a value', {
-    clockView: { screen: CLOCK_SCREEN.LEVEL_EDIT, levelEdit: { levelId: 'L7', texts: { smallBlind: '800', bigBlind: '600', ante: '800', minutes: '0' } } },
+    clockView: levelEditView({ levelId: 'L7', beforeLevelId: null }, { smallBlind: '800', bigBlind: '600', ante: '800', minutes: '0' }),
   }),
-  structureState('P04-N', 'Change log after the delete of a Level', {
-    changes: changeLogChanges(),
+  structureState('P04-Y', 'New Level before a Level', {
+    changes: CUSTOM_CHANGES,
+    clockView: levelEditView({ levelId: null, beforeLevelId: 'L7' }, { smallBlind: '350', bigBlind: '700', ante: '700', minutes: '30' }),
+  }),
+  structureState('P04-X', 'After the delete of a Level: new numbers', { changes: DELETED_LEVEL_CHANGES }),
+  structureState('P04-Z', 'Change log after the delete of a Level', {
+    changes: DELETED_LEVEL_CHANGES,
     clockView: { screen: CLOCK_SCREEN.CHANGE_LOG },
+  }),
+  structureState('P04-W', 'Confirm the Level now', {
+    changes: CUSTOM_CHANGES,
+    clockView: { panel: panel(CLOCK_PANEL.CURRENT_LEVEL, { manual: L5_NOW_MANUAL }) },
   }),
   structureState('P04-O', 'Add a break', { clockView: { panel: panel(CLOCK_PANEL.ADD_BREAK, { afterLevelId: 'L8', minutesText: '15' }) } }),
   structureState('P04-P', 'One duration for all Levels', { clockView: { panel: panel(CLOCK_PANEL.SAME_DURATION, { minutesText: '20' }) } }),

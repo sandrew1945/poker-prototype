@@ -83,12 +83,17 @@ import {
 } from './stage-review.js';
 import { isValidStageView, stageViewOf, withSheetClosed } from './stage-view.js';
 import { applyChanges } from './state-list.js';
-import { LISTED_INPUT_KIND } from './state-list-quick-input.js';
+import { LISTED_INPUT_KIND } from './state-list-records.js';
 import { findRecord } from './tournament.js';
 import { tagsOf } from './tags.js';
 import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
 
 /**
+ * Version 19 (card POKER-70): the tournament has the list of its clock syncs ("clockSyncs"), and an Ante can be not known
+ * (null). The page state of P04 has the reading in the background, the message about an old scan, the new Level before a
+ * Level, and the panel of the current Level. A table can have the seats of the current hand while a change waits for the
+ * next hand ("handSeats", "movedButtonSeat"), and the event "tableType". The page state of P05 has "startsFrom", the list of
+ * the table types, and the change to a smaller table, and no "lastEventId".
  * Version 17 (card POKER-68): the page state of P09 has the filter, the list "Not recorded", and the panels. A snapshot
  * can have "isReBuy", and the tournament can have "isReBuySnapshotDue". The input of a missed hand has no record list.
  * Version 16 (card POKER-67): a record can have "startChips", and its edits can have "opponents". The page state of P08 has
@@ -102,7 +107,7 @@ import { findTournament, NEW_TOURNAMENT_PARAM } from './tournaments.js';
  * Version 12 (card POKER-36): the facts of the ended tournament and the AI results of P18 and P19, the page state
  * "postView" of P18, and the sample references of the key hands (sample-data/sample-refs.js).
  */
-export const STATE_VERSION = 18;
+export const STATE_VERSION = 19;
 
 export const MODE = Object.freeze({ FREE: 'free', TEST: 'test' });
 
@@ -172,7 +177,7 @@ export function navigateTo(state, route) {
     handDetail: null,
     handList: withHandListPanelClosed(state.handList),
     chipNotice: null,
-    clockView: withClockViewClosed(state.clockView),
+    clockView: closedClockView(state),
     tableView: null,
     // P12 opens with the default stage; a different page keeps the stage for the back control (stage-view.js).
     stageView: isNewStageReview ? null : withSheetClosed(state.stageView ?? null),
@@ -193,6 +198,14 @@ export function navigateTo(state, route) {
     return { ...opened, handList: enterHandList(opened.handList) };
   }
   return opened;
+}
+
+/** The page state of P04 after the player leaves the current page (clock-view.js). */
+function closedClockView(state) {
+  return withClockViewClosed(state.clockView, {
+    tournament: state.data ? activeTournament(state.data) : null,
+    isOnClockPage: currentPageRoute(state).page === PAGE_ID.CLOCK,
+  });
 }
 
 /**
@@ -235,7 +248,7 @@ export function goBack(currentState) {
     ...withPartOneViewsClosed(withInputPanelsClosed(currentState)),
     handDetail: null,
     chipNotice: null,
-    clockView: withClockViewClosed(currentState.clockView),
+    clockView: closedClockView(currentState),
     tableView: null,
     stageView: withSheetClosed(currentState.stageView ?? null),
     socialView: withSocialSheetClosed(currentState.socialView ?? null),

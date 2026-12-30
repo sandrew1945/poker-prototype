@@ -18,7 +18,7 @@
  * to -5. All functions are pure.
  */
 import { settleTournament } from './chip-balance.js';
-import { findLevel, levelMinutesOf, levelStartMinutes, minutesOf } from './structure.js';
+import { findLevel, hasLevel, levelMinutesOf, levelStartMinutes, minutesOf } from './structure.js';
 import { upcomingLevel } from './tournament.js';
 
 /** The keys of the number pad that are not digits (M5-01-R4). */
@@ -90,7 +90,8 @@ export function snapshotBigBlind(snapshot, structure) {
   if (snapshot.blinds && Number.isFinite(snapshot.blinds.bigBlind)) {
     return snapshot.blinds.bigBlind;
   }
-  return snapshot.levelId ? findLevel(structure, snapshot.levelId).bigBlind : null;
+  // A Level can go out of the structure after the player goes back to an earlier Level and deletes it.
+  return snapshot.levelId && hasLevel(structure, snapshot.levelId) ? findLevel(structure, snapshot.levelId).bigBlind : null;
 }
 
 /**

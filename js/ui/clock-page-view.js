@@ -38,6 +38,7 @@ export function buildClockMain(model) {
     buildTitleBar({ title: model.title, backControl: 'page-back' }),
     buildElement('div', { className: 'p04-body' }, [
       buildSegments(model.segments),
+      model.oldScanLines ? buildOldScanNotice(model.oldScanLines) : null,
       buildScanArea(model.scanArea),
       isReading ? buildReadingPlaceholders(model.enterManuallyText) : null,
       model.manual ? buildManual(model.manual) : null,
@@ -139,7 +140,8 @@ export function readManualTexts(section) {
 
 /**
  * Updates the suggested BB and the preset Ante while the player types (M2-03-R4). A box that the
- * player typed in loses its suggested value.
+ * player typed in loses its suggested value. With the type "Each player", the App asks for the Ante
+ * until the player types it (draft P04-AC).
  * @param {HTMLElement} section - the section of P04
  * @param {string} inputId - the ID of the box that changed
  */
@@ -157,6 +159,10 @@ export function updateSuggestions(section, inputId) {
   const note = section.querySelector('.p04-suggested-note');
   if (note instanceof HTMLElement) {
     note.hidden = !isSuggestedBox(CLOCK_INPUT_ID.BIG_BLIND) && !isSuggestedBox(CLOCK_INPUT_ID.ANTE);
+  }
+  const anteNote = section.querySelector('.p04-ante-note');
+  if (anteNote instanceof HTMLElement) {
+    anteNote.hidden = readInput(CLOCK_INPUT_ID.ANTE).trim() !== '';
   }
 }
 
@@ -182,6 +188,14 @@ export function updateResultConfirm(section, { confirmErrorText, isConfirmAvaila
 
 function confirmMessageChildren(text) {
   return text ? [buildFieldMessage(text)] : [];
+}
+
+/** The message about a scan that the App did not use (draft P04-AA, P1-Q49). */
+function buildOldScanNotice(lines) {
+  return buildElement('div', { className: 'p04-old-scan', attributes: { role: 'status' } }, [
+    buildElement('span', { className: 'form-message-mark', text: '!', attributes: { 'aria-hidden': 'true' } }),
+    buildElement('div', {}, lines.map((line) => buildElement('div', { text: line }))),
+  ]);
 }
 
 function buildScanArea(area) {
@@ -253,18 +267,20 @@ function buildManual(manual) {
       buildBlindField(manual, 'bigBlind', manual.bigBlindText, manual.isBigBlindSuggested, manual.bigBlindTag),
       buildBlindField(manual, 'ante', manual.anteText, manual.isAnteSuggested, manual.anteTag),
     ]),
-    buildSuggestedNote(manual),
+    buildManualNote(manual),
     manual.error ? buildFieldMessage(manual.error.text) : null,
     buildBlockButton(manual.confirmText, 'confirm-manual', { isMain: true }),
   ]);
 }
 
-function buildSuggestedNote(manual) {
-  const note = buildElement('p', { className: 'p04-suggested-note' }, [
-    buildElement('span', { className: 'p04-suggested-mark', attributes: { 'aria-hidden': 'true' } }),
-    buildElement('span', { text: manual.suggestedNote }),
-  ]);
-  note.hidden = !manual.showsSuggestedNote;
+function buildManualNote(manual) {
+  const note = manual.isEachPlayer
+    ? buildElement('p', { className: 'p04-ante-note', text: manual.note })
+    : buildElement('p', { className: 'p04-suggested-note' }, [
+        buildElement('span', { className: 'p04-suggested-mark', attributes: { 'aria-hidden': 'true' } }),
+        buildElement('span', { text: manual.note }),
+      ]);
+  note.hidden = !manual.showsNote;
   return note;
 }
 

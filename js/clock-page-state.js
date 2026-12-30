@@ -1,10 +1,13 @@
 /**
  * The transitions of the segment "Clock sync" of the page P04 ("Poker PRD
  * Part 1", M2-01 to M2-03, M2-08-R11 to R13, M2-09; drafts P04-clock-sync-v2-1
- * to -3), and the undo strip below the status bar (SB-11).
+ * to -4), "Confirm the Level now" of the segment "Structure" (P04-W), and the
+ * undo strip below the status bar (SB-11).
  *
  * - The shutter key starts the simulated scan (P04-F). The condition "Clock
  *   scan" gives its result. "Enter manually" is available at each step (M2-01-R6).
+ *   A reading then continues in the background. The App does not use its result
+ *   after a newer input of the player (M2-09-R7; clock-view.js).
  * - "Confirm and start timer" saves the values, starts the countdown, and goes
  *   back to the page from which the player came (M2-02-R6, M2-03-R8).
  * - "Next level" saves at once and goes back; the page before shows the undo
@@ -16,15 +19,18 @@
  * All functions are pure.
  */
 import { APP_EVENT, createAppEvent } from './app-events.js';
+import { formatBlinds } from './amount.js';
 import { goBack, readCondition, reportEvent } from './app-state.js';
-import { blindsText } from './change-log.js';
 import { applyClockSync, goToNextItem, SYNC_METHOD, undoNextItem } from './clock.js';
 import {
   checkManualForm, manualFormFor, readResultField, resultConfirmError, resultFieldInputText, scanSync,
 } from './clock-sync.js';
-import { CLOCK_READING_MS, CLOCK_SCREEN, CLOCK_SEGMENT, clockViewOf, SCAN_PHASE } from './clock-view.js';
+import { CLOCK_PANEL, CLOCK_READING_MS, CLOCK_SCREEN, CLOCK_SEGMENT, clockViewOf, SCAN_PHASE } from './clock-view.js';
 import { CLOCK_SCAN, CONDITION_ID, isNetworkOn } from './conditions.js';
+import { anteTypeOf } from './forced-bets.js';
 import { activeTournament } from './situations.js';
+import { levelNumberOf } from './structure.js';
+import { ITEM_STATE, itemsWithState } from './structure-edit.js';
 import { CLOCK_STATUS } from './tournament-status.js';
 
 /** The box of the manual input that gets the input focus after "Next level" at the end of the structure (P04-L). */
@@ -92,7 +98,7 @@ export function selectClockSegment(state, segment, manualTexts, nowMs) {
     return state;
   }
   const manual = manualTexts ? { ...currentManualForm(state, nowMs), ...manualTexts } : clockViewOf(state.clockView).manual;
-  return withClockView(state, { segment, screen: CLOCK_SCREEN.MAIN, manual, focusField: null, panel: null, levelEdit: null, scrollTarget: null });
+  return withClockView(state, { segment, screen: CLOCK_SCREEN.MAIN, manual, focusField: null, panel: null, levelEdit: null });
 }
 
 /**
@@ -116,12 +122,13 @@ export function pressShutter(state, nowMs) {
     editingText: '',
     fieldError: null,
   };
-  return withClockView(state, { clockScan, manualError: null, focusField: null });
+  return withClockView(state, { clockScan, backgroundScan: null, showsOldScanNotice: false, manualError: null, focusField: null });
 }
 
 /**
  * "Enter manually" during the reading or on the result (M2-01-R6, M2-02-R10): the
- * manual input shows at once. After a result, it has the values of the result.
+ * manual input shows at once. After a result, it has the values of the result. A
+ * reading continues in the background.
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
@@ -130,7 +137,9 @@ export function enterManuallyFromScan(state, nowMs) {
   const { clockScan } = clockViewOf(state.clockView);
   const hasValues = clockScan && clockScan.phase === SCAN_PHASE.RESULT;
   const manual = hasValues ? manualFormFor(clockTournament(state), null, nowMs, clockScan.values) : null;
-  return withClockView(state, { clockScan: null, manual, manualError: null, focusField: null });
+  const isReading = clockScan && clockScan.phase === SCAN_PHASE.READING && Number.isFinite(clockScan.readyAtMs);
+  const backgroundScan = isReading ? { photoAtMs: clockScan.photoAtMs, readyAtMs: clockScan.readyAtMs } : null;
+  return withClockView(state, { clockScan: null, backgroundScan, manual, manualError: null, focusField: null });
 }
 
 /**
@@ -155,7 +164,7 @@ export function editResultField(state, field, editingText) {
   if (!clockScan || clockScan.phase !== SCAN_PHASE.RESULT) {
     return state;
   }
-  const { scan, error } = commitResultEdit(clockScan, editingText);
+  const { scan, error } = commitResultEdit(clockScan, editingText, clockTournament(state));
   if (error || scan.editingField === field) {
     return withClockView(state, { clockScan: scan });
   }
@@ -178,7 +187,7 @@ export function confirmScan(state, editingText, nowMs) {
   if (!clockScan || clockScan.phase !== SCAN_PHASE.RESULT || !tournament) {
     return state;
   }
-  const { scan, error } = commitResultEdit(clockScan, editingText);
+  const { scan, error } = commitResultEdit(clockScan, editingText, tournament);
   if (error || resultConfirmError(scan.values) !== null) {
     return withClockView(state, { clockScan: scan });
   }
@@ -216,9 +225,62 @@ export function confirmManual(state, texts, nowMs) {
     return state;
   }
   const form = { ...currentManualForm(state, nowMs), ...texts };
-  const { sync, error } = checkManualForm(form, nowMs);
+  const { sync, error } = checkManualForm(form, nowMs, anteTypeOf(tournament));
   if (error) {
     return withClockView(state, { manual: form, manualError: error, focusField: null });
+  }
+  return finishSync(state, applyClockSync(tournament, sync, nowMs), SYNC_METHOD.MANUAL, nowMs);
+}
+
+/**
+ * A tap on the row of the current Level: the panel "Confirm the Level now" with the values of now (M2-05-R4; draft P04-W).
+ * @param {object} state - the state
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state; the same state if no Level runs now
+ */
+export function openCurrentLevel(state, nowMs) {
+  const tournament = clockTournament(state);
+  const isLevelNow = tournament && itemsWithState(tournament).some((item) => item.level && item.state === ITEM_STATE.NOW);
+  if (!isLevelNow) {
+    return state;
+  }
+  return withCurrentLevelPanel(state, manualFormFor(tournament, levelNumberOf(tournament.level), nowMs), null);
+}
+
+/**
+ * The player selects a different Level in the panel "Confirm the Level now": the boxes get the values of the Level,
+ * as in the manual input (M2-03-R3).
+ * @param {object} state - the state
+ * @param {string} levelId - the Level
+ * @param {number} nowMs - the time of the selection
+ * @returns {object} the new state
+ */
+export function selectCurrentLevel(state, levelId, nowMs) {
+  const { panel } = clockViewOf(state.clockView);
+  const levelNumber = levelNumberOf(levelId);
+  if (!panel || panel.kind !== CLOCK_PANEL.CURRENT_LEVEL || !Number.isInteger(levelNumber)) {
+    return state;
+  }
+  return withCurrentLevelPanel(state, manualFormFor(clockTournament(state), levelNumber, nowMs), null);
+}
+
+/**
+ * "Confirm" of the panel "Confirm the Level now": the same as "Confirm and start timer" of the manual input (M2-05-R4).
+ * @param {object} state - the state
+ * @param {{ timeText: string, smallBlindText: string, bigBlindText: string, anteText: string }} texts - the texts of the boxes
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state: the page before P04 with the new clock, or the panel with its message
+ */
+export function confirmCurrentLevel(state, texts, nowMs) {
+  const tournament = clockTournament(state);
+  const { panel } = clockViewOf(state.clockView);
+  if (!tournament || !panel || panel.kind !== CLOCK_PANEL.CURRENT_LEVEL) {
+    return state;
+  }
+  const form = { ...panel.manual, ...texts };
+  const { sync, error } = checkManualForm(form, nowMs, anteTypeOf(tournament));
+  if (error) {
+    return withCurrentLevelPanel(state, form, error.text);
   }
   return finishSync(state, applyClockSync(tournament, sync, nowMs), SYNC_METHOD.MANUAL, nowMs);
 }
@@ -244,7 +306,7 @@ export function tapNextLevel(state, nowMs) {
     return state;
   }
   const shown = goBack(withClockTournament(state, changed));
-  const text = changed.clock.status === CLOCK_STATUS.BREAK ? 'Break' : `${changed.level} · ${blindsText(changed.blinds)}`;
+  const text = changed.clock.status === CLOCK_STATUS.BREAK ? 'Break' : `${changed.level} · ${formatBlinds(changed.blinds)}`;
   return reportEvent(shown, createAppEvent(APP_EVENT.LEVEL_ADVANCED, { level: changed.level, text }), nowMs);
 }
 
@@ -275,13 +337,18 @@ export function leaveClockPage(state, nowMs) {
 
 // ---- Helpers -----------------------------------------------------------------
 
+function withCurrentLevelPanel(state, manual, error) {
+  const panel = { kind: CLOCK_PANEL.CURRENT_LEVEL, afterLevelId: null, minutesText: '', milestone: null, timeText: '', manual, error };
+  return withClockView(state, { panel });
+}
+
 /** Saves the value of the field in the edit. A wrong value stays in the edit with its message. */
-function commitResultEdit(scan, editingText) {
+function commitResultEdit(scan, editingText, tournament) {
   if (!scan.editingField) {
     return { scan, error: null };
   }
   const field = scan.editingField;
-  const { value, error } = readResultField(field, editingText);
+  const { value, error } = readResultField(field, editingText, anteTypeOf(tournament ?? {}));
   if (error) {
     return { scan: { ...scan, editingText, fieldError: error }, error };
   }
@@ -302,7 +369,7 @@ function finishSync(state, tournament, method, nowMs) {
     smallBlind: blinds.smallBlind,
     bigBlind: blinds.bigBlind,
     ante: blinds.ante,
-    text: `${level} · ${blindsText(blinds)}`,
+    text: `${level} · ${formatBlinds(blinds)}`,
   });
   return reportEvent(shown, event, nowMs);
 }

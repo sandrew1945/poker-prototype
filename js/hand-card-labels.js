@@ -7,7 +7,7 @@
  * prototype are not in the drafts: they are marked "prototype" below.
  * All functions are pure.
  */
-import { formatChips, formatChipsWithBigBlinds } from './amount.js';
+import { formatBlinds, formatChips, formatChipsWithBigBlinds } from './amount.js';
 import { actionLabel, actionText, netParts } from './hand-detail-labels.js';
 
 const SEPARATOR = ' · ';
@@ -170,16 +170,6 @@ export function shareNetText(net, bigBlind) {
  */
 export function sharedByText(nickname) {
   return `Shared by ${nickname}`;
-}
-
-/**
- * The blinds of a Level, as the status bar shows them. The hand card does not use status-bar.js, because the
- * session data of situations.js make the sample cards (the build does not allow a circular import).
- * @param {{ smallBlind: number, bigBlind: number, ante: number }} blinds - the blinds
- * @returns {string} for example "200/400/400"
- */
-function formatBlinds(blinds) {
-  return [blinds.smallBlind, blinds.bigBlind, blinds.ante].map(formatChips).join('/');
 }
 
 /**

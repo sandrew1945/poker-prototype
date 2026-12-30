@@ -21,14 +21,19 @@
  *   before the change. The bar shows until untilMs; showMs is its duration
  *   before the App starts it (listed states).
  *
+ * "clockSyncs" of the tournament has the time and the method of each clock sync
+ * and of each "Next level" (M2-09-R4): { atMs, method, levelId }. A photo that is
+ * older than the newest manual input or "Next level" does not count (M2-09-R7).
+ *
  * A hand keeps the Level and the blinds of the time of its record: the clock
  * does not change the records (M2-08-R10, R14). All functions are pure. Each
  * gets the present time as a parameter.
  */
-import { blindsText, withChangeLogEntry } from './change-log.js';
+import { formatBlinds } from './amount.js';
+import { withChangeLogEntry } from './change-log.js';
 import { withAutomaticInTheMoney, withAutomaticRegistration, milestonesOf } from './milestones.js';
 import {
-  blindsOf, breakAfter, breakKeyOf, hasLevel, levelAfterNumber, levelIdOf, levelMinutesOf, levelNumberOf,
+  blindsOf, breakAfter, breakKeyOf, levelAfterNumber, levelIdOf, levelMinutesOf, levelNumberOf,
 } from './structure.js';
 import { CLOCK_STATUS } from './tournament-status.js';
 
@@ -44,8 +49,8 @@ export const MS_PER_MINUTE = MS_PER_SECOND * SECONDS_PER_MINUTE;
 /** A limit for the automatic changes of one call, for a structure of very short items. */
 const MAX_AUTOMATIC_CHANGES = 500;
 
-/** The method of a clock sync (M2-09-R4). */
-export const SYNC_METHOD = Object.freeze({ SCAN: 'scan', MANUAL: 'manual' });
+/** The method of a clock sync, and "Next level" (M2-09-R4). */
+export const SYNC_METHOD = Object.freeze({ SCAN: 'scan', MANUAL: 'manual', NEXT_LEVEL: 'nextLevel' });
 
 /**
  * Gives the clock of a tournament before the start (draft SB-2): not synced.
@@ -200,7 +205,20 @@ export function goToNextItem(tournament, nowMs) {
   const previous = undoSnapshot(tournament);
   const { tournament: changed } = endCurrentItem(tournament, nowMs);
   const undo = { previous, untilMs: nowMs + UNDO_BAR_MS, showMs: null };
-  return { tournament: { ...changed, clock: { ...changed.clock, undo } }, manualLevelNumber: null };
+  const noted = withClockSync(changed, SYNC_METHOD.NEXT_LEVEL, nowMs);
+  return { tournament: { ...noted, clock: { ...noted.clock, undo } }, manualLevelNumber: null };
+}
+
+/**
+ * Tells if a photo of the clock is older than the newest manual input or "Next level": the App must not use its
+ * result (M2-09-R7).
+ * @param {object} tournament - the tournament
+ * @param {number | null} photoAtMs - the time of the photo
+ * @returns {boolean} true if the App must discard the result
+ */
+export function isOlderThanInput(tournament, photoAtMs) {
+  return Number.isFinite(photoAtMs)
+    && clockSyncsOf(tournament).some((sync) => sync.method !== SYNC_METHOD.SCAN && sync.atMs > photoAtMs);
 }
 
 /**
@@ -244,9 +262,10 @@ export function isUndoBarShown(clock, nowMs) {
  * input (M2-02-R6 to R8 and R12, M2-03-R8, M2-09-R3). The confirmed values
  * are the tournament state now. A Level of the structure with other values
  * changes from this time; the hands before do not change (M2-02-R7). The
- * blinds of the next Level from the photo go into the structure (R8).
+ * blinds of the next Level from the photo go into the structure (R8). After
+ * such a change, the source of the structure is "Custom" (M2-06-R10).
  * @param {object} tournament - the tournament
- * @param {{ method: string, levelNumber: number, blinds: { smallBlind: number, bigBlind: number, ante: number },
+ * @param {{ method: string, levelNumber: number, blinds: { smallBlind: number, bigBlind: number, ante: number | null },
  *   timeLeftMs: number | null, countsFromMs: number, keepsTimer?: boolean, nextBlinds?: object | null,
  *   stats?: { averageStack: number | null, playersLeft: number | null, entries: number | null,
  *   placesPaid: number | null, nextBreakMs: number | null } | null }} sync - the values. countsFromMs is the time
@@ -264,13 +283,16 @@ export function applyClockSync(tournament, sync, nowMs) {
   const timing = keepsTimer
     ? { endsAtMs: tournament.clock.endsAtMs, remainingMs: tournament.clock.remainingMs }
     : { endsAtMs: Number.isFinite(sync.timeLeftMs) ? sync.countsFromMs + sync.timeLeftMs : null, remainingMs: null };
+  // The structure does not start again when the player confirms its last Level with no time left.
+  const isStillEnded = tournament.clock.status === CLOCK_STATUS.STRUCTURE_ENDED && tournament.level === levelId && timing.endsAtMs === null;
+  const status = isStillEnded ? CLOCK_STATUS.STRUCTURE_ENDED : CLOCK_STATUS.RUNNING;
   changed = {
     ...changed,
     level: levelId,
     blinds,
-    clock: { status: CLOCK_STATUS.RUNNING, nextLevelId: null, ...timing, undo: null },
+    clock: { status, nextLevelId: null, ...timing, undo: null },
   };
-  changed = withSyncStats(changed, sync, nowMs);
+  changed = withClockSync(withSyncStats(changed, sync, nowMs), sync.method, nowMs);
   return advanceClock(changed, nowMs);
 }
 
@@ -325,18 +347,25 @@ function undoSnapshot(tournament) {
   };
 }
 
-/** A Level of the structure with other values gets the confirmed values. Each sync gets an entry in the change log. */
+function clockSyncsOf(tournament) {
+  return Array.isArray(tournament.clockSyncs) ? tournament.clockSyncs : [];
+}
+
+function withClockSync(tournament, method, atMs) {
+  return { ...tournament, clockSyncs: [...clockSyncsOf(tournament), { atMs, method, levelId: tournament.level }] };
+}
+
+/**
+ * A Level of the structure with other values gets the confirmed values, with an entry in the change log. A sync with
+ * the values of the structure is not a change of the structure (M2-06-R4).
+ */
 function withStructureLevel(tournament, levelId, blinds, method, nowMs) {
-  const { structure } = tournament;
+  const level = tournament.structure.levels.find((candidate) => candidate.id === levelId);
+  if (!level || sameBlinds(level, blinds)) {
+    return tournament;
+  }
   const how = method === SYNC_METHOD.SCAN ? 'a clock sync' : 'a manual input';
-  if (!hasLevel(structure, levelId)) {
-    return withChangeLogEntry(tournament, nowMs, `${levelId} confirmed by ${how}`);
-  }
-  const level = structure.levels.find((candidate) => candidate.id === levelId);
-  if (sameBlinds(level, blinds)) {
-    return withChangeLogEntry(tournament, nowMs, `${levelId} confirmed by ${how}`);
-  }
-  const text = `${levelId} changed by ${how}: ${blindsText(level)} → ${blindsText(blinds)}`;
+  const text = `${levelId} changed by ${how}: ${formatBlinds(level)} → ${formatBlinds(blinds)}`;
   return withChangeLogEntry(withLevelBlinds(tournament, levelId, blinds), nowMs, text);
 }
 
@@ -346,7 +375,7 @@ function withNextBlinds(tournament, levelNumber, nextBlinds, nowMs) {
   if (!next || levelNumberOf(next.id) !== levelNumber + 1 || sameBlinds(next, nextBlinds)) {
     return tournament;
   }
-  const text = `${next.id} changed by a clock sync: ${blindsText(next)} → ${blindsText(nextBlinds)}`;
+  const text = `${next.id} changed by a clock sync: ${formatBlinds(next)} → ${formatBlinds(nextBlinds)}`;
   return withChangeLogEntry(withLevelBlinds(tournament, next.id, nextBlinds), nowMs, text);
 }
 
@@ -354,7 +383,7 @@ function withLevelBlinds(tournament, levelId, blinds) {
   const levels = tournament.structure.levels.map((level) =>
     level.id === levelId ? { ...level, smallBlind: blinds.smallBlind, bigBlind: blinds.bigBlind, ante: blinds.ante } : level,
   );
-  return { ...tournament, structure: { ...tournament.structure, levels } };
+  return { ...tournament, structure: { ...tournament.structure, levels }, isStructureChanged: true };
 }
 
 function sameBlinds(level, blinds) {

@@ -159,6 +159,7 @@ export function canUndoLastFold(tournament) {
  * Deletes the last fold and moves the Button back (M4-04-R7). The hand is the current hand again and keeps its
  * internal number. The undo is available until the next record. A snapshot or a stage review that ends after the fold
  * then ends after the hand before it. A fold that ended a Draft becomes that Draft again, and the Button does not move.
+ * A fold with a text started: the table events after it then wait for the hand after the current hand (M3-02-R14).
  * @param {object} tournament - the tournament
  * @returns {object} the new tournament, or the same tournament if no undo is available
  */
@@ -171,12 +172,14 @@ export function undoLastFold(tournament) {
     return { ...replaceRecord(tournament, endedDraft), lastFold: null, cardKeysRecordId: null };
   }
   const lastRecord = tournament.records.at(-1);
-  const moved = moveButton(tournament, undoAdvanceHand, positionBeforeButtonMove);
+  const { currentRecordId, nextRecordId } = tournament;
+  const eventsRecordId = isPlainFold(lastRecord) ? lastRecord.id : nextRecordId;
+  const table = withEventsMoved(tournament.table, currentRecordId, eventsRecordId, nextRecordId);
+  const moved = moveButton({ ...tournament, table }, undoAdvanceHand, positionBeforeButtonMove);
   const previousId = tournament.records.at(-2)?.id ?? null;
   return {
     ...moved,
     ...stageReviewsWithoutRecord(tournament, lastRecord.id, previousId),
-    table: withEventsMoved(moved.table, tournament.currentRecordId, lastRecord.id),
     currentRecordId: lastRecord.id,
     records: tournament.records.slice(0, -1),
     chipSnapshots: withSnapshotsMoved(tournament.chipSnapshots, lastRecord.id, previousId),
@@ -268,6 +271,8 @@ export function savePastHand(tournament, { text, tags, afterRecordId, isDraft, i
   return {
     ...tournament,
     nextRecordId: tournament.nextRecordId + 1,
+    // The past hand takes the number of the hand after the current hand. The events that wait for that hand move with it.
+    table: withEventsMoved(tournament.table, tournament.nextRecordId, tournament.nextRecordId + 1),
     records: withHandNumbers([...tournament.records.slice(0, index + 1), record, ...tournament.records.slice(index + 1)]),
     cardKeysRecordId: null,
   };

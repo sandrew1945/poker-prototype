@@ -18,6 +18,7 @@ import { confirmManual, confirmScan, pressShutter, selectClockSegment, stepManua
 import { CLOCK_READING_MS, CLOCK_SCREEN, SHEET_READING_MS } from '../js/clock-view.js';
 import { openSheetCapture, takeSheetImage, useSheetStructure } from '../js/structure-page-state.js';
 import { calibrateFromBar, calibrateOnPage, finishSetup, selectSeatEvent, tapSetupSeat, tapTableSeat } from '../js/table-page-state.js';
+import { TABLE_EVENT_KIND } from '../js/table-events.js';
 import { CONDITION_ID, NETWORK } from '../js/conditions.js';
 import { AI_WAIT_MS } from '../js/ai-request.js';
 import { addResult, requestReview, toggleMissingItem } from '../js/hand-request-state.js';
@@ -221,11 +222,10 @@ function doNextLevelTask(state, clock) {
   return tap(opened, clock, tapNextLevel);
 }
 
-/** Does the task T04 after the end of the structure: the clock zone, "Next level", the SB 1000, then the confirmation. */
+/** Does the task T04 after the end of the structure: the clock zone, the SB 1000, then the confirmation (M2-08-A12). */
 function doAfterEndTask(state, clock) {
   const opened = openClockPage(beginCurrentTask(state, clock.next()), clock);
-  const manual = tap(opened, clock, tapNextLevel);
-  const typed = typeInBox(manual, clock, 'p04-small-blind', '1000');
+  const typed = typeInBox(opened, clock, 'p04-small-blind', '1000');
   return tap(typed, clock, (current, nowMs) => confirmManual(current, typedSmallBlindTexts(1000), nowMs));
 }
 
@@ -372,7 +372,8 @@ function doBustTask(state, clock) {
 /** Does the task T06 for a seat filled: the position zone, then the empty seat 7 (M3-02-A9). */
 function doSeatFilledTask(state, clock) {
   const opened = openTablePage(beginCurrentTask(state, clock.next()), clock);
-  return tap(opened, clock, (current, nowMs) => tapTableSeat(current, 7, nowMs));
+  const panel = tap(opened, clock, (current, nowMs) => tapTableSeat(current, 7, nowMs));
+  return tap(panel, clock, (current, nowMs) => selectSeatEvent(current, TABLE_EVENT_KIND.SEAT_FILLED, nowMs));
 }
 
 /** Does the task T07 with the calibration bar: one tap on "CO" (M3-04-A1). */
@@ -487,7 +488,7 @@ describe('a full test session with the set "All tasks"', () => {
     assert.deepEqual(ids.map((id) => [id, ...rowNumbers(rowOf(id))]), [
       ['T05-setup', 4, 0, 0],
       ['T06-bust', 3, 0, 0],
-      ['T06-seat-filled', 2, 0, 0],
+      ['T06-seat-filled', 3, 0, 0],
       ['T07-bar', 1, 0, 0],
       ['T07-page', 2, 0, 0],
     ]);
@@ -504,7 +505,7 @@ describe('a full test session with the set "All tasks"', () => {
       ['T03-structure', 3, 0, 0],
       ['T03-not-in-structure', 3, 1, 4],
       ['T04-next-level', 2, 0, 0],
-      ['T04-after-end', 4, 1, 4],
+      ['T04-after-end', 3, 1, 4],
       ['M2-10-sheet', 5, 0, 0],
     ]);
     for (const id of ids) {

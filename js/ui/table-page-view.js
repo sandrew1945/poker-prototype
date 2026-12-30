@@ -1,14 +1,14 @@
 /**
  * Shows the page P05 (Table and position) from its model (table-page-model.js):
- * the set-up (P05-A, P05-C) and the events and the calibration (P05-B, P05-D
- * to P05-H). The table is an oval with the seats on its edge, clockwise from
+ * the set-up (P05-Q, P05-C) and the events and the calibration (P05-D to
+ * P05-P). The table is an oval with the seats on its edge, clockwise from
  * seat 1 at the top right, as the drafts show.
  *
  * Each control has data-control. A seat also has data-seat for the press and hold (P05-F).
  */
 import { TABLE_PAGE_KIND } from '../table-page-model.js';
 import { buildButton, buildElement } from './dom.js';
-import { buildTitleBar } from './part1-view.js';
+import { buildSheetLayer, buildTitleBar } from './part1-view.js';
 
 /** The IDs of the boxes of the edit of an event (P05-G). */
 export const TABLE_INPUT_ID = Object.freeze({ TIME: 'p05-edit-time', HAND: 'p05-edit-hand' });
@@ -31,7 +31,12 @@ export function buildTablePage(model) {
   if (model.kind === TABLE_PAGE_KIND.SETUP) {
     return [titleBar, buildSetupBody(model), buildSetupFooter(model)];
   }
-  return [titleBar, buildMainBody(model), model.edit ? buildEditLayer(model.edit) : null];
+  return [
+    titleBar,
+    buildMainBody(model),
+    model.typeList ? buildTypeList(model.typeList) : null,
+    model.edit ? buildEditLayer(model.edit) : null,
+  ];
 }
 
 /**
@@ -50,8 +55,11 @@ export function updateEditSave(section, isAvailable) {
 
 function buildSetupBody(model) {
   return buildElement('div', { className: 'p05-body' }, [
-    buildElement('p', { className: 'p04-label', text: model.sizeLabel }),
-    buildPills(model.sizes.map((size) => ({ ...size, value: String(size.value) })), 'seat-count'),
+    buildElement('div', { className: 'p05-head' }, [
+      buildElement('p', { className: 'p05-head-label', text: model.typeLabel }),
+      buildElement('p', { className: 'p05-players', text: model.playersText }),
+    ]),
+    buildPills(model.types, 'table-type'),
     buildElement('div', { className: 'p05-steps' }, model.steps.map(buildStep)),
     buildTable(model.table),
     model.seatHint ? buildElement('p', { className: 'p04-note p05-center-note', text: model.seatHint }) : null,
@@ -86,23 +94,30 @@ function buildSetupFooter(model) {
 
 function buildMainBody(model) {
   return buildElement('div', { className: 'p05-body' }, [
-    model.eventsLabel ? buildElement('p', { className: 'p04-label', text: model.eventsLabel }) : null,
-    model.events.length > 0 ? buildElement('div', { className: 'p05-events' }, model.events.map(buildEventRow)) : null,
+    buildElement('div', { className: 'p05-head' }, [
+      buildElement('p', { className: 'p05-head-label', text: model.typeLabel }),
+      buildElement('button', {
+        className: 'button p05-type',
+        text: model.typeText,
+        attributes: { type: 'button', 'aria-label': `${model.typeLabel} ${model.typeText}`, 'aria-haspopup': 'dialog' },
+        data: { control: 'type-open' },
+      }),
+      buildElement('p', { className: 'p05-players', text: model.playersText }),
+    ]),
     buildTable(model.table),
-    model.changeSeat ? buildChangeSeat(model.changeSeat) : null,
-    model.menu ? buildMenu(model.menu) : null,
+    model.panel ? buildPanel(model.panel) : null,
+    model.note ? buildElement('p', { className: 'p04-note', text: model.note }) : null,
     model.hints ? buildElement('div', { className: 'p05-hints' }, model.hints.map((hint) => buildElement('p', { text: hint }))) : null,
     model.positionLabel ? buildElement('p', { className: 'p04-label', text: model.positionLabel }) : null,
     model.positions.length > 0 ? buildPills(model.positions, 'calibrate') : null,
+    model.eventsLabel ? buildElement('p', { className: 'p04-label', text: model.eventsLabel }) : null,
+    model.events.length > 0 ? buildElement('div', { className: 'p05-events' }, model.events.map(buildEventRow)) : null,
   ]);
 }
 
 function buildEventRow(event) {
   const undo = event.undoLabel
-    ? buildButton(event.undoLabel, {
-      className: event.isUndoMain ? 'button button-accent p05-undo' : 'button p05-undo',
-      data: { control: 'event-undo' },
-    })
+    ? buildButton(event.undoLabel, { className: 'button p05-undo', data: { control: 'event-undo' } })
     : buildElement('span', { className: 'p05-row-arrow', text: '›', attributes: { 'aria-hidden': 'true' } });
   return buildElement('div', { className: 'p05-event' }, [
     buildButton(event.text, { className: 'p05-event-text', data: { control: 'event-row', value: String(event.id) } }),
@@ -110,24 +125,56 @@ function buildEventRow(event) {
   ]);
 }
 
-function buildMenu(menu) {
-  return buildElement('div', { className: 'p05-menu', attributes: { role: 'group', 'aria-label': menu.title } }, [
-    buildElement('p', { className: 'p05-menu-title', text: menu.title }),
-    buildElement(
-      'div',
-      { className: 'p05-menu-items' },
-      menu.items.map((item) => buildButton(item.label, { className: 'button p05-menu-item', data: { control: item.control, value: item.value } })),
-    ),
+/** The panel below the table: the menu of a seat, the panel of an empty seat, "Change seat", or a question of a smaller table. */
+function buildPanel(panel) {
+  return buildElement('div', {
+    className: panel.isPrompt ? 'p05-menu is-prompt' : 'p05-menu',
+    attributes: { role: 'group', 'aria-label': panel.title },
+  }, [
+    buildElement('p', { className: 'p05-menu-title', text: panel.title }),
+    panel.text ? buildElement('p', { className: 'p05-menu-text', text: panel.text }) : null,
+    panel.positions.length > 0 ? buildPills(panel.positions, 'type-position') : null,
+    buildElement('div', { className: panel.isColumn ? 'p05-menu-items is-column' : 'p05-menu-items' }, panel.items.map(buildPanelItem)),
+    panel.startsFrom ? buildStartsFrom(panel.startsFrom) : null,
   ]);
 }
 
-function buildChangeSeat(changeSeat) {
-  return buildElement('div', { className: 'p05-change-seat', attributes: { role: 'status' } }, [
-    buildElement('div', {}, [
-      buildElement('p', { className: 'p05-menu-title', text: changeSeat.title }),
-      buildElement('p', { className: 'p05-change-text', text: changeSeat.text }),
-    ]),
-    buildButton(changeSeat.cancelLabel, { className: 'button', data: { control: 'change-seat-cancel' } }),
+function buildPanelItem(item) {
+  return buildButton(item.label, {
+    className: item.isMain ? 'button button-accent p05-menu-item' : 'button p05-menu-item',
+    data: { control: item.control, value: item.value },
+    isDisabled: !item.isAvailable,
+  });
+}
+
+/** "Starts from": the next hand or this hand (M3-02-R14). */
+function buildStartsFrom(startsFrom) {
+  return buildElement('div', { className: 'p05-starts-from', attributes: { role: 'group', 'aria-label': startsFrom.label } }, [
+    buildElement('span', { text: startsFrom.label }),
+    buildElement('div', { className: 'p04-segments p05-starts-options' }, startsFrom.options.map((option) =>
+      buildElement('button', {
+        className: 'p04-segment',
+        text: option.label,
+        attributes: { type: 'button', 'aria-pressed': String(option.isSelected) },
+        data: { control: 'starts-from', value: option.value },
+      }))),
+  ]);
+}
+
+/** The list of the table types (P05-L). The type of now has a check mark. */
+function buildTypeList(typeList) {
+  return buildSheetLayer({ title: typeList.title, closeText: typeList.closeLabel, closeControl: 'type-close' }, [
+    typeList.startsFrom ? buildStartsFrom(typeList.startsFrom) : null,
+    buildElement('div', { className: 'p05-type-options' }, typeList.options.map((option) =>
+      buildElement('button', {
+        className: option.isSelected ? 'p05-type-option is-selected' : 'p05-type-option',
+        attributes: { type: 'button', 'aria-pressed': String(option.isSelected) },
+        data: { control: 'type-select', value: option.value },
+      }, [
+        buildElement('span', { text: option.label }),
+        option.isSelected ? buildElement('span', { className: 'p05-type-check', text: '✓', attributes: { 'aria-hidden': 'true' } }) : null,
+      ]))),
+    buildElement('p', { className: 'p04-note', text: typeList.note }),
   ]);
 }
 
@@ -182,8 +229,8 @@ function buildPills(options, control) {
 
 function buildTable(table) {
   const center = buildElement('div', { className: 'p05-table-center' }, [
-    buildElement('p', { className: 'p05-table-size', text: table.sizeText }),
-    buildElement('p', { className: 'p05-table-button', text: table.buttonText }),
+    buildElement('p', { className: 'p05-table-type', text: table.typeText }),
+    buildElement('p', { className: 'p05-table-players', text: table.playersText }),
   ]);
   const seats = table.seats.map((seat) => buildSeat(seat, table.seatCount));
   const button = table.buttonSeat === null ? null : buildButtonMark(table.buttonSeat, table.seatCount, table.buttonMark);

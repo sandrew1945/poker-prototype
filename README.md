@@ -81,6 +81,14 @@ The card POKER-69 changed the tournament information (P03), the end of a tournam
 - P12 and P18 show the settled balance, the counts of the hands, and the notable hands with their tags and their status.
 - The player can change the message of P19, copy it, and generate it again. The App does not send it.
 
+The card POKER-70 changed the structure (P04) and the table (P05) to the decisions O13 and O14 and the layouts L11 and L12:
+
+- "Skip this level" is gone. The player changes, adds, and deletes Levels. The later Levels get new numbers, and the page shows a preview of the numbers (see "Page P04").
+- A change of the structure gives the source "Custom". The clock of the current Level continues.
+- The App does not use a scan of the clock that is older than the last input of the player.
+- P05 shows the table type and the number of players as two values. A tap on an empty seat opens a panel (see "Page P05").
+- A change of the table starts from the next hand or from this hand. A smaller table first asks about each seat that goes away.
+
 The card POKER-26 made the start with no prerequisites (decision O1 of POKER-24, method 2):
 
 - A build step that makes one HTML file: `package/poker-prototype.html`.
@@ -144,16 +152,17 @@ Rules of the build:
 | `js/clock.js` | The local clock: the countdown, the automatic change of the Level, "Next level" and its undo, and the result of a clock sync |
 | `js/milestones.js`, `js/change-log.js` | The milestones (the close of the registration, "In the money") and the change log of the structure |
 | `js/clock-sync.js` | The simulated scan of the clock, the fields of the result, and the rules of the manual input |
-| `js/structure-edit.js`, `js/structure-sheet.js` | The changes of the structure, the replacement with a structure sheet or a past structure, and the rows of a structure sheet |
-| `js/clock-view.js` | The page state of P04 and the simulated readings |
+| `js/structure-edit.js`, `js/structure-sheet.js` | The changes of the structure with the new numbers of the Levels, the change of the Ante type, the replacement with a structure sheet or a past structure, and the rows of a structure sheet |
+| `js/clock-view.js` | The page state of P04, the simulated readings, and the reading that continues after "Enter manually" |
 | `js/clock-page-state.js`, `js/structure-page-state.js` | The transitions of the controls of P04: the segment "Clock sync" (and "Undo" of the status bar) and the segment "Structure" |
 | `js/clock-page-model.js`, `js/structure-page-model.js`, `js/clock-labels.js` | The content of P04 and its English texts |
-| `js/state-list-clock.js` | The 20 states of P04 and the entry "L5 with 5 seconds left" for the tool "State list" |
-| `js/table-rules.js` | The position rules of the table: the seat states, the rotation, the Button and the blinds of the next hand (TDA Dead Button rules), Hero's position, the move of the Button after a hand, and the calibration |
-| `js/table-events.js` | The table events: bust, sit-out, left (empty), seat filled, back in seat, and change of Hero's seat; the undo, the edit, and the delete of an event; the earlier tables after a move |
+| `js/state-list-clock.js` | The 26 states of P04 and the entry "L5 with 5 seconds left" for the tool "State list" |
+| `js/table-rules.js` | The position rules of the table: the seat states, the rotation, the Button and the blinds of the next hand (TDA Dead Button rules), Hero's position, the move of the Button after a hand, the calibration, and the seats of the current hand while a change waits for the next hand |
+| `js/table-events.js` | The table events: bust, sit-out, left (empty), seat filled, back in seat, change of Hero's seat, and change of the table type; the hand from which an event starts; the undo, the edit, and the delete of an event; the earlier tables after a move |
 | `js/table-view.js`, `js/table-page-state.js` | The page state of P05 and the transitions of its controls and of the calibration strip SB-5 |
+| `js/table-type-change.js`, `js/table-type-state.js` | The questions of a change to a smaller table, and the transitions of the change of the table type on P05 |
 | `js/table-page-model.js`, `js/table-labels.js` | The content of P05 and its English texts |
-| `js/state-list-table.js` | The 8 states of P05 for the tool "State list" |
+| `js/state-list-table.js` | The 14 states of P05 for the tool "State list" |
 | `js/ai-request.js`, `js/ai-result-labels.js` | The shared parts of an AI result (P11, P12, and later P18 and P19): the request, the simulated wait, the result states, the rating, and their English texts |
 | `js/hand-review.js` | The AI hand reviews of a tournament: the request of each hand, the saved review, the change of the record, the rating, and the state of the key "AI review" of P08 |
 | `js/hand-review-model.js`, `js/hand-review-labels.js`, `js/hand-review-state.js` | P11: the content of the page, its English texts, and the transitions of its controls |
@@ -251,7 +260,7 @@ Rules of the build:
 ### Add a page, a state, a test task, or a condition
 
 - Page: add a file in `js/pages/` and one line in `js/pages/index.js`. The page makes its section with `context.ensureSection()`. A page can hide the status bar or the tab bar in a state with `shellBars()`, for example P03 of an ended tournament. A page can give its own strip below the status bar with `strip()`, as P06 does.
-- State of the state list: add one entry in `STATE_LIST` of `js/state-list.js`. A state of P01, P02, or P03 can have `accountView`, `tournamentListView`, or `tournamentInfoView` (`js/part1-views.js`). A state of P06 can have `input` (the current hand) or `otherInput` (a different hand), with a kind of `LISTED_INPUT_KIND` (`js/state-list-quick-input.js`). A state of P08 can have `detail`: the panel or the dialog (`js/hand-detail-view.js`). A state of P09 can have `handList` (the segment, the filter, the list, and the panel; `js/hand-list-view.js`), and a state of P10 can have `chipsInput` (the input) and `chipNotice` (the notice after "Save snapshot"). A state of P04 can have `clockView` (`js/clock-view.js`). A state of P05 can have `tableView` (`js/table-view.js`). A state of P12 can have `stageView` (`js/stage-view.js`). A state of P13 or P14 can have `socialView` (`js/social-view.js`). A state of P18 or P19 can have `postView` (`js/post-tournament-route.js`). A state of P15 can have `shareView` (`js/share-view.js`). A state of P18 can have `postView`: the part of the page at the top when it opens (P18-C). A data change can set a field (`{ path, value }`), add an item to a list (`{ path, insertAt, value }`), or remove one (`{ path, removeAt }`).
+- State of the state list: add one entry in `STATE_LIST` of `js/state-list.js`. A state of P01, P02, or P03 can have `accountView`, `tournamentListView`, or `tournamentInfoView` (`js/part1-views.js`). A state of P05 or P06 can have `input` (the current hand), and a state of P06 can have `otherInput` (a different hand), with a kind of `LISTED_INPUT_KIND` (`js/state-list-records.js`). A state of P08 can have `detail`: the panel or the dialog (`js/hand-detail-view.js`). A state of P09 can have `handList` (the segment, the filter, the list, and the panel; `js/hand-list-view.js`), and a state of P10 can have `chipsInput` (the input) and `chipNotice` (the notice after "Save snapshot"). A state of P04 can have `clockView` (`js/clock-view.js`). A state of P05 can have `tableView` (`js/table-view.js`). A state of P12 can have `stageView` (`js/stage-view.js`). A state of P13 or P14 can have `socialView` (`js/social-view.js`). A state of P18 or P19 can have `postView` (`js/post-tournament-route.js`). A state of P15 can have `shareView` (`js/share-view.js`). A state of P18 can have `postView`: the part of the page at the top when it opens (P18-C). A data change can set a field (`{ path, value }`), add an item to a list (`{ path, insertAt, value }`), or remove one (`{ path, removeAt }`).
 - AI result: use the shared parts of `js/ai-request.js`, `js/ai-result-labels.js`, and `js/ui/ai-result-view.js`. Keep the requests in the tournament, and advance them in `tickAppState()` of `js/app-state.js`, as P11, P12, P18, and P19 do.
 - Test task: add one entry in `TEST_TASKS` of `js/session-plan.js`. If the page reports a new event, add it in `js/app-events.js` and call `reportEvent()` from the page. A test task can have `startHandList`: the segment that P09 showed last at the start of the task. It can also have `startChanges`: data changes of its sample situation, with the form of the tool "State list".
 - Condition: add one entry in `CONDITIONS` of `js/conditions.js`.
@@ -383,7 +392,7 @@ The rules come from "Poker PRD Part 2" (M4-04, M4-10 to M4-12, M5-01 to M5-05) a
 ### Limits of the data rules
 
 - The prototype has no parse. The actions of a hand come from its standard record. A text with no standard record stays "Pending".
-- The control of the "Ante type" is in the edit of P03. A change applies to the hands that start after it. The default structure keeps its Antes when the type changes. The preset of P04 for a new Level does not use the type.
+- The control of the "Ante type" is in the edit of P03. A change applies to the hands that start after it. With "Each player", the Antes that come from the preset "Ante = BB" are not known in the current Level and the later Levels. With "BB Ante", an Ante that is not known is the BB again. An Ante that the player typed does not change (M2-04-R9).
 - A start chips value that the player typed for a hand and the later hands is not a chip change of a hand. The reconciliation thus puts its difference in the unexplained difference.
 - An inserted hand goes directly after the selected hand. If a snapshot has its place after the selected hand, the inserted hand is after the snapshot.
 
@@ -673,17 +682,17 @@ The pages use the revised "Poker PRD Part 1" and its new drafts `P01-account-v2-
 
 ## Page P04
 
-The page uses the revised "Poker PRD Part 1" and its new drafts `P04-clock-sync-v2-1` to `-3`, `P04-structure-v2-1` to `-4`, and `SB-status-bar-v2-2`. The text of the page comes from the tables of the texts below the drafts.
+The page uses the revised "Poker PRD Part 1" and its new drafts `P04-clock-sync-v2-1` to `-4`, `P04-structure-v2-1` to `-6`, and `SB-status-bar-v2-2`. The text of the page comes from the tables of the texts below the drafts.
 
 ### Local clock
 
 - The tournament keeps the end time of the current Level or break. The countdown of the status bar comes from it, so a reload of the page does not stop the clock (M2-07-R3).
 - A sample situation and a listed state start their countdown when the page shows them first.
 - At 0, the App goes to the next Level or break of the structure with no question and no reminder (M2-08-R1, R8). After a reload, it goes directly to the item of the present time (R9).
-- After the last Level, the Level and its blinds stay, the countdown shows "--:--", and the clock zone shows "Structure ended" (SB-8, R13). The App does not guess the next blinds.
+- After the last Level, the Level and its blinds stay, the countdown shows "--:--", and the clock zone shows "Structure ended" (SB-8, R13). The App does not guess the next blinds. P04 then opens with the next Level and the focus in the empty box of the SB (P04-AB, M2-08-A12).
 - A time left that is not known shows "--:--", and the App does not change the Level (M2-03-R7).
 - A hand keeps the Level and the blinds of the time of its record. A change of the clock or of the structure does not change the records.
-- The registration closes automatically at the end of the item of "Registration closes", if the player did not record it (M2-08-R16).
+- The registration closes automatically at the end of the item of "Registration closes", if the player did not record it (M2-08-R16). The setting follows its Level or its break when the numbers change. After a delete of its Level, it goes to the item before it.
 
 ### P04 Clock and structure
 
@@ -693,12 +702,18 @@ The page uses the revised "Poker PRD Part 1" and its new drafts `P04-clock-sync-
 - The result shows all its fields. A tap on a field changes it in place (P04-J). An Ante that is not on the photo comes from the structure ("From structure"). With an unknown BB, "Confirm and start timer" is not available until the player types the BB (P04-K).
 - The result obeys the rules of a Level (M2-05-R5). The SB and the BB must be more than 0. If the BB is less than the SB, the BB has the mark "Check" (M2-01-R5). The page then shows "BB must not be less than SB.", and "Confirm and start timer" is not available until the player types a correct value. The next blinds obey the same rules.
 - "Confirm and start timer" and its message change while the player types in the box of a field. After the player types the missing BB or a correct value, one tap on the key confirms (M2-02-R2). A typed text that is not a correct value does not stop the key. The tap then shows the message of that value.
-- "Confirm and start timer" saves the values, starts the countdown from the time of the photo, and goes back to the page before P04. Other values of a Level of the structure change that Level from this time (M2-02-R7).
-- The manual input: "–" and "+" select the Level. A Level of the structure fills in its blinds and its full duration. For a Level that is not in the structure, the player types the SB: the BB shows 2 × SB, and the Ante shows the BB, with a dashed box (P04-L). The current Level shows the time left at the opening of the page; if the player keeps the Level and this time, the countdown continues.
+- "Confirm and start timer" saves the values, starts the countdown from the time of the photo, and goes back to the page before P04. Other values of a Level of the structure change that Level from this time (M2-02-R7). The structure then has the source "Custom". If the values agree with the structure, the change log gets no entry.
+- "Enter manually" during a reading does not stop the reading. If the player then confirms a Level or taps "Next level", the result is older than this input. The App does not use the result (M2-09-R7).
+- At the next opening of "Clock sync", P04 shows "The scan is older than your input." and "The App did not use it." (P04-AA). The message goes when the player leaves P04.
+- The manual input: "–" and "+" select the Level. A Level of the structure fills in its blinds and its full duration. For a Level that is not in the structure, the player types the SB: the BB shows 2 × SB, and the Ante shows the BB, with a dashed box (P04-L). The current Level shows the time left at the opening of the page; if the player keeps the Level and this time, the countdown continues. With the Ante type "Each player", the App gives no Ante: the page shows "Each player: type the Ante." (P04-AC). An empty Ante is not known, and the status bar shows "—".
 - "Next level" saves at once and goes back to the page before. That page shows the strip "Now in L6" with "Undo" for 10 seconds (SB-11). After the last Level, "Next level" opens the manual input of the next Level (P04-L).
-- "Structure" shows the source of the structure, the Levels and the breaks, the milestones, and the change log (P04-C, P04-M). A Level that is over is gray. The current Level has the mark "Now". A tap on the row of a later Level opens its edit (P04-D). A tap on a later break opens its duration and "Delete this break".
-- The edit of a Level shows the message of a value that is not correct, and "Save" is not available (P04-Q). "Skip this level", "Delete this level", and "Delete this level and all later levels" have no confirmation (P1-Q32).
-- "+ Level" adds a Level after the last Level. "+ Break" adds a break (P04-O). "Same duration" changes all later Levels (P04-P). Each change adds an entry to the change log (P04-N).
+- "Structure" shows the source of the structure, the Levels and the breaks, the milestones, and the change log (P04-C, P04-U). A Level that is over is gray. The current Level has the mark "Now". A tap on the row of a later Level opens its edit (P04-V). A tap on a later break opens its duration and "Delete this break".
+- A tap on the current Level opens "Confirm the Level now" (P04-W): the Level, the time left, and the blinds. "Confirm" starts the clock with these values and goes back to the page before P04. "Cancel" changes nothing (M2-05-R4).
+- The edit of a Level shows the message of a value that is not correct, and "Save" is not available (P04-Q).
+- The edit has "Add a level before", "Delete this level", and "Delete this level and all later levels". They have no confirmation (P1-Q32). The page shows a preview of the new numbers, for example "L8 becomes L7" (P04-V, P04-Y).
+- After a delete of L7, the old L8 is the new L7 and keeps its blinds and its duration (P04-X). A break keeps its place. The clock of the current Level continues, and the records keep their Level.
+- The preview, the list, the status bar, "Next level", and the automatic change read the same Levels (`tournament.structure`).
+- "+ Level" adds a Level after the last Level. "+ Break" adds a break (P04-O). "Same duration" changes all later Levels (P04-P). Each change adds an entry to the change log (P04-Z). An entry shows the numbers from before the change.
 - "Registration closes" opens a list of the Levels and the breaks. "Registration closed" and "In the money" save the time of the tap. "Edit" changes the time.
 - "Scan sheet" and "Choose image" open a simulated camera or photo library (a prototype tool). The App then shows "Reading the structure sheet…" (P04-R) and the result (P04-E). The player can change a value, add a row, delete a row, and add an image. "Use this structure" changes the source to "Structure sheet".
 - The scan of a structure sheet stays when the player leaves P04. The segment "Structure" shows it again.
@@ -710,9 +725,9 @@ The page uses the revised "Poker PRD Part 1" and its new drafts `P04-clock-sync-
 ### Sample data of P04
 
 - The scan result is the sample state of Part 1: L5, 12:34, 200/400, next blinds 300/600/600, average stack 31,200, 148 players left, 412 entries, 54 places paid, next break 42:34.
-- In the situation "In progress", "now" is 16:17:26 of the sample day: L5 with 12:34 left, from the start at 14:00. The change log has 3 entries, and the registration closed at the end of L4 (16:00). The draft shows 15:32.
+- In the situation "In progress", "now" is 16:17:26 of the sample day: L5 with 12:34 left, from the start at 14:00. The change log has the entry "Default structure used", and the registration closed at the end of L4 (16:00). The draft shows 15:32.
 - The structure sheet has two sample images: L1 to L10 with the break after L6, and L9 to L12.
-- Three ended tournaments have a structure for "Use a past structure": "Main Event Day 1" (structure sheet), "2026-11-09 MTT NLH" (changed structure), and "Deep Stack" (structure sheet).
+- Three ended tournaments have a structure for "Use a past structure": "Main Event Day 1" (structure sheet), "2026-11-09 MTT NLH" (custom structure), and "Deep Stack" (structure sheet).
 
 ### Limits of P04
 
@@ -723,7 +738,7 @@ The page uses the revised "Poker PRD Part 1" and its new drafts `P04-clock-sync-
 
 ## Page P05
 
-The page uses the revised "Poker PRD Part 1" and its new drafts `P05-table-position-v2-1` to `-3` and `SB-status-bar-v2-1`. The text of the page comes from the tables of the texts below the drafts.
+The page uses the revised "Poker PRD Part 1" and its new drafts `P05-table-position-v2-1` to `-6` and `SB-status-bar-v2-1`. The text of the page comes from the tables of the texts below the drafts.
 
 ### Position rules
 
@@ -732,40 +747,56 @@ The page uses the revised "Poker PRD Part 1" and its new drafts `P05-table-posit
 - The Button moves after each record of a hand or a fold. The undo of a fold moves it back. A delete of a record and a past hand do not move the Button.
 - The table keeps the SB seat and the BB seat of the last hand. The next hand comes from them with the TDA Dead Button rules (M3-03-R11 to R13): the BB moves to the next player in the rotation, the SB is the BB seat of the last hand, and the Button is the SB seat of the last hand. An empty seat there gives a Dead SB or a Dead Button.
 - With a Dead SB or a Dead Button, the players before the Button get the names CO, HJ, LJ, and so on, from the Button backwards. Part 1 gives no names for this case.
+- After a change to a smaller table, a seat of the last hand can be gone. The rules use it as an empty seat after the last seat. The Button then stays on the last seat of the table.
 - The position keys of P06 (K1) use the number of players in the rotation (P06-V, P06-W).
-- The unit tests in `tests/table-rules.test.js` use the acceptance examples A1, A2, A3, and A10 to A13 of section 4.3.
+- The unit tests in `tests/table-rules.test.js` use the acceptance examples A1, A2, A3, and A10 to A13 of section 4.3. The tests in `tests/table-type-change.test.js` use A12 to A16 of section 4.2.
 
 ### P05 Table and position
 
-- Entries: the position zone of the status bar, and "Set up table" of the bar before the start (SB-2). If the table is not set, P05 shows the set-up (P05-A).
-- Set-up: the table size (6 to 10, default 9), and the three steps "1 Your seat", "2 Button seat", and "3 Seat states". After a tap on a seat in step 1 or 2, the page goes to the next step. A tap on a step goes back to it. In step 3, a tap on a seat changes its state: occupied, empty, sit-out.
+- Entries: the position zone of the status bar, and "Set up table" of the bar before the start (SB-2). If the table is not set, P05 shows the set-up (P05-Q).
+- The page shows the table type, for example "9-max", and "Players now: 8" as two values (P05-I, M3-01-R9). The App calculates the players from the seats: a sit-out player counts, an empty seat does not. The player does not type this number.
+- Set-up: the table type (6-max to 10-max, default 9-max), and the three steps "1 Your seat", "2 Button seat", and "3 Seat states". After a tap on a seat in step 1 or 2, the page goes to the next step. A tap on a step goes back to it. In step 3, a tap on a seat changes its state: occupied, empty, sit-out.
 - "Button not known? Choose your position:" shows after the player selects the seat of Hero. A position gives the Button seat (P05-C, M3-01-A2).
 - The set-up keeps the position that the player selects (M3-01-R4):
-  - After each change of a seat state, of the seat of Hero, or of the table size, the set-up calculates the Button seat again from the seat of Hero and the position. Example: seat 5, "BB", and seat 4 empty give the Button in seat 2.
+  - After each change of a seat state, of the seat of Hero, or of the table type, the set-up calculates the Button seat again from the seat of Hero and the position. Example: seat 5, "BB", and seat 4 empty give the Button in seat 2.
   - The set-up keeps the name of the table of positions. Thus "MP1" at 9 players stays UTG+1, and the status bar shows "MP" at 8 players.
   - If the new number of players does not have the position, the set-up has no position and no Button seat. "Done" is not available until the player selects a position or a Button seat.
   - A tap on a Button seat in step 2 removes the kept position.
 - "Done" saves the table and goes back to the page before. "Set up later" saves no table: the position is "—" (unknown).
 - After "Move table" or "Re-buy", "Done" and "Set up later" keep the earlier table in the data of the tournament (M3-02-R7). The earlier table keeps its seats and its events, with the time and the next hand of the move. P05 does not show the earlier tables. The new table starts with no events.
-- Table events (P05-B): a tap on an occupied seat shows "Bust", "Sit out", and "Left (empty)". A tap on an event saves at once, and the page stays on P05. A tap on an empty seat records "seat filled", and a tap on a sit-out seat records "back in seat", at once (M3-02-R12).
+- Table events (P05-K): a tap on an occupied seat shows "Bust", "Sit out", and "Left (empty)". A tap on an event saves at once, and the page stays on P05. A tap on a sit-out seat records "back in seat" at once (M3-02-R12).
+- A tap on an empty seat opens a panel with "Seat filled" and "Cancel" (P05-J). The tap on the seat and "Cancel" change nothing (M3-02-R13).
+- "Starts from" shows after the first key of the current hand (M3-02-R14). It is in the menu of a seat, in the panel of an empty seat, in "Change seat", and in the list of the table types.
+  - "next hand" is the default value. The current hand keeps its number of players and its position. The next hand uses the new seats.
+  - "this hand" also changes the number of players and the position of the current hand. The input stays.
+  - Before the first key of the current hand, a change applies to the current hand at once.
+  - The table shows the new seats at once. "My position now" always belongs to the current hand (M3-04-R5).
 - Press and hold on a seat shows all the events of the seat (P05-F). A sit-out seat shows "Back in seat" and "Bust". The menu of the browser does not open. A second tap on the seat of an open menu closes the menu.
-- "Recent events" shows the events, the newest first. Two rows show, and the list scrolls. The newest row has "Undo" (P05-E). A tap on a row opens the edit (P05-G): "Time" and "Before hand". "Save" is not available while a value is not correct. "Delete event" has no confirmation (P1-Q32).
-- An event changes the table from the time of the event. The hands that the player recorded before do not change.
-- The menu of the Hero seat (P05-D): "Move table" opens the set-up with the same table size. "Change seat" shows P05-H: a tap on an empty seat is the new seat of Hero, and the old seat becomes empty. "Bust" shows the question of P03-E.
-- After a bust of Hero: "Re-buy" adds a Buy-in with the amount of the last Buy-in. Then P10 shows, and after it the set-up (P05-A). With no earlier Buy-in, the amount of P03-I comes first. "End tournament" shows the end panel of P03-M. The close control removes the report of the bust: the table and the Buy-ins do not change.
+- "Recent events" is below the positions and shows the events, the newest first. The newest row has "Undo" (P05-I). A tap on a row opens the edit (P05-G): "Time" and "Before hand". "Save" is not available while a value is not correct. "Delete event" has no confirmation (P1-Q32).
+- A tap on the table type opens the list of the five types (P05-L). A larger table gets empty seats. The other seats, Hero, and the Button stay (M3-02-R15).
+- A smaller table loses its last seats (M3-02-R16). If they are empty and have neither Hero nor the Button, the table changes at once. Else the page asks one question at a time:
+  - For a player: "Choose a new seat" or "Player left" (P05-M, P05-N). For Hero: only "Choose a new seat". If the smaller table has no empty seat, "Choose a new seat" is not available.
+  - For the Button: a tap on its new seat, or the position of Hero now (P05-O).
+  - The table type changes after the last answer (P05-P). "Cancel" and the back control keep the table type and all the seats.
+- The change of the table type is one event, for example "9-max to 8-max". "Undo" gives the table type, the seats, and the Button back (P1-Q50).
+- An event changes the table from its hand. The hands that the player ended before do not change.
+- The menu of the Hero seat (P05-D): "Move table" opens the set-up with the same table type. "Change seat" shows P05-H: a tap on an empty seat is the new seat of Hero, and the old seat becomes empty. "Bust" shows the question of P03-E.
+- After a bust of Hero: "Re-buy" adds a Buy-in with the amount of the last Buy-in. Then P10 shows, and after it the set-up (P05-Q). With no earlier Buy-in, the amount of P03-I comes first. "End tournament" shows the end panel of P03-M. The close control removes the report of the bust: the table and the Buy-ins do not change.
 - Calibration: a tap on a position below "My position now" saves it and goes back to the page before (M3-04-A2). In the calibration strip SB-5, a tap on a position saves it at once, and the strip goes (M3-04-A1).
 
 ### Sample data of P05
 
-- The sample table of POKER-20: 9 seats, Hero in seat 5, the Button in seat 6, and seat 3 sit-out. At the set-up, seat 7 was empty. The two table events are "14:40 · Before hand 18 · Seat 7 seat filled" and "15:02 · Before hand 24 · Seat 3 sit-out".
-- The states P05-E and P05-H have the event of the drafts "15:20 · Before hand 25 · Seat 4 bust". A new event gets the next hand of the sample tournament: hand 28.
-- The states P05-A and P05-C use the situation "Before the start". Its clock is not synced, so the status bar shows SB-2. The drafts show a status bar with L1.
+- The sample table of POKER-20: 9 seats, Hero in seat 5, the Button in seat 6, and seat 3 sit-out. At the set-up, seat 7 was empty. The two table events are "14:40 - Before hand 5 - Seat 7 seat filled" and "15:02 - Before hand 8 - Seat 3 sit-out".
+- The states P05-I to P05-N and P05-H have the event of the drafts "16:16 - Before hand 28 - Seat 4 bust". In the states P05-J to P05-N and P05-P, hand 28 has an input, so "Starts from" shows in the panels.
+- The state P05-O is at hand 31, after three folds with no input. The Button is then on seat 9.
+- The states P05-Q and P05-C use the situation "Before the start". Its clock is not synced, so the status bar shows SB-2. The drafts show a status bar with L1.
 
 ### Limits of P05
 
 - Part 1 gives no time after which the position becomes "to calibrate" (P1-Q9). The prototype has no time rule. The state SB-5 and the test task T07 with the bar set the mark.
 - A position in the text of a hand does not calibrate the table (M3-03-R10). The prototype has no parse of the position.
 - A new player between the SB and the Button is not a case of the rules. The player calibrates the position (M3-03-R13, P1-Q29).
+- "Move table" and "Set up later" do not have "Starts from". After "Move table" during a hand, the new table applies at once, and the current hand keeps its position.
 
 ## Pages P11 and P12
 
@@ -1083,12 +1114,12 @@ The 33 test tasks:
 | 2 | T01, with a Buy-in and starting chips | "+ New tournament", type the Buy-in 500, type the starting chips 20000, "Start tournament". | 4 / 2 / 8 | None |
 | 3 | T02: sync the clock with a photo | In the situation "Before the start": the clock zone or "Scan clock", the shutter key, "Confirm and start timer". | 3 / 0 / 0 | None |
 | 4 | T03: a Level of the structure | Before the start: the clock zone or "Enter manually", "+" to L2, "Confirm and start timer". | 3 / 0 / 0 | None |
-| 5 | T03: a Level that is not in the structure | The structure ended at L11: the clock zone, type the SB 1200, "Confirm and start timer". | 3 / 1 / 4 | None |
+| 5 | T03: a Level that is not in the structure | In progress at L11, a Level that is not in the structure: the clock zone, type the SB 1200, "Confirm and start timer". | 3 / 1 / 4 | None |
 | 6 | T04: change the Level with "Next level" | In progress (L5): the clock zone, "Next level". | 2 / 0 / 0 | None |
-| 7 | T04: after the end of the structure | In progress at L10, the last Level: the clock zone, "Next level", type the SB 1000, "Confirm and start timer". | 4 / 1 / 4 | None |
+| 7 | T04: after the end of the structure | L10, the last Level, ended: the clock zone, type the SB 1000, "Confirm and start timer" (M2-08-A12). | 3 / 1 / 4 | None |
 | 8 | T05: set up the table | Before the start: the position zone or "Set up table", seat 5 (your seat), seat 3 (the Button seat), "Done" (M3-01-A1). | 4 / 0 / 0 | None |
 | 9 | T06: report a bust | In progress: the position zone, seat 4, "Bust" (M3-02-A1). | 3 / 0 / 0 | None |
-| 10 | T06: report a seat filled | In progress, seat 7 empty: the position zone, seat 7 (M3-02-A9). | 2 / 0 / 0 | None |
+| 10 | T06: report a seat filled | In progress, seat 7 empty: the position zone, seat 7, "Seat filled" (M3-02-A9). | 3 / 0 / 0 | None |
 | 11 | T07: calibrate with the strip | In progress, position to calibrate ("CO ?"): "CO" in the strip "Tap your position now:" (M3-04-A1). | 1 / 0 / 0 | None |
 | 12 | T07: calibrate on P05 | In progress: the position zone, "BTN" below "My position now" (M3-04-A2). | 2 / 0 / 0 | None |
 | 13 | T08: record a fold | Tap "Fold" with no input. | 1 / 0 / 0 | None |

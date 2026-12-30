@@ -7,7 +7,8 @@
  *   later display numbers up, and a delete moves them down.
  *
  * The current hand has no record, but it has an internal number (tournament.currentRecordId). Thus a table event before
- * the current hand stays with that hand after an insert. tournament.nextRecordId is the next free internal number.
+ * the current hand stays with that hand after an insert. tournament.nextRecordId is the next free internal number: the
+ * hand after the current hand gets it, and a table event can wait for that hand (table-events.js).
  *
  * Sources: "Poker PRD Part 2", M4-10-R15, R16, R18, R19, and the answer O12 of POKER-54. All functions are pure.
  */
@@ -36,7 +37,7 @@ export function currentHandNumber(tournament) {
 /**
  * Gives the display number of a hand by its internal number.
  * @param {object} tournament - the tournament
- * @param {number} recordId - the internal number of a record or of the current hand
+ * @param {number} recordId - the internal number of a record, of the current hand, or of the hand after it
  * @returns {number | null} the display number, or null if the hand is deleted
  */
 export function handNumberOf(tournament, recordId) {
@@ -44,7 +45,10 @@ export function handNumberOf(tournament, recordId) {
   if (record) {
     return record.handNumber;
   }
-  return recordId === tournament.currentRecordId ? currentHandNumber(tournament) : null;
+  if (recordId === tournament.currentRecordId) {
+    return currentHandNumber(tournament);
+  }
+  return recordId === tournament.nextRecordId ? currentHandNumber(tournament) + 1 : null;
 }
 
 /**

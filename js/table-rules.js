@@ -9,7 +9,12 @@
  * rotation. An empty seat is not in the rotation (M3-02-R5).
  *
  * Shape of a table: { isSet, isPositionToCalibrate, seatCount, heroSeat,
- * buttonSeat, sitOutSeats, emptySeats, lastBlinds, blindsBeforeRecord, calibratedAt }.
+ * buttonSeat, sitOutSeats, emptySeats, handSeats, movedButtonSeat, lastBlinds, blindsBeforeRecord, calibratedAt }.
+ * "The next hand" of this file is the hand after the last record: the current hand of the quick input page.
+ * - seatCount, heroSeat, sitOutSeats, emptySeats: the newest seats. P05 shows them.
+ * - handSeats: { seatCount, heroSeat, sitOutSeats, emptySeats }, the seats of the current hand while a change waits
+ *   for the hand after it (M3-02-R14); null if no change waits.
+ * - movedButtonSeat: the new Button seat of a smaller table that waits for the hand after the current hand, or null (M3-02-R16).
  * - lastBlinds: { smallBlindSeat, bigBlindSeat }, the SB seat and the BB seat
  *   of the last hand. The next hand comes from them (M3-03-R11, R12). After a
  *   set-up or a calibration, they are the seats that give the Button seat.
@@ -22,7 +27,7 @@ import { displayPositionNames, positionsFor } from './positions.js';
 /** The three states of a seat (M3-01-R5). */
 export const SEAT_STATE = Object.freeze({ OCCUPIED: 'occupied', EMPTY: 'empty', SIT_OUT: 'sitOut' });
 
-/** The table sizes (M3-01-R2). */
+/** The table types: the number of seats (M3-01-R2). */
 export const MIN_SEAT_COUNT = 6;
 export const MAX_SEAT_COUNT = 10;
 export const DEFAULT_SEAT_COUNT = 9;
@@ -47,6 +52,8 @@ export function createEmptyTable(seatCount = DEFAULT_SEAT_COUNT) {
     buttonSeat: null,
     sitOutSeats: [],
     emptySeats: [],
+    handSeats: null,
+    movedButtonSeat: null,
     lastBlinds: null,
     blindsBeforeRecord: null,
     calibratedAt: null,
@@ -103,6 +110,53 @@ export function withSeatState(table, seat, seatState) {
 }
 
 /**
+ * Gives a table after some players moved or left (M3-02-R16). A player keeps the state of the seat, for example sit-out.
+ * @param {object} table - the table
+ * @param {{ fromSeat: number, toSeat: number | null }[]} moves - the moves in their order; toSeat is null for a player who left
+ * @returns {object} the new table
+ */
+export function withSeatMoves(table, moves) {
+  return moves.reduce((current, { fromSeat, toSeat }) => {
+    const seatState = seatStateOf(current, fromSeat);
+    const left = withSeatState(current, fromSeat, SEAT_STATE.EMPTY);
+    if (toSeat === null || seatState === SEAT_STATE.EMPTY) {
+      return left;
+    }
+    const moved = withSeatState(left, toSeat, seatState);
+    return current.heroSeat === fromSeat ? { ...moved, heroSeat: toSeat } : moved;
+  }, table);
+}
+
+/**
+ * Gives a table with a different table type (M3-02-R15, R16). The new seats of a larger table are empty. A smaller table
+ * loses its last seats: move their players first (withSeatMoves).
+ * @param {object} table - the table
+ * @param {number} seatCount - the new table type, 6 to 10
+ * @returns {object} the new table
+ */
+export function withSeatCount(table, seatCount) {
+  const isAtTable = (seat) => seat <= seatCount;
+  const addedSeats = seatNumbers(seatCount).filter((seat) => seat > table.seatCount);
+  const changed = {
+    ...table,
+    seatCount,
+    emptySeats: [...listOf(table.emptySeats).filter(isAtTable), ...addedSeats],
+    sitOutSeats: listOf(table.sitOutSeats).filter(isAtTable),
+  };
+  // Only the delete of an earlier "Change seat" can leave Hero on a seat that the table does not have.
+  return table.heroSeat > seatCount ? { ...withSeatState(changed, seatCount, SEAT_STATE.OCCUPIED), heroSeat: seatCount } : changed;
+}
+
+/**
+ * Gives the table of the current hand: the changes that wait for the hand after it are not in it (M3-02-R14).
+ * @param {object} table - the table
+ * @returns {object} the table with the seats of the current hand
+ */
+export function currentHandTable(table) {
+  return table.handSeats ? { ...table, ...table.handSeats, handSeats: null, movedButtonSeat: null } : table;
+}
+
+/**
  * Gives the seats in the rotation: the occupied seats and the sit-out seats (M3-02-R5).
  * @param {object} table - the table
  * @returns {number[]} the seat numbers, in clockwise order from seat 1
@@ -117,6 +171,7 @@ export function rotationSeats(table) {
  * - The SB is the seat of the BB of the last hand. If that seat is empty now, the hand has no SB (Dead SB).
  * - The Button is the SB seat of the last hand. If that seat is empty now, the Button stays on it (Dead Button).
  * - With two players, the Button is also the SB.
+ * After a change to a smaller table, a seat of the last hand can be gone: it counts as an empty seat after the last seat.
  * @param {object} table - the table
  * @returns {{ buttonSeat: number, smallBlindSeat: number, bigBlindSeat: number, isButtonDead: boolean,
  *   isSmallBlindDead: boolean, playerCount: number } | null} the seats, or null if they are not known
@@ -135,7 +190,8 @@ export function nextHandSeats(table) {
   }
   const smallBlindSeat = lastBigBlind;
   // After two players, the last SB and BB can be one seat. The Button is then the seat before the SB.
-  const buttonSeat = lastSmallBlind === lastBigBlind ? previousSeatInRotation(table, smallBlindSeat) : lastSmallBlind;
+  const buttonSeat =
+    lastSmallBlind === lastBigBlind ? previousSeatInRotation(table, smallBlindSeat) : Math.min(lastSmallBlind, table.seatCount);
   return {
     buttonSeat,
     smallBlindSeat,
@@ -229,17 +285,19 @@ export function positionNameOf(table, position) {
 
 /**
  * Moves the Button after a record of a hand or a fold (M3-03-R2).
- * The SB and the BB of the next hand become the seats of the last hand.
+ * The SB and the BB of the next hand become the seats of the last hand. The changes that waited for this moment start (M3-02-R14).
  * @param {object} table - the table
- * @returns {object} the new table; the same table if the next hand is not known
+ * @returns {object} the new table; the same table if the next hand is not known and no change waits
  */
 export function advanceHand(table) {
-  const hand = table.isSet ? nextHandSeats(table) : null;
+  const hand = table.isSet ? nextHandSeats(tableOfLastBlinds(table)) : null;
   if (!hand) {
-    return table;
+    return table.handSeats ? withButtonSeat({ ...table, handSeats: null, movedButtonSeat: null }) : table;
   }
   return withButtonSeat({
     ...table,
+    handSeats: null,
+    movedButtonSeat: null,
     lastBlinds: { smallBlindSeat: hand.smallBlindSeat, bigBlindSeat: hand.bigBlindSeat },
     blindsBeforeRecord: table.lastBlinds,
   });
@@ -259,20 +317,22 @@ export function undoAdvanceHand(table) {
 
 /**
  * Calibrates Hero's position (M3-04-R1, R5, R6): the Button seat comes from
- * Hero's seat and the position. The mark "to calibrate" goes.
+ * Hero's seat and the position. The mark "to calibrate" goes. The position is the position in the current hand.
  * @param {object} table - the table, set up
  * @param {string} position - the position, for example "CO" or "MP1"
  * @param {string} time - the time of the calibration, for example "16:20"
  * @returns {object} the new table; the same table if the position is not a position of the table
  */
 export function calibrateTable(table, position, time) {
-  const buttonSeat = table.isSet ? buttonSeatForPosition(table, table.heroSeat, position) : null;
+  const handTable = currentHandTable(table);
+  const buttonSeat = table.isSet ? buttonSeatForPosition(handTable, handTable.heroSeat, position) : null;
   if (buttonSeat === null) {
     return table;
   }
   return withButtonSeat({
     ...table,
-    lastBlinds: blindsForButton(table, buttonSeat),
+    movedButtonSeat: null,
+    lastBlinds: blindsForButton(handTable, buttonSeat),
     blindsBeforeRecord: null,
     isPositionToCalibrate: false,
     calibratedAt: time,
@@ -310,24 +370,25 @@ export function optionNameOf(position, playerCount) {
  * @returns {object} the new table
  */
 export function withButtonSeat(table) {
-  const hand = nextHandSeats(table);
+  const hand = nextHandSeats(currentHandTable(table));
   return hand ? { ...table, buttonSeat: hand.buttonSeat } : table;
 }
 
 /**
- * Gives the tournament with Hero's position and the number of players from its table (M3-03).
+ * Gives the tournament with Hero's position and the number of players of the current hand from its table (M3-03).
  * A table that is not set gives the position "unknown" (null).
  * @param {object} tournament - the tournament
  * @returns {object} the new tournament
  */
 export function withTablePositions(tournament) {
   const table = withButtonSeat(tournament.table);
-  const playerCount = rotationSeats(table).length;
+  const handTable = currentHandTable(table);
+  const playerCount = rotationSeats(handTable).length;
   const isPlayerCountKnown = playerCount >= MIN_PLAYER_COUNT && playerCount <= MAX_PLAYER_COUNT;
   return {
     ...tournament,
     table,
-    heroPosition: heroPositionOf(table),
+    heroPosition: heroPositionOf(handTable),
     playerCount: isPlayerCountKnown ? playerCount : tournament.playerCount,
   };
 }
@@ -358,10 +419,20 @@ function previousSeatInRotation(table, seat) {
   return seatInRotationFrom(table, seat, -1);
 }
 
+/** The table that gives the blinds of the current hand: the player can select a new Button seat for a smaller table. */
+function tableOfLastBlinds(table) {
+  const { movedButtonSeat } = table;
+  return Number.isInteger(movedButtonSeat)
+    ? { ...table, handSeats: null, lastBlinds: blindsForButton(table, movedButtonSeat) }
+    : currentHandTable(table);
+}
+
+/** A seat that is gone from the table is after the last seat and before seat 1. */
 function seatInRotationFrom(table, seat, step) {
   const rotation = rotationSeats(table);
+  const startSeat = Math.min(seat, step > 0 ? table.seatCount : table.seatCount + 1);
   for (let offset = 1; offset <= table.seatCount; offset += 1) {
-    const candidate = (((seat - 1 + step * offset) % table.seatCount) + table.seatCount) % table.seatCount + 1;
+    const candidate = (((startSeat - 1 + step * offset) % table.seatCount) + table.seatCount) % table.seatCount + 1;
     if (rotation.includes(candidate)) {
       return candidate;
     }

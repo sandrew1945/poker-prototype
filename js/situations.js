@@ -226,7 +226,7 @@ function beforeStartData() {
     table: { ...tableData(), isSet: false },
     level: firstLevel.id,
     blinds: blindsOf(firstLevel),
-    changeLog: deepCopy(part1.changeLog.slice(0, 1)),
+    changeLog: deepCopy(part1.changeLog),
     milestones: null,
     heroPosition: null,
     // The player typed the starting chips: they are the first snapshot (M5-01-R14, draft P06-R).

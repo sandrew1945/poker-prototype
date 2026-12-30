@@ -7,11 +7,10 @@
  * A text that names a hand uses the internal number of the hand ("#25"). The model writes the display number of now
  * (withHandNumbersOfNow in hand-numbers.js).
  */
-import { formatChips } from './amount.js';
+import { formatBlinds, formatChips } from './amount.js';
 import { chipsWithDepthText, depthText } from './chips-labels.js';
 import { chipChangeParts, signedChipsText } from './hand-status-labels.js';
 import { STAGE_KIND } from './stage-data.js';
-import { formatBlinds } from './status-bar.js';
 
 const SEPARATOR = ' - ';
 const RANGE = ' to ';

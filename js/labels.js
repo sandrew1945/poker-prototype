@@ -3,10 +3,9 @@
  * text of P06 comes from the tables of the texts below the drafts P06-quick-input-v2-1 to -6 ("Poker PRD Part 2",
  * section 4.4, card POKER-61). The text of the strips is in quick-strip.js. All functions are pure.
  */
-import { formatChipsWithBigBlinds } from './amount.js';
+import { formatBlinds, formatChipsWithBigBlinds } from './amount.js';
 import { heroKeyId } from './keyboard.js';
 import { shortPositionName } from './positions.js';
-import { formatBlinds } from './status-bar.js';
 import { clockTimeText } from './structure.js';
 import { handStatusText, notRecordedText } from './hand-status-labels.js';
 import { isNotRecorded } from './tournament.js';

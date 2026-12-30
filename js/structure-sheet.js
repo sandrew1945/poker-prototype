@@ -10,6 +10,7 @@
  */
 import { readTypedWholeNumber } from './amount.js';
 import { deepCopy } from './data-utils.js';
+import { ANTE_TYPE } from './forced-bets.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { levelIdOf } from './structure.js';
 
@@ -151,11 +152,14 @@ export function canUseSheet(rows) {
 
 /**
  * Makes a structure from the rows. An "Unknown" Ante gets the preset value: the
- * BB (M2-03-R4, M2-04-R9). A break before the first Level is not used.
+ * BB with the type "BB Ante" (M2-03-R4, M2-04-R9). With "Each player", it stays not known.
+ * A break before the first Level is not used.
  * @param {object[]} rows - the rows; canUseSheet() is true
+ * @param {string} [anteType] - the ANTE_TYPE value of the tournament
  * @returns {object} the structure
  */
-export function structureOfSheet(rows) {
+export function structureOfSheet(rows, anteType = ANTE_TYPE.BB_ANTE) {
+  const presetAnteOf = (row) => (anteType === ANTE_TYPE.EACH_PLAYER ? null : row.bigBlind);
   const levels = [];
   const breaks = [];
   for (const row of rows) {
@@ -164,7 +168,7 @@ export function structureOfSheet(rows) {
         id: levelIdOf(row.levelNumber),
         smallBlind: row.smallBlind,
         bigBlind: row.bigBlind,
-        ante: row.ante ?? row.bigBlind,
+        ante: row.ante ?? presetAnteOf(row),
         minutes: row.minutes,
       });
     } else if (levels.length > 0 && !breaks.some((item) => item.afterLevelId === levels.at(-1).id)) {

@@ -101,6 +101,17 @@ export function formatChips(chips) {
 }
 
 /**
+ * Formats the blinds of a Level, for example "800/1,600/1,600". An Ante that is not known (P1-Q38) shows "—".
+ * @param {{ smallBlind: number, bigBlind: number, ante: number | null }} blinds - the blinds
+ * @returns {string} the text
+ */
+export function formatBlinds(blinds) {
+  return [blinds.smallBlind, blinds.bigBlind, blinds.ante]
+    .map((value) => (Number.isFinite(value) ? formatChips(value) : UNKNOWN_VALUE))
+    .join('/');
+}
+
+/**
  * Formats a BB multiple with a maximum of two decimals, for example 2.5 or 46.25.
  * @param {number} bigBlinds - the BB multiple
  * @returns {string} the formatted number

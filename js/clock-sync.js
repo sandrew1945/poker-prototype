@@ -1,6 +1,6 @@
 /**
  * The clock sync of the page P04 ("Poker PRD Part 1", M2-01 to M2-03, M2-09;
- * drafts P04-clock-sync-v2-1 to -3): the simulated scan of the tournament
+ * drafts P04-clock-sync-v2-1 to -4): the simulated scan of the tournament
  * clock, the fields of the result, and the manual input.
  *
  * The prototype has no camera and no recognition service. The condition
@@ -8,11 +8,14 @@
  * the result with an unknown BB, a failed scan, or no camera access.
  *
  * A value that the App does not know is null ("Unknown"). The App does not
- * make up a value (M2-01-R4). All functions are pure.
+ * make up a value (M2-01-R4). The preset "Ante = BB" is only for the type
+ * "BB Ante": with "Each player", an empty Ante is not known (M2-03-R4, P1-Q38).
+ * All functions are pure.
  */
-import { formatChips, readTypedWholeNumber } from './amount.js';
+import { formatBlinds, formatChips, readTypedWholeNumber } from './amount.js';
 import { currentLevelNumber, formatTimeLeft, MS_PER_MINUTE, SYNC_METHOD, timeLeftMs } from './clock.js';
 import { CLOCK_SCAN } from './conditions.js';
+import { ANTE_TYPE, anteTypeOf } from './forced-bets.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
 import { blindsOf, findLevel, hasLevel, levelIdOf, levelMinutesOf, levelNumberOf } from './structure.js';
 import { CLOCK_STATUS } from './tournament-status.js';
@@ -109,9 +112,10 @@ export function scanResult(outcome, structure) {
  * Reads a typed value of a field of the result (draft P04-J). An empty text is "Unknown".
  * @param {string} field - a RESULT_FIELD value
  * @param {string} text - the typed text
+ * @param {string} [anteType] - an ANTE_TYPE value: the preset of the Ante of the next blinds comes from it
  * @returns {{ value: unknown, error: string | null }} the value (null: Unknown), or the message
  */
-export function readResultField(field, text) {
+export function readResultField(field, text, anteType = ANTE_TYPE.BB_ANTE) {
   const trimmed = String(text ?? '').trim();
   if (trimmed === '') {
     return { value: null, error: null };
@@ -121,7 +125,7 @@ export function readResultField(field, text) {
     return value === null ? { value: null, error: SYNC_CHECK_TEXT.TIME } : { value, error: null };
   }
   if (field === RESULT_FIELD.NEXT_BLINDS) {
-    return readNextBlinds(trimmed);
+    return readNextBlinds(trimmed, anteType);
   }
   const value = readWholeNumber(trimmed);
   const isValid = value !== null && (!POSITIVE_FIELDS.includes(field) || value >= 1);
@@ -142,7 +146,7 @@ export function resultFieldText(field, value) {
     return formatTimeLeft(value);
   }
   if (field === RESULT_FIELD.NEXT_BLINDS) {
-    return [value.smallBlind, value.bigBlind, value.ante].map(formatChips).join('/');
+    return formatBlinds(value);
   }
   return field === RESULT_FIELD.LEVEL ? String(value) : formatChips(value);
 }
@@ -161,7 +165,7 @@ export function resultFieldInputText(field, value) {
     return formatTimeLeft(value);
   }
   if (field === RESULT_FIELD.NEXT_BLINDS) {
-    return `${value.smallBlind}/${value.bigBlind}/${value.ante}`;
+    return [value.smallBlind, value.bigBlind, value.ante].filter((part) => part !== null).join('/');
   }
   return String(value);
 }
@@ -196,7 +200,7 @@ export function resultConfirmError(values) {
 /**
  * Makes the clock sync of a confirmed scan result (M2-02-R6). The countdown counts
  * from the time of the photo (M2-01-R3). An unknown Level is the current Level.
- * An unknown Ante gets the preset value: the BB (M2-03-R4).
+ * An unknown Ante gets the preset value (M2-03-R4).
  * @param {object} tournament - the tournament
  * @param {{ values: object, photoAtMs: number }} scan - the result and the time of the photo
  * @returns {object} the sync for applyClockSync()
@@ -205,7 +209,7 @@ export function scanSync(tournament, { values, photoAtMs }) {
   return {
     method: SYNC_METHOD.SCAN,
     levelNumber: values.levelNumber ?? Math.max(currentLevelNumber(tournament), 1),
-    blinds: { smallBlind: values.smallBlind, bigBlind: values.bigBlind, ante: values.ante ?? values.bigBlind },
+    blinds: { smallBlind: values.smallBlind, bigBlind: values.bigBlind, ante: values.ante ?? presetAnte(values.bigBlind, anteTypeOf(tournament)) },
     timeLeftMs: values.timeLeftMs,
     countsFromMs: photoAtMs,
     nextBlinds: values.nextBlinds,
@@ -223,9 +227,11 @@ export function scanSync(tournament, { values, photoAtMs }) {
 
 /**
  * Makes the texts of the manual input for a Level (M2-03-R3 to R5; drafts P04-A and P04-L).
- * - The default Level is the current Level, or 1 before the start (R5). During a break, it is the Level after the break.
+ * - The default Level is the current Level, or 1 before the start (R5). During a break, it is the Level after the
+ *   break. After the end of the structure, it is the Level after the last one (M2-08-R13; draft P04-AB).
  * - A Level of the structure fills in its SB, BB, and Ante (R3). For a Level that is not in
- *   the structure, the boxes are empty: the App suggests the BB and the Ante after the SB (R4).
+ *   the structure, the boxes are empty: the App suggests the BB and the Ante after the SB (R4). With the type
+ *   "Each player", the App does not suggest an Ante (draft P04-AC).
  * - The time left is the time left now for the current Level, and the full duration for a
  *   different Level of the structure. It is empty for a Level that is not in the structure.
  * @param {object} tournament - the tournament
@@ -258,12 +264,13 @@ export function manualFormFor(tournament, levelNumber, nowMs, found = null) {
       ...base,
       smallBlindText: String(blinds.smallBlind),
       bigBlindText: String(blinds.bigBlind),
-      anteText: String(blinds.ante),
+      anteText: numberText(blinds.ante),
       isBigBlindSuggested: false,
       isAnteSuggested: false,
     };
   }
-  return { ...base, smallBlindText: '', bigBlindText: '', anteText: '', isBigBlindSuggested: true, isAnteSuggested: true };
+  const isAnteSuggested = anteTypeOf(tournament) === ANTE_TYPE.BB_ANTE;
+  return { ...base, smallBlindText: '', bigBlindText: '', anteText: '', isBigBlindSuggested: true, isAnteSuggested };
 }
 
 /**
@@ -282,18 +289,20 @@ export function suggestedTexts(form) {
 
 /**
  * Checks the manual input and makes its clock sync (M2-03-R2, R8; A5). SB and BB are
- * necessary. An empty Ante gets the preset value (the BB). An empty time left
+ * necessary. An empty Ante gets the preset value (the BB), or it is not known
+ * with the type "Each player" (P1-Q38). An empty time left
  * is not known: the countdown shows "--:--" (R7). If the Level and the time left are
  * the values that the page showed for the current Level, the countdown continues.
  * @param {object} form - the texts of the form
  * @param {number} nowMs - the time of the confirmation
+ * @param {string} [anteType] - an ANTE_TYPE value
  * @returns {{ sync: object | null, error: { field: string, text: string } | null }} the sync, or the first message
  */
-export function checkManualForm(form, nowMs) {
+export function checkManualForm(form, nowMs, anteType = ANTE_TYPE.BB_ANTE) {
   const smallBlind = readWholeNumber(form.smallBlindText);
   const bigBlind = readWholeNumber(form.bigBlindText);
   const anteText = String(form.anteText ?? '').trim();
-  const ante = anteText === '' ? bigBlind : readWholeNumber(anteText);
+  const ante = anteText === '' ? presetAnte(bigBlind, anteType) : readWholeNumber(anteText);
   const timeText = String(form.timeText ?? '').trim();
   const timeLeft = timeText === '' ? null : readTimeText(timeText);
   const error = manualError({ form, smallBlind, bigBlind, ante, anteText, timeText, timeLeft });
@@ -341,6 +350,11 @@ export function readTimeText(text) {
 
 // ---- Helpers -------------------------------------------------------------------
 
+/** The preset of an Ante that the player did not give: the BB, or null (not known) with "Each player". */
+function presetAnte(bigBlind, anteType) {
+  return anteType === ANTE_TYPE.EACH_PLAYER ? null : bigBlind;
+}
+
 function defaultLevelNumber(tournament) {
   const { status, nextLevelId } = tournament.clock;
   if (status === CLOCK_STATUS.NOT_SYNCED) {
@@ -349,13 +363,14 @@ function defaultLevelNumber(tournament) {
   if (status === CLOCK_STATUS.BREAK && nextLevelId) {
     return levelNumberOf(nextLevelId);
   }
-  return levelNumberOf(tournament.level);
+  const current = levelNumberOf(tournament.level);
+  return status === CLOCK_STATUS.STRUCTURE_ENDED ? current + 1 : current;
 }
 
 function defaultTimeText(tournament, levelNumber, nowMs) {
   const { status } = tournament.clock;
-  const isCurrent = status === CLOCK_STATUS.RUNNING && levelNumberOf(tournament.level) === levelNumber;
-  if (isCurrent) {
+  const isLevelNow = status === CLOCK_STATUS.RUNNING || status === CLOCK_STATUS.STRUCTURE_ENDED;
+  if (isLevelNow && levelNumberOf(tournament.level) === levelNumber) {
     const left = timeLeftMs(tournament.clock, nowMs);
     return left === null ? '' : formatTimeLeft(left);
   }
@@ -397,18 +412,18 @@ function readWholeNumber(text) {
   return value !== null && value <= MAX_CHIPS ? value : null;
 }
 
-function readBlindsText(text) {
+function readBlindsText(text, anteType) {
   const parts = text.split('/').map((part) => readWholeNumber(part));
   if (parts.length < 2 || parts.length > 3 || parts.some((part) => part === null)) {
     return null;
   }
-  const [smallBlind, bigBlind, ante = bigBlind] = parts;
+  const [smallBlind, bigBlind, ante = presetAnte(bigBlind, anteType)] = parts;
   return { smallBlind, bigBlind, ante };
 }
 
 /** The next blinds go into the next Level of the structure (M2-02-R8), so they obey the rules of a Level (M2-05-R5). */
-function readNextBlinds(text) {
-  const value = readBlindsText(text);
+function readNextBlinds(text, anteType) {
+  const value = readBlindsText(text, anteType);
   if (value === null || value.smallBlind === 0 || value.bigBlind === 0) {
     return { value: null, error: SYNC_CHECK_TEXT.BLINDS };
   }

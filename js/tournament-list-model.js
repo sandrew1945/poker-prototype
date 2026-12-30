@@ -8,12 +8,12 @@
  * Sources: "Poker PRD Part 1", M1-01-R8, M1-04, and the drafts
  * P02-tournament-list-v2-1 and -2. All functions are pure.
  */
+import { formatBlinds } from './amount.js';
 import {
   currencyHeaderText, endedRowDetailText, endQuestionText, handCountText, inProgressDetailText, LIST_TEXT,
   moneyText, netText, notCountedText, percentText, periodText, roiText,
 } from './part1-labels.js';
 import { PERIOD_OPTION, tournamentListViewOf } from './part1-views.js';
-import { formatBlinds } from './status-bar.js';
 import { buildSummary } from './summary.js';
 import { CLOCK_STATUS } from './tournament-status.js';
 import {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import {
-  advanceClock, anchorClock, applyClockSync, formatTimeLeft, goToNextItem, isUndoBarShown, keepClockCurrent, nextItemOf,
+  advanceClock, anchorClock, applyClockSync, formatTimeLeft, goToNextItem, isOlderThanInput, isUndoBarShown, keepClockCurrent, nextItemOf,
   SYNC_METHOD, timeLeftMs, UNDO_BAR_MS, undoNextItem,
 } from '../js/clock.js';
 import { changeMilestoneTime, MILESTONE, milestonesOf, readDayTime, recordInTheMoney, recordRegistrationClosed } from '../js/milestones.js';
@@ -159,7 +159,7 @@ describe('the result of a clock sync (M2-02, M2-03, M2-09)', () => {
     const sync = { method: SYNC_METHOD.SCAN, levelNumber: 5, blinds, timeLeftMs: 754 * SECOND, countsFromMs: photoAt };
     const synced = applyClockSync(started(SITUATION_ID.BEFORE_START), sync, photoAt + 20 * SECOND);
     assert.equal(clockText(synced, photoAt + 20 * SECOND), 'L5 · 12:14 · Level · Time left · 200/400/400');
-    assert.equal(synced.changeLog.at(-1).text, 'L5 confirmed by a clock sync');
+    assert.deepEqual(synced.clockSyncs, [{ atMs: photoAt + 20 * SECOND, method: SYNC_METHOD.SCAN, levelId: 'L5' }]);
   });
 
   test('other values of the same Level change the structure from this time (M2-02-R7; A5)', () => {
@@ -180,9 +180,25 @@ describe('the result of a clock sync (M2-02, M2-03, M2-09)', () => {
   test('a manual input with no time left shows "--:--" (M2-03-A4); the same Level and time keep the countdown', () => {
     const noTime = applyClockSync(started(), { method: SYNC_METHOD.MANUAL, levelNumber: 5, blinds, timeLeftMs: null, countsFromMs: NOW }, NOW);
     assert.equal(buildStatusBar(noTime, NOW).time, '--:--');
-    assert.equal(noTime.changeLog.at(-1).text, 'L5 confirmed by a manual input');
     const kept = applyClockSync(started(), { method: SYNC_METHOD.MANUAL, levelNumber: 5, blinds, timeLeftMs: 754 * SECOND, countsFromMs: NOW + MINUTE, keepsTimer: true }, NOW + MINUTE);
     assert.equal(buildStatusBar(kept, NOW + MINUTE).time, '11:34');
+  });
+
+  test('a photo from before the newest manual input or "Next level" is too old; a scan does not make it old (M2-09-R7)', () => {
+    const photoAt = NOW;
+    const sync = { levelNumber: 6, blinds, timeLeftMs: 60 * SECOND, countsFromMs: photoAt };
+    assert.equal(isOlderThanInput(started(), photoAt), false);
+    assert.equal(isOlderThanInput(applyClockSync(started(), { ...sync, method: SYNC_METHOD.SCAN }, photoAt + SECOND), photoAt), false);
+    const manual = applyClockSync(started(), { ...sync, method: SYNC_METHOD.MANUAL }, photoAt + SECOND);
+    assert.deepEqual([isOlderThanInput(manual, photoAt), isOlderThanInput(manual, photoAt + 2 * SECOND)], [true, false]);
+    assert.equal(isOlderThanInput(goToNextItem(started(), photoAt + SECOND).tournament, photoAt), true);
+  });
+
+  test('after the end of the structure, the confirmation of the last Level with no time left keeps "Structure ended"', () => {
+    const ended = { ...started(), clock: { ...started().clock, status: CLOCK_STATUS.STRUCTURE_ENDED, endsAtMs: null } };
+    const sync = { method: SYNC_METHOD.MANUAL, levelNumber: 5, blinds, timeLeftMs: null, countsFromMs: NOW };
+    assert.equal(applyClockSync(ended, sync, NOW).clock.status, CLOCK_STATUS.STRUCTURE_ENDED);
+    assert.equal(applyClockSync(ended, { ...sync, levelNumber: 6 }, NOW).clock.status, CLOCK_STATUS.RUNNING);
   });
 
   test('the values of the clock go to the tournament; players left not more than places paid save "In the money" (R12; M2-08-R17)', () => {

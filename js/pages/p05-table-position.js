@@ -1,8 +1,9 @@
 /**
- * The page P05 (Table and position): the drafts P05-table-position-v2-1 to -3
+ * The page P05 (Table and position): the drafts P05-table-position-v2-1 to -6
  * of "Poker PRD Part 1", section 7.3. The page has the set-up of a table
- * (P05-A, P05-C), the table events (P05-B, P05-D to P05-H), and the
- * calibration of Hero's position below "My position now" (M3-04).
+ * (P05-Q, P05-C), the table events (P05-D to P05-K), the change of the table
+ * type (P05-L to P05-P), and the calibration of Hero's position below "My
+ * position now" (M3-04).
  *
  * Entries: the position zone of the status bar, and "Set up table" of the bar
  * before the start (app.js). "Done", "Set up later", and a position below "My
@@ -16,11 +17,15 @@ import { registerKeyPress, registerTap } from '../app-state.js';
 import { PAGE_ID } from '../page-map.js';
 import { buildTablePageModel } from '../table-page-model.js';
 import {
-  bustHero, cancelChangeSeat, closeEventEdit, deleteEventInEdit, finishSetup, holdTableSeat, isEventEditValid,
-  leaveTablePage, moveTable, openEventEdit, saveEventEdit, selectSeatCount, selectSeatEvent, selectSetupPosition,
-  selectSetupStep, setUpLater, startChangeSeat, calibrateOnPage, tableTournament, tapSetupSeat, tapTableSeat,
-  undoTableEvent,
+  bustHero, calibrateOnPage, cancelChangeSeat, closeEventEdit, closeSeatMenu, deleteEventInEdit, finishSetup,
+  holdTableSeat, isEventEditValid, leaveTablePage, moveTable, openEventEdit, saveEventEdit, selectSeatCount,
+  selectSeatEvent, selectSetupPosition, selectSetupStep, selectStartsFrom, setUpLater, startChangeSeat, tableTournament,
+  tapSetupSeat, tapTableSeat, undoTableEvent,
 } from '../table-page-state.js';
+import {
+  cancelTypeChange, chooseNewSeat, closeTypeList, markPlayerLeft, openTypeList, selectPositionInTypeChange,
+  selectTableType, tapSeatInTypeChange,
+} from '../table-type-state.js';
 import { effectiveSetup, tableViewOf } from '../table-view.js';
 import { onDataClick } from '../ui/dom.js';
 import { focusInput, readInput, renderWhenChanged } from '../ui/part1-view.js';
@@ -33,12 +38,21 @@ const EDIT_INPUT_IDS = Object.freeze(Object.values(TABLE_INPUT_ID));
 
 /** The controls of P05. Each gets the state after the tap, the time of the tap, and the value of the control. */
 const CONTROLS = Object.freeze({
-  'seat-count': (state, nowMs, value) => selectSeatCount(state, Number(value)),
+  'table-type': (state, nowMs, value) => selectSeatCount(state, Number(value)),
   'setup-step': (state, nowMs, value) => selectSetupStep(state, Number(value)),
   'setup-position': (state, nowMs, value) => selectSetupPosition(state, value),
   'setup-done': (state, nowMs) => finishSetup(state, nowMs),
   'setup-later': (state, nowMs) => setUpLater(state, nowMs),
   'seat-event': (state, nowMs, value) => selectSeatEvent(state, value, nowMs),
+  'menu-cancel': closeSeatMenu,
+  'starts-from': (state, nowMs, value) => selectStartsFrom(state, value),
+  'type-open': openTypeList,
+  'type-close': closeTypeList,
+  'type-select': (state, nowMs, value) => selectTableType(state, Number(value), nowMs),
+  'type-new-seat': chooseNewSeat,
+  'type-player-left': markPlayerLeft,
+  'type-position': (state, nowMs, value) => selectPositionInTypeChange(state, value, nowMs),
+  'type-cancel': cancelTypeChange,
   'event-undo': undoTableEvent,
   'event-row': (state, nowMs, value) => openEventEdit(state, Number(value)),
   'edit-save': (state) => saveEventEdit(state, readEditTexts()),
@@ -49,6 +63,9 @@ const CONTROLS = Object.freeze({
   'hero-bust': bustHero,
   calibrate: (state, nowMs, value) => calibrateOnPage(state, value, nowMs),
 });
+
+/** The transition of a tap on the dark page of each layer. */
+const CLOSE_OF_LAYER = Object.freeze({ 'edit-close': closeEventEdit, 'type-close': closeTypeList });
 
 export const P05_PAGE = Object.freeze({
   id: PAGE_ID.TABLE,
@@ -108,21 +125,25 @@ function commitTap(context, transition) {
   context.commit(transition(registerTap(context.getState(), nowMs), nowMs));
 }
 
-/** A tap on a seat: the set-up or the table events. */
+/** A tap on a seat: the set-up, a question of a smaller table, or the table events. */
 function tapSeat(state, seat, nowMs) {
   const tournament = tableTournament(state);
-  const isSetup = tournament && effectiveSetup(tableViewOf(state.tableView), tournament.table) !== null;
-  return isSetup ? tapSetupSeat(state, seat) : tapTableSeat(state, seat, nowMs);
+  const view = tableViewOf(state.tableView);
+  if (tournament && effectiveSetup(view, tournament.table) !== null) {
+    return tapSetupSeat(state, seat);
+  }
+  return view.typeChange ? tapSeatInTypeChange(state, seat, nowMs) : tapTableSeat(state, seat, nowMs);
 }
 
 function readEditTexts() {
   return { timeText: readInput(TABLE_INPUT_ID.TIME), handText: readInput(TABLE_INPUT_ID.HAND) };
 }
 
-/** A tap on the dark page outside the edit panel closes it (P05-G). */
+/** A tap on the dark page outside the edit panel (P05-G) or the list of the table types (P05-L) closes it. */
 function closeOnDarkPage(context, event) {
-  if (event.target.dataset && event.target.dataset.layer === 'edit-close') {
-    commitTap(context, closeEventEdit);
+  const close = CLOSE_OF_LAYER[event.target.dataset?.layer];
+  if (close) {
+    commitTap(context, close);
   }
 }
 

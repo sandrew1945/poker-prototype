@@ -1,27 +1,33 @@
 /**
  * The content of the segment "Structure" of the page P04 (drafts
- * P04-structure-v2-1 to -4 of "Poker PRD Part 1"): the structure with its
+ * P04-structure-v2-1 to -6 of "Poker PRD Part 1"): the structure with its
  * source, the Levels and the breaks, the milestones, and the change log
- * (P04-C, P04-M, P04-S); the panels (P04-O, P04-P); the edit of a Level
- * (P04-D, P04-Q); the change log (P04-N); the structure sheet (P04-R, P04-E);
- * and the past structures (P04-T). The model is plain data. All functions are pure.
+ * (P04-C, P04-S, P04-U, P04-X); the panels (P04-O, P04-P, P04-W); the edit of
+ * a Level (P04-V, P04-Q) and a new Level before it (P04-Y); the change log
+ * (P04-Z); the structure sheet (P04-R, P04-E); and the past structures (P04-T).
+ *
+ * The rows, the previews, "Next level", the manual input, and the automatic
+ * change read the same Levels: tournament.structure (M2-05-R9).
+ * The model is plain data. All functions are pure.
  */
 import { formatChips } from './amount.js';
-import { changeLogOf } from './change-log.js';
+import { changeCountOf, changeLogOf } from './change-log.js';
 import {
-  changesCountText, copiedFromText, endOfItemText, levelEditTitle, MILESTONE_TITLES, sameDurationNote, sheetSummaryText,
-  STRUCTURE_TEXT,
+  changesCountText, CLOCK_TEXT, clockContinuesText, copiedFromText, endOfItemText, levelEditTitle, MILESTONE_TITLES,
+  newLevelPositionText, previewText, sameDurationNote, sheetSummaryText, STRUCTURE_TEXT,
 } from './clock-labels.js';
 import { segmentsModel } from './clock-page-model.js';
 import { CLOCK_PANEL, CLOCK_SCREEN, CLOCK_SEGMENT, SCAN_PHASE } from './clock-view.js';
 import { isNetworkOn } from './conditions.js';
+import { anteTypeOf } from './forced-bets.js';
 import { MILESTONE, milestonesOf } from './milestones.js';
-import { ITEM_KIND, structureItems } from './structure.js';
+import { breakAfter, findLevel, hasLevel, ITEM_KIND, itemOfKey, levelIdOf, structureItems } from './structure.js';
 import {
-  checkLevelTexts, firstLaterLevelId, isLaterBreak, isLaterLevel, isSheetStructure, ITEM_STATE, itemsWithState,
-  levelsForNewBreak, newLevelId, pastStructureTournaments, SOURCE_KIND, structureSourceOf,
+  checkLevelTexts, firstLaterLevelId, isLaterBreak, isLaterLevel, ITEM_STATE, itemsWithState,
+  levelsForNewBreak, newLevelId, newNumbersOf, pastStructureTournaments, SOURCE_KIND, structureSourceOf,
 } from './structure-edit.js';
 import { canUseSheet, fieldsOf, SHEET_FIELD, sheetSummary } from './structure-sheet.js';
+import { CLOCK_STATUS } from './tournament-status.js';
 
 /** The kinds of the content of the segment "Structure". */
 export const STRUCTURE_PAGE_KIND = Object.freeze({
@@ -34,18 +40,12 @@ export const STRUCTURE_PAGE_KIND = Object.freeze({
   SHEET_RESULT: 'sheetResult',
 });
 
-/** The fields of the edit of a Level, in the order of draft P04-D. */
+/** The fields of the edit of a Level, in the order of draft P04-V. */
 const LEVEL_FIELDS = Object.freeze([
   { field: 'smallBlind', label: 'SB' },
   { field: 'bigBlind', label: 'BB' },
   { field: 'ante', label: 'Ante' },
   { field: 'minutes', label: STRUCTURE_TEXT.DURATION },
-]);
-
-const LEVEL_CHANGES = Object.freeze([
-  { change: 'skip', label: STRUCTURE_TEXT.SKIP },
-  { change: 'delete', label: STRUCTURE_TEXT.DELETE },
-  { change: 'deleteLater', label: STRUCTURE_TEXT.DELETE_LATER },
 ]);
 
 const SHEET_COLUMNS = Object.freeze([SHEET_FIELD.SMALL_BLIND, SHEET_FIELD.BIG_BLIND, SHEET_FIELD.ANTE, SHEET_FIELD.MINUTES]);
@@ -82,15 +82,16 @@ export function buildStructureModel({ data, tournament, view, conditions }) {
  * Gives the messages of the typed values of a Level (draft P04-Q). An empty box has no message, but
  * "Save" is not available.
  * @param {{ smallBlind: string, bigBlind: string, ante: string, minutes: string }} texts - the typed texts
+ * @param {string} [anteType] - an ANTE_TYPE value (forced-bets.js)
  * @returns {{ messages: Record<string, string>, isSaveAvailable: boolean }} the messages of each field
  */
-export function levelTextMessages(texts) {
-  const { values, errors } = checkLevelTexts(texts);
+export function levelTextMessages(texts, anteType) {
+  const { values, errors } = checkLevelTexts(texts, anteType);
   const messages = Object.fromEntries(Object.entries(errors).filter(([field]) => String(texts[field] ?? '').trim() !== ''));
   return { messages, isSaveAvailable: values !== null };
 }
 
-// ---- P04-C, P04-M, P04-S ------------------------------------------------------
+// ---- P04-C, P04-S, P04-U, P04-X ------------------------------------------------------
 
 function mainModel(tournament, view, conditions) {
   const isOnline = isNetworkOn(conditions);
@@ -111,40 +112,43 @@ function mainModel(tournament, view, conditions) {
       isSameDurationAvailable: firstLaterLevelId(tournament) !== null,
     },
     milestones: milestonesModel(tournament),
-    history: {
-      label: STRUCTURE_TEXT.HISTORY,
-      rowLabel: STRUCTURE_TEXT.CHANGE_LOG,
-      countText: changesCountText(changeLogOf(tournament).length),
-    },
+    changeLog: { label: STRUCTURE_TEXT.CHANGE_LOG, countText: changesCountText(changeCountOf(tournament)) },
     panel: view.panel ? panelModel(tournament, view.panel) : null,
-    scrollTarget: view.scrollTarget,
   };
 }
 
+/** The source of the structure. After the first change, it is "Custom", with the source before it (M2-06-R10). */
 function sourceModel(tournament) {
   const source = structureSourceOf(tournament);
+  const isCustom = Boolean(tournament.isStructureChanged);
   let note = null;
-  if (source.kind === SOURCE_KIND.DEFAULT) {
+  if (source.kind === SOURCE_KIND.DEFAULT && !isCustom) {
     note = STRUCTURE_TEXT.DEFAULT_NOTE;
   } else if (source.kind === SOURCE_KIND.PAST && source.copiedFromName) {
     note = copiedFromText(source.copiedFromName, source.copiedFromDate);
   }
-  return { label: STRUCTURE_TEXT.SOURCE, name: STRUCTURE_TEXT.SOURCE_NAMES[source.kind], note };
+  const names = isCustom ? STRUCTURE_TEXT.CUSTOM_NAMES : STRUCTURE_TEXT.SOURCE_NAMES;
+  return { label: STRUCTURE_TEXT.SOURCE, name: names[source.kind], note };
 }
 
 function rowModel(tournament, item) {
   const isLevel = item.kind === ITEM_KIND.LEVEL;
+  const isNow = item.state === ITEM_STATE.NOW;
+  const isAnteUnknown = isLevel && item.level.ante === null;
+  const anteText = isAnteUnknown ? STRUCTURE_TEXT.UNKNOWN : isLevel ? formatChips(item.level.ante) : '';
   const cells = isLevel
-    ? [item.levelId, formatChips(item.level.smallBlind), formatChips(item.level.bigBlind), formatChips(item.level.ante), String(item.minutes)]
+    ? [item.levelId, formatChips(item.level.smallBlind), formatChips(item.level.bigBlind), anteText, String(item.minutes)]
     : [STRUCTURE_TEXT.BREAK, '', '', '', String(item.minutes)];
-  const isTappable = isLevel ? isLaterLevel(tournament, item.levelId) : isLaterBreak(tournament, item.levelId);
+  // A tap on the current Level opens "Confirm the Level now" (M2-05-R4).
+  const isTappable = isLevel ? isNow || isLaterLevel(tournament, item.levelId) : isLaterBreak(tournament, item.levelId);
   return {
     kind: item.kind,
     key: item.key,
     levelId: item.levelId,
     cells,
+    isAnteUnknown,
     isOver: item.state === ITEM_STATE.OVER,
-    isNow: item.state === ITEM_STATE.NOW,
+    isNow,
     isTappable,
   };
 }
@@ -177,12 +181,6 @@ function milestoneEntry(milestone, time, note) {
     keyText: MILESTONE_TITLES[milestone],
     editText: STRUCTURE_TEXT.EDIT,
   };
-}
-
-/** The item of a key of "Registration closes", for example "L4" or "break:L6". */
-function itemOfKey(key) {
-  const [kindPart, levelPart] = key.split(':');
-  return levelPart ? { kind: ITEM_KIND.BREAK, levelId: levelPart } : { kind: ITEM_KIND.LEVEL, levelId: kindPart };
 }
 
 function panelModel(tournament, panel) {
@@ -221,6 +219,9 @@ function panelModel(tournament, panel) {
       applyText: STRUCTURE_TEXT.APPLY,
     };
   }
+  if (panel.kind === CLOCK_PANEL.CURRENT_LEVEL) {
+    return { ...common, ...currentLevelModel(tournament, panel.manual) };
+  }
   if (panel.kind === CLOCK_PANEL.REGISTRATION) {
     const selected = milestonesOf(tournament).registrationClosesAfter ?? '';
     const items = structureItems(tournament.structure).map((item) => ({ value: item.key, label: endOfItemText(item), isSelected: item.key === selected }));
@@ -236,36 +237,97 @@ function panelModel(tournament, panel) {
   };
 }
 
-// ---- P04-D, P04-Q ------------------------------------------------------------------
-
-function levelEditModel(tournament, levelEdit) {
-  const isNew = levelEdit.levelId === null;
-  const levelId = isNew ? newLevelId(tournament) : levelEdit.levelId;
-  const { messages, isSaveAvailable } = levelTextMessages(levelEdit.texts);
+/** "Confirm the Level now" with the values of now (draft P04-W). The Levels of the list are the Levels of the structure. */
+function currentLevelModel(tournament, manual) {
+  const { structure } = tournament;
+  const levelIds = structure.levels.map((level) => level.id);
+  const options = hasLevel(structure, tournament.level) ? levelIds : [...levelIds, tournament.level];
   return {
-    kind: STRUCTURE_PAGE_KIND.LEVEL_EDIT,
-    title: levelEditTitle(levelId, isNew),
-    fields: LEVEL_FIELDS.map(({ field, label }) => ({ field, label, text: levelEdit.texts[field], message: messages[field] ?? null })),
-    saveText: STRUCTURE_TEXT.SAVE,
-    isSaveAvailable,
-    changes: isNew ? null : { label: STRUCTURE_TEXT.CHANGE_OF_STRUCTURE, items: LEVEL_CHANGES.map((item) => ({ ...item })) },
-    notes: [STRUCTURE_TEXT.THIS_TOURNAMENT_ONLY, STRUCTURE_TEXT.HANDS_DO_NOT_CHANGE],
+    title: STRUCTURE_TEXT.CURRENT_LEVEL_TITLE,
+    levelLabel: CLOCK_TEXT.LEVEL,
+    options: options.map((levelId) => ({ value: levelId, label: levelId, isSelected: levelId === levelIdOf(manual.levelNumber) })),
+    timeLabel: CLOCK_TEXT.TIME_LEFT_FIELD,
+    timePlaceholder: CLOCK_TEXT.TIME_PLACEHOLDER,
+    timeText: manual.timeText,
+    blinds: [
+      { field: 'smallBlind', label: CLOCK_TEXT.SMALL_BLIND, text: manual.smallBlindText },
+      { field: 'bigBlind', label: CLOCK_TEXT.BIG_BLIND, text: manual.bigBlindText },
+      { field: 'ante', label: CLOCK_TEXT.ANTE, text: manual.anteText },
+    ],
+    note: STRUCTURE_TEXT.HANDS_DO_NOT_CHANGE,
+    cancelText: STRUCTURE_TEXT.CANCEL,
+    confirmText: STRUCTURE_TEXT.CONFIRM,
   };
 }
 
-// ---- P04-N, P04-T ------------------------------------------------------------------
+// ---- P04-V, P04-Q, P04-Y ------------------------------------------------------------------
+
+function levelEditModel(tournament, levelEdit) {
+  const { levelId, beforeLevelId } = levelEdit;
+  const { messages, isSaveAvailable } = levelTextMessages(levelEdit.texts, anteTypeOf(tournament));
+  const continuesNotes = [STRUCTURE_TEXT.VALUES_DO_NOT_CHANGE, ...clockNotes(tournament)];
+  const generalNotes = [STRUCTURE_TEXT.THIS_TOURNAMENT_ONLY, STRUCTURE_TEXT.HANDS_DO_NOT_CHANGE];
+  return {
+    kind: STRUCTURE_PAGE_KIND.LEVEL_EDIT,
+    title: levelEditTitle(levelEdit, newLevelId(tournament)),
+    anteType: anteTypeOf(tournament),
+    fields: LEVEL_FIELDS.map(({ field, label }) => ({ field, label, text: levelEdit.texts[field], message: messages[field] ?? null })),
+    saveText: STRUCTURE_TEXT.SAVE,
+    isSaveAvailable,
+    insert: beforeLevelId === null ? null : insertModel(tournament.structure, beforeLevelId, continuesNotes),
+    changes: levelId === null ? null : changesModel(tournament.structure, levelId),
+    notes: levelId === null ? generalNotes : [...continuesNotes, ...generalNotes],
+  };
+}
+
+/** The changes of the structure, with a preview of the new numbers below "Add a level before" and "Delete this level". */
+function changesModel(structure, levelId) {
+  const { add, remove } = newNumbersOf(structure, levelId);
+  return {
+    label: STRUCTURE_TEXT.CHANGE_OF_STRUCTURE,
+    items: [
+      { change: 'addBefore', label: STRUCTURE_TEXT.ADD_BEFORE, preview: previewText(add) },
+      { change: 'delete', label: STRUCTURE_TEXT.DELETE, preview: previewText(remove) },
+      { change: 'deleteLater', label: STRUCTURE_TEXT.DELETE_LATER, preview: null },
+    ],
+  };
+}
+
+/** The position and the preview of a new Level before a Level (draft P04-Y). */
+function insertModel(structure, beforeLevelId, notes) {
+  const index = structure.levels.findIndex((level) => level.id === beforeLevelId);
+  const levelBefore = structure.levels[index - 1] ?? null;
+  const isAfterBreak = levelBefore !== null && breakAfter(structure, levelBefore.id) !== null;
+  return {
+    positionText: newLevelPositionText({ isAfterBreak, levelBefore, levelAfter: findLevel(structure, beforeLevelId) }),
+    preview: previewText(newNumbersOf(structure, beforeLevelId).add),
+    notes,
+    cancelText: STRUCTURE_TEXT.CANCEL,
+  };
+}
+
+/** "The clock of L5 does not start again." The clock does not run before the start and after the end of the structure. */
+function clockNotes(tournament) {
+  const { status } = tournament.clock;
+  if (status === CLOCK_STATUS.BREAK) {
+    return [clockContinuesText(null)];
+  }
+  return status === CLOCK_STATUS.RUNNING ? [clockContinuesText(tournament.level)] : [];
+}
+
+// ---- P04-Z, P04-T ------------------------------------------------------------------
 
 function changeLogModel(tournament) {
-  const marks = { Skipped: STRUCTURE_TEXT.SKIPPED, Deleted: STRUCTURE_TEXT.DELETED };
+  const marks = { Deleted: STRUCTURE_TEXT.DELETED };
   const entries = [...changeLogOf(tournament)].reverse().map((entry) => ({ time: entry.time, text: entry.text, mark: entry.mark ? marks[entry.mark] ?? entry.mark : null }));
-  return { kind: STRUCTURE_PAGE_KIND.CHANGE_LOG, title: STRUCTURE_TEXT.CHANGE_LOG, entries, emptyText: STRUCTURE_TEXT.NO_CHANGES };
+  return { kind: STRUCTURE_PAGE_KIND.CHANGE_LOG, title: STRUCTURE_TEXT.CHANGE_LOG, note: STRUCTURE_TEXT.LOG_NOTE, entries, emptyText: STRUCTURE_TEXT.NO_CHANGES };
 }
 
 function pastListModel(data, tournament) {
   const rows = pastStructureTournaments(data, tournament.id).map((past) => ({
     id: past.id,
     name: past.name,
-    detail: `${past.date} · ${isSheetStructure(past) ? STRUCTURE_TEXT.PAST_KINDS.sheet : STRUCTURE_TEXT.PAST_KINDS.changed}`,
+    detail: `${past.date} · ${past.isStructureChanged ? STRUCTURE_TEXT.PAST_KINDS.changed : STRUCTURE_TEXT.PAST_KINDS.sheet}`,
   }));
   return {
     kind: STRUCTURE_PAGE_KIND.PAST_LIST,
