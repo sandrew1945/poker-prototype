@@ -229,15 +229,16 @@ export function buildStageData(tournament, stage) {
  * Gives the balance of now (M6-02-R3): the settled balance, or the last confirmed balance while a hand is pending. It
  * agrees with "Balance now" of P10.
  * @param {object} tournament - the tournament
+ * @param {number | null} [bigBlind] - the BB for the depth; as standard, the BB of now
  * @returns {{ chips: number | null, bigBlind: number | null, isPending: boolean, confirmedAfterId: number | null,
  *   pendingIds: number[] }} the chips (null with no snapshot), the BB of now, the last hand in the chips, and the hands
  *   that wait
  */
-export function stageBalanceOf(tournament) {
+export function stageBalanceOf(tournament, bigBlind = currentBigBlind(tournament)) {
   const { chips, isPending, confirmedAfterId, waitsFor } = balanceOf(tournament);
   return {
     chips,
-    bigBlind: currentBigBlind(tournament),
+    bigBlind,
     isPending,
     confirmedAfterId,
     pendingIds: waitsFor.map((waiting) => waiting.recordId),

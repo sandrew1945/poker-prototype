@@ -19,8 +19,8 @@ import { recordSignature } from './hand-review.js';
 import { percentOf } from './hand-list-model.js';
 import { milestonesOf } from './milestones.js';
 import { SAMPLE_DATA } from './sample-data/index.js';
-import { keyHandsOf } from './stage-data.js';
-import { findLevel, hasLevel, levelAtTime, levelNumberOf, minutesOf } from './structure.js';
+import { keyHandsOf, stageBalanceOf } from './stage-data.js';
+import { clockTimeOf, findLevel, hasLevel, levelAtTime, levelNumberOf, minutesOf } from './structure.js';
 import { countHands } from './tournament.js';
 
 const MINUTES_PER_DAY = 24 * 60;
@@ -47,7 +47,8 @@ export function isSampleEndedTournament(tournament) {
  * Gives the facts of an ended tournament.
  * @param {object} tournament - the tournament; a past sample tournament can have no records and no structure
  * @returns {object} { counts, coverage, completeness, startTime, endTime, durationMinutes, levels, snapshots,
- *   milestones, clockSync, keyHands, unexplained, chipTrend, importantStages, entries, hasContent, hasSnapshot }
+ *   milestones, clockSync, keyHands, unexplained, chipTrend, endBalance, importantStages, entries, hasContent,
+ *   hasSnapshot }
  */
 export function buildTournamentFacts(tournament) {
   const records = recordsOf(tournament);
@@ -69,7 +70,8 @@ export function buildTournamentFacts(tournament) {
     keyHands: keyHandsOf(tournament, records),
     unexplained: unexplainedOf(tournament, snapshots),
     chipTrend: chipTrendOf(tournament, snapshots),
-    importantStages: importantStagesOf(milestones, snapshots),
+    endBalance: balanceWithBigBlind(tournament, tournament.endTime ?? null),
+    importantStages: importantStagesOf(tournament, milestones),
     hasContent: counts.recorded > 0,
     hasSnapshot: snapshots.length > 0,
   };
@@ -266,17 +268,17 @@ function hasSampleSnapshots(snapshots, samples) {
 }
 
 /**
- * The chip trend of the result card (M6-05-R2): the starting chips, the highest snapshot, and the last snapshot,
- * each with its BB. The starting chips are the first snapshot "Starting chips", or the starting chips of P03.
+ * The chip trend of the result card (M6-05-R2): the starting chips and the highest snapshot, each with its BB. The end
+ * of the trend is the balance at the end (endBalance). The starting chips are the first snapshot "Starting chips", or the starting chips of P03.
  */
 function chipTrendOf(tournament, snapshots) {
   const first = snapshots[0];
   const start = first && first.isStartingChips ? first : startChipsItem(tournament);
   if (snapshots.length === 0) {
-    return { start, highest: null, last: null };
+    return { start, highest: null };
   }
   const highest = snapshots.reduce((best, snapshot) => (snapshot.chips > best.chips ? snapshot : best));
-  return { start, highest, last: snapshots.at(-1) };
+  return { start, highest };
 }
 
 function startChipsItem(tournament) {
@@ -287,16 +289,30 @@ function startChipsItem(tournament) {
   return { time: tournament.startTime ?? null, chips: tournament.startChips, bigBlind };
 }
 
-/** The important stages (M6-05-R2): each known milestone and the last snapshot before its time. */
-function importantStagesOf(milestones, snapshots) {
+/** The important stages (M6-05-R2): each known milestone and the balance at its time. */
+function importantStagesOf(tournament, milestones) {
   const items = [
     milestones.registration ? { kind: MILESTONE_KIND.REGISTRATION, time: milestones.registration.time } : null,
     milestones.itm ? { kind: MILESTONE_KIND.ITM, time: milestones.itm.time } : null,
   ].filter((item) => item !== null);
   return items
     .sort((first, second) => minutesOf(first.time) - minutesOf(second.time))
-    .map((item) => {
-      const before = snapshots.filter((snapshot) => minutesOf(snapshot.time) < minutesOf(item.time));
-      return { ...item, snapshot: before.at(-1) ?? null };
-    });
+    .map((item) => ({ ...item, balance: balanceAt(tournament, item.time) }));
+}
+
+/** The balance after the hands and the snapshots before a clock time (stageBalanceOf). */
+function balanceAt(tournament, time) {
+  const isBefore = (itemTime) => minutesOf(itemTime) < minutesOf(time);
+  const records = recordsOf(tournament);
+  // The order of the hands is the rule: a past hand can have the later time of its input.
+  const lastIndex = records.findLastIndex((record) => isBefore(record.context.time));
+  const chipSnapshots = snapshotsOf(tournament).filter((snapshot) => isBefore(snapshot.time));
+  return balanceWithBigBlind({ ...tournament, records: records.slice(0, lastIndex + 1), chipSnapshots }, time);
+}
+
+/** The balance with the BB of the Level that runs directly before a clock time; null for a BB that is not known. */
+function balanceWithBigBlind(tournament, time) {
+  const minuteBefore = time ? clockTimeOf((minutesOf(time) - 1 + MINUTES_PER_DAY) % MINUTES_PER_DAY) : null;
+  const bigBlind = bigBlindAt(tournament, minuteBefore);
+  return stageBalanceOf(tournament, bigBlind);
 }

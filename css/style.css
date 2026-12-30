@@ -7478,35 +7478,29 @@ button.card:active {
   font-weight: bold;
 }
 
-.post-stats {
-  margin-top: 10px;
+.post-end-balance {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
   padding: 8px 10px;
   border-radius: var(--radius);
   background: var(--color-panel);
 }
 
-.post-stats-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.post-stats-label,
-.post-stats-line {
-  color: var(--color-muted);
-  font-size: 12px;
-}
-
-.post-stats-value {
-  font-size: 22px;
+.post-end-balance-value {
   font-weight: bold;
+  text-align: right;
 }
 
-.post-stats-kinds {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--color-line);
-  font-size: 12px;
+.post-counts {
+  margin-top: 8px;
+}
+
+.post-counts-line {
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .post-unexplained {
@@ -7784,7 +7778,7 @@ button.card:active {
   font-size: 12px;
 }
 
-/* P18-J: a saved stage review as a page that the player cannot change. */
+/* P18-P: a saved stage review as a page that the player cannot change. */
 .post-read-only {
   display: flex;
   align-items: center;
@@ -7896,8 +7890,48 @@ button.card:active {
   font-weight: bold;
 }
 
-.post-message-text {
+/* The text size of 16px keeps the zoom of iOS off when the player taps the box. */
+.post-message-box {
+  display: block;
+  width: 100%;
   margin-top: 6px;
+  padding: 10px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  resize: none;
+}
+
+.post-message-box:read-only {
+  background: var(--color-panel);
+  color: var(--color-muted);
+}
+
+.post-message-note {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.post-message-keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.post-message-copied {
+  grid-column: 1 / -1;
+  min-height: 18px;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  text-align: right;
 }
 
 .post-message-basis {

@@ -1,17 +1,17 @@
 /**
  * The content of the page P18 (Tournament review) of "Poker PRD Part 3"
- * (M6-04; drafts P18-tournament-review-v2-1 to -4): the data of the full
- * tournament, the AI summary, the saved stage reviews, and the key hands. The
+ * (M6-04; drafts P18-tournament-review-v2-1 to -6): the data of the full
+ * tournament, the AI summary, the saved stage reviews, and the notable hands. The
  * data show at once; the AI summary comes only after "Generate review"
- * (M6-04-R3, R4). An opened stage review (P18-J) is a page that the player
+ * (M6-04-R3, R4). An opened stage review (P18-P) is a page that the player
  * cannot change (M6-04-R11). All functions are pure.
  */
 import { AI_RESULT_TEXT } from './ai-result-labels.js';
 import { RATING } from './ai-request.js';
 import { hasEnoughPostData, postResultOf, POST_RESULT_KIND } from './post-tournament-ai.js';
 import {
-  averageStackLabel, durationLabelText, durationText, intervalCountText, itmValueText, largestIntervalText, lastSyncText,
-  levelsPlayedText, noMissingItemsText, percentText, POST_TEXT, recordedText, allHandsText, registrationValueText,
+  allHandsText, averageStackLabel, coverageText, durationLabelText, durationText, endBalanceText, intervalCountText,
+  itmValueText, largestIntervalText, lastSyncText, levelsPlayedText, POST_TEXT, registrationValueText,
   savedRatingText, savedStageLineText, savedStageReviewTitle, stageRangeText, stageReviewRowText, summaryConditionLines,
   syncValueText,
 } from './post-tournament-labels.js';
@@ -21,12 +21,13 @@ import { SAMPLE_DATA } from './sample-data/index.js';
 import { stageLevels } from './stage-data.js';
 import { savedReviewsOf } from './stage-review.js';
 import { buildSavedReviewModel } from './stage-review-model.js';
-import { signedChipsText } from './chips-labels.js';
+import { recordedCountsText } from './stage-review-labels.js';
+import { signedChipsText } from './hand-status-labels.js';
 import { buildTournamentFacts, isSampleEndedTournament } from './tournament-facts.js';
 
 /**
- * The part of P18 that a scroll shows at the top when the page opens: the clock sync and the key hands while a
- * request waits or after a notice (drafts P18-D to P18-G), or the AI summary (P18-B, P18-I).
+ * The part of P18 that a scroll shows at the top when the page opens: the clock sync and the notable hands while a
+ * request waits or after a notice (drafts P18-D to P18-G), or the AI summary (P18-M, P18-I).
  */
 export const REVIEW_SCROLL = Object.freeze({ CLOCK_SYNC: 'clockSync', AI: 'ai' });
 
@@ -39,11 +40,12 @@ const SUMMARY_TEXTS = Object.freeze({
   progressLines: POST_TEXT.REVIEW_WAIT_LINES,
   needsNetwork: POST_TEXT.SUMMARY_NEEDS_NETWORK,
   requestSaved: POST_TEXT.SUMMARY_REQUEST_SAVED,
-  timedOut: POST_TEXT.REVIEW_TIMED_OUT,
+  timedOutLines: [POST_TEXT.REVIEW_TIMED_OUT],
   failedTitle: POST_TEXT.REVIEW_NOT_MADE,
-  failed: POST_TEXT.REVIEW_FAILED,
+  failedLines: [POST_TEXT.REVIEW_FAILED],
   noDataTitle: POST_TEXT.NO_HANDS_TO_ANALYZE,
   fromOldRecords: POST_TEXT.SUMMARY_FROM_OLD_RECORDS,
+  regenerateText: POST_TEXT.REGENERATE,
 });
 
 /**
@@ -61,19 +63,20 @@ export function buildTournamentReviewModel({ tournament, isNetworkOn }) {
     summary: [
       { value: tournament.result ?? POST_TEXT.UNKNOWN, label: POST_TEXT.RESULT },
       { value: durationText(facts.durationMinutes), label: durationLabelText(facts.startTime, facts.endTime) },
-      { value: levelsPlayedText(facts.levels), label: POST_TEXT.LEVELS_PLAYED },
+      { value: levelsPlayedText(facts.levels), label: POST_TEXT.LEVELS },
     ],
+    endBalance: { label: POST_TEXT.BALANCE_AT_THE_END, value: withHandNumbersOfNow(endBalanceText(facts.endBalance), tournament) },
+    recordLines: [recordedCountsText(facts.counts), coverageText(facts), allHandsText(facts.counts)],
     curveTitle: POST_TEXT.CHIP_CURVE,
     curve: buildCurveModel(facts, { withLabels: true }),
     curveEmptyText: POST_TEXT.NO_CHIP_SNAPSHOT,
-    stats: buildStats(facts.counts, facts),
     unexplained: buildUnexplained(facts.unexplained),
     milestones: buildMilestones(facts.milestones),
     clockSync: buildClockSync(facts.clockSync),
     keyHands: {
-      title: POST_TEXT.KEY_HANDS,
-      emptyText: POST_TEXT.NO_KEY_HANDS,
-      rows: buildKeyHandRows(facts.keyHands, { withTime: true, withTags: true, unknownNetText: POST_TEXT.NET_UNKNOWN }),
+      title: POST_TEXT.NOTABLE_HANDS,
+      emptyText: POST_TEXT.NO_NOTABLE_HANDS,
+      rows: buildKeyHandRows(facts.keyHands, { withTime: true, withMarks: true }),
     },
     aiTitle: POST_TEXT.AI_SUMMARY,
     ai,
@@ -93,7 +96,7 @@ function scrollTargetOf(tournament, facts, ai) {
 }
 
 /**
- * Builds the content of a saved stage review that P18 opens (P18-J): the saved data, the AI summary, the advice,
+ * Builds the content of a saved stage review that P18 opens (P18-P): the saved data, the AI summary, the advice,
  * the conditions and the limits, and the saved rating. It has no status bar and no "Regenerate".
  * @param {{ tournament: object, reviewId: string }} input - the tournament and the ID of the review
  * @returns {object | null} the model, or null if the review does not exist
@@ -121,18 +124,6 @@ export function buildSavedStageReviewModel({ tournament, reviewId }) {
 
 // ---- Data part ---------------------------------------------------------------
 
-function buildStats(counts, facts) {
-  return {
-    coverageLabel: POST_TEXT.RECORD_COVERAGE,
-    coverage: percentText(facts.coverage),
-    recordedLine: recordedText(counts),
-    completenessLabel: POST_TEXT.INFORMATION_COMPLETENESS,
-    completeness: percentText(facts.completeness),
-    completenessLine: noMissingItemsText(counts),
-    kindsLine: allHandsText(counts),
-  };
-}
-
 /** The total of the unexplained differences, the number of intervals, and the largest interval (P3-Q40). */
 function buildUnexplained(unexplained) {
   if (!unexplained) {
@@ -155,7 +146,7 @@ function buildMilestones(milestones) {
   return rows.length > 0 ? { title: POST_TEXT.MILESTONES, rows } : null;
 }
 
-/** The values of the last clock sync (M2-02-R12), or "Unknown" with no clock sync (P18-H). */
+/** The values of the last clock sync (M2-02-R12), or "Unknown" with no clock sync (P18-O). */
 function buildClockSync(sync) {
   const value = (field) => syncValueText(sync ? sync[field] : null);
   return {
@@ -211,12 +202,12 @@ function buildSummaryPart(tournament, facts, isNetworkOn) {
     repeatedProblem: sample ? { title: POST_TEXT.REPEATED_PROBLEM, text: textOfNow(sample.repeatedProblem) } : null,
     nextTournament: sample ? { title: POST_TEXT.FOR_NEXT_TOURNAMENT, text: sample.nextTournament } : null,
     noSampleText: sample ? null : POST_TEXT.NO_SAMPLE_SUMMARY,
-    conditions: summaryConditionLines(facts),
+    conditions: summaryConditionLines(facts).map(textOfNow),
     limits: sample ? sample.limits : [POST_TEXT.SUMMARY_NO_RECORD_LIMIT],
   };
 }
 
-/** What is missing for a summary (M6-04-R9; P18-H). */
+/** What is missing for a summary (M6-04-R9; P18-O). */
 function noDataLines(facts) {
   const { counts } = facts;
   const first = counts.all === 0 ? POST_TEXT.NO_RECORDS : POST_TEXT.ONLY_NOT_RECORDED;

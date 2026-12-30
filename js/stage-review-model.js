@@ -26,9 +26,9 @@ import {
   stageFocus, stageRequestFor, syncTimeOf,
 } from './stage-review.js';
 import {
-  averageStackRowText, balanceNowTexts, blindsRowText, chipsRowText, completenessRowText, earlierReviewText,
-  handsRowText, lastSnapshotLineText, levelBlindsText, levelsText, newDataText, nextDepthText, nextLevelRowText,
-  notableHandLineText, percentText, playersRowText, recordedCountsText, resultHeadText, savedBalanceText,
+  averageStackRowText, balanceNowTexts, blindsRowText, chipsRowText, completenessRowText, earlierBalanceText,
+  earlierReviewText,  handsRowText, lastSnapshotLineText, levelBlindsText, levelsText, newDataText, nextDepthText, nextLevelRowText,
+  notableHandLineText, percentText, playersRowText, recordedCountsText, resultHeadText,
   savedReviewTitleText, STAGE_REVIEW_TEXT, stageLineText, stageNameText, stageTimeText, toCompleteText,
   unexplainedRowText,
 } from './stage-review-labels.js';
@@ -119,7 +119,7 @@ export function buildSavedReviewModel({ tournament, reviewId, canOpenMainScreen 
       { label: STAGE_REVIEW_TEXT.CHIPS, value: chipsRowText(data.snapshots) },
       { label: STAGE_REVIEW_TEXT.HANDS, value: recordedCountsText(data.counts) },
       { label: STAGE_REVIEW_TEXT.COVERAGE, value: percentText(data.coverage) },
-      { label: STAGE_REVIEW_TEXT.BALANCE_THEN, value: withHandNumbersOfNow(savedBalanceText(review.balance), tournament) },
+      { label: STAGE_REVIEW_TEXT.BALANCE_THEN, value: withHandNumbersOfNow(earlierBalanceText(review.balance), tournament) },
     ],
     keyHands: null,
     chipsPrompt: null,

@@ -7491,35 +7491,29 @@ button.card:active {
   font-weight: bold;
 }
 
-.post-stats {
-  margin-top: 10px;
+.post-end-balance {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
   padding: 8px 10px;
   border-radius: var(--radius);
   background: var(--color-panel);
 }
 
-.post-stats-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.post-stats-label,
-.post-stats-line {
-  color: var(--color-muted);
-  font-size: 12px;
-}
-
-.post-stats-value {
-  font-size: 22px;
+.post-end-balance-value {
   font-weight: bold;
+  text-align: right;
 }
 
-.post-stats-kinds {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--color-line);
-  font-size: 12px;
+.post-counts {
+  margin-top: 8px;
+}
+
+.post-counts-line {
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .post-unexplained {
@@ -7797,7 +7791,7 @@ button.card:active {
   font-size: 12px;
 }
 
-/* P18-J: a saved stage review as a page that the player cannot change. */
+/* P18-P: a saved stage review as a page that the player cannot change. */
 .post-read-only {
   display: flex;
   align-items: center;
@@ -7909,8 +7903,48 @@ button.card:active {
   font-weight: bold;
 }
 
-.post-message-text {
+/* The text size of 16px keeps the zoom of iOS off when the player taps the box. */
+.post-message-box {
+  display: block;
+  width: 100%;
   margin-top: 6px;
+  padding: 10px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  resize: none;
+}
+
+.post-message-box:read-only {
+  background: var(--color-panel);
+  color: var(--color-muted);
+}
+
+.post-message-note {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.post-message-keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.post-message-copied {
+  grid-column: 1 / -1;
+  min-height: 18px;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  text-align: right;
 }
 
 .post-message-basis {
@@ -8073,8 +8107,8 @@ const CONDITIONS = deepFreeze([
     name: 'AI result',
     description:
       'Simulates the result of an AI request on P11, P12, P18, and P19 after the short wait: the sample result ' +
-      '(P11-N, P12-B, P18-B, P19-B), not sufficient data (P11-E, P12-F, P18-H, P19-H), a failure (P11-G, P12-I, ' +
-      'P18-F, P19-F), or the limit of the wait (P11-F, P12-H, P18-E, P19-E).',
+      '(P11-N, P12-O, P18-M, P19-K), not sufficient data (P11-E, P12-R, P18-O, P19-H), a failure (P11-G, P12-I, ' +
+      'P18-F, P19-L), or the limit of the wait (P11-F, P12-H, P18-E, P19-E).',
     values: [
       { id: AI_RESULT.RESULT, label: 'Result' },
       { id: AI_RESULT.NOT_ENOUGH_DATA, label: 'Not sufficient data' },
@@ -9435,19 +9469,19 @@ const POST_TOURNAMENT_TEXTS = {
     stages: [
       {
         title: 'Before registration closed',
-        line: 'L1 to L4 · 14:00 to 16:00 · 20,000 (200BB) to 18,400 (61BB)',
+        line: 'L1 to L4 - 20,000 (200BB) to 18,400 (61BB)',
         text: '2 recorded hands: #7 and #13. No clear problem. The depth went down, because the blinds went up.',
       },
       {
         title: 'After registration closed, before ITM',
-        line: 'L5 to L14 · 16:00 to 21:10 · 18,400 (61BB) to 150,000 (25BB)',
+        line: 'L5 to L14 - 18,400 (61BB) to 150,000 (25BB)',
         text:
           '#19 (L5, CO): two bets with top pair got calls, and you won. #59 (L12, BB) and #68 (L14, SB): you called large ' +
           'river bets with one pair and lost 7BB and 6.3BB.',
       },
       {
         title: 'After ITM',
-        line: 'L14 to L18 · 21:10 to 23:20 · 150,000 (25BB) to 0, highest 612,000 (51BB)',
+        line: 'L14 to L18 - 150,000 (25BB) to 0, highest 612,000 (51BB)',
         text:
           '#81 (L17, CO): all-in with A♣K♣, and you won. #85 (L18, BB): a third call of a large river bet lost 3BB. ' +
           '#87 (L18, HJ): all-in with A♦J♦ and 19BB. This is a usual all-in at this depth.',
@@ -9459,9 +9493,17 @@ const POST_TOURNAMENT_TEXTS = {
   },
   message: {
     generatedAt: '23:44',
-    text:
+    /** The sentences after the result: the App writes the result only if it is known (post-message.js). */
+    sentences: [
+      '412 entries, 9 h 20 min of play.',
+      'The stack went from 20,000 (200BB) to a peak of 612,000 (51BB).',
+      '#81: an all-in with A♣K♣ won 24.8BB.',
+      'To improve: #68, a call of a large river bet with JJ, lost 6.3BB.',
+    ],
+    /** The message of P19-M after the changes of the player: a sentence is gone, and "Thanks to all." is new. */
+    editedText:
       'Final table today. 412 entries, 9 h 20 min of play. The stack went from 20,000 (200BB) to a peak of 612,000 (51BB). ' +
-      '#81: an all-in with A♣K♣ won 24.8BB. To improve: #68, a call of a large river bet with JJ, lost 6.3BB.',
+      '#81: an all-in with A♣K♣ won 24.8BB. Thanks to all.',
   },
 };
 
@@ -9469,7 +9511,7 @@ const POST_TOURNAMENT_TEXTS = {
  * Two ended tournaments of the list of P02 with the values of the drafts (POKER-22, "Sample data of Part 3"). The
  * prototype has no records for them (sample-data/part1.js). The tool "State list" gives them these records for the
  * states of their drafts (state-list-post.js).
- * - "2026-11-20 MTT NLH" (P18-O): 17 hands that are not recorded, no chip snapshot, no clock sync.
+ * - "2026-11-20 MTT NLH" (P18-O, P19-H): 17 hands that are not recorded, no chip snapshot, no clock sync.
  * - "Main Event Day 1" (P19-C): entries unknown, registration close unknown, ITM at 20:15. The Levels after L10, the
  *   records, and the snapshots are examples that give the values of the draft.
  */
@@ -9894,7 +9936,7 @@ const PART3 = {
   },
   /** The AI results of P18 and P19 (card POKER-36): the texts of the drafts with no change. */
   postTournament: POST_TOURNAMENT_TEXTS,
-  /** The other ended tournaments of the drafts P18-H, P19-H, and P19-C (card POKER-36). */
+  /** The other ended tournaments of the drafts P18-O, P19-H, and P19-C (card POKER-36). */
   otherEndedTournaments: OTHER_ENDED_TOURNAMENTS,
 };
 return Object.freeze({ PART3 });
@@ -12183,9 +12225,6 @@ const TAGS = deepFreeze([
   { id: TAG_ID.REVIEW_LATER, color: 'purple', label: 'Review later' },
 ]);
 
-/** The text of the gold star: it also names the reason of a key hand on P12 and P18. */
-const KEY_HAND_LABEL = TAGS[0].label;
-
 /**
  * Gives the tags of a hand in their fixed order. A record of the old form has the mark "isImportant" and no tags:
  * its mark becomes the gold star (O5). A value that is not a tag is left out.
@@ -12231,7 +12270,7 @@ function tagLabelsOf(source) {
   const selected = tagsOf(source);
   return TAGS.filter((tag) => selected.includes(tag.id)).map((tag) => tag.label);
 }
-return Object.freeze({ TAG_ID, TAGS, KEY_HAND_LABEL, tagsOf, toggleTag, hasGoldStar, tagLabelsOf });
+return Object.freeze({ TAG_ID, TAGS, tagsOf, toggleTag, hasGoldStar, tagLabelsOf });
 })());
 
 // ---- js/tournament-status.js
@@ -18703,7 +18742,7 @@ const APP_PAGES = deepFreeze([
   page('P17', 'Read-only share page'),
   page('P18', 'Tournament review', {
     parentId: 'P03',
-    // A saved stage review opens in P18 as a page that the player cannot change (P18-J, M6-04-R11).
+    // A saved stage review opens in P18 as a page that the player cannot change (P18-P, M6-04-R11).
     links: [link('P19', 'Result card'), link('P08', 'Key hand (hand 89)', { param: SAMPLE_KEY_HAND })],
   }),
   page('P19', 'Result card and message', {
@@ -20155,226 +20194,6 @@ function isValidEntry(entry) {
 return Object.freeze({ REVIEW_KEY_STATE, handReviewOf, canReviewRecord, recordSignature, startHandReview, cancelMissingItemsRequest, isWaitingForItems, needsNewRequest, advanceHandReviews, rateHandReview, reviewKeyState, isRecordChanged, sampleHandReview, isValidHandReviews });
 })());
 
-// ---- js/hand-list-labels.js
-__builtModules.set("js/hand-list-labels.js", (() => {
-/**
- * The English text of the page P09 (History), of its filter, and of the panel "Add a past hand". The text comes from the
- * tables of the texts below the drafts P09-hand-list-v2-1 to -5 ("Poker PRD Part 2", section 4.4, card POKER-61). A
- * text with the mark "prototype" is not in a draft. All functions are pure.
- */
-
-const HAND_LIST_TEXT = Object.freeze({
-  TITLE: 'History',
-  NOT_COUNTED: 'Hands that the App does not know are not counted.',
-  NO_HANDS: 'No hands yet',
-  NO_HANDS_TO_COMPLETE: 'No hands to complete',
-  NO_HANDS_WITH_TAGS: 'No hands with these tags', // prototype
-  ADD_PAST_HAND: 'Add a past hand',
-  NOT_RECORDED: 'not recorded',
-  NOT_RECORDED_TITLE: 'Not recorded',
-  ADDED_LATER: 'Added later',
-  DRAFT: 'Draft',
-  TO_PARSE: 'To parse',
-  TO_CALIBRATE: 'To calibrate',
-  POSITION_UNKNOWN: 'position unknown',
-  LEVEL_UNKNOWN: 'Level unknown',
-  SHOWS_AFTER_PARSE: 'shows after the parse',
-  // The filter (P09-I)
-  FILTER_TITLE: 'Show hands with these tags',
-  ALL_HANDS: 'All hands',
-  // "Add a past hand" (P09-J)
-  COMPLETE_HAND: '1. Complete a hand that is not recorded',
-  INSERT_HAND: '2. Insert a hand that I missed',
-  AFTER_HAND: 'After hand',
-  PREVIEW: 'Preview',
-  NEW_HAND: 'new hand',
-  STAYS_WITH_HAND: 'Tags, shares, and reviews stay with their hand.',
-  SENT_CARD: 'A sent card keeps its number.',
-  CANCEL: 'Cancel',
-  INSERT: 'Insert and write',
-  CLOSE: 'Close',
-});
-
-const PART_SEPARATOR = ' - ';
-const NO_VALUE = '—';
-
-/**
- * The first line of the statistics (M5-04-R5).
- * @param {{ recorded: number, notRecorded: number }} counts - the counts (tournament.js, countHands)
- * @returns {string} for example "Recorded 9 - Not recorded 18"
- */
-function recordedText({ recorded, notRecorded }) {
-  return [`Recorded ${recorded}`, `Not recorded ${notRecorded}`].join(PART_SEPARATOR);
-}
-
-/**
- * The second line of the statistics (M5-04-R2, R4). A value that is not known shows "—" (M5-04-R8).
- * @param {number | null} coverage - the record coverage in percent
- * @param {number | null} completeness - the information completeness in percent
- * @returns {string} for example "Coverage 33% - Completeness 78%"
- */
-function sharesText(coverage, completeness) {
-  const percentText = (value) => (value === null ? NO_VALUE : `${value}%`);
-  return [`Coverage ${percentText(coverage)}`, `Completeness ${percentText(completeness)}`].join(PART_SEPARATOR);
-}
-
-/**
- * The control of the filter with the selected tags.
- * @param {string[]} tagLabels - the texts of the selected tags
- * @returns {string} "Filter: all", "Filter: Key hand", or "Filter: 2 tags"
- */
-function filterText(tagLabels) {
-  if (tagLabels.length > 1) {
-    return `Filter: ${tagLabels.length} tags`; // prototype
-  }
-  return `Filter: ${tagLabels[0] ?? 'all'}`;
-}
-
-/**
- * The line of the missing items of a Draft (M4-10-R4).
- * @param {string[] | null} items - the texts of the items, or null before the parse
- * @returns {string} for example "Missing: opponents, result"
- */
-function missingItemsText(items) {
-  return `Missing: ${items && items.length > 0 ? items.join(', ') : HAND_LIST_TEXT.SHOWS_AFTER_PARSE}`;
-}
-
-/**
- * The line above the list of the hands that are not recorded (P09-K).
- * @param {number} count - the number of the hands
- * @returns {string} for example "18 hands. Tap a hand to complete it."
- */
-function notRecordedIntroText(count) {
-  return `${handsText(count)}. Tap a hand to complete it.`;
-}
-
-/**
- * The note of the first method of "Add a past hand" (P09-J).
- * @param {number} count - the number of the hands that are not recorded
- * @returns {string} for example "18 hands. The number does not change."
- */
-function completeHandNote(count) {
-  return `${handsText(count)}. The number does not change.`;
-}
-
-/**
- * A range of display numbers in the preview.
- * @param {number} first - the first number
- * @param {number} last - the last number
- * @returns {string} for example "#13 to #27", or "#27" for one hand
- */
-function numberRangeText(first, last) {
-  return first === last ? `#${first}` : `#${first} to #${last}`;
-}
-
-/**
- * The current hand in the preview.
- * @param {number} handNumber - the display number
- * @returns {string} for example "current hand 28"
- */
-function currentHandText(handNumber) {
-  return `current hand ${handNumber}`;
-}
-
-function handsText(count) {
-  return count === 1 ? '1 hand' : `${count} hands`;
-}
-return Object.freeze({ HAND_LIST_TEXT, recordedText, sharesText, filterText, missingItemsText, notRecordedIntroText, completeHandNote, numberRangeText, currentHandText });
-})());
-
-// ---- js/balance-parts.js
-__builtModules.set("js/balance-parts.js", (() => {
-const { typedBaseOf } = __builtModules.get("js/chip-balance.js");
-const { HAND_STATUS } = __builtModules.get("js/settlement.js");
-/**
- * The parts of the chip balance on P10: which hands give the balance of now, and which hands wait. The balance and the
- * chip change of each hand come from chip-balance.js and settlement.js: this module only selects and groups them.
- *
- * The parts always give the balance: the base (the last snapshot) plus each change is the balance of now. Start chips
- * that the player typed on P08 for a hand and the later hands (M4-08-R12) replace the balance before that hand. They are
- * one more part, with the difference to the sum of the parts before. With no snapshot, they are the base.
- *
- * While a hand is pending, the base is the last confirmed balance. The parts are then the hands after it: a pending hand
- * gives the blind and the ante that Hero already paid. They are not a part of the last confirmed balance (P2-Q54).
- *
- * Sources: "Poker PRD Part 2", M5-05-R6, R9, A1, A3, P2-Q52, P2-Q54, and the layout L13. All functions are pure.
- */
-
-/** The kinds of a part. FORCED is a hand in which Hero paid only the blind and the ante. */
-const BALANCE_PART = Object.freeze({
-  TYPED_START_CHIPS: 'typedStartChips', FORCED: 'forced', WIN: 'win', LOSE: 'lose', PENDING: 'pending', FOLD: 'fold',
-});
-
-/**
- * Gives the base of a settled balance: the last snapshot. With no snapshot, only typed start chips can give a balance:
- * then the first hand of the balance has them, and they are the base.
- * @param {object} balance - the balance (chip-balance.js, balanceOf), with chips that are not null
- * @returns {{ chips: number, snapshot: object | null, record: object | null }} the chips, and the snapshot or the record
- *   that gives them
- */
-function balanceBaseOf({ snapshot, entries }) {
-  if (snapshot) {
-    return { chips: snapshot.chips, snapshot, record: null };
-  }
-  const [{ record }] = entries;
-  return { chips: typedBaseOf(record), snapshot: null, record };
-}
-
-/**
- * Gives the parts of the balance, in the order of the hands. The hands with no chip change are one part at the end.
- * @param {object} balance - the balance (chip-balance.js, balanceOf), with chips that are not null
- * @returns {{ kind: string, records: object[], change: number | null, isUnsure: boolean }[]} the parts; "change" is null
- *   for a pending hand before typed start chips, because the typed start chips contain its chip change
- */
-function balancePartsOf(balance) {
-  const entries = balance.isPending ? unconfirmedEntries(balance) : balance.entries;
-  const parts = [];
-  const folds = [];
-  let sum = balance.isPending ? balance.chips : balanceBaseOf(balance).chips;
-  for (const { record, startChips, settlement } of entries) {
-    const typedBase = typedBaseOf(record);
-    if (typedBase !== null && typedBase !== sum) {
-      parts.push(createPart(BALANCE_PART.TYPED_START_CHIPS, record, typedBase - sum));
-      sum = typedBase;
-    }
-    if (settlement.net === null) {
-      parts.push(...(balance.isPending ? paidForcedBets(record, settlement, startChips) : [createPart(BALANCE_PART.PENDING, record, null)]));
-    } else if (settlement.status === HAND_STATUS.FOLD) {
-      folds.push(record);
-    } else {
-      parts.push(createPart(settledKind(settlement), record, settlement.net, settlement.isUnsure));
-      sum += settlement.net;
-    }
-  }
-  return folds.length > 0 ? [...parts, { kind: BALANCE_PART.FOLD, records: folds, change: 0, isUnsure: false }] : parts;
-}
-
-/** The hands after the last confirmed balance. */
-function unconfirmedEntries({ entries, confirmedAfterId }) {
-  return entries.slice(entries.findIndex(({ record }) => record.id === confirmedAfterId) + 1);
-}
-
-/** Hero does not pay more than the start chips (M5-05-R12). A hand with no blind and no ante of Hero gives no part. */
-function paidForcedBets(record, { forcedBets }, startChips) {
-  const paid = Math.min(forcedBets, startChips ?? forcedBets);
-  return paid > 0 ? [createPart(BALANCE_PART.FORCED, record, -paid)] : [];
-}
-
-/** With fewer chips than the blind and the ante, Hero pays only the chips that Hero has. */
-function settledKind({ status, net, forcedBets, detail }) {
-  if (status === HAND_STATUS.WIN) {
-    return BALANCE_PART.WIN;
-  }
-  const paidForcedBetsOnly = net === -forcedBets || (detail !== null && -net < forcedBets);
-  return paidForcedBetsOnly ? BALANCE_PART.FORCED : BALANCE_PART.LOSE;
-}
-
-function createPart(kind, record, change, isUnsure = false) {
-  return { kind, records: [record], change, isUnsure };
-}
-return Object.freeze({ BALANCE_PART, balanceBaseOf, balancePartsOf });
-})());
-
 // ---- js/hand-status-labels.js
 __builtModules.set("js/hand-status-labels.js", (() => {
 const { formatChips } = __builtModules.get("js/amount.js");
@@ -20482,6 +20301,99 @@ function signText(value) {
 return Object.freeze({ handStatusText, notRecordedText, signedBigBlindsText, signedChipsText, chipChangeParts, statusText, statusWithChangeText });
 })());
 
+// ---- js/balance-parts.js
+__builtModules.set("js/balance-parts.js", (() => {
+const { typedBaseOf } = __builtModules.get("js/chip-balance.js");
+const { HAND_STATUS } = __builtModules.get("js/settlement.js");
+/**
+ * The parts of the chip balance on P10: which hands give the balance of now, and which hands wait. The balance and the
+ * chip change of each hand come from chip-balance.js and settlement.js: this module only selects and groups them.
+ *
+ * The parts always give the balance: the base (the last snapshot) plus each change is the balance of now. Start chips
+ * that the player typed on P08 for a hand and the later hands (M4-08-R12) replace the balance before that hand. They are
+ * one more part, with the difference to the sum of the parts before. With no snapshot, they are the base.
+ *
+ * While a hand is pending, the base is the last confirmed balance. The parts are then the hands after it: a pending hand
+ * gives the blind and the ante that Hero already paid. They are not a part of the last confirmed balance (P2-Q54).
+ *
+ * Sources: "Poker PRD Part 2", M5-05-R6, R9, A1, A3, P2-Q52, P2-Q54, and the layout L13. All functions are pure.
+ */
+
+/** The kinds of a part. FORCED is a hand in which Hero paid only the blind and the ante. */
+const BALANCE_PART = Object.freeze({
+  TYPED_START_CHIPS: 'typedStartChips', FORCED: 'forced', WIN: 'win', LOSE: 'lose', PENDING: 'pending', FOLD: 'fold',
+});
+
+/**
+ * Gives the base of a settled balance: the last snapshot. With no snapshot, only typed start chips can give a balance:
+ * then the first hand of the balance has them, and they are the base.
+ * @param {object} balance - the balance (chip-balance.js, balanceOf), with chips that are not null
+ * @returns {{ chips: number, snapshot: object | null, record: object | null }} the chips, and the snapshot or the record
+ *   that gives them
+ */
+function balanceBaseOf({ snapshot, entries }) {
+  if (snapshot) {
+    return { chips: snapshot.chips, snapshot, record: null };
+  }
+  const [{ record }] = entries;
+  return { chips: typedBaseOf(record), snapshot: null, record };
+}
+
+/**
+ * Gives the parts of the balance, in the order of the hands. The hands with no chip change are one part at the end.
+ * @param {object} balance - the balance (chip-balance.js, balanceOf), with chips that are not null
+ * @returns {{ kind: string, records: object[], change: number | null, isUnsure: boolean }[]} the parts; "change" is null
+ *   for a pending hand before typed start chips, because the typed start chips contain its chip change
+ */
+function balancePartsOf(balance) {
+  const entries = balance.isPending ? unconfirmedEntries(balance) : balance.entries;
+  const parts = [];
+  const folds = [];
+  let sum = balance.isPending ? balance.chips : balanceBaseOf(balance).chips;
+  for (const { record, startChips, settlement } of entries) {
+    const typedBase = typedBaseOf(record);
+    if (typedBase !== null && typedBase !== sum) {
+      parts.push(createPart(BALANCE_PART.TYPED_START_CHIPS, record, typedBase - sum));
+      sum = typedBase;
+    }
+    if (settlement.net === null) {
+      parts.push(...(balance.isPending ? paidForcedBets(record, settlement, startChips) : [createPart(BALANCE_PART.PENDING, record, null)]));
+    } else if (settlement.status === HAND_STATUS.FOLD) {
+      folds.push(record);
+    } else {
+      parts.push(createPart(settledKind(settlement), record, settlement.net, settlement.isUnsure));
+      sum += settlement.net;
+    }
+  }
+  return folds.length > 0 ? [...parts, { kind: BALANCE_PART.FOLD, records: folds, change: 0, isUnsure: false }] : parts;
+}
+
+/** The hands after the last confirmed balance. */
+function unconfirmedEntries({ entries, confirmedAfterId }) {
+  return entries.slice(entries.findIndex(({ record }) => record.id === confirmedAfterId) + 1);
+}
+
+/** Hero does not pay more than the start chips (M5-05-R12). A hand with no blind and no ante of Hero gives no part. */
+function paidForcedBets(record, { forcedBets }, startChips) {
+  const paid = Math.min(forcedBets, startChips ?? forcedBets);
+  return paid > 0 ? [createPart(BALANCE_PART.FORCED, record, -paid)] : [];
+}
+
+/** With fewer chips than the blind and the ante, Hero pays only the chips that Hero has. */
+function settledKind({ status, net, forcedBets, detail }) {
+  if (status === HAND_STATUS.WIN) {
+    return BALANCE_PART.WIN;
+  }
+  const paidForcedBetsOnly = net === -forcedBets || (detail !== null && -net < forcedBets);
+  return paidForcedBetsOnly ? BALANCE_PART.FORCED : BALANCE_PART.LOSE;
+}
+
+function createPart(kind, record, change, isUnsure = false) {
+  return { kind, records: [record], change, isUnsure };
+}
+return Object.freeze({ BALANCE_PART, balanceBaseOf, balancePartsOf });
+})());
+
 // ---- js/chips-labels.js
 __builtModules.set("js/chips-labels.js", (() => {
 const { formatChips } = __builtModules.get("js/amount.js");
@@ -20498,8 +20410,8 @@ const { chipChangeParts, signedBigBlindsText: handBigBlindsText, signedChipsText
  *
  * A chip count shows the chips and the number of BB (M5-02-R11). A change
  * shows the chips and the number of BB with one decimal (M5-02-R12), for
- * example "-2,700 (-6.8BB)", as the status of a hand does. The functions with
- * the sign "−" are for P12 and P18. All functions are pure.
+ * example "-2,700 (-6.8BB)", as the status of a hand does. All functions are
+ * pure.
  */
 
 const CHIPS_TEXT = Object.freeze({
@@ -20553,7 +20465,6 @@ const SEPARATOR = ' · ';
 const PART_SEPARATOR = ' - ';
 const UNKNOWN = '—';
 const BIG_BLIND_POSITION = 'BB';
-const MINUS = '−';
 const ARROW = ' → ';
 
 /**
@@ -20579,30 +20490,6 @@ function depthText(chips, bigBlind) {
  */
 function chipsWithDepthText(chips, bigBlind) {
   return `${formatChips(chips)} (${depthText(chips, bigBlind)})`;
-}
-
-/**
- * Formats a change of chips with a sign, for example "+5,600" or "−2,700".
- * @param {number} chips - the change
- * @returns {string} the text
- */
-function signedChipsText(chips) {
-  return `${signOf(chips)}${formatChips(Math.abs(chips))}`;
-}
-
-/**
- * Formats a change as a number of BB with one decimal, for example "−6.8BB" (M5-02-R12).
- * @param {number} chips - the change
- * @param {number | null} bigBlind - the BB of the later snapshot (P2-Q26)
- * @returns {string} the text, or "—" if the BB is not known
- */
-function signedBigBlindsText(chips, bigBlind) {
-  const value = bigBlindsOf(chips, bigBlind);
-  if (value === null) {
-    return UNKNOWN;
-  }
-  const rounded = Number(Math.abs(value).toFixed(1));
-  return `${rounded === 0 ? '' : signOf(value)}${rounded}BB`;
 }
 
 /**
@@ -20820,14 +20707,134 @@ function resultStripLines({ chips, bigBlind, interval }) {
 function reBuyText(buyIn) {
   return buyIn ? `Adds a Buy-in of ${buyIn.currency} ${formatChips(buyIn.amount)}` : 'Adds a Buy-in';
 }
+return Object.freeze({ CHIPS_TEXT, depthText, chipsWithDepthText, changeText, lastSnapshotLabel, typedBaseLine, lastConfirmedLabel, balancePartLabel, balancePartValue, waitsForText, typedChipsText, changeFromBalanceText, typedDepthText, changeFromLastText, intervalTexts, snapshotRowText, editTitleText, resultStripLines, reBuyText });
+})());
 
-function signOf(value) {
-  if (value > 0) {
-    return '+';
-  }
-  return value < 0 ? MINUS : '';
+// ---- js/hand-list-labels.js
+__builtModules.set("js/hand-list-labels.js", (() => {
+/**
+ * The English text of the page P09 (History), of its filter, and of the panel "Add a past hand". The text comes from the
+ * tables of the texts below the drafts P09-hand-list-v2-1 to -5 ("Poker PRD Part 2", section 4.4, card POKER-61). A
+ * text with the mark "prototype" is not in a draft. All functions are pure.
+ */
+
+const HAND_LIST_TEXT = Object.freeze({
+  TITLE: 'History',
+  NOT_COUNTED: 'Hands that the App does not know are not counted.',
+  NO_HANDS: 'No hands yet',
+  NO_HANDS_TO_COMPLETE: 'No hands to complete',
+  NO_HANDS_WITH_TAGS: 'No hands with these tags', // prototype
+  ADD_PAST_HAND: 'Add a past hand',
+  NOT_RECORDED: 'not recorded',
+  NOT_RECORDED_TITLE: 'Not recorded',
+  ADDED_LATER: 'Added later',
+  DRAFT: 'Draft',
+  TO_PARSE: 'To parse',
+  TO_CALIBRATE: 'To calibrate',
+  POSITION_UNKNOWN: 'position unknown',
+  LEVEL_UNKNOWN: 'Level unknown',
+  SHOWS_AFTER_PARSE: 'shows after the parse',
+  // The filter (P09-I)
+  FILTER_TITLE: 'Show hands with these tags',
+  ALL_HANDS: 'All hands',
+  // "Add a past hand" (P09-J)
+  COMPLETE_HAND: '1. Complete a hand that is not recorded',
+  INSERT_HAND: '2. Insert a hand that I missed',
+  AFTER_HAND: 'After hand',
+  PREVIEW: 'Preview',
+  NEW_HAND: 'new hand',
+  STAYS_WITH_HAND: 'Tags, shares, and reviews stay with their hand.',
+  SENT_CARD: 'A sent card keeps its number.',
+  CANCEL: 'Cancel',
+  INSERT: 'Insert and write',
+  CLOSE: 'Close',
+});
+
+const PART_SEPARATOR = ' - ';
+const NO_VALUE = '—';
+
+/**
+ * The first line of the statistics (M5-04-R5).
+ * @param {{ recorded: number, notRecorded: number }} counts - the counts (tournament.js, countHands)
+ * @returns {string} for example "Recorded 9 - Not recorded 18"
+ */
+function recordedText({ recorded, notRecorded }) {
+  return [`Recorded ${recorded}`, `Not recorded ${notRecorded}`].join(PART_SEPARATOR);
 }
-return Object.freeze({ CHIPS_TEXT, depthText, chipsWithDepthText, signedChipsText, signedBigBlindsText, changeText, lastSnapshotLabel, typedBaseLine, lastConfirmedLabel, balancePartLabel, balancePartValue, waitsForText, typedChipsText, changeFromBalanceText, typedDepthText, changeFromLastText, intervalTexts, snapshotRowText, editTitleText, resultStripLines, reBuyText });
+
+/**
+ * The second line of the statistics (M5-04-R2, R4). A value that is not known shows "—" (M5-04-R8).
+ * @param {number | null} coverage - the record coverage in percent
+ * @param {number | null} completeness - the information completeness in percent
+ * @returns {string} for example "Coverage 33% - Completeness 78%"
+ */
+function sharesText(coverage, completeness) {
+  const percentText = (value) => (value === null ? NO_VALUE : `${value}%`);
+  return [`Coverage ${percentText(coverage)}`, `Completeness ${percentText(completeness)}`].join(PART_SEPARATOR);
+}
+
+/**
+ * The control of the filter with the selected tags.
+ * @param {string[]} tagLabels - the texts of the selected tags
+ * @returns {string} "Filter: all", "Filter: Key hand", or "Filter: 2 tags"
+ */
+function filterText(tagLabels) {
+  if (tagLabels.length > 1) {
+    return `Filter: ${tagLabels.length} tags`; // prototype
+  }
+  return `Filter: ${tagLabels[0] ?? 'all'}`;
+}
+
+/**
+ * The line of the missing items of a Draft (M4-10-R4).
+ * @param {string[] | null} items - the texts of the items, or null before the parse
+ * @returns {string} for example "Missing: opponents, result"
+ */
+function missingItemsText(items) {
+  return `Missing: ${items && items.length > 0 ? items.join(', ') : HAND_LIST_TEXT.SHOWS_AFTER_PARSE}`;
+}
+
+/**
+ * The line above the list of the hands that are not recorded (P09-K).
+ * @param {number} count - the number of the hands
+ * @returns {string} for example "18 hands. Tap a hand to complete it."
+ */
+function notRecordedIntroText(count) {
+  return `${handsText(count)}. Tap a hand to complete it.`;
+}
+
+/**
+ * The note of the first method of "Add a past hand" (P09-J).
+ * @param {number} count - the number of the hands that are not recorded
+ * @returns {string} for example "18 hands. The number does not change."
+ */
+function completeHandNote(count) {
+  return `${handsText(count)}. The number does not change.`;
+}
+
+/**
+ * A range of display numbers in the preview.
+ * @param {number} first - the first number
+ * @param {number} last - the last number
+ * @returns {string} for example "#13 to #27", or "#27" for one hand
+ */
+function numberRangeText(first, last) {
+  return first === last ? `#${first}` : `#${first} to #${last}`;
+}
+
+/**
+ * The current hand in the preview.
+ * @param {number} handNumber - the display number
+ * @returns {string} for example "current hand 28"
+ */
+function currentHandText(handNumber) {
+  return `current hand ${handNumber}`;
+}
+
+function handsText(count) {
+  return count === 1 ? '1 hand' : `${count} hands`;
+}
+return Object.freeze({ HAND_LIST_TEXT, recordedText, sharesText, filterText, missingItemsText, notRecordedIntroText, completeHandNote, numberRangeText, currentHandText });
 })());
 
 // ---- js/friends.js
@@ -22758,15 +22765,16 @@ function buildStageData(tournament, stage) {
  * Gives the balance of now (M6-02-R3): the settled balance, or the last confirmed balance while a hand is pending. It
  * agrees with "Balance now" of P10.
  * @param {object} tournament - the tournament
+ * @param {number | null} [bigBlind] - the BB for the depth; as standard, the BB of now
  * @returns {{ chips: number | null, bigBlind: number | null, isPending: boolean, confirmedAfterId: number | null,
  *   pendingIds: number[] }} the chips (null with no snapshot), the BB of now, the last hand in the chips, and the hands
  *   that wait
  */
-function stageBalanceOf(tournament) {
+function stageBalanceOf(tournament, bigBlind = currentBigBlind(tournament)) {
   const { chips, isPending, confirmedAfterId, waitsFor } = balanceOf(tournament);
   return {
     chips,
-    bigBlind: currentBigBlind(tournament),
+    bigBlind,
     isPending,
     confirmedAfterId,
     pendingIds: waitsFor.map((waiting) => waiting.recordId),
@@ -23066,6 +23074,869 @@ function isLocalLow(values, index) {
 return Object.freeze({ STAGE_KIND, KEY_HAND_LIMIT, createStage, isSameStage, currentItemKey, timedStageOf, stageOptions, stageLevels, stageRecords, stageSnapshots, buildStageData, stageBalanceOf, nextLevelOf, keyHandsOf, holeCardsTextOf });
 })());
 
+// ---- js/stage-review-labels.js
+__builtModules.set("js/stage-review-labels.js", (() => {
+const { formatChips } = __builtModules.get("js/amount.js");
+const { chipsWithDepthText, depthText } = __builtModules.get("js/chips-labels.js");
+const { chipChangeParts, signedChipsText } = __builtModules.get("js/hand-status-labels.js");
+const { STAGE_KIND } = __builtModules.get("js/stage-data.js");
+const { formatBlinds } = __builtModules.get("js/status-bar.js");
+/**
+ * The English texts of the page P12 (Stage review). The texts come from the
+ * tables of the texts below the drafts P12-stage-review-v2-1 to -6 ("Poker PRD
+ * Part 3", section 5.3). A text of the prototype that is not in a draft has
+ * the mark "prototype". All functions are pure.
+ *
+ * A text that names a hand uses the internal number of the hand ("#25"). The model writes the display number of now
+ * (withHandNumbersOfNow in hand-numbers.js).
+ */
+
+const SEPARATOR = ' - ';
+const RANGE = ' to ';
+const NO_VALUE = '—';
+
+const STAGE_REVIEW_TEXT = Object.freeze({
+  TITLE: 'Stage review',
+  SINCE_LAST_REVIEW: 'Since last review',
+  TOURNAMENT_SO_FAR: 'Tournament so far',
+  OTHER_STAGE: 'Other stage',
+  SELECT_A_STAGE: 'Select a stage',
+  ONE_LEVEL: 'One Level',
+  SINCE_LAST_BREAK: 'Since last break',
+  BEFORE_REGISTRATION: 'Before registration closed',
+  AFTER_REGISTRATION: 'After registration closed',
+  BEFORE_ITM: 'Before ITM',
+  AFTER_ITM: 'After ITM',
+  BALANCE_NOW: 'Balance now',
+  PENDING: 'Pending',
+  BLINDS: 'Blinds',
+  NEXT_LEVEL: 'Next level',
+  HANDS: 'Hands',
+  COVERAGE: 'Coverage',
+  BALANCE_THEN: 'Balance then',
+  COMPLETENESS: 'Completeness',
+  UNEXPLAINED: 'Unexplained',
+  PLAYERS: 'Players',
+  AVG_STACK: 'Avg stack',
+  CHIPS: 'Chips',
+  NOTABLE_HANDS: 'Notable hands',
+  NO_NOTABLE_HANDS: 'No notable hands in this stage',
+  AI_SUMMARY_AND_ADVICE: 'AI summary and advice',
+  NOT_MADE_YET: 'Not made yet. The App makes them when you ask.',
+  GENERATE_REVIEW: 'Generate review',
+  GENERATING: 'Generating summary and advice…',
+  DATA_NO_NETWORK: 'The data above do not need the network.',
+  CAN_RECORD_NOW: 'You can record hands and chips now.',
+  KEEPS_REQUEST: 'The App keeps your request. It makes the summary and the advice when the network is back.',
+  DATA_STAY: 'The data stay on the page.',
+  COULD_NOT_MAKE: 'The App could not make the summary and the advice.',
+  NO_HANDS_TO_ANALYZE: 'No hands to analyze',
+  ONLY_NOT_RECORDED: 'This stage has only hands that are not recorded.',
+  NO_HANDS: 'This stage has no hands.',
+  NO_SUMMARY_MADE: 'The App did not make an AI summary and advice.',
+  RECORD_CHIPS: 'Record chips',
+  EARLIER_REVIEWS: 'Earlier reviews of this tournament',
+  VIEW: 'View',
+  AI_SUMMARY: 'AI summary',
+  ADVICE: 'Advice for the next stage',
+  NEXT_LEVEL_UNKNOWN: 'Next level: unknown',
+  STRUCTURE_ENDED: 'The structure in the App has ended.',
+  NO_SNAPSHOT_IN_STAGE: 'No chip snapshot in this stage',
+  /** Prototype: the prompt of a tournament with no chip snapshot (M6-03-R9). */
+  NO_SNAPSHOT: 'No chip snapshot',
+  BALANCE_IS_PENDING: 'The balance is pending.',
+  RECORD_CHIPS_FIRST: 'You can record chips first.',
+  NEW_DATA: 'New data',
+  REGENERATE: 'Regenerate',
+  READ_ONLY: 'Read only',
+  CLOSE: 'Close',
+  /** Prototype: the AI part of a stage with no sample review (card POKER-33). */
+  NO_SAMPLE: 'The prototype has no sample review for this stage.',
+  /** The limit that each stage review has (M6-02-R8). */
+  NO_RECORD_LIMIT: 'Hands with no record are not in the analysis.',
+  /** The label of the column of a break in the chip curve (draft P12-C). */
+  BREAK_COLUMN: 'Break',
+  /** Prototype: the label of the dark page behind the sheet, for a screen reader. */
+  CLOSE_SHEET_LABEL: 'Close the sheet',
+});
+
+const NODE_LABELS = Object.freeze({
+  [STAGE_KIND.SINCE_LAST_REVIEW]: STAGE_REVIEW_TEXT.SINCE_LAST_REVIEW,
+  [STAGE_KIND.TOURNAMENT_SO_FAR]: STAGE_REVIEW_TEXT.TOURNAMENT_SO_FAR,
+  [STAGE_KIND.SINCE_LAST_BREAK]: STAGE_REVIEW_TEXT.SINCE_LAST_BREAK,
+  [STAGE_KIND.BEFORE_REGISTRATION]: STAGE_REVIEW_TEXT.BEFORE_REGISTRATION,
+  [STAGE_KIND.AFTER_REGISTRATION]: STAGE_REVIEW_TEXT.AFTER_REGISTRATION,
+  [STAGE_KIND.BEFORE_ITM]: STAGE_REVIEW_TEXT.BEFORE_ITM,
+  [STAGE_KIND.AFTER_ITM]: STAGE_REVIEW_TEXT.AFTER_ITM,
+});
+
+/**
+ * The name of a stage, for example "Since last review" or "L4".
+ * @param {{ kind: string, levelId?: string | null }} stage - the stage or the selection
+ * @returns {string} the name
+ */
+function stageNameText(stage) {
+  return stage.kind === STAGE_KIND.LEVEL ? stage.levelId : NODE_LABELS[stage.kind];
+}
+
+/**
+ * The times of a stage, for example "15:30 to now" or "14:00 to 16:00".
+ * @param {{ from: string, to: string | null }} stage - the stage
+ * @returns {string} the text
+ */
+function stageTimeText(stage) {
+  return `${stage.from}${RANGE}${stage.to ?? 'now'}`;
+}
+
+/**
+ * The Levels of a stage, for example "L4 to L6" or "L4".
+ * @param {object[]} levels - the Levels of the stage
+ * @returns {string} the text; "—" with no Level
+ */
+function levelsText(levels) {
+  if (levels.length === 0) {
+    return NO_VALUE;
+  }
+  const first = levels[0].id;
+  const last = levels.at(-1).id;
+  return first === last ? first : `${first}${RANGE}${last}`;
+}
+
+/**
+ * The line below the stage control, for example "15:30 to now - L4 to L5 - after the review of 15:30" (P12-M)
+ * or "14:00 to 14:30 - L1" (P12-R).
+ * @param {object} stage - the stage
+ * @param {string} levels - the text of the Levels
+ * @param {string | null} reviewTime - the time of the review at the start of the stage, or null
+ * @returns {string} the text
+ */
+function stageLineText(stage, levels, reviewTime) {
+  const parts = [stageTimeText(stage), levels];
+  if (reviewTime) {
+    parts.push(`after the review of ${reviewTime}`);
+  }
+  return parts.join(SEPARATOR);
+}
+
+/**
+ * The line above the AI summary, for example "Since last review - 15:30 to now - L4 to L5" (P12-O) or
+ * "L10 - 18:45 to 19:15" (P12-L).
+ * @param {object} stage - the stage
+ * @param {string} levels - the text of the Levels
+ * @returns {string} the text
+ */
+function resultHeadText(stage, levels) {
+  const parts = [stageNameText(stage), stageTimeText(stage)];
+  if (stage.kind !== STAGE_KIND.LEVEL) {
+    parts.push(levels);
+  }
+  return parts.join(SEPARATOR);
+}
+
+/**
+ * The text of a Level with its blinds, for example "L7 400/800/800".
+ * @param {object} level - the Level
+ * @returns {string} the text
+ */
+function levelBlindsText(level) {
+  return `${level.id} ${formatBlinds(level)}`;
+}
+
+/**
+ * The row "Blinds", for example "L4 150/300/300 to L5 200/400/400".
+ * @param {object[]} levels - the Levels of the stage
+ * @returns {string} the text
+ */
+function blindsRowText(levels) {
+  if (levels.length === 0) {
+    return NO_VALUE;
+  }
+  const first = levelBlindsText(levels[0]);
+  return levels.length === 1 ? first : `${first}${RANGE}${levelBlindsText(levels.at(-1))}`;
+}
+
+/**
+ * The balance with the BB depth of the next Level (M6-03-R3). A pending balance names the last hand in it.
+ * @param {{ chips: number, isPending: boolean, confirmedAfterId: number | null }} balance - the balance (stage-data.js)
+ * @param {number} bigBlind - the BB of the next Level
+ * @returns {string} for example "24,400 = 41BB", or "23,200 = 39BB, after #25" for a pending balance
+ */
+function nextDepthText(balance, bigBlind) {
+  const depth = `${formatChips(balance.chips)} = ${depthText(balance.chips, bigBlind)}`;
+  return balance.isPending ? `${depth}, ${confirmedAfterText(balance.confirmedAfterId)}` : depth;
+}
+
+/**
+ * The row "Balance now" (M6-02-R3).
+ * @param {object} balance - the balance (stage-data.js)
+ * @returns {{ value: string, detail: string | null }} for example "24,400 (61BB)"; or "Pending" and
+ *   "Last confirmed, after #25: 23,200 (58BB)"; or "—" with no snapshot
+ */
+function balanceNowTexts(balance) {
+  if (balance.chips === null) {
+    return { value: NO_VALUE, detail: null };
+  }
+  const chips = chipsWithDepthText(balance.chips, balance.bigBlind);
+  return balance.isPending
+    ? { value: STAGE_REVIEW_TEXT.PENDING, detail: `Last confirmed, ${confirmedAfterText(balance.confirmedAfterId)}: ${chips}` }
+    : { value: chips, detail: null };
+}
+
+/**
+ * A balance at an earlier time (P12-K, P18-P, P18-K, P19-J).
+ * @param {object} balance - the balance (stage-data.js)
+ * @returns {string} for example "24,400 (61BB)", or "Last confirmed 23,200 (58BB), after #25"; "—" with no snapshot
+ */
+function earlierBalanceText(balance) {
+  if (balance.chips === null) {
+    return NO_VALUE;
+  }
+  const chips = chipsWithDepthText(balance.chips, balance.bigBlind);
+  return balance.isPending ? `Last confirmed ${chips}, ${confirmedAfterText(balance.confirmedAfterId)}` : chips;
+}
+
+/**
+ * The balance in the conditions of an AI result (M6-02-R8, M6-04-R7).
+ * @param {string} label - the label of a settled balance, for example "Balance"
+ * @param {object} balance - the balance (stage-data.js)
+ * @returns {string | null} for example "Balance 24,400 (61BB)", or "Last confirmed 23,200 (58BB), after #25 - 1 hand
+ *   pending"; null with no snapshot
+ */
+function balanceConditionText(label, balance) {
+  if (balance.chips === null) {
+    return null;
+  }
+  const text = earlierBalanceText(balance);
+  return balance.isPending ? `${text}${SEPARATOR}${countText(balance.pendingIds.length, 'hand')} pending` : `${label} ${text}`;
+}
+
+/**
+ * The row "Next level", for example "L6 300/600/600 - 24,400 = 41BB". With no balance, only the Level.
+ * @param {object | null} level - the next Level, or null if it is not known
+ * @param {object} balance - the balance (stage-data.js)
+ * @returns {string} the text
+ */
+function nextLevelRowText(level, balance) {
+  if (!level) {
+    return 'unknown';
+  }
+  const text = levelBlindsText(level);
+  return balance.chips === null ? text : `${text}${SEPARATOR}${nextDepthText(balance, level.bigBlind)}`;
+}
+
+/**
+ * The numbers of hands, for example "Recorded 7 - Not recorded 2".
+ * @param {{ recorded: number, notRecorded: number }} counts - the counts of the stage
+ * @returns {string} the text
+ */
+function recordedCountsText(counts) {
+  return `Recorded ${counts.recorded}${SEPARATOR}Not recorded ${counts.notRecorded}`;
+}
+
+/**
+ * The row "Hands", for example "Recorded 7 - Not recorded 2 - Coverage 78%".
+ * @param {object} counts - the counts of the stage
+ * @param {number | null} coverage - the record coverage in percent
+ * @returns {string} the text
+ */
+function handsRowText(counts, coverage) {
+  return `${recordedCountsText(counts)}${SEPARATOR}Coverage ${percentText(coverage)}`;
+}
+
+/**
+ * The row "Completeness", for example "71% - To complete 2".
+ * @param {object} counts - the counts of the stage
+ * @param {number | null} completeness - the information completeness in percent
+ * @returns {string} the text
+ */
+function completenessRowText(counts, completeness) {
+  return `${percentText(completeness)}${SEPARATOR}${toCompleteText(counts.toComplete)}`;
+}
+
+/**
+ * The row "Unexplained" (M5-03): the sum of the intervals of the stage. One interval has its BB (P2-Q26); the sum
+ * of more intervals has only chips, because the intervals have different BB (P3-Q40).
+ * @param {object[]} intervals - the intervals of the stage
+ * @returns {string} for example "+1,600 (+4BB) - 15:31 to 16:08", or "— - needs two chip snapshots"
+ */
+function unexplainedRowText(intervals) {
+  if (intervals.length === 0) {
+    return `${NO_VALUE}${SEPARATOR}needs two chip snapshots`;
+  }
+  const total = intervals.reduce((sum, interval) => sum + interval.unexplained, 0);
+  const range = `${intervals[0].from.time}${RANGE}${intervals.at(-1).to.time}`;
+  const value = intervals.length === 1 ? chipChangeText(total, intervals[0].bigBlind) : signedChipsText(total);
+  return `${value}${SEPARATOR}${range}`;
+}
+
+/**
+ * The row "Players" (M6-02-R4), for example "148 / 412 left - 54 paid - 94 to the money", or "- in the money" after ITM.
+ * @param {object | null} stats - the values of the last clock sync
+ * @returns {string} the text
+ */
+function playersRowText(stats) {
+  if (!stats || !Number.isInteger(stats.playersLeft)) {
+    return NO_VALUE;
+  }
+  const entries = Number.isInteger(stats.entries) ? stats.entries : NO_VALUE;
+  const parts = [`${stats.playersLeft} / ${entries} left`];
+  if (Number.isInteger(stats.placesPaid)) {
+    const toMoney = stats.playersLeft - stats.placesPaid;
+    parts.push(`${stats.placesPaid} paid`, toMoney > 0 ? `${toMoney} to the money` : 'in the money');
+  }
+  return parts.join(SEPARATOR);
+}
+
+/**
+ * The row "Avg stack" (M6-02-R4), for example "31,200 - synced 15:58".
+ * @param {object | null} stats - the values of the last clock sync
+ * @param {string | null} syncTime - the clock time of the sync
+ * @returns {string} the text
+ */
+function averageStackRowText(stats, syncTime) {
+  if (!stats || !Number.isFinite(stats.averageStack)) {
+    return NO_VALUE;
+  }
+  return syncTime ? `${formatChips(stats.averageStack)}${SEPARATOR}synced ${syncTime}` : formatChips(stats.averageStack);
+}
+
+/**
+ * The row "Chips" of a saved review (P12-K, P18-P), and of a stage with one snapshot (P12-R).
+ * @param {{ chips: number, bigBlind: number | null, time: string, isStartingChips?: boolean }[]} snapshots - the
+ *   snapshots of the stage
+ * @returns {string} for example "20,000 (200BB) to 21,500 (143BB)" or "20,000 (200BB) at 14:00, start chips"
+ */
+function chipsRowText(snapshots) {
+  if (snapshots.length === 0) {
+    return NO_VALUE;
+  }
+  const text = (snapshot) => chipsWithDepthText(snapshot.chips, snapshot.bigBlind);
+  const [first] = snapshots;
+  if (snapshots.length > 1) {
+    return `${text(first)}${RANGE}${text(snapshots.at(-1))}`;
+  }
+  return `${text(first)} at ${first.time}${first.isStartingChips ? ', start chips' : ''}`;
+}
+
+/**
+ * The conditions of a stage review (M6-02-R8): the hands, the recorded hands, the Drafts, and the chip snapshots; then
+ * the balance and the players left of the last clock sync. A pending balance has the number of the pending hands and no
+ * players (draft P12-Q).
+ * @param {{ counts: object, snapshotCount: number, balance: object,
+ *   players: { playersLeft: number, time: string } | null }} facts - the counts of the stage, the snapshots of the
+ *   stage, the balance (stage-data.js), and the players left with the time of the sync
+ * @returns {string[]} for example ["9 hands - 7 recorded - 2 Drafts - 2 chip snapshots",
+ *   "Balance 24,400 (61BB) - 148 players left (synced 15:58)"]
+ */
+function conditionLines({ counts, snapshotCount, balance, players }) {
+  const snapshots = snapshotCount === 0 ? '0 chip snapshots in this stage' : countText(snapshotCount, 'chip snapshot');
+  const first = [countText(counts.all, 'hand'), `${counts.recorded} recorded`, countText(counts.toComplete, 'Draft'), snapshots];
+  const second = [
+    balanceConditionText('Balance', balance),
+    players && !balance.isPending ? `${players.playersLeft} players left (synced ${players.time})` : null,
+  ].filter((part) => part !== null);
+  return [first, second].filter((parts) => parts.length > 0).map((parts) => parts.join(SEPARATOR));
+}
+
+/**
+ * The line of the new data after a saved review (P12-Q).
+ * @param {{ settled: number, records: number, snapshots: number }} newData - the counts
+ * @returns {string} for example "1 hand settled - 1 new hand" or "1 new chip snapshot"
+ */
+function newDataText({ settled, records, snapshots }) {
+  return [
+    settled > 0 ? `${countText(settled, 'hand')} settled` : null,
+    records > 0 ? countText(records, 'new hand') : null,
+    snapshots > 0 ? countText(snapshots, 'new chip snapshot') : null,
+  ]
+    .filter((part) => part !== null)
+    .join(SEPARATOR);
+}
+
+/**
+ * The number of Drafts, also as the key that opens them on P09, for example "To complete 2".
+ * @param {number} count - the Drafts
+ * @returns {string} the text
+ */
+function toCompleteText(count) {
+  return `To complete ${count}`;
+}
+
+/**
+ * The line of a notable hand, for example "QQ - MP2".
+ * @param {string | null} cards - the hole cards at the start of the text
+ * @param {object} context - the context of the record
+ * @returns {string} the text
+ */
+function notableHandLineText(cards, context) {
+  return [cards ?? NO_VALUE, context.heroPosition ?? NO_VALUE].join(SEPARATOR);
+}
+
+/**
+ * The row of an earlier review, for example "15:30 - L1 to L3".
+ * @param {object} review - the saved review
+ * @returns {string} the text
+ */
+function earlierReviewText(review) {
+  return `${review.generatedAt}${SEPARATOR}${review.levelsText}`;
+}
+
+/**
+ * The title strip of an opened earlier review (P12-K), for example "Saved review - 15:30 - L1 to L3".
+ * @param {object} review - the saved review
+ * @returns {string} the text
+ */
+function savedReviewTitleText(review) {
+  return `Saved review${SEPARATOR}${earlierReviewText(review)}`;
+}
+
+/**
+ * The last snapshot before a stage with no snapshot (P12-L), for example "Last: 18:20 - 41,000 (26BB)".
+ * @param {{ time: string, chips: number, bigBlind: number | null }} snapshot - the last snapshot
+ * @returns {string} the text
+ */
+function lastSnapshotLineText(snapshot) {
+  return `Last: ${snapshot.time}${SEPARATOR}${chipsWithDepthText(snapshot.chips, snapshot.bigBlind)}`;
+}
+
+/**
+ * A whole percent, for example "78%", or "—" with no value.
+ * @param {number | null} value - the percent
+ * @returns {string} the text
+ */
+function percentText(value) {
+  return value === null ? NO_VALUE : `${value}%`;
+}
+
+/** The last hand of a pending balance. "#25" is the internal number of the hand (see the top of this module). */
+function confirmedAfterText(recordId) {
+  return recordId === null ? 'before the first hand' : `after #${recordId}`;
+}
+
+function chipChangeText(chips, bigBlind) {
+  const { chipsText, bigBlindsText } = chipChangeParts(chips, bigBlind);
+  return `${chipsText} ${bigBlindsText}`;
+}
+
+/**
+ * A number of things, for example "9 hands" or "1 hand".
+ * @param {number} count - the number
+ * @param {string} noun - the noun for one thing
+ * @returns {string} the text
+ */
+function countText(count, noun) {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+return Object.freeze({ STAGE_REVIEW_TEXT, stageNameText, stageTimeText, levelsText, stageLineText, resultHeadText, levelBlindsText, blindsRowText, nextDepthText, balanceNowTexts, earlierBalanceText, balanceConditionText, nextLevelRowText, recordedCountsText, handsRowText, completenessRowText, unexplainedRowText, playersRowText, averageStackRowText, chipsRowText, conditionLines, newDataText, toCompleteText, notableHandLineText, earlierReviewText, savedReviewTitleText, lastSnapshotLineText, percentText, countText });
+})());
+
+// ---- js/post-tournament-labels.js
+__builtModules.set("js/post-tournament-labels.js", (() => {
+const { formatChips } = __builtModules.get("js/amount.js");
+const { chipsWithDepthText } = __builtModules.get("js/chips-labels.js");
+const { chipChangeParts } = __builtModules.get("js/hand-status-labels.js");
+const { balanceConditionText, countText: pluralText, earlierBalanceText } = __builtModules.get("js/stage-review-labels.js");
+/**
+ * The English texts of the pages after a tournament: P18 (Tournament review)
+ * and P19 (Result card). The texts come from the drafts
+ * P18-tournament-review-v2-1 to -6 and P19-result-card-v2-1 to -6 and the
+ * tables of the texts below them ("Poker PRD Part 3", section 5.3). A text of
+ * the prototype that is not in a draft has the mark "Prototype". All functions are pure.
+ */
+
+const SEPARATOR = ' - ';
+const MINUTES_PER_HOUR = 60;
+
+const POST_TEXT = Object.freeze({
+  UNKNOWN: 'Unknown',
+  DASH: '—',
+  // P18
+  REVIEW_TITLE: 'Tournament review',
+  RESULT_CARD: 'Result card',
+  RESULT: 'Result',
+  DURATION: 'Duration',
+  BALANCE_AT_THE_END: 'Balance at the end',
+  CHIP_CURVE: 'Chip curve',
+  REGISTRATION_CLOSED_SHORT: 'Reg. closed',
+  ITM: 'ITM',
+  NO_CHIP_SNAPSHOT: 'No chip snapshot',
+  UNEXPLAINED: 'Unexplained difference',
+  MILESTONES: 'Milestones',
+  REGISTRATION_CLOSED: 'Registration closed',
+  FROM_CLOCK_SYNC: 'From the clock sync',
+  NO_CLOCK_SYNC: 'No clock sync',
+  ENTRIES: 'Entries',
+  PLACES_PAID: 'Places paid',
+  PLAYERS_LEFT: 'Players left',
+  AVG_STACK: 'Avg stack',
+  NOTABLE_HANDS: 'Notable hands',
+  NO_NOTABLE_HANDS: 'No notable hands',
+  AI_SUMMARY: 'AI summary',
+  NO_SUMMARY_YET: 'No AI summary yet',
+  TAP_GENERATE_REVIEW: 'Tap Generate review to make it.',
+  GENERATE_REVIEW: 'Generate review',
+  GENERATING_REVIEW: 'Generating review…',
+  REVIEW_WAIT_LINES: Object.freeze(['You can read the data or leave this page.', 'The review is saved when it is complete.']),
+  REPEATED_PROBLEM: 'Repeated problem',
+  FOR_NEXT_TOURNAMENT: 'For the next tournament',
+  NEEDS_NETWORK: 'Needs network',
+  SUMMARY_NEEDS_NETWORK: 'The AI summary needs a network connection.',
+  SUMMARY_REQUEST_SAVED: 'Your request is saved. The review starts when the network is back.',
+  TIMED_OUT: 'Timed out',
+  REVIEW_TIMED_OUT: 'The review was not complete in 60 seconds.',
+  RETRY: 'Retry',
+  REVIEW_NOT_MADE: 'Review not made',
+  REVIEW_FAILED: 'The review failed. Your data did not change.',
+  NO_HANDS_TO_ANALYZE: 'No hands to analyze',
+  ONLY_NOT_RECORDED: 'This tournament has only hands that are not recorded.',
+  /** Prototype: a past sample tournament has no records (README, "Sample data of P01, P02, and P03"). */
+  NO_RECORDS: 'This tournament has no records.',
+  SUMMARY_NEEDS_HAND: 'The summary needs a hand with cards or actions.',
+  RECORD_CHANGED: 'Record changed',
+  SUMMARY_FROM_OLD_RECORDS: 'The summary below is from the old records.',
+  REGENERATE: 'Regenerate',
+  STAGE_REVIEWS: 'Stage reviews of this tournament',
+  NONE: 'None',
+  /** Prototype: the AI part of a tournament with no sample summary (card POKER-36). */
+  NO_SAMPLE_SUMMARY: 'The prototype has no sample review for this tournament.',
+  SUMMARY_NO_RECORD_LIMIT: 'Hands with no record are not in the analysis.',
+  // P18-P
+  STAGE_REVIEW: 'Stage review',
+  READ_ONLY: 'Read only',
+  // P19
+  CARD_TITLE: 'Result card',
+  LEVELS: 'Levels',
+  RECORDED: 'Recorded',
+  ALL_HANDS: 'All hands',
+  COVERAGE: 'Coverage',
+  CHIP_TREND: 'Chip trend',
+  START: 'Start',
+  HIGHEST: 'Highest',
+  END: 'End',
+  IMPORTANT_STAGES: 'Important stages',
+  POST_MESSAGE: 'Post-tournament message',
+  MESSAGE_DRAFT: 'Message (draft)',
+  MESSAGE_INTRO: 'A short message about this tournament, from your records.',
+  GENERATE_MESSAGE: 'Generate message',
+  TOURNAMENT_REVIEW: 'Tournament review',
+  GENERATING_MESSAGE: 'Generating message…',
+  MESSAGE_WAIT_LINES: Object.freeze(['You can read the card or leave this page.', 'The message is saved when it is complete.']),
+  MESSAGE_NEEDS_NETWORK: 'The message needs a network connection.',
+  MESSAGE_REQUEST_SAVED: 'Your request is saved. The message is made when the network is back.',
+  MESSAGE_TIMED_OUT: 'The message was not complete in 60 seconds.',
+  MESSAGE_NOT_MADE: 'Message not made',
+  MESSAGE_FAILED_LINES: Object.freeze(['The App could not make the message.', 'The result card did not change.']),
+  NEW_MESSAGE_NOT_MADE: 'New message not made',
+  TEXT_DID_NOT_CHANGE: 'Your text did not change.',
+  EDIT_NOTE: 'You can edit the text. The App does not send it.',
+  GENERATE_AGAIN: 'Generate again',
+  COPY: 'Copy',
+  COPIED: 'Copied',
+  /** Prototype: the browser of the phone did not copy the text. */
+  NOT_COPIED: 'Not copied. Select the text to copy it.',
+  REPLACE_TITLE: 'Replace your text?',
+  REPLACE_LINES: Object.freeze(['You changed this message.', 'The new message replaces your text.']),
+  REPLACE: 'Replace',
+  CANCEL: 'Cancel',
+  NO_DATA_FOR_MESSAGE: 'No data for a message',
+  NO_MESSAGE_DATA: 'This tournament has no hand with hole cards or actions, and no chip snapshot.',
+  MESSAGE_FROM_OLD_RECORDS: 'The message is from the old records.',
+  MESSAGE_NO_RECORD_LIMIT: 'Hands with no record are not in this message.',
+});
+
+/**
+ * The duration of a tournament, for example "9 h 20 min" or "2 h 05 min".
+ * @param {number | null} minutes - the minutes
+ * @returns {string} the text, or "Unknown"
+ */
+function durationText(minutes) {
+  if (!Number.isFinite(minutes)) {
+    return POST_TEXT.UNKNOWN;
+  }
+  const hours = Math.floor(minutes / MINUTES_PER_HOUR);
+  return `${hours} h ${String(minutes % MINUTES_PER_HOUR).padStart(2, '0')} min`;
+}
+
+/**
+ * The line below the duration on P18, for example "14:00 to 23:20".
+ * @param {string | null} startTime - the start time
+ * @param {string | null} endTime - the end time
+ * @returns {string} the text
+ */
+function durationLabelText(startTime, endTime) {
+  return startTime && endTime ? `${startTime} to ${endTime}` : POST_TEXT.DURATION;
+}
+
+/**
+ * The Levels played, for example "L1 to L18".
+ * @param {{ first: string, last: string } | null} levels - the first and the last Level
+ * @returns {string} the text, or "Unknown"
+ */
+function levelsPlayedText(levels) {
+  if (!levels) {
+    return POST_TEXT.UNKNOWN;
+  }
+  return levels.first === levels.last ? levels.first : `${levels.first} to ${levels.last}`;
+}
+
+/**
+ * A whole percent, for example "85%".
+ * @param {number | null} percent - the percent
+ * @returns {string} the text, or "—"
+ */
+function percentText(percent) {
+  return Number.isFinite(percent) ? `${percent}%` : POST_TEXT.DASH;
+}
+
+/**
+ * The two values of the records, for example "Coverage 37% - Completeness 69%".
+ * @param {{ coverage: number | null, completeness: number | null }} facts - the facts of tournament-facts.js
+ * @returns {string} the text
+ */
+function coverageText({ coverage, completeness }) {
+  return `${POST_TEXT.COVERAGE} ${percentText(coverage)}${SEPARATOR}Completeness ${percentText(completeness)}`;
+}
+
+/**
+ * The line of all the hands and of the Drafts, for example "All 87 hands - To complete 10".
+ * @param {{ all: number, toComplete: number }} counts - the counts
+ * @returns {string} the text
+ */
+function allHandsText(counts) {
+  return `All ${counts.all} hands${SEPARATOR}To complete ${counts.toComplete}`;
+}
+
+/**
+ * The number of the reconciliation intervals, for example "11 intervals".
+ * @param {number} count - the number
+ * @returns {string} the text
+ */
+function intervalCountText(count) {
+  return `${count} ${count === 1 ? 'interval' : 'intervals'}`;
+}
+
+/**
+ * The interval with the largest unexplained difference, for example "Largest: 22:40 to 23:05, -22,000 (-1.4BB)".
+ * @param {{ from: string, to: string, chips: number, bigBlind: number | null }} largest - the interval
+ * @returns {string} the text
+ */
+function largestIntervalText(largest) {
+  const { chipsText, bigBlindsText } = chipChangeParts(largest.chips, largest.bigBlind);
+  return `Largest: ${largest.from} to ${largest.to}, ${chipsText} ${bigBlindsText}`;
+}
+
+/**
+ * The value of the milestone "Registration closed", for example "16:00 - end of L4".
+ * @param {{ time: string, itemKey: string | null }} registration - the milestone
+ * @returns {string} the text
+ */
+function registrationValueText(registration) {
+  const { itemKey } = registration;
+  if (!itemKey) {
+    return registration.time;
+  }
+  const item = itemKey.startsWith('break:') ? `end of the break after ${itemKey.slice('break:'.length)}` : `end of ${itemKey}`;
+  return `${registration.time}${SEPARATOR}${item}`;
+}
+
+/**
+ * The value of the milestone "ITM", for example "21:10 - L14".
+ * @param {{ time: string, levelId: string | null }} itm - the milestone
+ * @returns {string} the text
+ */
+function itmValueText(itm) {
+  return itm.levelId ? `${itm.time}${SEPARATOR}${itm.levelId}` : itm.time;
+}
+
+/**
+ * The time of the last clock sync, for example "Last sync 23:02".
+ * @param {string | null} time - the time
+ * @returns {string} the text
+ */
+function lastSyncText(time) {
+  return time ? `Last sync ${time}` : 'Last sync';
+}
+
+/**
+ * A count or a chip value of the clock sync, for example "412" or "915,556".
+ * @param {number | null} value - the value
+ * @returns {string} the text, or "Unknown"
+ */
+function syncValueText(value) {
+  return Number.isFinite(value) ? formatChips(value) : POST_TEXT.UNKNOWN;
+}
+
+/**
+ * The label of the average stack with its BB, for example "Avg stack - 57BB".
+ * @param {number | null} averageStack - the average stack
+ * @param {number | null} bigBlind - the BB at the time of the sync
+ * @returns {string} the text
+ */
+function averageStackLabel(averageStack, bigBlind) {
+  if (!Number.isFinite(averageStack) || !Number.isFinite(bigBlind) || bigBlind <= 0) {
+    return POST_TEXT.AVG_STACK;
+  }
+  return `${POST_TEXT.AVG_STACK}${SEPARATOR}${Math.round(averageStack / bigBlind)}BB`;
+}
+
+/**
+ * The line of the records that changed after an AI result, for example "#71 changed." or "#58 and #71 changed.".
+ * @param {number[]} handNumbers - the numbers of the records
+ * @returns {string | null} the text, or null if no record changed
+ */
+function changedHandsText(handNumbers) {
+  if (handNumbers.length === 0) {
+    return null;
+  }
+  const numbers = handNumbers.map((number) => `#${number}`);
+  const list = numbers.length === 1 ? numbers[0] : `${numbers.slice(0, -1).join(', ')}${numbers.length > 2 ? ',' : ''} and ${numbers.at(-1)}`;
+  return `${list} changed.`;
+}
+
+/**
+ * The conditions of the AI summary (M6-04-R7). A balance names a hand by its internal number (stage-review-labels.js).
+ * @param {object} facts - the facts of tournament-facts.js
+ * @returns {string[]} for example "87 hands - 32 recorded - 10 Drafts - 12 chip snapshots" and
+ *   "Milestones 16:00 and 21:10 - Balance at the end 0 (0BB)"
+ */
+function summaryConditionLines(facts) {
+  const { counts, milestones } = facts;
+  const first = [
+    pluralText(counts.all, 'hand'), `${counts.recorded} recorded`, pluralText(counts.toComplete, 'Draft'),
+    pluralText(facts.snapshots.length, 'chip snapshot'),
+  ];
+  const times = [milestones.registration, milestones.itm].filter((milestone) => milestone !== null).map((milestone) => milestone.time);
+  const second = [
+    times.length > 0 ? `${times.length === 1 ? 'Milestone' : POST_TEXT.MILESTONES} ${times.join(' and ')}` : null,
+    balanceConditionText(POST_TEXT.BALANCE_AT_THE_END, facts.endBalance),
+  ].filter((part) => part !== null);
+  return [first, second].filter((parts) => parts.length > 0).map((parts) => parts.join(SEPARATOR));
+}
+
+/**
+ * The line of the conditions of the message (M6-07-R7). A balance names a hand by its internal number.
+ * @param {object} facts - the facts of tournament-facts.js
+ * @returns {string} for example "Based on 32 recorded hands, 12 chip snapshots, and the balance at the end, 0 (0BB)."
+ */
+function messageBasisText({ counts, snapshots, endBalance }) {
+  const hands = pluralText(counts.recorded, 'recorded hand');
+  const snapshotCount = pluralText(snapshots.length, 'chip snapshot');
+  if (endBalance.chips === null) {
+    return `Based on ${hands} and ${snapshotCount}.`;
+  }
+  const name = endBalance.isPending ? 'the last confirmed balance' : 'the balance at the end';
+  return `Based on ${hands}, ${snapshotCount}, and ${name}, ${chipsWithDepthText(endBalance.chips, endBalance.bigBlind)}.`;
+}
+
+/**
+ * The balance at the end of the tournament (M6-04-R2, M6-05-R2). It names a hand by its internal number.
+ * @param {object} balance - the balance (tournament-facts.js)
+ * @returns {string} for example "0 (0BB)", or "Last confirmed 23,200 (58BB), after #25"; "—" with no snapshot
+ */
+function endBalanceText(balance) {
+  return earlierBalanceText(balance);
+}
+
+/**
+ * The row of a saved stage review on P18, for example "Review 2 - 16:17".
+ * @param {number} number - the number of the review in the tournament, from 1
+ * @param {string} generatedAt - the time of the review
+ * @returns {string} the text
+ */
+function stageReviewRowText(number, generatedAt) {
+  return `Review ${number}${SEPARATOR}${generatedAt}`;
+}
+
+/**
+ * The stage of a saved review, for example "15:30 to 16:17 - L4 to L5".
+ * @param {{ from: string, to: string | null }} stage - the stage
+ * @param {string} levels - the Levels, for example "L4 to L6"
+ * @returns {string} the text
+ */
+function stageRangeText(stage, levels) {
+  return `${stage.from} to ${stage.to ?? POST_TEXT.UNKNOWN}${SEPARATOR}${levels}`;
+}
+
+/**
+ * The title of an opened stage review (P18-P), for example "Review 1 of 2 - Generated 15:30".
+ * @param {number} number - the number of the review
+ * @param {number} total - the number of the reviews of the tournament
+ * @param {string} generatedAt - the time of the review
+ * @returns {string} the text
+ */
+function savedStageReviewTitle(number, total, generatedAt) {
+  return `Review ${number} of ${total}${SEPARATOR}Generated ${generatedAt}`;
+}
+
+/**
+ * The stage line of an opened stage review (P18-P), for example "Stage: 14:00 to 15:30 - L1 to L3".
+ * @param {{ from: string, to: string | null }} stage - the stage
+ * @param {string} levels - the Levels
+ * @returns {string} the text
+ */
+function savedStageLineText(stage, levels) {
+  return `Stage: ${stageRangeText(stage, levels)}`;
+}
+
+/**
+ * The saved rating of an opened stage review (P18-P), for example "Your rating: Useful".
+ * @param {string} ratingText - "Useful" or "Not useful"
+ * @returns {string} the text
+ */
+function savedRatingText(ratingText) {
+  return `Your rating: ${ratingText}`;
+}
+
+/**
+ * The date and the game of a result card, for example "2026-11-28 - NLH MTT".
+ * @param {string | null} date - the date
+ * @param {string | null} game - the game
+ * @returns {string} the text
+ */
+function cardDateLine(date, game) {
+  return [date ?? POST_TEXT.UNKNOWN, game ?? POST_TEXT.UNKNOWN].join(SEPARATOR);
+}
+
+/**
+ * A count of the result card, for example "87".
+ * @param {number | null} value - the count
+ * @returns {string} the text, or "Unknown"
+ */
+function countText(value) {
+  return Number.isFinite(value) ? formatChips(value) : POST_TEXT.UNKNOWN;
+}
+
+/**
+ * The label of the highest snapshot or of the end, for example "Highest - 22:40" or "End - 23:20".
+ * @param {string} label - "Highest" or "End"
+ * @param {string | null} time - the clock time
+ * @returns {string} the text
+ */
+function trendLabelText(label, time) {
+  return time ? `${label}${SEPARATOR}${time}` : label;
+}
+
+/**
+ * A chip value of the trend with its BB, for example "20,000 (200BB)".
+ * @param {{ chips: number, bigBlind: number | null } | null} item - the snapshot
+ * @returns {string} the text, or "—"
+ */
+function trendValueText(item) {
+  return item ? chipsWithDepthText(item.chips, item.bigBlind) : POST_TEXT.DASH;
+}
+
+/**
+ * The row of an important stage, for example "16:00 - Registration closed".
+ * @param {string} time - the time of the milestone
+ * @param {string} name - the name of the milestone
+ * @returns {string} the text
+ */
+function importantStageText(time, name) {
+  return `${time}${SEPARATOR}${name}`;
+}
+return Object.freeze({ POST_TEXT, durationText, durationLabelText, levelsPlayedText, percentText, coverageText, allHandsText, intervalCountText, largestIntervalText, registrationValueText, itmValueText, lastSyncText, syncValueText, averageStackLabel, changedHandsText, summaryConditionLines, messageBasisText, endBalanceText, stageReviewRowText, stageRangeText, savedStageReviewTitle, savedStageLineText, savedRatingText, cardDateLine, countText, trendLabelText, trendValueText, importantStageText });
+})());
+
 // ---- js/tournament-facts.js
 __builtModules.set("js/tournament-facts.js", (() => {
 const { reconcile, snapshotBigBlind } = __builtModules.get("js/chips.js");
@@ -23074,8 +23945,8 @@ const { recordSignature } = __builtModules.get("js/hand-review.js");
 const { percentOf } = __builtModules.get("js/hand-list-model.js");
 const { milestonesOf } = __builtModules.get("js/milestones.js");
 const { SAMPLE_DATA } = __builtModules.get("js/sample-data/index.js");
-const { keyHandsOf } = __builtModules.get("js/stage-data.js");
-const { findLevel, hasLevel, levelAtTime, levelNumberOf, minutesOf } = __builtModules.get("js/structure.js");
+const { keyHandsOf, stageBalanceOf } = __builtModules.get("js/stage-data.js");
+const { clockTimeOf, findLevel, hasLevel, levelAtTime, levelNumberOf, minutesOf } = __builtModules.get("js/structure.js");
 const { countHands } = __builtModules.get("js/tournament.js");
 /**
  * The facts of a full ended tournament for the pages P18 (Tournament review)
@@ -23117,7 +23988,8 @@ function isSampleEndedTournament(tournament) {
  * Gives the facts of an ended tournament.
  * @param {object} tournament - the tournament; a past sample tournament can have no records and no structure
  * @returns {object} { counts, coverage, completeness, startTime, endTime, durationMinutes, levels, snapshots,
- *   milestones, clockSync, keyHands, unexplained, chipTrend, importantStages, entries, hasContent, hasSnapshot }
+ *   milestones, clockSync, keyHands, unexplained, chipTrend, endBalance, importantStages, entries, hasContent,
+ *   hasSnapshot }
  */
 function buildTournamentFacts(tournament) {
   const records = recordsOf(tournament);
@@ -23139,7 +24011,8 @@ function buildTournamentFacts(tournament) {
     keyHands: keyHandsOf(tournament, records),
     unexplained: unexplainedOf(tournament, snapshots),
     chipTrend: chipTrendOf(tournament, snapshots),
-    importantStages: importantStagesOf(milestones, snapshots),
+    endBalance: balanceWithBigBlind(tournament, tournament.endTime ?? null),
+    importantStages: importantStagesOf(tournament, milestones),
     hasContent: counts.recorded > 0,
     hasSnapshot: snapshots.length > 0,
   };
@@ -23336,17 +24209,17 @@ function hasSampleSnapshots(snapshots, samples) {
 }
 
 /**
- * The chip trend of the result card (M6-05-R2): the starting chips, the highest snapshot, and the last snapshot,
- * each with its BB. The starting chips are the first snapshot "Starting chips", or the starting chips of P03.
+ * The chip trend of the result card (M6-05-R2): the starting chips and the highest snapshot, each with its BB. The end
+ * of the trend is the balance at the end (endBalance). The starting chips are the first snapshot "Starting chips", or the starting chips of P03.
  */
 function chipTrendOf(tournament, snapshots) {
   const first = snapshots[0];
   const start = first && first.isStartingChips ? first : startChipsItem(tournament);
   if (snapshots.length === 0) {
-    return { start, highest: null, last: null };
+    return { start, highest: null };
   }
   const highest = snapshots.reduce((best, snapshot) => (snapshot.chips > best.chips ? snapshot : best));
-  return { start, highest, last: snapshots.at(-1) };
+  return { start, highest };
 }
 
 function startChipsItem(tournament) {
@@ -23357,20 +24230,108 @@ function startChipsItem(tournament) {
   return { time: tournament.startTime ?? null, chips: tournament.startChips, bigBlind };
 }
 
-/** The important stages (M6-05-R2): each known milestone and the last snapshot before its time. */
-function importantStagesOf(milestones, snapshots) {
+/** The important stages (M6-05-R2): each known milestone and the balance at its time. */
+function importantStagesOf(tournament, milestones) {
   const items = [
     milestones.registration ? { kind: MILESTONE_KIND.REGISTRATION, time: milestones.registration.time } : null,
     milestones.itm ? { kind: MILESTONE_KIND.ITM, time: milestones.itm.time } : null,
   ].filter((item) => item !== null);
   return items
     .sort((first, second) => minutesOf(first.time) - minutesOf(second.time))
-    .map((item) => {
-      const before = snapshots.filter((snapshot) => minutesOf(snapshot.time) < minutesOf(item.time));
-      return { ...item, snapshot: before.at(-1) ?? null };
-    });
+    .map((item) => ({ ...item, balance: balanceAt(tournament, item.time) }));
+}
+
+/** The balance after the hands and the snapshots before a clock time (stageBalanceOf). */
+function balanceAt(tournament, time) {
+  const isBefore = (itemTime) => minutesOf(itemTime) < minutesOf(time);
+  const records = recordsOf(tournament);
+  // The order of the hands is the rule: a past hand can have the later time of its input.
+  const lastIndex = records.findLastIndex((record) => isBefore(record.context.time));
+  const chipSnapshots = snapshotsOf(tournament).filter((snapshot) => isBefore(snapshot.time));
+  return balanceWithBigBlind({ ...tournament, records: records.slice(0, lastIndex + 1), chipSnapshots }, time);
+}
+
+/** The balance with the BB of the Level that runs directly before a clock time; null for a BB that is not known. */
+function balanceWithBigBlind(tournament, time) {
+  const minuteBefore = time ? clockTimeOf((minutesOf(time) - 1 + MINUTES_PER_DAY) % MINUTES_PER_DAY) : null;
+  const bigBlind = bigBlindAt(tournament, minuteBefore);
+  return stageBalanceOf(tournament, bigBlind);
 }
 return Object.freeze({ MILESTONE_KIND, isSampleEndedTournament, buildTournamentFacts, tournamentBasis, compareBasis, isValidBasis, bigBlindAt });
+})());
+
+// ---- js/post-message.js
+__builtModules.set("js/post-message.js", (() => {
+const { signedBigBlindsText } = __builtModules.get("js/hand-status-labels.js");
+const { durationText, trendValueText } = __builtModules.get("js/post-tournament-labels.js");
+const { SAMPLE_DATA } = __builtModules.get("js/sample-data/index.js");
+const { buildTournamentFacts, isSampleEndedTournament } = __builtModules.get("js/tournament-facts.js");
+const { TOURNAMENT_RESULT } = __builtModules.get("js/tournaments.js");
+/**
+ * The text of the post-tournament message that the App writes on P19 ("Poker PRD Part 3", M6-07-R3, R4, R14). The
+ * prototype has no AI: the sample tournament has the sentences of the draft P19-K, and each other tournament has
+ * sentences from its known facts.
+ *
+ * The message names the result only if it is known. It has no rank, no Buy-in, and no prize. A hand has its internal
+ * number ("#81"): the page writes the display number of now (withHandNumbersOfNow in hand-numbers.js). All functions
+ * are pure.
+ */
+
+const RESULT_SENTENCES = Object.freeze({
+  [TOURNAMENT_RESULT.NO_FINAL_TABLE]: 'No final table today.',
+  [TOURNAMENT_RESULT.FINAL_TABLE]: 'Final table today.',
+  [TOURNAMENT_RESULT.WINNER]: 'Tournament won today.',
+});
+
+/**
+ * Writes the message of an ended tournament.
+ * @param {object} tournament - the tournament
+ * @returns {string} the message, with a maximum of 5 sentences (recommended answer of P3-Q24)
+ */
+function messageTextOf(tournament) {
+  const sentences = isSampleEndedTournament(tournament)
+    ? SAMPLE_DATA.part3.postTournament.message.sentences
+    : sentencesOfFacts(buildTournamentFacts(tournament));
+  return [RESULT_SENTENCES[tournament.result], ...sentences].filter(Boolean).join(' ');
+}
+
+function sentencesOfFacts(facts) {
+  const changes = facts.keyHands.filter((hand) => hand.settlement.net).sort((first, second) => second.settlement.net - first.settlement.net);
+  const [best = null] = changes;
+  const worst = changes.at(-1) ?? null;
+  const sentences = [
+    playSentence(facts),
+    stackSentence(facts.chipTrend),
+    best && best.settlement.net > 0 ? changeSentence(best, 'won') : null,
+    worst && worst.settlement.net < 0 ? changeSentence(worst, 'lost') : null,
+  ].filter((sentence) => sentence !== null);
+  return sentences.length > 0 ? sentences : [`${facts.counts.recorded} recorded hands.`];
+}
+
+function playSentence({ entries, durationMinutes }) {
+  const parts = [
+    Number.isFinite(entries) ? `${entries} entries` : null,
+    Number.isFinite(durationMinutes) ? `${durationText(durationMinutes)} of play` : null,
+  ].filter((part) => part !== null);
+  return parts.length > 0 ? `${parts.join(', ')}.` : null;
+}
+
+function stackSentence({ start, highest }) {
+  if (!start) {
+    return null;
+  }
+  return highest && highest.chips > start.chips
+    ? `The stack went from ${trendValueText(start)} to a peak of ${trendValueText(highest)}.`
+    : `The stack started at ${trendValueText(start)}.`;
+}
+
+function changeSentence({ record, settlement }, verb) {
+  const bigBlind = record.context.blinds?.bigBlind;
+  const size = Math.abs(settlement.net);
+  const amount = bigBlind > 0 ? signedBigBlindsText(size / bigBlind).slice(1) : `${size.toLocaleString('en-US')} chips`;
+  return `#${record.id} ${verb} ${amount}.`;
+}
+return Object.freeze({ messageTextOf });
 })());
 
 // ---- js/post-tournament-ai.js
@@ -23378,6 +24339,7 @@ __builtModules.set("js/post-tournament-ai.js", (() => {
 const { advanceAiRequest, AI_REQUEST_STATUS, createAiRequest, isAiRequestPending, isOptionalRating, isRating, isValidAiRequest } = __builtModules.get("js/ai-request.js");
 const { AI_RESULT } = __builtModules.get("js/conditions.js");
 const { isObject } = __builtModules.get("js/data-utils.js");
+const { messageTextOf } = __builtModules.get("js/post-message.js");
 const { clockTimeText } = __builtModules.get("js/structure.js");
 const { buildTournamentFacts, isValidBasis, tournamentBasis } = __builtModules.get("js/tournament-facts.js");
 /**
@@ -23390,11 +24352,14 @@ const { buildTournamentFacts, isValidBasis, tournamentBasis } = __builtModules.g
  * - request: the request of ai-request.js, or null.
  * - result: { generatedAt, basis, rating } after a result, or null. "basis" is
  *   the basis of tournament-facts.js: a later change of the records shows
- *   "Record changed" with "Regenerate" (M6-04-R10, M6-07-R10).
+ *   "Record changed" (M6-04-R10, M6-07-R10). The result of a message also has "text" and "isEdited": the App wrote the
+ *   text (post-message.js), or the player changed it (M6-07-R11).
  *
  * Rules: a request starts only at a tap of the player (P3-C11). The App keeps
  * only the newest result and does not make a new one by itself. A request
- * continues on each page (M6-04-R4, M6-07-R9). All functions are pure.
+ * continues on each page (M6-04-R4, M6-07-R9). A saved message with the changes
+ * of the player stays until the new message is complete (M6-07-R9, R13). All
+ * functions are pure.
  */
 
 /** The two kinds of AI results after a tournament, with the field of the tournament that keeps each. */
@@ -23425,8 +24390,8 @@ function hasEnoughPostData(facts, kind) {
 }
 
 /**
- * Starts a request after a tap: "Generate review", "Generate message", "Retry", or "Regenerate". The entry loses
- * its earlier result: the App keeps only the newest one.
+ * Starts a request after a tap: "Generate review", "Generate message", "Retry", "Regenerate", or "Generate again". The
+ * summary loses its earlier result. The message keeps it until the new message is complete (M6-07-R13).
  * @param {object} tournament - the tournament
  * @param {string} kind - a POST_RESULT_KIND value
  * @param {{ nowMs: number, isNetworkOn: boolean, outcome: string, waitMs?: number }} input - the time of the tap
@@ -23436,7 +24401,24 @@ function hasEnoughPostData(facts, kind) {
 function startPostResult(tournament, kind, { nowMs, isNetworkOn, outcome, waitMs }) {
   const hasEnoughData = hasEnoughPostData(buildTournamentFacts(tournament), kind) && outcome !== AI_RESULT.NOT_ENOUGH_DATA;
   const request = createAiRequest({ nowMs, isNetworkOn, hasEnoughData, waitMs });
-  return { ...tournament, [kind]: { request, result: null } };
+  const result = kind === POST_RESULT_KIND.MESSAGE ? postResultOf(tournament, kind)?.result ?? null : null;
+  return { ...tournament, [kind]: { request, result } };
+}
+
+/**
+ * Saves the text of the message after a change of the player (M6-07-R11). While a new message is in progress, the text
+ * does not change.
+ * @param {object} tournament - the tournament
+ * @param {string} text - the text of the box
+ * @returns {object} the new tournament; the same tournament if there is no message to change
+ */
+function editPostMessage(tournament, text) {
+  const kind = POST_RESULT_KIND.MESSAGE;
+  const entry = postResultOf(tournament, kind);
+  if (!entry || !entry.result || isPostResultPending(tournament, kind) || typeof text !== 'string') {
+    return tournament;
+  }
+  return { ...tournament, [kind]: { ...entry, result: { ...entry.result, text, isEdited: true } } };
 }
 
 /**
@@ -23456,7 +24438,7 @@ function advancePostResults(tournament, input) {
     if (request === entry.request) {
       return current;
     }
-    return { ...current, [kind]: { request, result: resultAfter(request, current) } };
+    return { ...current, [kind]: { request, result: resultAfter(request, current, kind) } };
   }, tournament);
 }
 
@@ -23510,29 +24492,35 @@ function isPostResultPending(tournament, kind) {
  * @returns {boolean} true if the values can be used
  */
 function isValidPostResults(tournament) {
-  return KINDS.every((kind) => tournament[kind] === undefined || tournament[kind] === null || isValidEntry(tournament[kind]));
+  return KINDS.every((kind) => tournament[kind] === undefined || tournament[kind] === null || isValidEntry(tournament[kind], kind));
 }
 
 // ---- Helpers ---------------------------------------------------------------
 
-function resultAfter(request, tournament) {
+/** The result after a change of a request: a new result, or the earlier result while there is no new one. */
+function resultAfter(request, tournament, kind) {
   if (request.status !== AI_REQUEST_STATUS.READY) {
-    return null;
+    return postResultOf(tournament, kind).result;
   }
-  return { generatedAt: clockTimeText(request.completedAtMs), basis: tournamentBasis(tournament), rating: null };
+  const result = { generatedAt: clockTimeText(request.completedAtMs), basis: tournamentBasis(tournament), rating: null };
+  return kind === POST_RESULT_KIND.MESSAGE ? { ...result, text: messageTextOf(tournament), isEdited: false } : result;
 }
 
-function isValidEntry(entry) {
+function isValidEntry(entry, kind) {
   if (!isObject(entry) || !(entry.request === null || isValidAiRequest(entry.request))) {
     return false;
   }
   const { result } = entry;
   return (
     result === null ||
-    (isObject(result) && typeof result.generatedAt === 'string' && isValidBasis(result.basis) && isOptionalRating(result.rating))
+    (isObject(result) && typeof result.generatedAt === 'string' && isValidBasis(result.basis) && isOptionalRating(result.rating) && hasValidText(result, kind))
   );
 }
-return Object.freeze({ POST_RESULT_KIND, postResultOf, hasEnoughPostData, startPostResult, advancePostResults, advancePostResultsOfData, ratePostResult, isPostResultPending, isValidPostResults });
+
+function hasValidText(result, kind) {
+  return kind !== POST_RESULT_KIND.MESSAGE || (typeof result.text === 'string' && typeof result.isEdited === 'boolean');
+}
+return Object.freeze({ POST_RESULT_KIND, postResultOf, hasEnoughPostData, startPostResult, editPostMessage, advancePostResults, advancePostResultsOfData, ratePostResult, isPostResultPending, isValidPostResults });
 })());
 
 // ---- js/post-tournament-route.js
@@ -23545,7 +24533,7 @@ const { TOURNAMENT_STATUS } = __builtModules.get("js/tournament-status.js");
  * The routes of the pages after a tournament: P18 (Tournament review) and P19
  * (Result card). The parameter of a route is the ID of the ended tournament,
  * for example "#/P18/tournament-2026-11-28". A saved stage review that P18
- * opens (P18-J) adds its ID after two underscores:
+ * opens (P18-P) adds its ID after two underscores:
  * "#/P18/tournament-2026-11-28__review-1". All functions are pure.
  */
 
@@ -23574,7 +24562,7 @@ function resultCardRoute(tournamentId) {
  * Reads the parameter of a route of P18 or P19.
  * @param {string | null} param - the parameter of the route
  * @returns {{ tournamentId: string | null, reviewId: string | null }} the ID of the tournament and the ID of a
- *   saved stage review (P18-J), or null
+ *   saved stage review (P18-P), or null
  */
 function readPostTournamentParam(param) {
   if (typeof param !== 'string' || param === '') {
@@ -23601,27 +24589,42 @@ function endedTournamentOf(data, tournamentId) {
   return tournament && tournament.status === TOURNAMENT_STATUS.ENDED ? tournament : null;
 }
 
-/** The parts of P18 that a listed state can show at the top when it opens (P18-C: the lower part of the page). */
+/** The parts of P18 that a listed state can show at the top when it opens (P18-L: the lower part of the page). */
 const POST_SCROLL_TARGETS = Object.freeze(['clockSync', 'ai']);
 
+/** The result of "Copy" on P19 (M6-07-R12). */
+const COPY_RESULT = Object.freeze({ COPIED: 'copied', FAILED: 'failed' });
+
 /**
- * Makes the page state of P18 for a listed state: the part that shows at the top when the page opens.
- * @param {{ scrollTo: string }} view - the page state
- * @returns {{ scrollTo: string | null }} the page state
+ * Makes the page state of P18 and P19.
+ * @param {{ scrollTo?: string | null, isReplaceOpen?: boolean, copyResult?: string | null }} view - the parts that are
+ *   not usual: the part of P18 at the top when a listed state opens, true while P19 asks "Replace your text?", and the
+ *   result of "Copy" (a COPY_RESULT value)
+ * @returns {{ scrollTo: string | null, isReplaceOpen: boolean, copyResult: string | null }} the page state
  */
 function postViewOf(view) {
-  return { scrollTo: POST_SCROLL_TARGETS.includes(view.scrollTo) ? view.scrollTo : null };
+  return {
+    scrollTo: POST_SCROLL_TARGETS.includes(view.scrollTo) ? view.scrollTo : null,
+    isReplaceOpen: view.isReplaceOpen === true,
+    copyResult: Object.values(COPY_RESULT).includes(view.copyResult) ? view.copyResult : null,
+  };
 }
 
 /**
- * Makes sure that a page state of P18 from the browser storage has the expected shape.
+ * Makes sure that a page state of P18 or P19 from the browser storage has the expected shape.
  * @param {unknown} value - the value
  * @returns {boolean} true if the page state can be used
  */
 function isValidPostView(value) {
-  return typeof value === 'object' && value !== null && (value.scrollTo === null || POST_SCROLL_TARGETS.includes(value.scrollTo));
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    (value.scrollTo === null || POST_SCROLL_TARGETS.includes(value.scrollTo)) &&
+    typeof value.isReplaceOpen === 'boolean' &&
+    (value.copyResult === null || Object.values(COPY_RESULT).includes(value.copyResult))
+  );
 }
-return Object.freeze({ tournamentReviewRoute, resultCardRoute, readPostTournamentParam, endedTournamentOf, postViewOf, isValidPostView });
+return Object.freeze({ tournamentReviewRoute, resultCardRoute, readPostTournamentParam, endedTournamentOf, COPY_RESULT, postViewOf, isValidPostView });
 })());
 
 // ---- js/part1-views.js
@@ -25420,445 +26423,6 @@ function cardMessageIdOf(param) {
 return Object.freeze({ ADD_TAB, SHEET_KIND, FRIENDS_SCREEN, CARD_ROUTE_PREFIX, MENU_SOURCE, socialViewOf, withSheet, withSocialSheetClosed, openSheetOf, isValidSocialView, isFriendsScreen, cardRouteParam, cardMessageIdOf });
 })());
 
-// ---- js/stage-review-labels.js
-__builtModules.set("js/stage-review-labels.js", (() => {
-const { formatChips } = __builtModules.get("js/amount.js");
-const { chipsWithDepthText, depthText } = __builtModules.get("js/chips-labels.js");
-const { chipChangeParts, signedChipsText } = __builtModules.get("js/hand-status-labels.js");
-const { STAGE_KIND } = __builtModules.get("js/stage-data.js");
-const { formatBlinds } = __builtModules.get("js/status-bar.js");
-/**
- * The English texts of the page P12 (Stage review). The texts come from the
- * tables of the texts below the drafts P12-stage-review-v2-1 to -6 ("Poker PRD
- * Part 3", section 5.3). A text of the prototype that is not in a draft has
- * the mark "prototype". All functions are pure.
- *
- * A text that names a hand uses the internal number of the hand ("#25"). The model writes the display number of now
- * (withHandNumbersOfNow in hand-numbers.js).
- */
-
-const SEPARATOR = ' - ';
-const RANGE = ' to ';
-const NO_VALUE = '—';
-
-const STAGE_REVIEW_TEXT = Object.freeze({
-  TITLE: 'Stage review',
-  SINCE_LAST_REVIEW: 'Since last review',
-  TOURNAMENT_SO_FAR: 'Tournament so far',
-  OTHER_STAGE: 'Other stage',
-  SELECT_A_STAGE: 'Select a stage',
-  ONE_LEVEL: 'One Level',
-  SINCE_LAST_BREAK: 'Since last break',
-  BEFORE_REGISTRATION: 'Before registration closed',
-  AFTER_REGISTRATION: 'After registration closed',
-  BEFORE_ITM: 'Before ITM',
-  AFTER_ITM: 'After ITM',
-  BALANCE_NOW: 'Balance now',
-  PENDING: 'Pending',
-  BLINDS: 'Blinds',
-  NEXT_LEVEL: 'Next level',
-  HANDS: 'Hands',
-  COVERAGE: 'Coverage',
-  BALANCE_THEN: 'Balance then',
-  COMPLETENESS: 'Completeness',
-  UNEXPLAINED: 'Unexplained',
-  PLAYERS: 'Players',
-  AVG_STACK: 'Avg stack',
-  CHIPS: 'Chips',
-  NOTABLE_HANDS: 'Notable hands',
-  NO_NOTABLE_HANDS: 'No notable hands in this stage',
-  AI_SUMMARY_AND_ADVICE: 'AI summary and advice',
-  NOT_MADE_YET: 'Not made yet. The App makes them when you ask.',
-  GENERATE_REVIEW: 'Generate review',
-  GENERATING: 'Generating summary and advice…',
-  DATA_NO_NETWORK: 'The data above do not need the network.',
-  CAN_RECORD_NOW: 'You can record hands and chips now.',
-  KEEPS_REQUEST: 'The App keeps your request. It makes the summary and the advice when the network is back.',
-  DATA_STAY: 'The data stay on the page.',
-  COULD_NOT_MAKE: 'The App could not make the summary and the advice.',
-  NO_HANDS_TO_ANALYZE: 'No hands to analyze',
-  ONLY_NOT_RECORDED: 'This stage has only hands that are not recorded.',
-  NO_HANDS: 'This stage has no hands.',
-  NO_SUMMARY_MADE: 'The App did not make an AI summary and advice.',
-  RECORD_CHIPS: 'Record chips',
-  EARLIER_REVIEWS: 'Earlier reviews of this tournament',
-  VIEW: 'View',
-  AI_SUMMARY: 'AI summary',
-  ADVICE: 'Advice for the next stage',
-  NEXT_LEVEL_UNKNOWN: 'Next level: unknown',
-  STRUCTURE_ENDED: 'The structure in the App has ended.',
-  NO_SNAPSHOT_IN_STAGE: 'No chip snapshot in this stage',
-  /** Prototype: the prompt of a tournament with no chip snapshot (M6-03-R9). */
-  NO_SNAPSHOT: 'No chip snapshot',
-  BALANCE_IS_PENDING: 'The balance is pending.',
-  RECORD_CHIPS_FIRST: 'You can record chips first.',
-  NEW_DATA: 'New data',
-  REGENERATE: 'Regenerate',
-  READ_ONLY: 'Read only',
-  CLOSE: 'Close',
-  /** Prototype: the AI part of a stage with no sample review (card POKER-33). */
-  NO_SAMPLE: 'The prototype has no sample review for this stage.',
-  /** The limit that each stage review has (M6-02-R8). */
-  NO_RECORD_LIMIT: 'Hands with no record are not in the analysis.',
-  /** The label of the column of a break in the chip curve (draft P12-C). */
-  BREAK_COLUMN: 'Break',
-  /** Prototype: the label of the dark page behind the sheet, for a screen reader. */
-  CLOSE_SHEET_LABEL: 'Close the sheet',
-});
-
-const NODE_LABELS = Object.freeze({
-  [STAGE_KIND.SINCE_LAST_REVIEW]: STAGE_REVIEW_TEXT.SINCE_LAST_REVIEW,
-  [STAGE_KIND.TOURNAMENT_SO_FAR]: STAGE_REVIEW_TEXT.TOURNAMENT_SO_FAR,
-  [STAGE_KIND.SINCE_LAST_BREAK]: STAGE_REVIEW_TEXT.SINCE_LAST_BREAK,
-  [STAGE_KIND.BEFORE_REGISTRATION]: STAGE_REVIEW_TEXT.BEFORE_REGISTRATION,
-  [STAGE_KIND.AFTER_REGISTRATION]: STAGE_REVIEW_TEXT.AFTER_REGISTRATION,
-  [STAGE_KIND.BEFORE_ITM]: STAGE_REVIEW_TEXT.BEFORE_ITM,
-  [STAGE_KIND.AFTER_ITM]: STAGE_REVIEW_TEXT.AFTER_ITM,
-});
-
-/**
- * The name of a stage, for example "Since last review" or "L4".
- * @param {{ kind: string, levelId?: string | null }} stage - the stage or the selection
- * @returns {string} the name
- */
-function stageNameText(stage) {
-  return stage.kind === STAGE_KIND.LEVEL ? stage.levelId : NODE_LABELS[stage.kind];
-}
-
-/**
- * The times of a stage, for example "15:30 to now" or "14:00 to 16:00".
- * @param {{ from: string, to: string | null }} stage - the stage
- * @returns {string} the text
- */
-function stageTimeText(stage) {
-  return `${stage.from}${RANGE}${stage.to ?? 'now'}`;
-}
-
-/**
- * The Levels of a stage, for example "L4 to L6" or "L4".
- * @param {object[]} levels - the Levels of the stage
- * @returns {string} the text; "—" with no Level
- */
-function levelsText(levels) {
-  if (levels.length === 0) {
-    return NO_VALUE;
-  }
-  const first = levels[0].id;
-  const last = levels.at(-1).id;
-  return first === last ? first : `${first}${RANGE}${last}`;
-}
-
-/**
- * The line below the stage control, for example "15:30 to now - L4 to L5 - after the review of 15:30" (P12-M)
- * or "14:00 to 14:30 - L1" (P12-R).
- * @param {object} stage - the stage
- * @param {string} levels - the text of the Levels
- * @param {string | null} reviewTime - the time of the review at the start of the stage, or null
- * @returns {string} the text
- */
-function stageLineText(stage, levels, reviewTime) {
-  const parts = [stageTimeText(stage), levels];
-  if (reviewTime) {
-    parts.push(`after the review of ${reviewTime}`);
-  }
-  return parts.join(SEPARATOR);
-}
-
-/**
- * The line above the AI summary, for example "Since last review - 15:30 to now - L4 to L5" (P12-O) or
- * "L10 - 18:45 to 19:15" (P12-L).
- * @param {object} stage - the stage
- * @param {string} levels - the text of the Levels
- * @returns {string} the text
- */
-function resultHeadText(stage, levels) {
-  const parts = [stageNameText(stage), stageTimeText(stage)];
-  if (stage.kind !== STAGE_KIND.LEVEL) {
-    parts.push(levels);
-  }
-  return parts.join(SEPARATOR);
-}
-
-/**
- * The text of a Level with its blinds, for example "L7 400/800/800".
- * @param {object} level - the Level
- * @returns {string} the text
- */
-function levelBlindsText(level) {
-  return `${level.id} ${formatBlinds(level)}`;
-}
-
-/**
- * The row "Blinds", for example "L4 150/300/300 to L5 200/400/400".
- * @param {object[]} levels - the Levels of the stage
- * @returns {string} the text
- */
-function blindsRowText(levels) {
-  if (levels.length === 0) {
-    return NO_VALUE;
-  }
-  const first = levelBlindsText(levels[0]);
-  return levels.length === 1 ? first : `${first}${RANGE}${levelBlindsText(levels.at(-1))}`;
-}
-
-/**
- * The balance with the BB depth of the next Level (M6-03-R3). A pending balance names the last hand in it.
- * @param {{ chips: number, isPending: boolean, confirmedAfterId: number | null }} balance - the balance (stage-data.js)
- * @param {number} bigBlind - the BB of the next Level
- * @returns {string} for example "24,400 = 41BB", or "23,200 = 39BB, after #25" for a pending balance
- */
-function nextDepthText(balance, bigBlind) {
-  const depth = `${formatChips(balance.chips)} = ${depthText(balance.chips, bigBlind)}`;
-  return balance.isPending ? `${depth}, ${confirmedAfterText(balance.confirmedAfterId)}` : depth;
-}
-
-/**
- * The row "Balance now" (M6-02-R3).
- * @param {object} balance - the balance (stage-data.js)
- * @returns {{ value: string, detail: string | null }} for example "24,400 (61BB)"; or "Pending" and
- *   "Last confirmed, after #25: 23,200 (58BB)"; or "—" with no snapshot
- */
-function balanceNowTexts(balance) {
-  if (balance.chips === null) {
-    return { value: NO_VALUE, detail: null };
-  }
-  const chips = chipsWithDepthText(balance.chips, balance.bigBlind);
-  return balance.isPending
-    ? { value: STAGE_REVIEW_TEXT.PENDING, detail: `Last confirmed, ${confirmedAfterText(balance.confirmedAfterId)}: ${chips}` }
-    : { value: chips, detail: null };
-}
-
-/**
- * The balance in the conditions of a stage review (M6-02-R8), and in "Balance then" of a saved review.
- * @param {object} balance - the balance (stage-data.js)
- * @returns {string} for example "24,400 (61BB)", or "Last confirmed 23,200 (58BB), after #25 - 1 hand pending"
- */
-function savedBalanceText(balance) {
-  if (balance.chips === null) {
-    return NO_VALUE;
-  }
-  const chips = chipsWithDepthText(balance.chips, balance.bigBlind);
-  return balance.isPending
-    ? `Last confirmed ${chips}, ${confirmedAfterText(balance.confirmedAfterId)}${SEPARATOR}${countText(balance.pendingIds.length, 'hand')} pending`
-    : chips;
-}
-
-/**
- * The row "Next level", for example "L6 300/600/600 - 24,400 = 41BB". With no balance, only the Level.
- * @param {object | null} level - the next Level, or null if it is not known
- * @param {object} balance - the balance (stage-data.js)
- * @returns {string} the text
- */
-function nextLevelRowText(level, balance) {
-  if (!level) {
-    return 'unknown';
-  }
-  const text = levelBlindsText(level);
-  return balance.chips === null ? text : `${text}${SEPARATOR}${nextDepthText(balance, level.bigBlind)}`;
-}
-
-/**
- * The numbers of hands, for example "Recorded 7 - Not recorded 2".
- * @param {{ recorded: number, notRecorded: number }} counts - the counts of the stage
- * @returns {string} the text
- */
-function recordedCountsText(counts) {
-  return `Recorded ${counts.recorded}${SEPARATOR}Not recorded ${counts.notRecorded}`;
-}
-
-/**
- * The row "Hands", for example "Recorded 7 - Not recorded 2 - Coverage 78%".
- * @param {object} counts - the counts of the stage
- * @param {number | null} coverage - the record coverage in percent
- * @returns {string} the text
- */
-function handsRowText(counts, coverage) {
-  return `${recordedCountsText(counts)}${SEPARATOR}Coverage ${percentText(coverage)}`;
-}
-
-/**
- * The row "Completeness", for example "71% - To complete 2".
- * @param {object} counts - the counts of the stage
- * @param {number | null} completeness - the information completeness in percent
- * @returns {string} the text
- */
-function completenessRowText(counts, completeness) {
-  return `${percentText(completeness)}${SEPARATOR}${toCompleteText(counts.toComplete)}`;
-}
-
-/**
- * The row "Unexplained" (M5-03): the sum of the intervals of the stage. One interval has its BB (P2-Q26); the sum
- * of more intervals has only chips, because the intervals have different BB (P3-Q40).
- * @param {object[]} intervals - the intervals of the stage
- * @returns {string} for example "+1,600 (+4BB) - 15:31 to 16:08", or "— - needs two chip snapshots"
- */
-function unexplainedRowText(intervals) {
-  if (intervals.length === 0) {
-    return `${NO_VALUE}${SEPARATOR}needs two chip snapshots`;
-  }
-  const total = intervals.reduce((sum, interval) => sum + interval.unexplained, 0);
-  const range = `${intervals[0].from.time}${RANGE}${intervals.at(-1).to.time}`;
-  const value = intervals.length === 1 ? chipChangeText(total, intervals[0].bigBlind) : signedChipsText(total);
-  return `${value}${SEPARATOR}${range}`;
-}
-
-/**
- * The row "Players" (M6-02-R4), for example "148 / 412 left - 54 paid - 94 to the money", or "- in the money" after ITM.
- * @param {object | null} stats - the values of the last clock sync
- * @returns {string} the text
- */
-function playersRowText(stats) {
-  if (!stats || !Number.isInteger(stats.playersLeft)) {
-    return NO_VALUE;
-  }
-  const entries = Number.isInteger(stats.entries) ? stats.entries : NO_VALUE;
-  const parts = [`${stats.playersLeft} / ${entries} left`];
-  if (Number.isInteger(stats.placesPaid)) {
-    const toMoney = stats.playersLeft - stats.placesPaid;
-    parts.push(`${stats.placesPaid} paid`, toMoney > 0 ? `${toMoney} to the money` : 'in the money');
-  }
-  return parts.join(SEPARATOR);
-}
-
-/**
- * The row "Avg stack" (M6-02-R4), for example "31,200 - synced 15:58".
- * @param {object | null} stats - the values of the last clock sync
- * @param {string | null} syncTime - the clock time of the sync
- * @returns {string} the text
- */
-function averageStackRowText(stats, syncTime) {
-  if (!stats || !Number.isFinite(stats.averageStack)) {
-    return NO_VALUE;
-  }
-  return syncTime ? `${formatChips(stats.averageStack)}${SEPARATOR}synced ${syncTime}` : formatChips(stats.averageStack);
-}
-
-/**
- * The row "Chips" of a saved review (P12-K, P18-P), and of a stage with one snapshot (P12-R).
- * @param {{ chips: number, bigBlind: number | null, time: string, isStartingChips?: boolean }[]} snapshots - the
- *   snapshots of the stage
- * @returns {string} for example "20,000 (200BB) to 21,500 (143BB)" or "20,000 (200BB) at 14:00, start chips"
- */
-function chipsRowText(snapshots) {
-  if (snapshots.length === 0) {
-    return NO_VALUE;
-  }
-  const text = (snapshot) => chipsWithDepthText(snapshot.chips, snapshot.bigBlind);
-  const [first] = snapshots;
-  if (snapshots.length > 1) {
-    return `${text(first)}${RANGE}${text(snapshots.at(-1))}`;
-  }
-  return `${text(first)} at ${first.time}${first.isStartingChips ? ', start chips' : ''}`;
-}
-
-/**
- * The conditions of a stage review (M6-02-R8): the hands, the recorded hands, the Drafts, and the chip snapshots; then
- * the balance and the players left of the last clock sync. A pending balance has the number of the pending hands and no
- * players (draft P12-Q).
- * @param {{ counts: object, snapshotCount: number, balance: object,
- *   players: { playersLeft: number, time: string } | null }} facts - the counts of the stage, the snapshots of the
- *   stage, the balance (stage-data.js), and the players left with the time of the sync
- * @returns {string[]} for example ["9 hands - 7 recorded - 2 Drafts - 2 chip snapshots",
- *   "Balance 24,400 (61BB) - 148 players left (synced 15:58)"]
- */
-function conditionLines({ counts, snapshotCount, balance, players }) {
-  const snapshots = snapshotCount === 0 ? '0 chip snapshots in this stage' : countText(snapshotCount, 'chip snapshot');
-  const first = [countText(counts.all, 'hand'), `${counts.recorded} recorded`, countText(counts.toComplete, 'Draft'), snapshots];
-  const second = balance.isPending
-    ? [savedBalanceText(balance)]
-    : [
-        ...(balance.chips === null ? [] : [`Balance ${savedBalanceText(balance)}`]),
-        ...(players ? [`${players.playersLeft} players left (synced ${players.time})`] : []),
-      ];
-  return [first, second].filter((parts) => parts.length > 0).map((parts) => parts.join(SEPARATOR));
-}
-
-/**
- * The line of the new data after a saved review (P12-Q).
- * @param {{ settled: number, records: number, snapshots: number }} newData - the counts
- * @returns {string} for example "1 hand settled - 1 new hand" or "1 new chip snapshot"
- */
-function newDataText({ settled, records, snapshots }) {
-  return [
-    settled > 0 ? `${countText(settled, 'hand')} settled` : null,
-    records > 0 ? countText(records, 'new hand') : null,
-    snapshots > 0 ? countText(snapshots, 'new chip snapshot') : null,
-  ]
-    .filter((part) => part !== null)
-    .join(SEPARATOR);
-}
-
-/**
- * The number of Drafts, also as the key that opens them on P09, for example "To complete 2".
- * @param {number} count - the Drafts
- * @returns {string} the text
- */
-function toCompleteText(count) {
-  return `To complete ${count}`;
-}
-
-/**
- * The line of a notable hand, for example "QQ - MP2".
- * @param {string | null} cards - the hole cards at the start of the text
- * @param {object} context - the context of the record
- * @returns {string} the text
- */
-function notableHandLineText(cards, context) {
-  return [cards ?? NO_VALUE, context.heroPosition ?? NO_VALUE].join(SEPARATOR);
-}
-
-/**
- * The row of an earlier review, for example "15:30 - L1 to L3".
- * @param {object} review - the saved review
- * @returns {string} the text
- */
-function earlierReviewText(review) {
-  return `${review.generatedAt}${SEPARATOR}${review.levelsText}`;
-}
-
-/**
- * The title strip of an opened earlier review (P12-K), for example "Saved review - 15:30 - L1 to L3".
- * @param {object} review - the saved review
- * @returns {string} the text
- */
-function savedReviewTitleText(review) {
-  return `Saved review${SEPARATOR}${earlierReviewText(review)}`;
-}
-
-/**
- * The last snapshot before a stage with no snapshot (P12-L), for example "Last: 18:20 - 41,000 (26BB)".
- * @param {{ time: string, chips: number, bigBlind: number | null }} snapshot - the last snapshot
- * @returns {string} the text
- */
-function lastSnapshotLineText(snapshot) {
-  return `Last: ${snapshot.time}${SEPARATOR}${chipsWithDepthText(snapshot.chips, snapshot.bigBlind)}`;
-}
-
-/**
- * A whole percent, for example "78%", or "—" with no value.
- * @param {number | null} value - the percent
- * @returns {string} the text
- */
-function percentText(value) {
-  return value === null ? NO_VALUE : `${value}%`;
-}
-
-/** The last hand of a pending balance. "#25" is the internal number of the hand (see the top of this module). */
-function confirmedAfterText(recordId) {
-  return recordId === null ? 'before the first hand' : `after #${recordId}`;
-}
-
-function chipChangeText(chips, bigBlind) {
-  const { chipsText, bigBlindsText } = chipChangeParts(chips, bigBlind);
-  return `${chipsText} ${bigBlindsText}`;
-}
-
-function countText(count, noun) {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`;
-}
-return Object.freeze({ STAGE_REVIEW_TEXT, stageNameText, stageTimeText, levelsText, stageLineText, resultHeadText, levelBlindsText, blindsRowText, nextDepthText, balanceNowTexts, savedBalanceText, nextLevelRowText, recordedCountsText, handsRowText, completenessRowText, unexplainedRowText, playersRowText, averageStackRowText, chipsRowText, conditionLines, newDataText, toCompleteText, notableHandLineText, earlierReviewText, savedReviewTitleText, lastSnapshotLineText, percentText });
-})());
-
 // ---- js/stage-review.js
 __builtModules.set("js/stage-review.js", (() => {
 const { advanceAiRequest, AI_REQUEST_STATUS, createAiRequest, isAiRequestPending, isOptionalRating, isRating, isValidAiRequest } = __builtModules.get("js/ai-request.js");
@@ -27569,7 +28133,8 @@ const { AI_REQUEST_STATUS } = __builtModules.get("js/ai-request.js");
 const { CONDITION_ID, NETWORK } = __builtModules.get("js/conditions.js");
 const { deepCopy, deepFreeze } = __builtModules.get("js/data-utils.js");
 const { POST_RESULT_KIND } = __builtModules.get("js/post-tournament-ai.js");
-const { resultCardRoute, tournamentReviewRoute } = __builtModules.get("js/post-tournament-route.js");
+const { messageTextOf } = __builtModules.get("js/post-message.js");
+const { COPY_RESULT, resultCardRoute, tournamentReviewRoute } = __builtModules.get("js/post-tournament-route.js");
 const { SAMPLE_DATA } = __builtModules.get("js/sample-data/index.js");
 const { buildRecord, createSessionData, recordFields, SITUATION_ID, withPlaces } = __builtModules.get("js/situations.js");
 const { blindsOf, clockTimeOf, levelAtTime, levelIdOf, minutesOf } = __builtModules.get("js/structure.js");
@@ -27577,17 +28142,19 @@ const { RECORD_KIND } = __builtModules.get("js/tournament.js");
 const { tournamentBasis } = __builtModules.get("js/tournament-facts.js");
 /**
  * The states of the pages P18 (Tournament review) and P19 (Result card) for
- * the tool "State list": the 10 states of the drafts P18-tournament-review-v2-1
- * to -4 and the 9 states of the drafts P19-result-card-v2-1 to -3 ("Poker PRD
- * Part 3", section 5.3). Each state is data (see state-list.js). A state of P18
- * can also have "postView": the part of the page at the top when it opens.
+ * the tool "State list": the 11 states of the drafts P18-tournament-review-v2-1
+ * to -6 that apply (P18-K to P18-P replace P18-A, P18-B, P18-C, P18-H, and P18-J) and the
+ * 14 states of the drafts P19-result-card-v2-1 to -6 that apply (P19-J to P19-R replace
+ * P19-A, P19-B, P19-F, and P19-I) ("Poker PRD Part 3", section 5.3). Each state is data (see
+ * state-list.js). A state can also have "postView": the page state of P18 and P19
+ * (post-tournament-route.js).
  *
  * The states use the situation "Ended" (the tournament "2026-11-28 MTT NLH").
  * They put an AI result into the tournament: "tournamentSummary" or
  * "postMessage" (post-tournament-ai.js). A request that waits in a listed state
  * waits for one minute, so the Human can compare it with its draft.
  *
- * P18-H, P19-H ("2026-11-20 MTT NLH") and P19-C ("Main Event Day 1") show a
+ * P18-O, P19-H ("2026-11-20 MTT NLH") and P19-C ("Main Event Day 1") show a
  * different ended tournament with the values of its draft. That tournament
  * becomes the tournament of the session, so that its key hands open P08; the
  * tournament "2026-11-28 MTT NLH" takes its place in the list of P02.
@@ -27612,9 +28179,17 @@ function waitingEntry(status) {
   return { request: request(status), result: null };
 }
 
-/** A saved result at the time of its draft: the summary of 23:41 (P18-B) or the message of 23:44 (P19-B). */
-function readyEntry(generatedAt) {
+/** The saved summary of 23:41 (P18-M). */
+function summaryEntry() {
+  const { generatedAt } = postTournament.summary;
   return { request: request(AI_REQUEST_STATUS.READY), result: { generatedAt, basis: tournamentBasis(ENDED), rating: null } };
+}
+
+/** The saved message of 23:44 (P19-K), or the message with the changes of the player (P19-M). */
+function messageEntry({ isEdited = false, status = AI_REQUEST_STATUS.READY } = {}) {
+  const { generatedAt, editedText } = postTournament.message;
+  const text = isEdited ? editedText : messageTextOf(ENDED);
+  return { request: request(status), result: { generatedAt, basis: tournamentBasis(ENDED), rating: null, text, isEdited } };
 }
 
 function resultChange(kind, entry) {
@@ -27622,7 +28197,7 @@ function resultChange(kind, entry) {
 }
 
 /**
- * P18-I and P19-I: the player corrected hand #68 on P08 after the result. The net that the player typed is the net of
+ * P18-I and P19-R: the player corrected hand #68 on P08 after the result. The net that the player typed is the net of
  * the draft, so the key hand does not change; the record changed.
  */
 const HAND_68_CHANGED = Object.freeze({
@@ -27669,7 +28244,7 @@ function endedBase(name) {
   };
 }
 
-/** "2026-11-20 MTT NLH" (P18-H, P19-H): 17 hands that are not recorded, no chip snapshot, no clock sync. */
+/** "2026-11-20 MTT NLH" (P18-O, P19-H): 17 hands that are not recorded, no chip snapshot, no clock sync. */
 function noHandsTournament() {
   const sample = otherEndedTournaments.noHands;
   const structure = deepCopy(SAMPLE_DATA.part1.structure);
@@ -27766,6 +28341,8 @@ function timeOf(anchors, recordId) {
 const NO_HANDS = noHandsTournament();
 const MAIN_EVENT = mainEventTournament();
 const NO_HANDS_CHANGES = otherTournamentChanges(NO_HANDS, otherEndedTournaments.noHands.name);
+/** P18-N and P19-P: the player tapped "Skip" on the end panel, so the result and the prize are not recorded (O17). */
+const SKIPPED_CHANGES = Object.freeze([{ path: 'tournament.result', value: null }, { path: 'tournament.prize', value: null }]);
 const NETWORK_OFF = Object.freeze({ [CONDITION_ID.NETWORK]: NETWORK.OFF });
 
 function postState(stateId, name, route, { conditions = {}, changes = [], postView = null } = {}) {
@@ -27778,37 +28355,47 @@ const summaryChange = (entry) => resultChange(POST_RESULT_KIND.SUMMARY, entry);
 const messageChange = (entry) => resultChange(POST_RESULT_KIND.MESSAGE, entry);
 
 const POST_TOURNAMENT_STATES = deepFreeze([
-  postState('P18-A', 'Data, upper part', P18_ENDED),
-  postState('P18-C', 'Data, lower part: before the request', P18_ENDED, { postView: { scrollTo: 'clockSync' } }),
+  postState('P18-K', 'Data, upper part', P18_ENDED),
+  postState('P18-L', 'Data, lower part: before the request', P18_ENDED, { postView: { scrollTo: 'clockSync' } }),
   postState('P18-D', 'Wait for the AI summary', P18_ENDED, { changes: [summaryChange(waitingEntry(AI_REQUEST_STATUS.IN_PROGRESS))] }),
-  postState('P18-B', 'AI summary', P18_ENDED, { changes: [summaryChange(readyEntry(postTournament.summary.generatedAt))] }),
+  postState('P18-M', 'AI summary', P18_ENDED, { changes: [summaryChange(summaryEntry())] }),
   postState('P18-E', 'Timed out', P18_ENDED, { changes: [summaryChange(waitingEntry(AI_REQUEST_STATUS.TIMED_OUT))] }),
   postState('P18-F', 'Failure', P18_ENDED, { changes: [summaryChange(waitingEntry(AI_REQUEST_STATUS.FAILED))] }),
   postState('P18-G', 'No network, after the request', P18_ENDED, {
     conditions: NETWORK_OFF,
     changes: [summaryChange(waitingEntry(AI_REQUEST_STATUS.WAITING_NETWORK))],
   }),
-  postState('P18-H', 'Not sufficient data', tournamentReviewRoute(NO_HANDS.id), { changes: NO_HANDS_CHANGES }),
-  postState('P18-I', 'Record changed', P18_ENDED, {
-    changes: [summaryChange(readyEntry(postTournament.summary.generatedAt)), HAND_68_CHANGED],
-  }),
-  postState('P18-J', 'Saved stage review', tournamentReviewRoute(ENDED.id, ENDED.stageReviews[0].id)),
-  postState('P19-A', 'Result card, before the request', P19_ENDED),
+  postState('P18-N', 'After "Skip": the result is unknown', P18_ENDED, { changes: SKIPPED_CHANGES }),
+  postState('P18-O', 'No hands to analyze', tournamentReviewRoute(NO_HANDS.id), { changes: NO_HANDS_CHANGES }),
+  postState('P18-I', 'Record changed', P18_ENDED, { changes: [summaryChange(summaryEntry()), HAND_68_CHANGED] }),
+  postState('P18-P', 'Saved stage review', tournamentReviewRoute(ENDED.id, ENDED.stageReviews[0].id)),
+  postState('P19-J', 'Result card, before the request', P19_ENDED),
   postState('P19-C', 'Card with unknown entries and one milestone', resultCardRoute(MAIN_EVENT.id), {
     changes: otherTournamentChanges(MAIN_EVENT, otherEndedTournaments.mainEvent.name),
   }),
+  postState('P19-P', 'After "Skip": the result is unknown', P19_ENDED, { changes: SKIPPED_CHANGES }),
   postState('P19-D', 'Wait for the message', P19_ENDED, { changes: [messageChange(waitingEntry(AI_REQUEST_STATUS.IN_PROGRESS))] }),
-  postState('P19-B', 'Message', P19_ENDED, { changes: [messageChange(readyEntry(postTournament.message.generatedAt))] }),
+  postState('P19-K', 'Message', P19_ENDED, { changes: [messageChange(messageEntry())] }),
+  postState('P19-M', 'Message with the changes of the player', P19_ENDED, { changes: [messageChange(messageEntry({ isEdited: true }))] }),
+  postState('P19-N', 'The message is copied', P19_ENDED, {
+    changes: [messageChange(messageEntry({ isEdited: true }))],
+    postView: { copyResult: COPY_RESULT.COPIED },
+  }),
+  postState('P19-O', 'Question: "Replace your text?"', P19_ENDED, {
+    changes: [messageChange(messageEntry({ isEdited: true }))],
+    postView: { isReplaceOpen: true },
+  }),
   postState('P19-E', 'Timed out', P19_ENDED, { changes: [messageChange(waitingEntry(AI_REQUEST_STATUS.TIMED_OUT))] }),
-  postState('P19-F', 'Failure', P19_ENDED, { changes: [messageChange(waitingEntry(AI_REQUEST_STATUS.FAILED))] }),
+  postState('P19-L', 'Failure of the first message', P19_ENDED, { changes: [messageChange(waitingEntry(AI_REQUEST_STATUS.FAILED))] }),
+  postState('P19-Q', 'Failure of a new message: the text stays', P19_ENDED, {
+    changes: [messageChange(messageEntry({ isEdited: true, status: AI_REQUEST_STATUS.FAILED }))],
+  }),
   postState('P19-G', 'No network, after the request', P19_ENDED, {
     conditions: NETWORK_OFF,
     changes: [messageChange(waitingEntry(AI_REQUEST_STATUS.WAITING_NETWORK))],
   }),
   postState('P19-H', 'Not sufficient data for a message', resultCardRoute(NO_HANDS.id), { changes: NO_HANDS_CHANGES }),
-  postState('P19-I', 'Record changed', P19_ENDED, {
-    changes: [messageChange(readyEntry(postTournament.message.generatedAt)), HAND_68_CHANGED],
-  }),
+  postState('P19-R', 'Record changed', P19_ENDED, { changes: [messageChange(messageEntry()), HAND_68_CHANGED] }),
 ]);
 return Object.freeze({ POST_TOURNAMENT_STATES });
 })());
@@ -30206,7 +30793,7 @@ function navigateTo(state, route) {
     socialView: withSocialSheetClosed(state.socialView ?? null),
     // P15 opens with a new page state; a different page keeps it for the back control, with no panel.
     shareView: route.page === PAGE_ID.HAND_CARD_SHARE ? null : withShareSheetClosed(state.shareView ?? null),
-    // The scroll of a listed state of P18 applies only when the state opens (P18-C).
+    // The scroll of a listed state of P18 applies only when the state opens (P18-L).
     postView: null,
     trail: pushRoute(state.trail, route),
   };
@@ -30353,7 +30940,7 @@ function isInputRouteAvailable(state, param) {
 }
 
 /**
- * P18 and P19 show an ended tournament (M6-04-R1, M6-05-R1). A saved stage review of P18 (P18-J) must exist in
+ * P18 and P19 show an ended tournament (M6-04-R1, M6-05-R1). A saved stage review of P18 (P18-P) must exist in
  * the tournament (M6-04-R11).
  */
 function isPostTournamentRouteAvailable(data, route) {
@@ -44938,7 +45525,7 @@ const { withHandNumbersOfNow } = __builtModules.get("js/hand-numbers.js");
 const { notableHandMarks, notableHandStatus } = __builtModules.get("js/notable-hands.js");
 const { buildStageData, holeCardsTextOf, STAGE_KIND, stageLevels, stageOptions, timedStageOf } = __builtModules.get("js/stage-data.js");
 const { DEFAULT_STAGE_LIMITS, DEFAULT_STAGE_SELECTION, findSavedReview, hasEnoughStageData, newDataOf, savedReviewsOf, stageFocus, stageRequestFor, syncTimeOf } = __builtModules.get("js/stage-review.js");
-const { averageStackRowText, balanceNowTexts, blindsRowText, chipsRowText, completenessRowText, earlierReviewText, handsRowText, lastSnapshotLineText, levelBlindsText, levelsText, newDataText, nextDepthText, nextLevelRowText, notableHandLineText, percentText, playersRowText, recordedCountsText, resultHeadText, savedBalanceText, savedReviewTitleText, STAGE_REVIEW_TEXT, stageLineText, stageNameText, stageTimeText, toCompleteText, unexplainedRowText } = __builtModules.get("js/stage-review-labels.js");
+const { averageStackRowText, balanceNowTexts, blindsRowText, chipsRowText, completenessRowText, earlierBalanceText, earlierReviewText, handsRowText, lastSnapshotLineText, levelBlindsText, levelsText, newDataText, nextDepthText, nextLevelRowText, notableHandLineText, percentText, playersRowText, recordedCountsText, resultHeadText, savedReviewTitleText, STAGE_REVIEW_TEXT, stageLineText, stageNameText, stageTimeText, toCompleteText, unexplainedRowText } = __builtModules.get("js/stage-review-labels.js");
 const { draftQueue } = __builtModules.get("js/tournament.js");
 /**
  * The content of the page P12 (Stage review): the model that
@@ -45044,7 +45631,7 @@ function buildSavedReviewModel({ tournament, reviewId, canOpenMainScreen }) {
       { label: STAGE_REVIEW_TEXT.CHIPS, value: chipsRowText(data.snapshots) },
       { label: STAGE_REVIEW_TEXT.HANDS, value: recordedCountsText(data.counts) },
       { label: STAGE_REVIEW_TEXT.COVERAGE, value: percentText(data.coverage) },
-      { label: STAGE_REVIEW_TEXT.BALANCE_THEN, value: withHandNumbersOfNow(savedBalanceText(review.balance), tournament) },
+      { label: STAGE_REVIEW_TEXT.BALANCE_THEN, value: withHandNumbersOfNow(earlierBalanceText(review.balance), tournament) },
     ],
     keyHands: null,
     chipsPrompt: null,
@@ -48944,16 +49531,17 @@ return Object.freeze({ P17_PAGE });
 // ---- js/post-tournament-state.js
 __builtModules.set("js/post-tournament-state.js", (() => {
 const { APP_EVENT, createAppEvent } = __builtModules.get("js/app-events.js");
-const { aiRequestInput, goBack, isRouteAvailable, navigateTo, reportEvent } = __builtModules.get("js/app-state.js");
+const { aiRequestInput, goBack, isRouteAvailable, navigateTo, registerKeyPress, reportEvent } = __builtModules.get("js/app-state.js");
 const { createRoute, currentRoute, routesEqual } = __builtModules.get("js/navigation.js");
 const { PAGE_ID } = __builtModules.get("js/page-map.js");
-const { isPostResultPending, POST_RESULT_KIND, ratePostResult, startPostResult } = __builtModules.get("js/post-tournament-ai.js");
-const { endedTournamentOf, readPostTournamentParam, resultCardRoute, tournamentReviewRoute } = __builtModules.get("js/post-tournament-route.js");
+const { editPostMessage, isPostResultPending, postResultOf, POST_RESULT_KIND, ratePostResult, startPostResult } = __builtModules.get("js/post-tournament-ai.js");
+const { COPY_RESULT, endedTournamentOf, postViewOf, readPostTournamentParam, resultCardRoute, tournamentReviewRoute } = __builtModules.get("js/post-tournament-route.js");
 const { replaceTournament } = __builtModules.get("js/tournaments.js");
 /**
  * The transitions of the controls of P18 (Tournament review) and P19 (Result
  * card): "Generate review", "Generate message", "Retry", "Regenerate", the
- * rating, the entries between P18, P19, and P08, a saved stage review (P18-J),
+ * text of the message with "Copy" and "Generate again", the
+ * rating, the entries between P18, P19, and P08, a saved stage review (P18-P),
  * and the back control. Each function gets the state and gives a new state.
  *
  * Test tasks (Part 3, section 5.2, G1): a player who leaves P18 or P19 with the
@@ -48961,6 +49549,9 @@ const { replaceTournament } = __builtModules.get("js/tournaments.js");
  * (T16) or RESULT_CARD_LEFT (T17). A key hand, "Result card", and "Tournament
  * review" do not stop the task: the request continues (M6-04-R4, M6-07-R9).
  */
+
+/** The ID of the text box of the message for the counts of the test tasks. */
+const MESSAGE_FIELD_ID = 'post-message-text';
 
 /**
  * Gives the ended tournament of the current route of P18 or P19.
@@ -48983,13 +49574,65 @@ function requestTournamentSummary(state, nowMs) {
 }
 
 /**
- * "Generate message", "Retry", or "Regenerate" of P19: a new request of the message (M6-07-R1, R9, R10).
+ * "Generate message", "Retry", or "Replace" of P19: a new request of the message (M6-07-R1, R9, R13).
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
  */
 function requestPostMessage(state, nowMs) {
-  return startRequest(state, POST_RESULT_KIND.MESSAGE, nowMs);
+  return startRequest(withPostView(state, {}), POST_RESULT_KIND.MESSAGE, nowMs);
+}
+
+/**
+ * "Generate again" of P19 (M6-07-R13): a new request, or the question "Replace your text?" if the player changed the
+ * message.
+ * @param {object} state - the state
+ * @param {number} nowMs - the time of the tap
+ * @returns {object} the new state
+ */
+function generateMessageAgain(state, nowMs) {
+  const tournament = routeEndedTournament(state);
+  const result = tournament ? postResultOf(tournament, POST_RESULT_KIND.MESSAGE)?.result : null;
+  if (!result || isPostResultPending(tournament, POST_RESULT_KIND.MESSAGE)) {
+    return state;
+  }
+  return result.isEdited ? withPostView(state, { isReplaceOpen: true }) : requestPostMessage(state, nowMs);
+}
+
+/**
+ * "Cancel" of the question "Replace your text?": the text does not change.
+ * @param {object} state - the state
+ * @returns {object} the new state
+ */
+function cancelReplace(state) {
+  return withPostView(state, {});
+}
+
+/**
+ * Saves each change of the player in the text box of the message (M6-07-R11).
+ * @param {object} state - the state
+ * @param {string} text - the text of the box
+ * @param {number} nowMs - the time of the change
+ * @returns {object} the new state
+ */
+function editMessageText(state, text, nowMs) {
+  const tournament = routeEndedTournament(state);
+  const next = tournament ? editPostMessage(tournament, text) : tournament;
+  if (next === tournament) {
+    return state;
+  }
+  const changed = { ...withPostView(state, {}), data: replaceTournament(state.data, next) };
+  return registerKeyPress(changed, MESSAGE_FIELD_ID, nowMs);
+}
+
+/**
+ * Keeps the result of "Copy" for the page: "Copied", or the text that the copy failed (M6-07-R12).
+ * @param {object} state - the state
+ * @param {boolean} isCopied - true if the phone copied the text
+ * @returns {object} the new state
+ */
+function reportMessageCopy(state, isCopied) {
+  return withPostView(state, { copyResult: isCopied ? COPY_RESULT.COPIED : COPY_RESULT.FAILED });
 }
 
 /**
@@ -49025,11 +49668,11 @@ function openResultCard(state) {
  */
 function openTournamentReview(state) {
   const tournament = routeEndedTournament(state);
-  return tournament ? navigateTo(state, tournamentReviewRoute(tournament.id)) : state;
+  return tournament ? navigateTo(withPostView(state, {}), tournamentReviewRoute(tournament.id)) : state;
 }
 
 /**
- * A row of a saved stage review on P18: the review as a page that the player cannot change (P18-J, M6-04-R11).
+ * A row of a saved stage review on P18: the review as a page that the player cannot change (P18-P, M6-04-R11).
  * @param {object} state - the state
  * @param {string} reviewId - the ID of the review
  * @returns {object} the new state
@@ -49051,11 +49694,11 @@ function openSavedStageReview(state, reviewId) {
  */
 function openPostKeyHand(state, recordId) {
   const route = createRoute(PAGE_ID.HAND_DETAIL, recordId);
-  return isRouteAvailable(state, route) ? navigateTo(state, route) : state;
+  return isRouteAvailable(state, route) ? navigateTo(withPostView(state, { scrollTo: state.postView?.scrollTo }), route) : state;
 }
 
 /**
- * The back control of P18 (or of an opened stage review, P18-J).
+ * The back control of P18 (or of an opened stage review, P18-P).
  * @param {object} state - the state
  * @param {number} nowMs - the time of the tap
  * @returns {object} the new state
@@ -49063,7 +49706,7 @@ function openPostKeyHand(state, recordId) {
 function leaveTournamentReview(state, nowMs) {
   const { tournamentId, reviewId } = readPostTournamentParam(currentRoute(state.trail).param);
   if (reviewId) {
-    // A saved stage review goes back to P18 of its tournament, also when the state list opened it (P18-J).
+    // A saved stage review goes back to P18 of its tournament, also when the state list opened it (P18-P).
     const parent = tournamentReviewRoute(tournamentId);
     const previous = state.trail.length > 1 ? state.trail[state.trail.length - 2] : null;
     return routesEqual(previous, parent) ? goBack(state) : navigateTo(goBack(state), parent);
@@ -49078,10 +49721,16 @@ function leaveTournamentReview(state, nowMs) {
  * @returns {object} the new state
  */
 function leaveResultCard(state, nowMs) {
-  return reportLeft(state, goBack(state), POST_RESULT_KIND.MESSAGE, APP_EVENT.RESULT_CARD_LEFT, nowMs);
+  const after = goBack(state);
+  return reportLeft(state, after === state ? state : withPostView(after, {}), POST_RESULT_KIND.MESSAGE, APP_EVENT.RESULT_CARD_LEFT, nowMs);
 }
 
 // ---- Helpers ---------------------------------------------------------------
+
+/** The state with a new page state of P18 and P19. The parts that "view" does not name are usual again. */
+function withPostView(state, view) {
+  return { ...state, postView: postViewOf(view) };
+}
 
 function startRequest(state, kind, nowMs) {
   const tournament = routeEndedTournament(state);
@@ -49099,422 +49748,7 @@ function reportLeft(before, after, kind, eventType, nowMs) {
   }
   return reportEvent(after, createAppEvent(eventType, { text: '' }), nowMs);
 }
-return Object.freeze({ routeEndedTournament, requestTournamentSummary, requestPostMessage, ratePostTournamentResult, openResultCard, openTournamentReview, openSavedStageReview, openPostKeyHand, leaveTournamentReview, leaveResultCard });
-})());
-
-// ---- js/post-tournament-labels.js
-__builtModules.set("js/post-tournament-labels.js", (() => {
-const { formatChips } = __builtModules.get("js/amount.js");
-const { chipsWithDepthText, signedBigBlindsText, signedChipsText } = __builtModules.get("js/chips-labels.js");
-/**
- * The English texts of the pages after a tournament: P18 (Tournament review)
- * and P19 (Result card). The texts come from the drafts
- * P18-tournament-review-v2-1 to -4 and P19-result-card-v2-1 to -3 and the
- * tables of the texts below them ("Poker PRD Part 3", section 5.3). A text of
- * the prototype that is not in a draft has the mark "Prototype". All functions are pure.
- */
-
-const SEPARATOR = ' · ';
-const MINUTES_PER_HOUR = 60;
-
-const POST_TEXT = Object.freeze({
-  UNKNOWN: 'Unknown',
-  DASH: '—',
-  // P18
-  REVIEW_TITLE: 'Tournament review',
-  RESULT_CARD: 'Result card',
-  RESULT: 'Result',
-  DURATION: 'Duration',
-  LEVELS_PLAYED: 'Levels played',
-  CHIP_CURVE: 'Chip curve',
-  REGISTRATION_CLOSED_SHORT: 'Reg. closed',
-  ITM: 'ITM',
-  NO_CHIP_SNAPSHOT: 'No chip snapshot',
-  RECORD_COVERAGE: 'Record coverage',
-  INFORMATION_COMPLETENESS: 'Information completeness',
-  NO_RECORDED_HAND: 'No recorded hand',
-  UNEXPLAINED: 'Unexplained difference',
-  MILESTONES: 'Milestones',
-  REGISTRATION_CLOSED: 'Registration closed',
-  FROM_CLOCK_SYNC: 'From the clock sync',
-  NO_CLOCK_SYNC: 'No clock sync',
-  ENTRIES: 'Entries',
-  PLACES_PAID: 'Places paid',
-  PLAYERS_LEFT: 'Players left',
-  AVG_STACK: 'Avg stack',
-  KEY_HANDS: 'Key hands',
-  NO_KEY_HANDS: 'No key hands',
-  ALL_IN: 'All-in',
-  DRAFT: 'Draft',
-  NET_UNKNOWN: 'Net result unknown',
-  AI_SUMMARY: 'AI summary',
-  NO_SUMMARY_YET: 'No AI summary yet',
-  TAP_GENERATE_REVIEW: 'Tap Generate review to make it.',
-  GENERATE_REVIEW: 'Generate review',
-  GENERATING_REVIEW: 'Generating review…',
-  REVIEW_WAIT_LINES: Object.freeze(['You can read the data or leave this page.', 'The review is saved when it is complete.']),
-  REPEATED_PROBLEM: 'Repeated problem',
-  FOR_NEXT_TOURNAMENT: 'For the next tournament',
-  NEEDS_NETWORK: 'Needs network',
-  SUMMARY_NEEDS_NETWORK: 'The AI summary needs a network connection.',
-  SUMMARY_REQUEST_SAVED: 'Your request is saved. The review starts when the network is back.',
-  TIMED_OUT: 'Timed out',
-  REVIEW_TIMED_OUT: 'The review was not complete in 60 seconds.',
-  RETRY: 'Retry',
-  REVIEW_NOT_MADE: 'Review not made',
-  REVIEW_FAILED: 'The review failed. Your data did not change.',
-  NO_HANDS_TO_ANALYZE: 'No hands to analyze',
-  ONLY_NOT_RECORDED: 'This tournament has only hands that are not recorded.',
-  /** Prototype: a past sample tournament has no records (README, "Sample data of P01, P02, and P03"). */
-  NO_RECORDS: 'This tournament has no records.',
-  SUMMARY_NEEDS_HAND: 'The summary needs a hand with hole cards or actions.',
-  RECORD_CHANGED: 'Record changed',
-  SUMMARY_FROM_OLD_RECORDS: 'The summary below is from the old records.',
-  REGENERATE: 'Regenerate',
-  STAGE_REVIEWS: 'Stage reviews of this tournament',
-  NONE: 'None',
-  /** Prototype: the AI part of a tournament with no sample summary (card POKER-36). */
-  NO_SAMPLE_SUMMARY: 'The prototype has no sample review for this tournament.',
-  SUMMARY_NO_RECORD_LIMIT: 'Hands with no record are not in the analysis.',
-  // P18-J
-  STAGE_REVIEW: 'Stage review',
-  READ_ONLY: 'Read only',
-  // P19
-  CARD_TITLE: 'Result card',
-  LEVELS: 'Levels',
-  HANDS_RECORDED: 'Hands recorded',
-  ALL_HANDS: 'All hands',
-  COVERAGE: 'Coverage',
-  CHIP_TREND: 'Chip trend',
-  START: 'Start',
-  HIGHEST: 'Highest',
-  LAST: 'Last',
-  IMPORTANT_STAGES: 'Important stages',
-  POST_MESSAGE: 'Post-tournament message',
-  MESSAGE_INTRO: 'A short message about this tournament, from your records.',
-  GENERATE_MESSAGE: 'Generate message',
-  TOURNAMENT_REVIEW: 'Tournament review',
-  GENERATING_MESSAGE: 'Generating message…',
-  MESSAGE_WAIT_LINES: Object.freeze(['You can read the card or leave this page.', 'The message is saved when it is complete.']),
-  MESSAGE_NEEDS_NETWORK: 'The message needs a network connection.',
-  MESSAGE_REQUEST_SAVED: 'Your request is saved. The message is made when the network is back.',
-  MESSAGE_TIMED_OUT: 'The message was not complete in 60 seconds.',
-  MESSAGE_NOT_MADE: 'Message not made',
-  MESSAGE_FAILED: 'The message failed. Your data did not change.',
-  NO_DATA_FOR_MESSAGE: 'No data for a message',
-  NO_MESSAGE_DATA: 'This tournament has no hand with hole cards or actions, and no chip snapshot.',
-  MESSAGE_FROM_OLD_RECORDS: 'The message is from the old records.',
-  MESSAGE_NO_RECORD_LIMIT: 'Hands with no record are not in this message.',
-  /** Prototype: the message area of a tournament with no sample message (card POKER-36). */
-  NO_SAMPLE_MESSAGE: 'The prototype has no sample message for this tournament.',
-});
-
-/**
- * The duration of a tournament, for example "9 h 20 min" or "2 h 05 min".
- * @param {number | null} minutes - the minutes
- * @returns {string} the text, or "Unknown"
- */
-function durationText(minutes) {
-  if (!Number.isFinite(minutes)) {
-    return POST_TEXT.UNKNOWN;
-  }
-  const hours = Math.floor(minutes / MINUTES_PER_HOUR);
-  return `${hours} h ${String(minutes % MINUTES_PER_HOUR).padStart(2, '0')} min`;
-}
-
-/**
- * The line below the duration on P18, for example "Duration · 14:00–23:20".
- * @param {string | null} startTime - the start time
- * @param {string | null} endTime - the end time
- * @returns {string} the text
- */
-function durationLabelText(startTime, endTime) {
-  return startTime && endTime ? `${POST_TEXT.DURATION}${SEPARATOR}${startTime}–${endTime}` : POST_TEXT.DURATION;
-}
-
-/**
- * The Levels played, for example "L1 to L18".
- * @param {{ first: string, last: string } | null} levels - the first and the last Level
- * @returns {string} the text, or "Unknown"
- */
-function levelsPlayedText(levels) {
-  if (!levels) {
-    return POST_TEXT.UNKNOWN;
-  }
-  return levels.first === levels.last ? levels.first : `${levels.first} to ${levels.last}`;
-}
-
-/**
- * A whole percent, for example "85%".
- * @param {number | null} percent - the percent
- * @returns {string} the text, or "—"
- */
-function percentText(percent) {
-  return Number.isFinite(percent) ? `${percent}%` : POST_TEXT.DASH;
-}
-
-/**
- * The counts below the record coverage, for example "Recorded 32 · Not recorded 55".
- * @param {{ recorded: number, notRecorded: number }} counts - the counts
- * @returns {string} the text
- */
-function recordedText(counts) {
-  return `Recorded ${counts.recorded}${SEPARATOR}Not recorded ${counts.notRecorded}`;
-}
-
-/**
- * The counts below the information completeness, for example "No missing items 22 of 32".
- * @param {{ complete: number, recorded: number }} counts - the counts
- * @returns {string} the text
- */
-function noMissingItemsText(counts) {
-  return counts.recorded === 0 ? POST_TEXT.NO_RECORDED_HAND : `No missing items ${counts.complete} of ${counts.recorded}`;
-}
-
-/**
- * The line of all the hands and of the Drafts, for example "All 87 hands · To complete 10".
- * @param {{ all: number, toComplete: number }} counts - the counts
- * @returns {string} the text
- */
-function allHandsText(counts) {
-  return `All ${counts.all} hands${SEPARATOR}To complete ${counts.toComplete}`;
-}
-
-/**
- * The number of the reconciliation intervals, for example "11 intervals".
- * @param {number} count - the number
- * @returns {string} the text
- */
-function intervalCountText(count) {
-  return `${count} ${count === 1 ? 'interval' : 'intervals'}`;
-}
-
-/**
- * The interval with the largest unexplained difference, for example "Largest: 22:40 to 23:05, −22,000 (−1.4BB)".
- * @param {{ from: string, to: string, chips: number, bigBlind: number | null }} largest - the interval
- * @returns {string} the text
- */
-function largestIntervalText(largest) {
-  return `Largest: ${largest.from} to ${largest.to}, ${signedChipsText(largest.chips)} (${signedBigBlindsText(largest.chips, largest.bigBlind)})`;
-}
-
-/**
- * The value of the milestone "Registration closed", for example "16:00 · end of L4".
- * @param {{ time: string, itemKey: string | null }} registration - the milestone
- * @returns {string} the text
- */
-function registrationValueText(registration) {
-  const { itemKey } = registration;
-  if (!itemKey) {
-    return registration.time;
-  }
-  const item = itemKey.startsWith('break:') ? `end of the break after ${itemKey.slice('break:'.length)}` : `end of ${itemKey}`;
-  return `${registration.time}${SEPARATOR}${item}`;
-}
-
-/**
- * The value of the milestone "ITM", for example "21:10 · L14".
- * @param {{ time: string, levelId: string | null }} itm - the milestone
- * @returns {string} the text
- */
-function itmValueText(itm) {
-  return itm.levelId ? `${itm.time}${SEPARATOR}${itm.levelId}` : itm.time;
-}
-
-/**
- * The time of the last clock sync, for example "Last sync 23:02".
- * @param {string | null} time - the time
- * @returns {string} the text
- */
-function lastSyncText(time) {
-  return time ? `Last sync ${time}` : 'Last sync';
-}
-
-/**
- * A count or a chip value of the clock sync, for example "412" or "915,556".
- * @param {number | null} value - the value
- * @returns {string} the text, or "Unknown"
- */
-function syncValueText(value) {
-  return Number.isFinite(value) ? formatChips(value) : POST_TEXT.UNKNOWN;
-}
-
-/**
- * The label of the average stack with its BB, for example "Avg stack · 57BB".
- * @param {number | null} averageStack - the average stack
- * @param {number | null} bigBlind - the BB at the time of the sync
- * @returns {string} the text
- */
-function averageStackLabel(averageStack, bigBlind) {
-  if (!Number.isFinite(averageStack) || !Number.isFinite(bigBlind) || bigBlind <= 0) {
-    return POST_TEXT.AVG_STACK;
-  }
-  return `${POST_TEXT.AVG_STACK}${SEPARATOR}${Math.round(averageStack / bigBlind)}BB`;
-}
-
-/**
- * The net result of a key hand, for example "Net −310,000 (−19.4BB)".
- * @param {number} net - the net in chips
- * @param {number | null} bigBlind - the BB of the hand
- * @returns {string} the text
- */
-function keyHandNetText(net, bigBlind) {
-  return `Net ${signedChipsText(net)} (${signedBigBlindsText(net, bigBlind)})`;
-}
-
-/**
- * The line of the records that changed after an AI result, for example "#71 changed." or "#58 and #71 changed.".
- * @param {number[]} handNumbers - the numbers of the records
- * @returns {string | null} the text, or null if no record changed
- */
-function changedHandsText(handNumbers) {
-  if (handNumbers.length === 0) {
-    return null;
-  }
-  const numbers = handNumbers.map((number) => `#${number}`);
-  const list = numbers.length === 1 ? numbers[0] : `${numbers.slice(0, -1).join(', ')}${numbers.length > 2 ? ',' : ''} and ${numbers.at(-1)}`;
-  return `${list} changed.`;
-}
-
-/**
- * The conditions of the AI summary (M6-04-R7), for example "87 hands · 32 recorded · 10 Drafts" and
- * "12 chip snapshots · Registration closed 16:00 · ITM 21:10".
- * @param {object} facts - the facts of tournament-facts.js
- * @returns {string[]} the two lines
- */
-function summaryConditionLines(facts) {
-  const { counts, milestones } = facts;
-  const first = [`${counts.all} hands`, `${counts.recorded} recorded`, `${counts.toComplete} Drafts`].join(SEPARATOR);
-  const second = [snapshotCountText(facts.snapshots.length)];
-  if (milestones.registration) {
-    second.push(`${POST_TEXT.REGISTRATION_CLOSED} ${milestones.registration.time}`);
-  }
-  if (milestones.itm) {
-    second.push(`${POST_TEXT.ITM} ${milestones.itm.time}`);
-  }
-  return [first, second.join(SEPARATOR)];
-}
-
-/**
- * The line of the conditions of the message (M6-07-R7), for example "Based on 32 recorded hands and 12 chip snapshots.".
- * @param {object} facts - the facts of tournament-facts.js
- * @returns {string} the text
- */
-function messageBasisText(facts) {
-  return `Based on ${facts.counts.recorded} recorded hands and ${snapshotCountText(facts.snapshots.length)}.`;
-}
-
-/**
- * The row of a saved stage review on P18, for example "Review 2 · 17:06".
- * @param {number} number - the number of the review in the tournament, from 1
- * @param {string} generatedAt - the time of the review
- * @returns {string} the text
- */
-function stageReviewRowText(number, generatedAt) {
-  return `Review ${number}${SEPARATOR}${generatedAt}`;
-}
-
-/**
- * The stage of a saved review, for example "15:30 to 17:06 · L4 to L6".
- * @param {{ from: string, to: string | null }} stage - the stage
- * @param {string} levels - the Levels, for example "L4 to L6"
- * @returns {string} the text
- */
-function stageRangeText(stage, levels) {
-  return `${stage.from} to ${stage.to ?? POST_TEXT.UNKNOWN}${SEPARATOR}${levels}`;
-}
-
-/**
- * The title of an opened stage review (P18-J), for example "Review 1 of 2 · Generated 15:30".
- * @param {number} number - the number of the review
- * @param {number} total - the number of the reviews of the tournament
- * @param {string} generatedAt - the time of the review
- * @returns {string} the text
- */
-function savedStageReviewTitle(number, total, generatedAt) {
-  return `Review ${number} of ${total}${SEPARATOR}Generated ${generatedAt}`;
-}
-
-/**
- * The stage line of an opened stage review (P18-J), for example "Stage: 14:00 to 15:30 · L1 to L3".
- * @param {{ from: string, to: string | null }} stage - the stage
- * @param {string} levels - the Levels
- * @returns {string} the text
- */
-function savedStageLineText(stage, levels) {
-  return `Stage: ${stageRangeText(stage, levels)}`;
-}
-
-/**
- * The saved rating of an opened stage review (P18-J), for example "Your rating: Useful".
- * @param {string} ratingText - "Useful" or "Not useful"
- * @returns {string} the text
- */
-function savedRatingText(ratingText) {
-  return `Your rating: ${ratingText}`;
-}
-
-/**
- * The date and the game of a result card, for example "2026-11-28 · NLH MTT".
- * @param {string | null} date - the date
- * @param {string | null} game - the game
- * @returns {string} the text
- */
-function cardDateLine(date, game) {
-  return [date ?? POST_TEXT.UNKNOWN, game ?? POST_TEXT.UNKNOWN].join(SEPARATOR);
-}
-
-/**
- * A count of the result card, for example "87".
- * @param {number | null} value - the count
- * @returns {string} the text, or "Unknown"
- */
-function countText(value) {
-  return Number.isFinite(value) ? formatChips(value) : POST_TEXT.UNKNOWN;
-}
-
-/**
- * The label of the highest or the last snapshot, for example "Highest · 22:40".
- * @param {string} label - "Highest" or "Last"
- * @param {{ time: string | null } | null} snapshot - the snapshot
- * @returns {string} the text
- */
-function trendLabelText(label, snapshot) {
-  return snapshot && snapshot.time ? `${label}${SEPARATOR}${snapshot.time}` : label;
-}
-
-/**
- * A chip value of the trend with its BB, for example "20,000 (200BB)".
- * @param {{ chips: number, bigBlind: number | null } | null} item - the snapshot
- * @returns {string} the text, or "—"
- */
-function trendValueText(item) {
-  return item ? chipsWithDepthText(item.chips, item.bigBlind) : POST_TEXT.DASH;
-}
-
-/**
- * The row of an important stage, for example "16:00 · Registration closed".
- * @param {string} time - the time of the milestone
- * @param {string} name - the name of the milestone
- * @returns {string} the text
- */
-function importantStageText(time, name) {
-  return `${time}${SEPARATOR}${name}`;
-}
-
-/**
- * The last snapshot before a milestone, for example "18,400 (61BB) at 15:31".
- * @param {{ chips: number, bigBlind: number | null, time: string } | null} snapshot - the snapshot
- * @returns {string} the text, or "—"
- */
-function stageSnapshotText(snapshot) {
-  return snapshot ? `${chipsWithDepthText(snapshot.chips, snapshot.bigBlind)} at ${snapshot.time}` : POST_TEXT.DASH;
-}
-
-function snapshotCountText(count) {
-  return `${count} ${count === 1 ? 'chip snapshot' : 'chip snapshots'}`;
-}
-return Object.freeze({ POST_TEXT, durationText, durationLabelText, levelsPlayedText, percentText, recordedText, noMissingItemsText, allHandsText, intervalCountText, largestIntervalText, registrationValueText, itmValueText, lastSyncText, syncValueText, averageStackLabel, keyHandNetText, changedHandsText, summaryConditionLines, messageBasisText, stageReviewRowText, stageRangeText, savedStageReviewTitle, savedStageLineText, savedRatingText, cardDateLine, countText, trendLabelText, trendValueText, importantStageText, stageSnapshotText });
+return Object.freeze({ routeEndedTournament, requestTournamentSummary, requestPostMessage, generateMessageAgain, cancelReplace, editMessageText, reportMessageCopy, ratePostTournamentResult, openResultCard, openTournamentReview, openSavedStageReview, openPostKeyHand, leaveTournamentReview, leaveResultCard });
 })());
 
 // ---- js/post-tournament-model.js
@@ -49525,14 +49759,14 @@ const { depthText } = __builtModules.get("js/chips-labels.js");
 const { isCard } = __builtModules.get("js/cards.js");
 const { standardRecordOf } = __builtModules.get("js/hand-record.js");
 const { hasEnoughPostData, postResultOf } = __builtModules.get("js/post-tournament-ai.js");
-const { changedHandsText, keyHandNetText, POST_TEXT } = __builtModules.get("js/post-tournament-labels.js");
+const { notableHandMarks, notableHandStatus } = __builtModules.get("js/notable-hands.js");
+const { changedHandsText, POST_TEXT } = __builtModules.get("js/post-tournament-labels.js");
 const { holeCardsTextOf } = __builtModules.get("js/stage-data.js");
 const { minutesOf } = __builtModules.get("js/structure.js");
-const { KEY_HAND_LABEL } = __builtModules.get("js/tags.js");
 const { compareBasis } = __builtModules.get("js/tournament-facts.js");
 /**
  * The parts of the content that P18 (Tournament review) and P19 (Result card)
- * share: the chip curve of the full tournament, the rows of the key hands, and
+ * share: the chip curve of the full tournament, the rows of the notable hands, and
  * the AI part (the AI summary or the message) with its request states. The
  * pages build their content from these parts (tournament-review-model.js,
  * result-card-model.js). All functions are pure.
@@ -49550,7 +49784,7 @@ const CARD_PATTERN = /[AKQJT2-9?][♠♥♦♣]?/g;
 const HOLE_CARD_COUNT = 2;
 
 /**
- * Builds the chip curve of a full tournament (M5-02; drafts P18-A and P19-A): one point for each chip snapshot at
+ * Builds the chip curve of a full tournament (M5-02; drafts P18-K and P19-J): one point for each chip snapshot at
  * its time, from the start to the end of the tournament. With labels (P18): the times of the start and of the end,
  * the dashed lines of the milestones, the chips of the first, the highest, and the last snapshot, and the BB depth
  * of each snapshot in two rows.
@@ -49584,24 +49818,23 @@ function buildCurveModel(facts, { withLabels }) {
 }
 
 /**
- * Builds the rows of the key hands (M6-02-R6). A tap on a row opens P08.
- * @param {object[]} keyHands - the key hands of stage-data.js
- * @param {{ withTime: boolean, withTags: boolean, unknownNetText: string }} options - P18: the time and the tags
- *   "Key hand", "All-in", and "Draft"; P19: no time and no tag
- * @returns {object[]} { recordId, cards, line, tags, netText }
+ * Builds the rows of the notable hands (M6-02-R6). A tap on a row opens P08.
+ * @param {object[]} keyHands - the notable hands of stage-data.js
+ * @param {{ withTime: boolean, withMarks: boolean }} options - P18: the time and the marks, for example "Key hand",
+ *   "All-in", and "Draft"; P19: no time and no mark
+ * @returns {object[]} { recordId, cards, line, marks, status }
  */
-function buildKeyHandRows(keyHands, { withTime, withTags, unknownNetText }) {
+function buildKeyHandRows(keyHands, { withTime, withMarks }) {
   return keyHands.map((hand) => {
     const { record } = hand;
     const { context } = record;
-    const bigBlind = context.blinds ? context.blinds.bigBlind : null;
     const parts = [`#${record.handNumber}`, withTime ? context.time : null, context.level ?? POST_TEXT.UNKNOWN, context.heroPosition ?? POST_TEXT.UNKNOWN];
     return {
       recordId: record.id,
       cards: holeCardsOf(record),
-      line: parts.filter((part) => part !== null && part !== undefined).join(' · '),
-      tags: withTags ? keyHandTags(hand) : [],
-      netText: hand.net === null ? unknownNetText : keyHandNetText(hand.net, bigBlind),
+      line: parts.filter((part) => part !== null && part !== undefined).join(' - '),
+      marks: withMarks ? notableHandMarks(hand) : [],
+      status: notableHandStatus(hand),
     };
   });
 }
@@ -49616,17 +49849,15 @@ function buildKeyHandRows(keyHands, { withTime, withTags, unknownNetText }) {
 function buildPostAiPart({ tournament, kind, facts, isNetworkOn, texts }) {
   const entry = postResultOf(tournament, kind);
   const request = entry ? entry.request : null;
-  if (!hasEnoughPostData(facts, kind) || (request && request.status === AI_REQUEST_STATUS.NOT_ENOUGH_DATA)) {
-    return { kind: POST_AI_KIND.NOTICE, title: texts.noDataTitle, lines: texts.noDataLines, action: null };
-  }
   if (entry && entry.result) {
     return resultPart(tournament, entry, texts);
   }
-  if (request) {
-    const part = requestPart(request, texts);
-    if (part) {
-      return part;
-    }
+  if (!hasEnoughPostData(facts, kind)) {
+    return noDataPart(texts);
+  }
+  const part = buildRequestPart(request, texts);
+  if (part) {
+    return part;
   }
   return {
     kind: POST_AI_KIND.NOT_MADE,
@@ -49676,40 +49907,38 @@ function chipsLabel(chips) {
   return Math.round(chips).toLocaleString('en-US');
 }
 
-/** The tag of a key hand on P18 (draft P18-C): the gold star "Key hand", else "All-in"; and "Draft" for a Draft. */
-function keyHandTags(hand) {
-  const tags = [];
-  if (hand.hasGoldStar) {
-    tags.push(KEY_HAND_LABEL);
-  } else if (hand.isAllIn) {
-    tags.push(POST_TEXT.ALL_IN);
-  }
-  if (hand.record.isDraft) {
-    tags.push(POST_TEXT.DRAFT);
-  }
-  return tags;
-}
-
-function requestPart(request, texts) {
-  switch (request.status) {
+/**
+ * Builds the part of a request that has no result: the wait, or the notice with "Retry".
+ * @param {object | null} request - the request (ai-request.js)
+ * @param {object} texts - the texts of the page
+ * @returns {object | null} the part: { kind, title, lines, action }; null if the request has no state to show
+ */
+function buildRequestPart(request, texts) {
+  switch (request?.status) {
     case AI_REQUEST_STATUS.IN_PROGRESS:
       return { kind: POST_AI_KIND.PROGRESS, title: texts.progressTitle, lines: texts.progressLines };
     case AI_REQUEST_STATUS.WAITING_NETWORK:
       return { kind: POST_AI_KIND.NOTICE, title: POST_TEXT.NEEDS_NETWORK, lines: [texts.needsNetwork, texts.requestSaved], action: null };
     case AI_REQUEST_STATUS.TIMED_OUT:
-      return { kind: POST_AI_KIND.NOTICE, title: POST_TEXT.TIMED_OUT, lines: [texts.timedOut], action: retryAction() };
+      return { kind: POST_AI_KIND.NOTICE, title: POST_TEXT.TIMED_OUT, lines: texts.timedOutLines, action: retryAction() };
     case AI_REQUEST_STATUS.FAILED:
-      return { kind: POST_AI_KIND.NOTICE, title: texts.failedTitle, lines: [texts.failed], action: retryAction() };
+      return { kind: POST_AI_KIND.NOTICE, title: texts.failedTitle, lines: texts.failedLines, action: retryAction() };
+    case AI_REQUEST_STATUS.NOT_ENOUGH_DATA:
+      return noDataPart(texts);
     default:
       return null;
   }
+}
+
+function noDataPart(texts) {
+  return { kind: POST_AI_KIND.NOTICE, title: texts.noDataTitle, lines: texts.noDataLines, action: null };
 }
 
 function retryAction() {
   return { text: POST_TEXT.RETRY, control: 'retry' };
 }
 
-/** The saved result: its time, its rating, and the bar "Record changed" with "Regenerate" (M6-04-R10, M6-07-R10). */
+/** The saved result: its time, its rating, and the bar "Record changed" (M6-04-R10, M6-07-R10). */
 function resultPart(tournament, entry, texts) {
   const { result } = entry;
   const comparison = compareBasis(result.basis, tournament);
@@ -49719,13 +49948,13 @@ function resultPart(tournament, entry, texts) {
     generatedText: generatedText(result.generatedAt),
     rating: result.rating,
     changed: comparison.isChanged
-      ? { title: POST_TEXT.RECORD_CHANGED, text: changedLine ? `${texts.fromOldRecords} ${changedLine}` : texts.fromOldRecords, actionText: POST_TEXT.REGENERATE }
+      ? { title: POST_TEXT.RECORD_CHANGED, text: changedLine ? `${texts.fromOldRecords} ${changedLine}` : texts.fromOldRecords, actionText: texts.regenerateText }
       : null,
     conditionsTitle: AI_RESULT_TEXT.CONDITIONS,
     limitsTitle: AI_RESULT_TEXT.LIMITS,
   };
 }
-return Object.freeze({ POST_AI_KIND, buildCurveModel, buildKeyHandRows, buildPostAiPart, holeCardsOf });
+return Object.freeze({ POST_AI_KIND, buildCurveModel, buildKeyHandRows, buildPostAiPart, holeCardsOf, buildRequestPart });
 })());
 
 // ---- js/tournament-review-model.js
@@ -49733,27 +49962,28 @@ __builtModules.set("js/tournament-review-model.js", (() => {
 const { AI_RESULT_TEXT } = __builtModules.get("js/ai-result-labels.js");
 const { RATING } = __builtModules.get("js/ai-request.js");
 const { hasEnoughPostData, postResultOf, POST_RESULT_KIND } = __builtModules.get("js/post-tournament-ai.js");
-const { averageStackLabel, durationLabelText, durationText, intervalCountText, itmValueText, largestIntervalText, lastSyncText, levelsPlayedText, noMissingItemsText, percentText, POST_TEXT, recordedText, allHandsText, registrationValueText, savedRatingText, savedStageLineText, savedStageReviewTitle, stageRangeText, stageReviewRowText, summaryConditionLines, syncValueText } = __builtModules.get("js/post-tournament-labels.js");
+const { allHandsText, averageStackLabel, coverageText, durationLabelText, durationText, endBalanceText, intervalCountText, itmValueText, largestIntervalText, lastSyncText, levelsPlayedText, POST_TEXT, registrationValueText, savedRatingText, savedStageLineText, savedStageReviewTitle, stageRangeText, stageReviewRowText, summaryConditionLines, syncValueText } = __builtModules.get("js/post-tournament-labels.js");
 const { buildCurveModel, buildKeyHandRows, buildPostAiPart, POST_AI_KIND } = __builtModules.get("js/post-tournament-model.js");
 const { withHandNumbersOfNow } = __builtModules.get("js/hand-numbers.js");
 const { SAMPLE_DATA } = __builtModules.get("js/sample-data/index.js");
 const { stageLevels } = __builtModules.get("js/stage-data.js");
 const { savedReviewsOf } = __builtModules.get("js/stage-review.js");
 const { buildSavedReviewModel } = __builtModules.get("js/stage-review-model.js");
-const { signedChipsText } = __builtModules.get("js/chips-labels.js");
+const { recordedCountsText } = __builtModules.get("js/stage-review-labels.js");
+const { signedChipsText } = __builtModules.get("js/hand-status-labels.js");
 const { buildTournamentFacts, isSampleEndedTournament } = __builtModules.get("js/tournament-facts.js");
 /**
  * The content of the page P18 (Tournament review) of "Poker PRD Part 3"
- * (M6-04; drafts P18-tournament-review-v2-1 to -4): the data of the full
- * tournament, the AI summary, the saved stage reviews, and the key hands. The
+ * (M6-04; drafts P18-tournament-review-v2-1 to -6): the data of the full
+ * tournament, the AI summary, the saved stage reviews, and the notable hands. The
  * data show at once; the AI summary comes only after "Generate review"
- * (M6-04-R3, R4). An opened stage review (P18-J) is a page that the player
+ * (M6-04-R3, R4). An opened stage review (P18-P) is a page that the player
  * cannot change (M6-04-R11). All functions are pure.
  */
 
 /**
- * The part of P18 that a scroll shows at the top when the page opens: the clock sync and the key hands while a
- * request waits or after a notice (drafts P18-D to P18-G), or the AI summary (P18-B, P18-I).
+ * The part of P18 that a scroll shows at the top when the page opens: the clock sync and the notable hands while a
+ * request waits or after a notice (drafts P18-D to P18-G), or the AI summary (P18-M, P18-I).
  */
 const REVIEW_SCROLL = Object.freeze({ CLOCK_SYNC: 'clockSync', AI: 'ai' });
 
@@ -49766,11 +49996,12 @@ const SUMMARY_TEXTS = Object.freeze({
   progressLines: POST_TEXT.REVIEW_WAIT_LINES,
   needsNetwork: POST_TEXT.SUMMARY_NEEDS_NETWORK,
   requestSaved: POST_TEXT.SUMMARY_REQUEST_SAVED,
-  timedOut: POST_TEXT.REVIEW_TIMED_OUT,
+  timedOutLines: [POST_TEXT.REVIEW_TIMED_OUT],
   failedTitle: POST_TEXT.REVIEW_NOT_MADE,
-  failed: POST_TEXT.REVIEW_FAILED,
+  failedLines: [POST_TEXT.REVIEW_FAILED],
   noDataTitle: POST_TEXT.NO_HANDS_TO_ANALYZE,
   fromOldRecords: POST_TEXT.SUMMARY_FROM_OLD_RECORDS,
+  regenerateText: POST_TEXT.REGENERATE,
 });
 
 /**
@@ -49788,19 +50019,20 @@ function buildTournamentReviewModel({ tournament, isNetworkOn }) {
     summary: [
       { value: tournament.result ?? POST_TEXT.UNKNOWN, label: POST_TEXT.RESULT },
       { value: durationText(facts.durationMinutes), label: durationLabelText(facts.startTime, facts.endTime) },
-      { value: levelsPlayedText(facts.levels), label: POST_TEXT.LEVELS_PLAYED },
+      { value: levelsPlayedText(facts.levels), label: POST_TEXT.LEVELS },
     ],
+    endBalance: { label: POST_TEXT.BALANCE_AT_THE_END, value: withHandNumbersOfNow(endBalanceText(facts.endBalance), tournament) },
+    recordLines: [recordedCountsText(facts.counts), coverageText(facts), allHandsText(facts.counts)],
     curveTitle: POST_TEXT.CHIP_CURVE,
     curve: buildCurveModel(facts, { withLabels: true }),
     curveEmptyText: POST_TEXT.NO_CHIP_SNAPSHOT,
-    stats: buildStats(facts.counts, facts),
     unexplained: buildUnexplained(facts.unexplained),
     milestones: buildMilestones(facts.milestones),
     clockSync: buildClockSync(facts.clockSync),
     keyHands: {
-      title: POST_TEXT.KEY_HANDS,
-      emptyText: POST_TEXT.NO_KEY_HANDS,
-      rows: buildKeyHandRows(facts.keyHands, { withTime: true, withTags: true, unknownNetText: POST_TEXT.NET_UNKNOWN }),
+      title: POST_TEXT.NOTABLE_HANDS,
+      emptyText: POST_TEXT.NO_NOTABLE_HANDS,
+      rows: buildKeyHandRows(facts.keyHands, { withTime: true, withMarks: true }),
     },
     aiTitle: POST_TEXT.AI_SUMMARY,
     ai,
@@ -49820,7 +50052,7 @@ function scrollTargetOf(tournament, facts, ai) {
 }
 
 /**
- * Builds the content of a saved stage review that P18 opens (P18-J): the saved data, the AI summary, the advice,
+ * Builds the content of a saved stage review that P18 opens (P18-P): the saved data, the AI summary, the advice,
  * the conditions and the limits, and the saved rating. It has no status bar and no "Regenerate".
  * @param {{ tournament: object, reviewId: string }} input - the tournament and the ID of the review
  * @returns {object | null} the model, or null if the review does not exist
@@ -49848,18 +50080,6 @@ function buildSavedStageReviewModel({ tournament, reviewId }) {
 
 // ---- Data part ---------------------------------------------------------------
 
-function buildStats(counts, facts) {
-  return {
-    coverageLabel: POST_TEXT.RECORD_COVERAGE,
-    coverage: percentText(facts.coverage),
-    recordedLine: recordedText(counts),
-    completenessLabel: POST_TEXT.INFORMATION_COMPLETENESS,
-    completeness: percentText(facts.completeness),
-    completenessLine: noMissingItemsText(counts),
-    kindsLine: allHandsText(counts),
-  };
-}
-
 /** The total of the unexplained differences, the number of intervals, and the largest interval (P3-Q40). */
 function buildUnexplained(unexplained) {
   if (!unexplained) {
@@ -49882,7 +50102,7 @@ function buildMilestones(milestones) {
   return rows.length > 0 ? { title: POST_TEXT.MILESTONES, rows } : null;
 }
 
-/** The values of the last clock sync (M2-02-R12), or "Unknown" with no clock sync (P18-H). */
+/** The values of the last clock sync (M2-02-R12), or "Unknown" with no clock sync (P18-O). */
 function buildClockSync(sync) {
   const value = (field) => syncValueText(sync ? sync[field] : null);
   return {
@@ -49938,12 +50158,12 @@ function buildSummaryPart(tournament, facts, isNetworkOn) {
     repeatedProblem: sample ? { title: POST_TEXT.REPEATED_PROBLEM, text: textOfNow(sample.repeatedProblem) } : null,
     nextTournament: sample ? { title: POST_TEXT.FOR_NEXT_TOURNAMENT, text: sample.nextTournament } : null,
     noSampleText: sample ? null : POST_TEXT.NO_SAMPLE_SUMMARY,
-    conditions: summaryConditionLines(facts),
+    conditions: summaryConditionLines(facts).map(textOfNow),
     limits: sample ? sample.limits : [POST_TEXT.SUMMARY_NO_RECORD_LIMIT],
   };
 }
 
-/** What is missing for a summary (M6-04-R9; P18-H). */
+/** What is missing for a summary (M6-04-R9; P18-O). */
 function noDataLines(facts) {
   const { counts } = facts;
   const first = counts.all === 0 ? POST_TEXT.NO_RECORDS : POST_TEXT.ONLY_NOT_RECORDED;
@@ -49958,10 +50178,11 @@ const { POST_AI_KIND } = __builtModules.get("js/post-tournament-model.js");
 const { buildAccentButton, buildStatusBox, STATUS_BOX_KIND } = __builtModules.get("js/ui/ai-result-view.js");
 const { buildCard } = __builtModules.get("js/ui/card-view.js");
 const { buildElement } = __builtModules.get("js/ui/dom.js");
+const { buildHandMark } = __builtModules.get("js/ui/tag-sheet-view.js");
 /**
  * The parts that the pages P18 (Tournament review) and P19 (Result card)
  * share on the screen: the chip curve of the full tournament as an SVG line
- * chart (no chart package), the rows of the key hands with the card graphics,
+ * chart (no chart package), the rows of the notable hands with the card graphics,
  * and the boxes of the AI part before a result. Text goes into the page only as
  * text. A row of a key hand has data-key-hand; a control has data-control.
  */
@@ -49980,7 +50201,7 @@ const CHIPS_LABEL_BELOW_GAP = 18;
 const TOP_GAP = 8;
 
 /**
- * Makes the chip curve of the full tournament (drafts P18-A and P19-A).
+ * Makes the chip curve of the full tournament (drafts P18-K and P19-J).
  * @param {object} curve - the curve of post-tournament-model.js
  * @param {string} label - the name of the chart for a screen reader
  * @returns {SVGElement} the chart
@@ -50023,7 +50244,7 @@ function buildTournamentCurveSvg(curve, label) {
 }
 
 /**
- * Makes the list of the key hands, or the text of an empty list.
+ * Makes the list of the notable hands, or the text of an empty list.
  * @param {object[]} rows - the rows of post-tournament-model.js
  * @param {string} emptyText - the text of an empty list
  * @param {{ isCompact: boolean }} options - true for the result card (P19)
@@ -50061,8 +50282,9 @@ function buildPostStatus(ai, { hasInlineKey }) {
 }
 
 /**
- * Makes the bar "Record changed" with "Regenerate" above a saved result (P18-I, P19-I).
- * @param {{ title: string, text: string, actionText: string }} changed - the bar
+ * Makes the bar "Record changed" above a saved result: with "Regenerate" on P18 (P18-I), and with no key on P19, where
+ * "Generate again" is below the message (P19-R).
+ * @param {{ title: string, text: string, actionText: string | null }} changed - the bar
  * @returns {HTMLElement} the bar
  */
 function buildChangedBar(changed) {
@@ -50071,7 +50293,7 @@ function buildChangedBar(changed) {
       buildElement('div', { className: 'post-changed-title', text: changed.title }),
       buildElement('p', { className: 'post-changed-line', text: changed.text }),
     ]),
-    buildAccentButton(changed.actionText, 'regenerate', 'post-changed-action'),
+    changed.actionText ? buildAccentButton(changed.actionText, 'regenerate', 'post-changed-action') : null,
   ]);
 }
 
@@ -50121,12 +50343,10 @@ function buildKeyHandRow(row, isCompact) {
     buildElement('span', { className: 'post-key-cards' }, row.cards.map((card) => buildCard({ card, fieldId: null, isControl: false }))),
     buildElement('span', { className: 'post-key-text' }, [
       buildElement('span', { className: 'post-key-line', text: row.line }),
-      isCompact ? null : buildElement('span', { className: 'post-key-net', text: row.netText }),
+      isCompact ? null : buildElement('span', { className: 'post-key-net', text: row.status }),
     ]),
-    row.tags.length > 0
-      ? buildElement('span', { className: 'post-key-tags' }, row.tags.map((tag) => buildElement('span', { className: 'post-tag', text: tag })))
-      : null,
-    isCompact ? buildElement('span', { className: 'post-key-net', text: row.netText }) : null,
+    row.marks.length > 0 ? buildElement('span', { className: 'post-key-tags' }, row.marks.map(buildHandMark)) : null,
+    isCompact ? buildElement('span', { className: 'post-key-net', text: row.status }) : null,
     isCompact ? null : buildElement('span', { className: 'post-chevron', text: '›', attributes: { 'aria-hidden': 'true' } }),
   ]);
 }
@@ -50167,13 +50387,13 @@ const { buildDataTable, buildResult } = __builtModules.get("js/ui/stage-review-v
 /**
  * Shows the page P18 (Tournament review) from its model
  * (tournament-review-model.js): the data of the full tournament, the clock
- * sync, the key hands, the AI part, the saved stage reviews, and the fixed bar
- * with "Generate review". It also shows a saved stage review (P18-J). Layout:
- * the drafts P18-tournament-review-v2-1 to -4 of "Poker PRD Part 3".
+ * sync, the notable hands, the AI part, the saved stage reviews, and the fixed bar
+ * with "Generate review". It also shows a saved stage review (P18-P). Layout:
+ * the drafts P18-tournament-review-v2-1 to -6 of "Poker PRD Part 3".
  *
  * Text goes into the page only as text. Each control has a data attribute that
  * pages/p18-tournament-review.js reads: data-control for a tap, data-key-hand
- * for a key hand, data-stage-review for a saved stage review, and data-rating.
+ * for a notable hand, data-stage-review for a saved stage review, and data-rating.
  */
 
 /** The IDs of the parts of the page. */
@@ -50220,11 +50440,12 @@ function renderTournamentReviewPage(section, model) {
   const parts = [
     buildElement('h2', { className: 'post-name', text: model.name }),
     buildSummaryBox(model.summary),
+    buildEndBalance(model.endBalance),
+    buildRecordCounts(model.recordLines),
     buildElement('h3', { className: 'post-section-title', text: model.curveTitle }),
     model.curve
       ? buildElement('div', { className: 'post-curve' }, [buildTournamentCurveSvg(model.curve, model.curveTitle)])
       : buildElement('div', { className: 'post-curve is-empty', text: model.curveEmptyText }),
-    buildStatsBox(model.stats),
     model.unexplained ? buildUnexplainedBox(model.unexplained) : null,
     ...(model.milestones ? buildMilestones(model.milestones) : []),
     buildClockSync(model.clockSync),
@@ -50238,7 +50459,7 @@ function renderTournamentReviewPage(section, model) {
 }
 
 /**
- * Shows a saved stage review that P18 opened (P18-J): the read-only strip, the saved data, and the result.
+ * Shows a saved stage review that P18 opened (P18-P): the read-only strip, the saved data, and the result.
  * @param {HTMLElement} section - the section of the page
  * @param {object} model - the model of buildSavedStageReviewModel
  */
@@ -50261,7 +50482,7 @@ function renderSavedStageReview(section, model) {
 
 // ---- Data part ---------------------------------------------------------------
 
-/** The result, the duration, and the Levels played in one box (draft P18-A). */
+/** The result, the duration, and the Levels played in one box (draft P18-K). */
 function buildSummaryBox(items) {
   return buildElement(
     'div',
@@ -50275,20 +50496,17 @@ function buildSummaryBox(items) {
   );
 }
 
-function buildStatsBox(stats) {
-  const cell = (label, value, line) =>
-    buildElement('div', { className: 'post-stats-cell' }, [
-      buildElement('div', { className: 'post-stats-label', text: label }),
-      buildElement('div', { className: 'post-stats-value', text: value }),
-      buildElement('div', { className: 'post-stats-line', text: line }),
-    ]);
-  return buildElement('div', { className: 'post-stats' }, [
-    buildElement('div', { className: 'post-stats-row' }, [
-      cell(stats.coverageLabel, stats.coverage, stats.recordedLine),
-      cell(stats.completenessLabel, stats.completeness, stats.completenessLine),
-    ]),
-    buildElement('div', { className: 'post-stats-kinds', text: stats.kindsLine }),
+/** The balance at the end of the tournament (M6-04-R2). */
+function buildEndBalance({ label, value }) {
+  return buildElement('div', { className: 'post-end-balance' }, [
+    buildElement('span', { className: 'post-end-balance-label', text: label }),
+    buildElement('span', { className: 'post-end-balance-value', text: value }),
   ]);
+}
+
+/** The counts of the hands, the coverage, and the completeness: one line for each. */
+function buildRecordCounts(lines) {
+  return buildElement('div', { className: 'post-counts' }, lines.map((text) => buildElement('div', { className: 'post-counts-line', text })));
 }
 
 function buildUnexplainedBox(unexplained) {
@@ -50417,7 +50635,7 @@ const { buildTournamentReviewFrame, renderSavedStageReview, renderTournamentRevi
  * the full ended tournament, the AI summary after "Generate review", the saved
  * stage reviews, and the key hands. The route has the ID of the tournament, for
  * example "#/P18/tournament-2026-11-28". A saved stage review has the route of
- * P18-J, for example "#/P18/tournament-2026-11-28__review-1". P18 is a page
+ * P18-P, for example "#/P18/tournament-2026-11-28__review-1". P18 is a page
  * after the tournament: it has no status bar (M6-04-R12).
  */
 
@@ -50481,8 +50699,8 @@ const P18_PAGE = Object.freeze({
 });
 
 /**
- * The scroll of the page: a listed state can show the lower part (P18-C). When the page opens with a request or a
- * result, it shows the AI part (P18-B, P18-D to P18-G, P18-I). After "Generate review", the page shows the wait.
+ * The scroll of the page: a listed state can show the lower part (P18-L). When the page opens with a request or a
+ * result, it shows the AI part (P18-M, P18-D to P18-G, P18-I). After "Generate review", the page shows the wait.
  */
 function placeScroll(section, { model, state, isEntering, scrollTop, previousKind }) {
   if (isEntering) {
@@ -50523,19 +50741,20 @@ return Object.freeze({ P18_PAGE });
 
 // ---- js/result-card-model.js
 __builtModules.set("js/result-card-model.js", (() => {
-const { hasEnoughPostData, postResultOf, POST_RESULT_KIND } = __builtModules.get("js/post-tournament-ai.js");
-const { cardDateLine, countText, durationText, importantStageText, levelsPlayedText, messageBasisText, percentText, POST_TEXT, stageSnapshotText, trendLabelText, trendValueText } = __builtModules.get("js/post-tournament-labels.js");
-const { buildCurveModel, buildKeyHandRows, buildPostAiPart, POST_AI_KIND } = __builtModules.get("js/post-tournament-model.js");
+const { hasEnoughPostData, isPostResultPending, postResultOf, POST_RESULT_KIND } = __builtModules.get("js/post-tournament-ai.js");
+const { cardDateLine, countText, durationText, endBalanceText, importantStageText, levelsPlayedText, messageBasisText, percentText, POST_TEXT, trendLabelText, trendValueText } = __builtModules.get("js/post-tournament-labels.js");
+const { buildCurveModel, buildKeyHandRows, buildPostAiPart, buildRequestPart, POST_AI_KIND } = __builtModules.get("js/post-tournament-model.js");
+const { COPY_RESULT, postViewOf } = __builtModules.get("js/post-tournament-route.js");
 const { withHandNumbersOfNow } = __builtModules.get("js/hand-numbers.js");
-const { SAMPLE_DATA } = __builtModules.get("js/sample-data/index.js");
-const { buildTournamentFacts, isSampleEndedTournament, MILESTONE_KIND } = __builtModules.get("js/tournament-facts.js");
+const { buildTournamentFacts, MILESTONE_KIND } = __builtModules.get("js/tournament-facts.js");
 /**
  * The content of the page P19 (Result card) of "Poker PRD Part 3" (M6-05,
- * M6-07; drafts P19-result-card-v2-1 to -3): the result card of the
+ * M6-07; drafts P19-result-card-v2-1 to -6): the result card of the
  * tournament, the post-tournament message, and the key "Tournament review".
  * The card shows at once and needs no network (M6-05-R4). It has no place, no
  * Buy-in, no prize, and no share control (M6-05-R3, R5, R7). The message comes
- * only after "Generate message" (M6-07-R1). All functions are pure.
+ * only after "Generate message" (M6-07-R1). The player can change its text, copy it, and generate it again
+ * (M6-07-R11 to R13). The App does not send it. All functions are pure.
  */
 
 /** The texts of the AI part of P19 (post-tournament-model.js). */
@@ -50547,13 +50766,33 @@ const MESSAGE_TEXTS = Object.freeze({
   progressLines: POST_TEXT.MESSAGE_WAIT_LINES,
   needsNetwork: POST_TEXT.MESSAGE_NEEDS_NETWORK,
   requestSaved: POST_TEXT.MESSAGE_REQUEST_SAVED,
-  timedOut: POST_TEXT.MESSAGE_TIMED_OUT,
+  timedOutLines: [POST_TEXT.MESSAGE_TIMED_OUT],
   failedTitle: POST_TEXT.MESSAGE_NOT_MADE,
-  failed: POST_TEXT.MESSAGE_FAILED,
+  failedLines: POST_TEXT.MESSAGE_FAILED_LINES,
   noDataTitle: POST_TEXT.NO_DATA_FOR_MESSAGE,
   noDataLines: [POST_TEXT.NO_MESSAGE_DATA],
   fromOldRecords: POST_TEXT.MESSAGE_FROM_OLD_RECORDS,
+  // The key "Generate again" is below the text box.
+  regenerateText: null,
 });
+
+/** The texts of a request while the page has an earlier message: that message stays (M6-07-R9, P19-Q). */
+const NEXT_MESSAGE_TEXTS = Object.freeze({
+  ...MESSAGE_TEXTS,
+  timedOutLines: [POST_TEXT.MESSAGE_TIMED_OUT, POST_TEXT.TEXT_DID_NOT_CHANGE],
+  failedTitle: POST_TEXT.NEW_MESSAGE_NOT_MADE,
+  failedLines: [POST_TEXT.TEXT_DID_NOT_CHANGE],
+});
+
+/** The question of "Generate again" after a change of the player (P19-O). */
+const REPLACE_DIALOG = Object.freeze({
+  title: POST_TEXT.REPLACE_TITLE,
+  lines: POST_TEXT.REPLACE_LINES,
+  replaceText: POST_TEXT.REPLACE,
+  cancelText: POST_TEXT.CANCEL,
+});
+
+const COPY_TEXTS = Object.freeze({ [COPY_RESULT.COPIED]: POST_TEXT.COPIED, [COPY_RESULT.FAILED]: POST_TEXT.NOT_COPIED });
 
 const STAGE_NAMES = Object.freeze({
   [MILESTONE_KIND.REGISTRATION]: POST_TEXT.REGISTRATION_CLOSED,
@@ -50562,25 +50801,29 @@ const STAGE_NAMES = Object.freeze({
 
 /**
  * Builds the content of P19 for an ended tournament.
- * @param {{ tournament: object, isNetworkOn: boolean }} input - the tournament and the condition "Network"
+ * @param {{ tournament: object, isNetworkOn: boolean, view?: object | null }} input - the tournament, the condition
+ *   "Network", and the page state (post-tournament-route.js)
  * @returns {object} the model of the page
  */
-function buildResultCardModel({ tournament, isNetworkOn }) {
+function buildResultCardModel({ tournament, isNetworkOn, view = null }) {
+  const { isReplaceOpen, copyResult } = postViewOf(view ?? {});
   const facts = buildTournamentFacts(tournament);
   const entry = postResultOf(tournament, POST_RESULT_KIND.MESSAGE);
   return {
     title: POST_TEXT.CARD_TITLE,
     card: buildCard(tournament, facts),
     messageTitle: POST_TEXT.POST_MESSAGE,
-    message: buildMessagePart(tournament, facts, isNetworkOn),
+    message: buildMessagePart({ tournament, facts, isNetworkOn, copyResult }),
+    replaceDialog: isReplaceOpen ? REPLACE_DIALOG : null,
     reviewKeyText: POST_TEXT.TOURNAMENT_REVIEW,
-    // With a request or a message, the page shows the lower part of the card and the message (P19-B, P19-D to P19-I).
+    // With a request or a message, the page shows the lower part of the card and the message (P19-K to P19-O, P19-Q, P19-R).
     scrollsToMessage: Boolean(entry && (entry.request || entry.result) && hasEnoughPostData(facts, POST_RESULT_KIND.MESSAGE)),
   };
 }
 
 function buildCard(tournament, facts) {
   const { counts, chipTrend } = facts;
+  const balanceText = (balance) => withHandNumbersOfNow(endBalanceText(balance), tournament);
   return {
     name: tournament.name,
     dateLine: cardDateLine(tournament.date, tournament.game),
@@ -50589,7 +50832,7 @@ function buildCard(tournament, facts) {
       { value: countText(facts.entries), label: POST_TEXT.ENTRIES },
       { value: durationText(facts.durationMinutes), label: POST_TEXT.DURATION },
       { value: levelsPlayedText(facts.levels), label: POST_TEXT.LEVELS },
-      { value: countText(counts.recorded), label: POST_TEXT.HANDS_RECORDED },
+      { value: countText(counts.recorded), label: POST_TEXT.RECORDED },
       { value: countText(counts.all), label: POST_TEXT.ALL_HANDS },
       { value: percentText(facts.coverage), label: POST_TEXT.COVERAGE },
     ],
@@ -50598,34 +50841,103 @@ function buildCard(tournament, facts) {
     curveEmptyText: POST_TEXT.NO_CHIP_SNAPSHOT,
     trend: [
       { label: POST_TEXT.START, value: trendValueText(chipTrend.start) },
-      { label: trendLabelText(POST_TEXT.HIGHEST, chipTrend.highest), value: trendValueText(chipTrend.highest) },
-      { label: trendLabelText(POST_TEXT.LAST, chipTrend.last), value: trendValueText(chipTrend.last) },
+      { label: trendLabelText(POST_TEXT.HIGHEST, chipTrend.highest?.time ?? null), value: trendValueText(chipTrend.highest) },
+      { label: trendLabelText(POST_TEXT.END, facts.endTime), value: balanceText(facts.endBalance) },
     ],
     stagesTitle: POST_TEXT.IMPORTANT_STAGES,
     stages: facts.importantStages.map((stage) => ({
       label: importantStageText(stage.time, STAGE_NAMES[stage.kind]),
-      value: stageSnapshotText(stage.snapshot),
+      value: balanceText(stage.balance),
     })),
-    keyHandsTitle: POST_TEXT.KEY_HANDS,
-    keyHands: buildKeyHandRows(facts.keyHands, { withTime: false, withTags: false, unknownNetText: POST_TEXT.UNKNOWN }),
+    keyHandsTitle: POST_TEXT.NOTABLE_HANDS,
+    keyHands: buildKeyHandRows(facts.keyHands, { withTime: false, withMarks: false }),
     emptyText: POST_TEXT.DASH,
   };
 }
 
-function buildMessagePart(tournament, facts, isNetworkOn) {
+/**
+ * The message: the key "Generate message", the wait, and the notices before the first message; then the text box with
+ * its keys. While a new message waits or fails, the box keeps its text (M6-07-R9). The player cannot change the text
+ * during the wait, because the new message replaces it.
+ */
+function buildMessagePart({ tournament, facts, isNetworkOn, copyResult }) {
   const part = buildPostAiPart({ tournament, kind: POST_RESULT_KIND.MESSAGE, facts, isNetworkOn, texts: MESSAGE_TEXTS });
   if (part.kind !== POST_AI_KIND.RESULT) {
     return part;
   }
-  const sample = isSampleEndedTournament(tournament) ? SAMPLE_DATA.part3.postTournament.message : null;
+  const isPending = isPostResultPending(tournament, POST_RESULT_KIND.MESSAGE);
+  const text = messageTextOfNow(tournament);
   return {
     ...part,
-    text: sample ? withHandNumbersOfNow(sample.text, tournament) : null,
-    noSampleText: sample ? null : POST_TEXT.NO_SAMPLE_MESSAGE,
+    title: POST_TEXT.MESSAGE_DRAFT,
+    text,
+    isReadOnly: isPending,
+    editNote: POST_TEXT.EDIT_NOTE,
+    generateAgain: { text: POST_TEXT.GENERATE_AGAIN, isEnabled: !isPending },
+    copy: { text: POST_TEXT.COPY, isEnabled: text.trim() !== '', resultText: COPY_TEXTS[copyResult] ?? '' },
+    status: buildRequestPart(postResultOf(tournament, POST_RESULT_KIND.MESSAGE).request, NEXT_MESSAGE_TEXTS),
     basisLines: [messageBasisText(facts), POST_TEXT.MESSAGE_NO_RECORD_LIMIT],
   };
 }
+
+/** The text of the box: a message of the App has the hand numbers of now; a text of the player does not change (O12). */
+function messageTextOfNow(tournament) {
+  const { text, isEdited } = postResultOf(tournament, POST_RESULT_KIND.MESSAGE).result;
+  return isEdited ? text : withHandNumbersOfNow(text, tournament);
+}
 return Object.freeze({ buildResultCardModel });
+})());
+
+// ---- js/ui/clipboard.js
+__builtModules.set("js/ui/clipboard.js", (() => {
+/**
+ * Copies text to the clipboard of the phone.
+ *
+ * A page that the phone opens from a local web server (http://192.168...) is
+ * not a secure context, so the Clipboard API is not available there. Then the
+ * function uses a selection and the copy command of the browser.
+ */
+
+/**
+ * Copies a text.
+ * @param {string} text - the text
+ * @returns {Promise<boolean>} true if the browser copied the text
+ */
+async function copyText(text) {
+  if (window.isSecureContext && navigator.clipboard) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (error) {
+      console.warn('The Clipboard API did not copy the text. The selection copy is used.', error);
+    }
+  }
+  return copyWithSelection(text);
+}
+
+function copyWithSelection(text) {
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('inputmode', 'none');
+  area.style.position = 'fixed';
+  area.style.top = '0';
+  area.style.left = '0';
+  area.style.opacity = '0';
+  area.style.fontSize = '16px';
+  document.body.append(area);
+  area.focus();
+  area.select();
+  area.setSelectionRange(0, text.length);
+  let isCopied = false;
+  try {
+    isCopied = document.execCommand('copy');
+  } catch (error) {
+    console.warn('The browser did not copy the text.', error);
+  }
+  area.remove();
+  return isCopied;
+}
+return Object.freeze({ copyText });
 })());
 
 // ---- js/ui/result-card-view.js
@@ -50633,17 +50945,26 @@ __builtModules.set("js/ui/result-card-view.js", (() => {
 const { POST_AI_KIND } = __builtModules.get("js/post-tournament-model.js");
 const { buildGeneratedLine, buildRatingRow } = __builtModules.get("js/ui/ai-result-view.js");
 const { buildElement } = __builtModules.get("js/ui/dom.js");
+const { buildBlockButton, buildDialogLayer } = __builtModules.get("js/ui/part1-view.js");
 const { buildChangedBar, buildKeyHandList, buildPostStatus, buildTournamentCurveSvg } = __builtModules.get("js/ui/post-tournament-view.js");
 /**
  * Shows the page P19 (Result card) from its model (result-card-model.js): the
  * result card as a card graphic, the post-tournament message, and the key
- * "Tournament review". Layout: the drafts P19-result-card-v2-1 to -3 of
+ * "Tournament review". Layout: the drafts P19-result-card-v2-1 to -6 of
  * "Poker PRD Part 3". The page has no share control (M6-05-R7).
+ *
+ * The text box of the message stays in the page while the player types: only the text and the key "Copy" change
+ * (updateMessageInPlace). A new box would close the system keyboard.
  *
  * Text goes into the page only as text. Each control has a data attribute that
  * pages/p19-result-card.js reads: data-control for a tap, data-key-hand for a
- * key hand, and data-rating.
+ * notable hand, and data-rating.
  */
+
+/** The rows of the text box before it gets the height of its text. */
+const MESSAGE_ROWS = 5;
+/** The two borders of the text box: scrollHeight does not include them. */
+const BOX_BORDER_HEIGHT = 2;
 
 /** The IDs of the parts of the page. */
 const CARD_PART_ID = Object.freeze({
@@ -50651,6 +50972,9 @@ const CARD_PART_ID = Object.freeze({
   BODY: 'result-card-body',
   STAGES: 'result-card-stages',
   MESSAGE: 'result-card-message',
+  MESSAGE_TEXT: 'result-card-message-text',
+  MESSAGE_KEYS: 'result-card-message-keys',
+  LAYER: 'result-card-layer',
 });
 
 /**
@@ -50670,6 +50994,7 @@ function buildResultCardFrame(section) {
       buildElement('span', { className: 'title-side' }),
     ]),
     buildElement('div', { className: 'post-body', attributes: { id: CARD_PART_ID.BODY } }),
+    buildElement('div', { attributes: { id: CARD_PART_ID.LAYER } }),
   );
 }
 
@@ -50685,6 +51010,34 @@ function renderResultCardPage(section, model) {
     buildMessagePart(model.messageTitle, model.message),
     buildElement('button', { className: 'button post-review-key', text: model.reviewKeyText, attributes: { type: 'button' }, data: { control: 'tournament-review' } }),
   );
+  fitMessageBox(messageBoxOf(section));
+  section.querySelector(`#${CARD_PART_ID.LAYER}`).replaceChildren(...(model.replaceDialog ? [buildReplaceDialog(model.replaceDialog)] : []));
+}
+
+/**
+ * Shows a change of the text or of the result of "Copy" with no new text box.
+ * @param {HTMLElement} section - the section of the page
+ * @param {object} message - the message of the model; the page shows its text box
+ */
+function updateMessageInPlace(section, message) {
+  const box = messageBoxOf(section);
+  if (!box) {
+    return;
+  }
+  if (box.value !== message.text) {
+    box.value = message.text;
+  }
+  fitMessageBox(box);
+  section.querySelector(`#${CARD_PART_ID.MESSAGE_KEYS}`).replaceWith(buildMessageKeys(message));
+}
+
+/**
+ * Gives the text of the box of the message.
+ * @param {HTMLElement} section - the section of the page
+ * @returns {string} the text, or "" if the page has no box
+ */
+function readMessageText(section) {
+  return messageBoxOf(section)?.value ?? '';
 }
 
 // ---- Result card -------------------------------------------------------------
@@ -50748,16 +51101,65 @@ function buildMessagePart(title, message) {
   }
   return buildElement('div', { className: 'post-ai', attributes: { id: CARD_PART_ID.MESSAGE } }, [
     buildElement('div', { className: 'post-section-head' }, [
-      buildElement('h3', { className: 'post-section-title', text: title }),
+      buildElement('h3', { className: 'post-section-title', text: message.title }),
       buildGeneratedLine(message.generatedText),
     ]),
     message.changed ? buildChangedBar(message.changed) : null,
-    buildElement('p', { className: 'post-ai-text post-message-text', text: message.text ?? message.noSampleText }),
+    buildMessageBox(message),
+    buildElement('p', { className: 'post-message-note', text: message.editNote }),
+    message.status ? buildPostStatus(message.status, { hasInlineKey: false }) : null,
+    buildMessageKeys(message),
     buildElement('div', { className: 'post-message-basis' }, message.basisLines.map((line) => buildElement('p', { className: 'post-message-basis-line', text: line }))),
     buildRatingRow(message.rating),
   ]);
 }
-return Object.freeze({ CARD_PART_ID, buildResultCardFrame, renderResultCardPage });
+
+/** The text box of the message (M6-07-R11). The value is text, not HTML. */
+function buildMessageBox({ title, text, isReadOnly }) {
+  const box = buildElement('textarea', {
+    className: 'post-message-box',
+    attributes: { id: CARD_PART_ID.MESSAGE_TEXT, rows: String(MESSAGE_ROWS), 'aria-label': title },
+  });
+  box.value = text;
+  box.readOnly = isReadOnly;
+  return box;
+}
+
+/** "Generate again", "Copy", and the result of the copy. */
+function buildMessageKeys({ generateAgain, copy }) {
+  const again = buildElement('button', { className: 'button', text: generateAgain.text, attributes: { type: 'button' }, data: { control: 'generate-again' } });
+  again.disabled = !generateAgain.isEnabled;
+  const copyKey = buildElement('button', { className: 'button button-accent', text: copy.text, attributes: { type: 'button' }, data: { control: 'copy' } });
+  copyKey.disabled = !copy.isEnabled;
+  return buildElement('div', { className: 'post-message-keys', attributes: { id: CARD_PART_ID.MESSAGE_KEYS } }, [
+    again,
+    copyKey,
+    buildElement('p', { className: 'post-message-copied', text: copy.resultText, attributes: { role: 'status' } }),
+  ]);
+}
+
+/** The question "Replace your text?" (P19-O). */
+function buildReplaceDialog(dialog) {
+  return buildDialogLayer(dialog.title, [
+    ...dialog.lines.map((line) => buildElement('p', { className: 'dialog-line', text: line })),
+    buildBlockButton(dialog.replaceText, 'replace', { isMain: true }),
+    buildBlockButton(dialog.cancelText, 'replace-cancel'),
+  ]);
+}
+
+function messageBoxOf(section) {
+  return section.querySelector(`#${CARD_PART_ID.MESSAGE_TEXT}`);
+}
+
+/** Makes the box as high as its text, so that the page has one scroll only. */
+function fitMessageBox(box) {
+  if (!box) {
+    return;
+  }
+  box.style.height = 'auto';
+  box.style.height = `${box.scrollHeight + BOX_BORDER_HEIGHT}px`;
+}
+return Object.freeze({ CARD_PART_ID, buildResultCardFrame, renderResultCardPage, updateMessageInPlace, readMessageText });
 })());
 
 // ---- js/pages/p19-result-card.js
@@ -50767,15 +51169,19 @@ const { CONDITION_ID, NETWORK } = __builtModules.get("js/conditions.js");
 const { PAGE_ID } = __builtModules.get("js/page-map.js");
 const { POST_RESULT_KIND } = __builtModules.get("js/post-tournament-ai.js");
 const { endedTournamentOf, readPostTournamentParam } = __builtModules.get("js/post-tournament-route.js");
-const { leaveResultCard, openPostKeyHand, openTournamentReview, ratePostTournamentResult, requestPostMessage } = __builtModules.get("js/post-tournament-state.js");
+const { POST_AI_KIND } = __builtModules.get("js/post-tournament-model.js");
+const { cancelReplace, editMessageText, generateMessageAgain, leaveResultCard, openPostKeyHand, openTournamentReview, ratePostTournamentResult, reportMessageCopy, requestPostMessage } = __builtModules.get("js/post-tournament-state.js");
 const { buildResultCardModel } = __builtModules.get("js/result-card-model.js");
+const { copyText } = __builtModules.get("js/ui/clipboard.js");
 const { onDataClick } = __builtModules.get("js/ui/dom.js");
 const { scrollToPart, scrollTopOf, setScrollTop } = __builtModules.get("js/ui/post-tournament-view.js");
-const { buildResultCardFrame, CARD_PART_ID, renderResultCardPage } = __builtModules.get("js/ui/result-card-view.js");
+const { buildResultCardFrame, CARD_PART_ID, readMessageText, renderResultCardPage, updateMessageInPlace } = __builtModules.get("js/ui/result-card-view.js");
 /**
  * The page P19 (Result card) of "Poker PRD Part 3" (M6-05, M6-07): the result
  * card of the ended tournament, the post-tournament message after "Generate
- * message", and the key "Tournament review". The route has the ID of the
+ * message", and the key "Tournament review". The player can change the text of
+ * the message, copy it, and generate it again. The page opens by itself after
+ * the end panel of P03 (M6-05-R1). The route has the ID of the
  * tournament, for example "#/P19/tournament-2026-11-28". P19 is a page after
  * the tournament: it has no status bar and no share control (M6-05-R7, R8).
  */
@@ -50787,7 +51193,9 @@ const SECTION_CLASS = 'screen screen-post';
 const CONTROLS = Object.freeze({
   generate: requestPostMessage,
   retry: requestPostMessage,
-  regenerate: requestPostMessage,
+  'generate-again': generateMessageAgain,
+  replace: requestPostMessage,
+  'replace-cancel': (state) => cancelReplace(state),
   'tournament-review': (state) => openTournamentReview(state),
 });
 
@@ -50802,6 +51210,7 @@ const P19_PAGE = Object.freeze({
     onDataClick(section, 'control', context.safely((control) => tapControl(context, control)));
     onDataClick(section, 'keyHand', onTap((state, recordId) => openPostKeyHand(state, Number(recordId))));
     onDataClick(section, 'rating', onTap((state, rating) => ratePostTournamentResult(state, POST_RESULT_KIND.MESSAGE, rating)));
+    section.addEventListener('input', context.safely((event) => keepMessageText(context, event.target)));
   },
 
   render(context, { route, isEntering }) {
@@ -50812,12 +51221,21 @@ const P19_PAGE = Object.freeze({
     }
     const section = context.ensureSection(SECTION_ID, SECTION_CLASS);
     const scrollTop = scrollTopOf(section, CARD_PART_ID.BODY);
-    const model = buildResultCardModel({ tournament, isNetworkOn: readCondition(state, CONDITION_ID.NETWORK) === NETWORK.ON });
+    const isNetworkOn = readCondition(state, CONDITION_ID.NETWORK) === NETWORK.ON;
+    const model = buildResultCardModel({ tournament, isNetworkOn, view: state.postView });
+    const layoutKey = layoutKeyOf(model);
+    if (!isEntering && section.dataset.layoutKey === layoutKey) {
+      if (model.message.kind === POST_AI_KIND.RESULT) {
+        updateMessageInPlace(section, model.message);
+      }
+      return;
+    }
+    section.dataset.layoutKey = layoutKey;
     const previousKind = section.dataset.aiKind;
     renderResultCardPage(section, model);
     section.dataset.aiKind = model.message.kind;
-    // With a request or a message, the page shows the lower part of the card and the message (P19-B, P19-D to P19-G,
-    // P19-I). After "Generate message", the page shows the wait.
+    // With a request or a message, the page shows the lower part of the card and the message (P19-K to P19-O,
+    // P19-Q, P19-R). After "Generate message", the page shows the wait.
     const isChanged = !isEntering && previousKind !== model.message.kind;
     if ((isEntering || isChanged) && model.scrollsToMessage) {
       scrollToPart(section, CARD_PART_ID.BODY, CARD_PART_ID.STAGES);
@@ -50832,9 +51250,37 @@ const P19_PAGE = Object.freeze({
   },
 });
 
+/** The parts of the model that need a new layout: all but the text of the message and the result of "Copy". */
+function layoutKeyOf(model) {
+  return JSON.stringify({ ...model, message: { ...model.message, text: null, copy: null } });
+}
+
+/** Each change in the text box is saved at once (M6-07-R11). */
+function keepMessageText(context, target) {
+  if (target.id === CARD_PART_ID.MESSAGE_TEXT) {
+    context.commit(editMessageText(context.getState(), target.value, context.now()));
+  }
+}
+
+/** "Copy" copies only the text of the box to the clipboard of the phone (M6-07-R12). The App sends nothing. */
+async function copyMessage(context) {
+  const nowMs = context.now();
+  context.commit(registerTap(context.getState(), nowMs));
+  const route = context.getState().trail.at(-1);
+  const isCopied = await copyText(readMessageText(context.ensureSection(SECTION_ID, SECTION_CLASS)));
+  // The player can leave the page before the phone gives its answer.
+  if (context.getState().trail.at(-1) === route) {
+    context.commit(reportMessageCopy(context.getState(), isCopied));
+  }
+}
+
 function tapControl(context, control) {
   if (control === 'card-back') {
     context.goBackFromPage();
+    return;
+  }
+  if (control === 'copy') {
+    copyMessage(context);
     return;
   }
   const transition = CONTROLS[control];
@@ -51418,58 +51864,6 @@ function createSessionId() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 return Object.freeze({ HOME_TOOL });
-})());
-
-// ---- js/ui/clipboard.js
-__builtModules.set("js/ui/clipboard.js", (() => {
-/**
- * Copies text to the clipboard of the phone.
- *
- * A page that the phone opens from a local web server (http://192.168...) is
- * not a secure context, so the Clipboard API is not available there. Then the
- * function uses a selection and the copy command of the browser.
- */
-
-/**
- * Copies a text.
- * @param {string} text - the text
- * @returns {Promise<boolean>} true if the browser copied the text
- */
-async function copyText(text) {
-  if (window.isSecureContext && navigator.clipboard) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch (error) {
-      console.warn('The Clipboard API did not copy the text. The selection copy is used.', error);
-    }
-  }
-  return copyWithSelection(text);
-}
-
-function copyWithSelection(text) {
-  const area = document.createElement('textarea');
-  area.value = text;
-  area.setAttribute('inputmode', 'none');
-  area.style.position = 'fixed';
-  area.style.top = '0';
-  area.style.left = '0';
-  area.style.opacity = '0';
-  area.style.fontSize = '16px';
-  document.body.append(area);
-  area.focus();
-  area.select();
-  area.setSelectionRange(0, text.length);
-  let isCopied = false;
-  try {
-    isCopied = document.execCommand('copy');
-  } catch (error) {
-    console.warn('The browser did not copy the text.', error);
-  }
-  area.remove();
-  return isCopied;
-}
-return Object.freeze({ copyText });
 })());
 
 // ---- js/ui/page-views.js

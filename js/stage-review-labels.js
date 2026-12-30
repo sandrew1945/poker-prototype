@@ -205,18 +205,31 @@ export function balanceNowTexts(balance) {
 }
 
 /**
- * The balance in the conditions of a stage review (M6-02-R8), and in "Balance then" of a saved review.
+ * A balance at an earlier time (P12-K, P18-P, P18-K, P19-J).
  * @param {object} balance - the balance (stage-data.js)
- * @returns {string} for example "24,400 (61BB)", or "Last confirmed 23,200 (58BB), after #25 - 1 hand pending"
+ * @returns {string} for example "24,400 (61BB)", or "Last confirmed 23,200 (58BB), after #25"; "—" with no snapshot
  */
-export function savedBalanceText(balance) {
+export function earlierBalanceText(balance) {
   if (balance.chips === null) {
     return NO_VALUE;
   }
   const chips = chipsWithDepthText(balance.chips, balance.bigBlind);
-  return balance.isPending
-    ? `Last confirmed ${chips}, ${confirmedAfterText(balance.confirmedAfterId)}${SEPARATOR}${countText(balance.pendingIds.length, 'hand')} pending`
-    : chips;
+  return balance.isPending ? `Last confirmed ${chips}, ${confirmedAfterText(balance.confirmedAfterId)}` : chips;
+}
+
+/**
+ * The balance in the conditions of an AI result (M6-02-R8, M6-04-R7).
+ * @param {string} label - the label of a settled balance, for example "Balance"
+ * @param {object} balance - the balance (stage-data.js)
+ * @returns {string | null} for example "Balance 24,400 (61BB)", or "Last confirmed 23,200 (58BB), after #25 - 1 hand
+ *   pending"; null with no snapshot
+ */
+export function balanceConditionText(label, balance) {
+  if (balance.chips === null) {
+    return null;
+  }
+  const text = earlierBalanceText(balance);
+  return balance.isPending ? `${text}${SEPARATOR}${countText(balance.pendingIds.length, 'hand')} pending` : `${label} ${text}`;
 }
 
 /**
@@ -340,12 +353,10 @@ export function chipsRowText(snapshots) {
 export function conditionLines({ counts, snapshotCount, balance, players }) {
   const snapshots = snapshotCount === 0 ? '0 chip snapshots in this stage' : countText(snapshotCount, 'chip snapshot');
   const first = [countText(counts.all, 'hand'), `${counts.recorded} recorded`, countText(counts.toComplete, 'Draft'), snapshots];
-  const second = balance.isPending
-    ? [savedBalanceText(balance)]
-    : [
-        ...(balance.chips === null ? [] : [`Balance ${savedBalanceText(balance)}`]),
-        ...(players ? [`${players.playersLeft} players left (synced ${players.time})`] : []),
-      ];
+  const second = [
+    balanceConditionText('Balance', balance),
+    players && !balance.isPending ? `${players.playersLeft} players left (synced ${players.time})` : null,
+  ].filter((part) => part !== null);
   return [first, second].filter((parts) => parts.length > 0).map((parts) => parts.join(SEPARATOR));
 }
 
@@ -429,6 +440,12 @@ function chipChangeText(chips, bigBlind) {
   return `${chipsText} ${bigBlindsText}`;
 }
 
-function countText(count, noun) {
+/**
+ * A number of things, for example "9 hands" or "1 hand".
+ * @param {number} count - the number
+ * @param {string} noun - the noun for one thing
+ * @returns {string} the text
+ */
+export function countText(count, noun) {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }

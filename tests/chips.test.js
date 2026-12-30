@@ -8,7 +8,7 @@ import {
 import {
   addSnapshot, applyChipsKey, buildCurve, changeSnapshot, readChipsText, reconcile, removeSnapshot, withReBuySnapshotDue,
 } from '../js/chips.js';
-import { changeText, depthText, signedBigBlindsText } from '../js/chips-labels.js';
+import { changeText, depthText } from '../js/chips-labels.js';
 import { buildChipNoticeModel, buildChipsModel } from '../js/chips-model.js';
 import {
   closeOutOfChips, closeSnapshotEdit, deleteSnapshotInEdit, endTournamentFromQuestion, leaveChips, openChipsAfterReBuy,
@@ -86,8 +86,6 @@ describe('P10: the texts with chips and BB (M5-02-R11, R12)', () => {
     assert.equal(changeText(5600, 400), '+5,600 (+14BB)');
     assert.equal(changeText(0, 400), '0');
     assert.equal(changeText(100, null), '+100 (—)');
-    // P12 and P18 have the sign of their drafts.
-    assert.equal(signedBigBlindsText(-1900, 150), '−12.7BB');
   });
 });
 

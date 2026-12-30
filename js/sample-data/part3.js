@@ -30,19 +30,19 @@ const POST_TOURNAMENT_TEXTS = {
     stages: [
       {
         title: 'Before registration closed',
-        line: 'L1 to L4 · 14:00 to 16:00 · 20,000 (200BB) to 18,400 (61BB)',
+        line: 'L1 to L4 - 20,000 (200BB) to 18,400 (61BB)',
         text: '2 recorded hands: #7 and #13. No clear problem. The depth went down, because the blinds went up.',
       },
       {
         title: 'After registration closed, before ITM',
-        line: 'L5 to L14 · 16:00 to 21:10 · 18,400 (61BB) to 150,000 (25BB)',
+        line: 'L5 to L14 - 18,400 (61BB) to 150,000 (25BB)',
         text:
           '#19 (L5, CO): two bets with top pair got calls, and you won. #59 (L12, BB) and #68 (L14, SB): you called large ' +
           'river bets with one pair and lost 7BB and 6.3BB.',
       },
       {
         title: 'After ITM',
-        line: 'L14 to L18 · 21:10 to 23:20 · 150,000 (25BB) to 0, highest 612,000 (51BB)',
+        line: 'L14 to L18 - 150,000 (25BB) to 0, highest 612,000 (51BB)',
         text:
           '#81 (L17, CO): all-in with A♣K♣, and you won. #85 (L18, BB): a third call of a large river bet lost 3BB. ' +
           '#87 (L18, HJ): all-in with A♦J♦ and 19BB. This is a usual all-in at this depth.',
@@ -54,9 +54,17 @@ const POST_TOURNAMENT_TEXTS = {
   },
   message: {
     generatedAt: '23:44',
-    text:
+    /** The sentences after the result: the App writes the result only if it is known (post-message.js). */
+    sentences: [
+      '412 entries, 9 h 20 min of play.',
+      'The stack went from 20,000 (200BB) to a peak of 612,000 (51BB).',
+      '#81: an all-in with A♣K♣ won 24.8BB.',
+      'To improve: #68, a call of a large river bet with JJ, lost 6.3BB.',
+    ],
+    /** The message of P19-M after the changes of the player: a sentence is gone, and "Thanks to all." is new. */
+    editedText:
       'Final table today. 412 entries, 9 h 20 min of play. The stack went from 20,000 (200BB) to a peak of 612,000 (51BB). ' +
-      '#81: an all-in with A♣K♣ won 24.8BB. To improve: #68, a call of a large river bet with JJ, lost 6.3BB.',
+      '#81: an all-in with A♣K♣ won 24.8BB. Thanks to all.',
   },
 };
 
@@ -64,7 +72,7 @@ const POST_TOURNAMENT_TEXTS = {
  * Two ended tournaments of the list of P02 with the values of the drafts (POKER-22, "Sample data of Part 3"). The
  * prototype has no records for them (sample-data/part1.js). The tool "State list" gives them these records for the
  * states of their drafts (state-list-post.js).
- * - "2026-11-20 MTT NLH" (P18-O): 17 hands that are not recorded, no chip snapshot, no clock sync.
+ * - "2026-11-20 MTT NLH" (P18-O, P19-H): 17 hands that are not recorded, no chip snapshot, no clock sync.
  * - "Main Event Day 1" (P19-C): entries unknown, registration close unknown, ITM at 20:15. The Levels after L10, the
  *   records, and the snapshots are examples that give the values of the draft.
  */
@@ -489,6 +497,6 @@ export const PART3 = {
   },
   /** The AI results of P18 and P19 (card POKER-36): the texts of the drafts with no change. */
   postTournament: POST_TOURNAMENT_TEXTS,
-  /** The other ended tournaments of the drafts P18-H, P19-H, and P19-C (card POKER-36). */
+  /** The other ended tournaments of the drafts P18-O, P19-H, and P19-C (card POKER-36). */
   otherEndedTournaments: OTHER_ENDED_TOURNAMENTS,
 };

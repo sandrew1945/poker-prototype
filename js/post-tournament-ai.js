@@ -8,17 +8,21 @@
  * - request: the request of ai-request.js, or null.
  * - result: { generatedAt, basis, rating } after a result, or null. "basis" is
  *   the basis of tournament-facts.js: a later change of the records shows
- *   "Record changed" with "Regenerate" (M6-04-R10, M6-07-R10).
+ *   "Record changed" (M6-04-R10, M6-07-R10). The result of a message also has "text" and "isEdited": the App wrote the
+ *   text (post-message.js), or the player changed it (M6-07-R11).
  *
  * Rules: a request starts only at a tap of the player (P3-C11). The App keeps
  * only the newest result and does not make a new one by itself. A request
- * continues on each page (M6-04-R4, M6-07-R9). All functions are pure.
+ * continues on each page (M6-04-R4, M6-07-R9). A saved message with the changes
+ * of the player stays until the new message is complete (M6-07-R9, R13). All
+ * functions are pure.
  */
 import {
   advanceAiRequest, AI_REQUEST_STATUS, createAiRequest, isAiRequestPending, isOptionalRating, isRating, isValidAiRequest,
 } from './ai-request.js';
 import { AI_RESULT } from './conditions.js';
 import { isObject } from './data-utils.js';
+import { messageTextOf } from './post-message.js';
 import { clockTimeText } from './structure.js';
 import { buildTournamentFacts, isValidBasis, tournamentBasis } from './tournament-facts.js';
 
@@ -50,8 +54,8 @@ export function hasEnoughPostData(facts, kind) {
 }
 
 /**
- * Starts a request after a tap: "Generate review", "Generate message", "Retry", or "Regenerate". The entry loses
- * its earlier result: the App keeps only the newest one.
+ * Starts a request after a tap: "Generate review", "Generate message", "Retry", "Regenerate", or "Generate again". The
+ * summary loses its earlier result. The message keeps it until the new message is complete (M6-07-R13).
  * @param {object} tournament - the tournament
  * @param {string} kind - a POST_RESULT_KIND value
  * @param {{ nowMs: number, isNetworkOn: boolean, outcome: string, waitMs?: number }} input - the time of the tap
@@ -61,7 +65,24 @@ export function hasEnoughPostData(facts, kind) {
 export function startPostResult(tournament, kind, { nowMs, isNetworkOn, outcome, waitMs }) {
   const hasEnoughData = hasEnoughPostData(buildTournamentFacts(tournament), kind) && outcome !== AI_RESULT.NOT_ENOUGH_DATA;
   const request = createAiRequest({ nowMs, isNetworkOn, hasEnoughData, waitMs });
-  return { ...tournament, [kind]: { request, result: null } };
+  const result = kind === POST_RESULT_KIND.MESSAGE ? postResultOf(tournament, kind)?.result ?? null : null;
+  return { ...tournament, [kind]: { request, result } };
+}
+
+/**
+ * Saves the text of the message after a change of the player (M6-07-R11). While a new message is in progress, the text
+ * does not change.
+ * @param {object} tournament - the tournament
+ * @param {string} text - the text of the box
+ * @returns {object} the new tournament; the same tournament if there is no message to change
+ */
+export function editPostMessage(tournament, text) {
+  const kind = POST_RESULT_KIND.MESSAGE;
+  const entry = postResultOf(tournament, kind);
+  if (!entry || !entry.result || isPostResultPending(tournament, kind) || typeof text !== 'string') {
+    return tournament;
+  }
+  return { ...tournament, [kind]: { ...entry, result: { ...entry.result, text, isEdited: true } } };
 }
 
 /**
@@ -81,7 +102,7 @@ export function advancePostResults(tournament, input) {
     if (request === entry.request) {
       return current;
     }
-    return { ...current, [kind]: { request, result: resultAfter(request, current) } };
+    return { ...current, [kind]: { request, result: resultAfter(request, current, kind) } };
   }, tournament);
 }
 
@@ -135,25 +156,31 @@ export function isPostResultPending(tournament, kind) {
  * @returns {boolean} true if the values can be used
  */
 export function isValidPostResults(tournament) {
-  return KINDS.every((kind) => tournament[kind] === undefined || tournament[kind] === null || isValidEntry(tournament[kind]));
+  return KINDS.every((kind) => tournament[kind] === undefined || tournament[kind] === null || isValidEntry(tournament[kind], kind));
 }
 
 // ---- Helpers ---------------------------------------------------------------
 
-function resultAfter(request, tournament) {
+/** The result after a change of a request: a new result, or the earlier result while there is no new one. */
+function resultAfter(request, tournament, kind) {
   if (request.status !== AI_REQUEST_STATUS.READY) {
-    return null;
+    return postResultOf(tournament, kind).result;
   }
-  return { generatedAt: clockTimeText(request.completedAtMs), basis: tournamentBasis(tournament), rating: null };
+  const result = { generatedAt: clockTimeText(request.completedAtMs), basis: tournamentBasis(tournament), rating: null };
+  return kind === POST_RESULT_KIND.MESSAGE ? { ...result, text: messageTextOf(tournament), isEdited: false } : result;
 }
 
-function isValidEntry(entry) {
+function isValidEntry(entry, kind) {
   if (!isObject(entry) || !(entry.request === null || isValidAiRequest(entry.request))) {
     return false;
   }
   const { result } = entry;
   return (
     result === null ||
-    (isObject(result) && typeof result.generatedAt === 'string' && isValidBasis(result.basis) && isOptionalRating(result.rating))
+    (isObject(result) && typeof result.generatedAt === 'string' && isValidBasis(result.basis) && isOptionalRating(result.rating) && hasValidText(result, kind))
   );
+}
+
+function hasValidText(result, kind) {
+  return kind !== POST_RESULT_KIND.MESSAGE || (typeof result.text === 'string' && typeof result.isEdited === 'boolean');
 }

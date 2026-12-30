@@ -179,7 +179,7 @@ export function navigateTo(state, route) {
     socialView: withSocialSheetClosed(state.socialView ?? null),
     // P15 opens with a new page state; a different page keeps it for the back control, with no panel.
     shareView: route.page === PAGE_ID.HAND_CARD_SHARE ? null : withShareSheetClosed(state.shareView ?? null),
-    // The scroll of a listed state of P18 applies only when the state opens (P18-C).
+    // The scroll of a listed state of P18 applies only when the state opens (P18-L).
     postView: null,
     trail: pushRoute(state.trail, route),
   };
@@ -326,7 +326,7 @@ function isInputRouteAvailable(state, param) {
 }
 
 /**
- * P18 and P19 show an ended tournament (M6-04-R1, M6-05-R1). A saved stage review of P18 (P18-J) must exist in
+ * P18 and P19 show an ended tournament (M6-04-R1, M6-05-R1). A saved stage review of P18 (P18-P) must exist in
  * the tournament (M6-04-R11).
  */
 function isPostTournamentRouteAvailable(data, route) {
